@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_xkwk0"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_awesm"]
+
+[sub_resource type="Resource" id="Resource_xusox"]
+script = ExtResource("1_xkwk0")
+
+[resource]
+script = ExtResource("2_awesm")
+id = &"cart"
+display_name = "Телега"
+display_name_en = "Cart"
+category = 4
+subcategory = &"vehicle_land"
+tags = Array[StringName]([&"vehicle"])
+weight_lb = 200.0
+value_cp = 1500
+requirements = SubResource("Resource_xusox")

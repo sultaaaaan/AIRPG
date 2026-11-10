@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_4pa1f"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_shuyi"]
+
+[sub_resource type="Resource" id="Resource_8prwo"]
+script = ExtResource("1_4pa1f")
+
+[resource]
+script = ExtResource("2_shuyi")
+id = &"draft_horse"
+display_name = "Рабочая лошадь"
+display_name_en = "Draft Horse"
+category = 4
+subcategory = &"mount"
+tags = Array[StringName]([&"mount"])
+weight_lb = 1400.0
+value_cp = 5000
+requirements = SubResource("Resource_8prwo")

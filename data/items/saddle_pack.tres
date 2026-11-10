@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_he6t3"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_b3awn"]
+
+[sub_resource type="Resource" id="Resource_sx83l"]
+script = ExtResource("1_he6t3")
+
+[resource]
+script = ExtResource("2_b3awn")
+id = &"saddle_pack"
+display_name = "Вьючное седло"
+display_name_en = "Pack Saddle"
+category = 4
+subcategory = &"mount"
+tags = Array[StringName]([&"mount"])
+weight_lb = 15.0
+value_cp = 500
+requirements = SubResource("Resource_sx83l")

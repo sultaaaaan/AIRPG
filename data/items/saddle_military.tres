@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_6gcs6"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_y8ynp"]
+
+[sub_resource type="Resource" id="Resource_38ghp"]
+script = ExtResource("1_6gcs6")
+
+[resource]
+script = ExtResource("2_y8ynp")
+id = &"saddle_military"
+display_name = "Военное седло"
+display_name_en = "Military Saddle"
+category = 4
+subcategory = &"mount"
+tags = Array[StringName]([&"mount"])
+weight_lb = 30.0
+value_cp = 2000
+requirements = SubResource("Resource_38ghp")

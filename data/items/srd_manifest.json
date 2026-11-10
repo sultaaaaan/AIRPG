@@ -217,7 +217,33 @@
     },
     {
       "id": "mounts_vehicles",
-      "status": "pending"
+      "status": "covered",
+      "items": [
+        "camel",
+        "donkey",
+        "elephant",
+        "draft_horse",
+        "riding_horse",
+        "mastiff",
+        "pony",
+        "warhorse",
+        "bit_and_bridle",
+        "saddle_exotic",
+        "saddle_military",
+        "saddle_pack",
+        "saddle_riding",
+        "saddlebags",
+        "carriage",
+        "cart",
+        "chariot",
+        "sled",
+        "wagon",
+        "rowboat",
+        "keelboat",
+        "longship",
+        "sailing_ship",
+        "warship"
+      ]
     },
     {
       "id": "magic_items",

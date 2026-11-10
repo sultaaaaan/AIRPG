@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_lb6x2"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_g8mtd"]
+
+[sub_resource type="Resource" id="Resource_xyfoo"]
+script = ExtResource("1_lb6x2")
+
+[resource]
+script = ExtResource("2_g8mtd")
+id = &"longship"
+display_name = "Драккар"
+display_name_en = "Longship"
+category = 4
+subcategory = &"vehicle_water"
+tags = Array[StringName]([&"vehicle"])
+weight_lb = 3000.0
+value_cp = 1000000
+requirements = SubResource("Resource_xyfoo")

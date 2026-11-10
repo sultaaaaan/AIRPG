@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_6fpxs"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_rxi63"]
+
+[sub_resource type="Resource" id="Resource_l34yr"]
+script = ExtResource("1_6fpxs")
+
+[resource]
+script = ExtResource("2_rxi63")
+id = &"camel"
+display_name = "Верблюд"
+display_name_en = "Camel"
+category = 4
+subcategory = &"mount"
+tags = Array[StringName]([&"mount"])
+weight_lb = 1000.0
+value_cp = 5000
+requirements = SubResource("Resource_l34yr")

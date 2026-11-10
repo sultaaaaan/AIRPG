@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_qyg2j"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_axy3v"]
+
+[sub_resource type="Resource" id="Resource_0ug8l"]
+script = ExtResource("1_qyg2j")
+
+[resource]
+script = ExtResource("2_axy3v")
+id = &"donkey"
+display_name = "Осёл"
+display_name_en = "Donkey"
+category = 4
+subcategory = &"mount"
+tags = Array[StringName]([&"mount"])
+weight_lb = 800.0
+value_cp = 800
+requirements = SubResource("Resource_0ug8l")

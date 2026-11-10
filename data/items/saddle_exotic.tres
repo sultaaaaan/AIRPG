@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_y1qln"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_ld8jt"]
+
+[sub_resource type="Resource" id="Resource_uho5l"]
+script = ExtResource("1_y1qln")
+
+[resource]
+script = ExtResource("2_ld8jt")
+id = &"saddle_exotic"
+display_name = "Экзотическое седло"
+display_name_en = "Exotic Saddle"
+category = 4
+subcategory = &"mount"
+tags = Array[StringName]([&"mount"])
+weight_lb = 40.0
+value_cp = 6000
+requirements = SubResource("Resource_uho5l")

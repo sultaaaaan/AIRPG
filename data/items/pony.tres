@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_fsmlh"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_k6u2l"]
+
+[sub_resource type="Resource" id="Resource_ulmin"]
+script = ExtResource("1_fsmlh")
+
+[resource]
+script = ExtResource("2_k6u2l")
+id = &"pony"
+display_name = "Пони"
+display_name_en = "Pony"
+category = 4
+subcategory = &"mount"
+tags = Array[StringName]([&"mount"])
+weight_lb = 400.0
+value_cp = 3000
+requirements = SubResource("Resource_ulmin")

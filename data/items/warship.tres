@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_keaca"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_y748t"]
+
+[sub_resource type="Resource" id="Resource_8xerj"]
+script = ExtResource("1_keaca")
+
+[resource]
+script = ExtResource("2_y748t")
+id = &"warship"
+display_name = "Военный корабль"
+display_name_en = "Warship"
+category = 4
+subcategory = &"vehicle_water"
+tags = Array[StringName]([&"vehicle"])
+weight_lb = 5000.0
+value_cp = 2500000
+requirements = SubResource("Resource_8xerj")

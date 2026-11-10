@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_dxd5k"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_d73eo"]
+
+[sub_resource type="Resource" id="Resource_ltnsw"]
+script = ExtResource("1_dxd5k")
+
+[resource]
+script = ExtResource("2_d73eo")
+id = &"sailing_ship"
+display_name = "Парусный корабль"
+display_name_en = "Sailing Ship"
+category = 4
+subcategory = &"vehicle_water"
+tags = Array[StringName]([&"vehicle"])
+weight_lb = 2000.0
+value_cp = 1000000
+requirements = SubResource("Resource_ltnsw")

@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_eohcb"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_dmlf6"]
+
+[sub_resource type="Resource" id="Resource_54vbr"]
+script = ExtResource("1_eohcb")
+
+[resource]
+script = ExtResource("2_dmlf6")
+id = &"keelboat"
+display_name = "Кильбот"
+display_name_en = "Keelboat"
+category = 4
+subcategory = &"vehicle_water"
+tags = Array[StringName]([&"vehicle"])
+weight_lb = 600.0
+value_cp = 300000
+requirements = SubResource("Resource_54vbr")
