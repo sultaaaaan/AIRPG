@@ -8,6 +8,7 @@
 
 [sub_resource type="Resource" id="Resource_7753e"]
 script = ExtResource("2_jy2oo")
+bonus_damage_dice = "2d6"
 
 [sub_resource type="Resource" id="Resource_eypgj"]
 script = ExtResource("3_uvqw4")
@@ -29,7 +30,7 @@ script = ExtResource("4_1ymsg")
 id = &"vicious_greatsword"
 display_name = "Свирепый двуручный меч"
 display_name_en = "Vicious Weapon (Greatsword)"
-description = "Наносит дополнительно 2d6 урона того же типа. Дополнительные кости пока не моделируются."
+description = "Наносит дополнительно 2d6 урона того же типа."
 category = 0
 subcategory = &"martial_melee"
 tags = Array[StringName]([&"magical"])

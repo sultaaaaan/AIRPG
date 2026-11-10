@@ -725,6 +725,9 @@ data/items/*.tres                     # сгенерированные опре�
   `apply_haste`. Временные HP поглощают урон до основных; неуязвимость делит
   весь урон пополам; ускорение удваивает скорость и даёт +2 КД. Работает у
   Potion of Heroism, Potion of Invulnerability и Potion of Speed.
+- Бонусные кости оружия: `MagicProfile.bonus_damage_*` + `weapon_bonus_damage`.
+  Поддерживаются `dice`, `type` и `vs` (вид существа); криты удваивают кости.
+  Урон бонуса проходит сопротивление отдельно от базового урона оружия.
 - `damage_type` из оружия и эффектов предметов проходит в
   `PlayerCharacter.modify_incoming_damage`. `EquipmentState.has_resistance`
   собирает `magic.resistances` с надетых и настроенных предметов; сопротивление

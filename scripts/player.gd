@@ -1783,6 +1783,10 @@ func perform_attack(target: Creature) -> void:
 	damage += smite_damage
 	var damage_type := StringName(str(weapon.get("damage_type", "")))
 	damage = target.modify_incoming_damage(damage, damage_type)
+	var bonus_damage := weapon_bonus_damage(target, critical)
+	if bonus_damage > 0:
+		bonus_damage = target.modify_incoming_damage(bonus_damage, weapon_bonus_damage_type())
+		damage += bonus_damage
 	target.receive_damage.rpc(damage)
 	if critical and target is PlayerCharacter:
 		(target as PlayerCharacter).server_wear_armor(1)
@@ -1944,6 +1948,46 @@ func roll_damage(critical: bool = false) -> int:
 	for _index in count:
 		total += _rng.randi_range(1, int(weapon.get("faces", 1)))
 	return maxi(1, total)
+
+
+## Extra on-hit damage from the equipped main-hand item, e.g. Flame Tongue.
+func weapon_bonus_damage(target: Creature, critical: bool = false) -> int:
+	var magic := _equipped_main_magic()
+	if magic == null or magic.bonus_damage_dice.is_empty() or target == null:
+		return 0
+	if not magic.bonus_damage_vs.is_empty() \
+			and target.kind_key() not in magic.bonus_damage_vs:
+		return 0
+	var total := 0
+	for _index in (2 if critical else 1):
+		total += _roll_dice_text(magic.bonus_damage_dice)
+	return total
+
+
+func weapon_bonus_damage_type() -> StringName:
+	var magic := _equipped_main_magic()
+	if magic == null:
+		return &""
+	if magic.bonus_damage_type != &"":
+		return magic.bonus_damage_type
+	return StringName(str(weapon.get("damage_type", "")))
+
+
+func _equipped_main_magic() -> MagicProfile:
+	var definition := equipment.equipped_def(ItemTypes.Slot.MAIN_HAND, inventory)
+	return definition.magic if definition != null else null
+
+
+func _roll_dice_text(dice: String) -> int:
+	var parts := dice.split("d", false, 1)
+	if parts.size() != 2:
+		return 0
+	var count := maxi(0, int(parts[0]))
+	var faces := maxi(1, int(parts[1]))
+	var total := 0
+	for _index in count:
+		total += _rng.randi_range(1, faces)
+	return total
 
 
 ## Character-sheet API for scripts/tests; only this peer may change its HP.

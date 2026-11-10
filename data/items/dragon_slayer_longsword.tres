@@ -21,6 +21,8 @@ source = &"dragon_slayer_longsword"
 [sub_resource type="Resource" id="Resource_4y3sk"]
 script = ExtResource("2_pjxpd")
 bonuses = Array[ExtResource("1_wgk1l")]([SubResource("Resource_hn8xj"), SubResource("Resource_g718c")])
+bonus_damage_dice = "3d6"
+bonus_damage_vs = Array[StringName]([&"dragon"])
 
 [sub_resource type="Resource" id="Resource_dusuw"]
 script = ExtResource("3_s54us")
@@ -43,7 +45,7 @@ script = ExtResource("4_nuymx")
 id = &"dragon_slayer_longsword"
 display_name = "Убийца драконов"
 display_name_en = "Dragon Slayer (Longsword)"
-description = "+1 к атаке и урону; +3d6 урона по драконам. Дополнительный урон по драконам пока не моделируется."
+description = "+1 к атаке и урону; +3d6 урона по драконам."
 category = 0
 subcategory = &"martial_melee"
 tags = Array[StringName]([&"magical"])

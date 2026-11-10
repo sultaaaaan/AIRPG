@@ -9,6 +9,8 @@
 [sub_resource type="Resource" id="Resource_qgbwa"]
 script = ExtResource("2_p6lo6")
 requires_attunement = true
+bonus_damage_dice = "1d6"
+bonus_damage_type = &"cold"
 
 [sub_resource type="Resource" id="Resource_nx5pj"]
 script = ExtResource("3_hytn4")
@@ -31,7 +33,7 @@ script = ExtResource("4_eyxba")
 id = &"frost_brand_longsword"
 display_name = "Морозный клинок"
 display_name_en = "Frost Brand (Longsword)"
-description = "+1d6 урона холодом, сопротивление огню и гашение немагического пламени. Требует настройки. Дополнительные кости и сопротивление пока не моделируются."
+description = "+1d6 урона холодом; сопротивление огню и гашение пламени пока не моделируются. Требует настройки."
 category = 0
 subcategory = &"martial_melee"
 tags = Array[StringName]([&"magical"])

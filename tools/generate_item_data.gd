@@ -114,6 +114,11 @@ func _build_definition(data: Dictionary) -> ItemDefinition:
 		definition.use = _use(data["use"])
 	if data.get("magic") is Dictionary:
 		definition.magic = _magic(data["magic"], definition.id)
+	if data.get("bonus_damage") is Dictionary and definition.magic != null:
+		var bonus_damage: Dictionary = data["bonus_damage"]
+		definition.magic.bonus_damage_dice = str(bonus_damage.get("dice", ""))
+		definition.magic.bonus_damage_type = StringName(str(bonus_damage.get("type", "")))
+		definition.magic.bonus_damage_vs = _string_name_array(bonus_damage.get("vs", []))
 	if data.get("container") is Dictionary:
 		definition.container = _container(data["container"])
 

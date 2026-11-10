@@ -9,6 +9,8 @@
 [sub_resource type="Resource" id="Resource_hifq8"]
 script = ExtResource("2_f62ye")
 requires_attunement = true
+bonus_damage_dice = "2d6"
+bonus_damage_type = &"necrotic"
 
 [sub_resource type="Resource" id="Resource_2lbx0"]
 script = ExtResource("3_jo0s3")
@@ -31,7 +33,7 @@ script = ExtResource("4_pr1yy")
 id = &"sword_of_wounding"
 display_name = "Меч ран"
 display_name_en = "Sword of Wounding (Longsword)"
-description = "+2d6 некротического урона и запрет лечения (спасбросок Телосложения СЛ 15). Требует настройки. Дополнительные кости пока не моделируются."
+description = "+2d6 некротического урона; запрет лечения пока не моделируется. Требует настройки."
 category = 0
 subcategory = &"martial_melee"
 tags = Array[StringName]([&"magical"])

@@ -22,6 +22,9 @@ source = &"sun_blade_longsword"
 script = ExtResource("2_xro2r")
 requires_attunement = true
 bonuses = Array[ExtResource("1_mtgoh")]([SubResource("Resource_ryqd0"), SubResource("Resource_ecpoi")])
+bonus_damage_dice = "1d8"
+bonus_damage_type = &"radiant"
+bonus_damage_vs = Array[StringName]([&"undead"])
 
 [sub_resource type="Resource" id="Resource_bekge"]
 script = ExtResource("3_kjsie")
@@ -44,7 +47,7 @@ script = ExtResource("4_v4wp3")
 id = &"sun_blade_longsword"
 display_name = "Солнечный клинок"
 display_name_en = "Sun Blade (Longsword)"
-description = "+2 к атаке и урону, урон излучением и свойство фехтования; +1d8 излучением по нежити. Требует настройки. Дополнительный урон по нежити пока не моделируется."
+description = "+2 к атаке и урону, урон излучением и свойство фехтования; +1d8 излучением по нежити. Требует настройки."
 category = 0
 subcategory = &"martial_melee"
 tags = Array[StringName]([&"magical"])

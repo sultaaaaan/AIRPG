@@ -8,6 +8,12 @@ const KNOWN_DAMAGE_TYPES := [
 	&"slashing", &"thunder",
 ]
 
+const KNOWN_TARGET_KINDS := [
+	&"humanoid", &"undead", &"beast", &"construct", &"monstrosity",
+	&"other", &"aberration", &"celestial", &"dragon", &"elemental",
+	&"fey", &"fiend", &"giant", &"ooze", &"plant",
+]
+
 @export var requires_attunement: bool = false
 @export var attunement_by: Array[StringName] = []
 @export var charges_max: int = 0
@@ -17,6 +23,12 @@ const KNOWN_DAMAGE_TYPES := [
 @export var bonuses: Array[BonusEntry] = []
 ## Damage types this item grants resistance to while equipped and attuned.
 @export var resistances: Array[StringName] = []
+## Extra on-hit damage dice, e.g. "2d6" for Flame Tongue.
+@export var bonus_damage_dice: String = ""
+## Empty means "same as the weapon's damage type".
+@export var bonus_damage_type: StringName = &""
+## Empty means "any target"; otherwise creature kind keys from Creature.KIND_KEYS.
+@export var bonus_damage_vs: Array[StringName] = []
 @export var activated_effects: Array[Dictionary] = []
 
 
@@ -33,4 +45,13 @@ func validate() -> PackedStringArray:
 	for damage_type in resistances:
 		if damage_type not in KNOWN_DAMAGE_TYPES:
 			problems.append("magic.resistances has unknown damage type '%s'" % damage_type)
+	if not bonus_damage_dice.is_empty():
+		var parts := bonus_damage_dice.split("d", false, 1)
+		if parts.size() != 2 or int(parts[0]) <= 0 or int(parts[1]) <= 0:
+			problems.append("magic.bonus_damage.dice must look like 2d6")
+	if bonus_damage_type != &"" and bonus_damage_type not in KNOWN_DAMAGE_TYPES:
+		problems.append("magic.bonus_damage.type is unknown")
+	for kind in bonus_damage_vs:
+		if kind not in KNOWN_TARGET_KINDS:
+			problems.append("magic.bonus_damage.vs has unknown creature kind '%s'" % kind)
 	return problems

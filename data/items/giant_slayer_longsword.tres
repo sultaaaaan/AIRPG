@@ -21,6 +21,8 @@ source = &"giant_slayer_longsword"
 [sub_resource type="Resource" id="Resource_4j62h"]
 script = ExtResource("2_80a5d")
 bonuses = Array[ExtResource("1_k2s15")]([SubResource("Resource_3f8v6"), SubResource("Resource_88t84")])
+bonus_damage_dice = "2d6"
+bonus_damage_vs = Array[StringName]([&"giant"])
 
 [sub_resource type="Resource" id="Resource_53mrc"]
 script = ExtResource("3_adhg8")
@@ -43,7 +45,7 @@ script = ExtResource("4_d555h")
 id = &"giant_slayer_longsword"
 display_name = "Убийца великанов"
 display_name_en = "Giant Slayer (Longsword)"
-description = "+1 к атаке и урону; +2d6 урона по великанам и спасбросок Силы СЛ 15 или ничком. Дополнительный урон и сбивание пока не моделируются."
+description = "+1 к атаке и урону; +2d6 урона по великанам; сбивание пока не моделируется."
 category = 0
 subcategory = &"martial_melee"
 tags = Array[StringName]([&"magical"])

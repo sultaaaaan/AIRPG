@@ -25,6 +25,7 @@ func _initialize() -> void:
 	_smoke_option_proficiencies()
 	_smoke_inventory()
 	_smoke_item_instances()
+	_smoke_weapon_bonus_data()
 	_smoke_equipment()
 	_smoke_damage_resistance()
 	_smoke_invisibility()
@@ -673,6 +674,24 @@ func _smoke_item_instances() -> void:
 		deterministic_b.slots[0].uid,
 		"instance starting uid is deterministic"
 	)
+
+
+## Weapon bonus-damage metadata reaches ItemDefinition from JSON.
+func _smoke_weapon_bonus_data() -> void:
+	var flame := ItemDatabase.find(&"flame_tongue_longsword")
+	if flame == null or flame.magic == null:
+		_fail("flame tongue definition is missing")
+		return
+	_expect(flame.magic.bonus_damage_dice, "2d6", "flame tongue bonus dice")
+	_expect(flame.magic.bonus_damage_type, &"fire", "flame tongue bonus type")
+
+	var holy := ItemDatabase.find(&"holy_avenger_longsword")
+	if holy == null or holy.magic == null:
+		_fail("holy avenger definition is missing")
+		return
+	_expect(&"undead" in holy.magic.bonus_damage_vs, true, "holy avenger vs undead")
+	_expect(&"fiend" in holy.magic.bonus_damage_vs, true, "holy avenger vs fiend")
+	_expect(holy.magic.bonus_damage_type, &"radiant", "holy avenger damage type")
 
 
 ## Equipment slots store uids and enforce slot, proficiency and two-hand rules.

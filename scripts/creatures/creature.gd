@@ -25,6 +25,33 @@ enum Kind {
 	CONSTRUCT,
 	MONSTROSITY,
 	OTHER,
+	ABERRATION,
+	CELESTIAL,
+	DRAGON,
+	ELEMENTAL,
+	FEY,
+	FIEND,
+	GIANT,
+	OOZE,
+	PLANT,
+}
+
+const KIND_KEYS := {
+	Kind.HUMANOID: &"humanoid",
+	Kind.UNDEAD: &"undead",
+	Kind.BEAST: &"beast",
+	Kind.CONSTRUCT: &"construct",
+	Kind.MONSTROSITY: &"monstrosity",
+	Kind.OTHER: &"other",
+	Kind.ABERRATION: &"aberration",
+	Kind.CELESTIAL: &"celestial",
+	Kind.DRAGON: &"dragon",
+	Kind.ELEMENTAL: &"elemental",
+	Kind.FEY: &"fey",
+	Kind.FIEND: &"fiend",
+	Kind.GIANT: &"giant",
+	Kind.OOZE: &"ooze",
+	Kind.PLANT: &"plant",
 }
 
 enum Faction {
@@ -180,6 +207,10 @@ func broadcast_status() -> void:
 
 func is_undead() -> bool:
 	return creature_kind == Kind.UNDEAD
+
+
+func kind_key() -> StringName:
+	return KIND_KEYS.get(creature_kind, &"other")
 
 
 func get_display_name() -> String:

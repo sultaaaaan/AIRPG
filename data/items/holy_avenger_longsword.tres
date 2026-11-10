@@ -22,6 +22,9 @@ source = &"holy_avenger_longsword"
 script = ExtResource("2_e60b7")
 requires_attunement = true
 bonuses = Array[ExtResource("1_6r81n")]([SubResource("Resource_th23y"), SubResource("Resource_llln3")])
+bonus_damage_dice = "2d10"
+bonus_damage_type = &"radiant"
+bonus_damage_vs = Array[StringName]([&"fiend", &"undead"])
 
 [sub_resource type="Resource" id="Resource_3e7gi"]
 script = ExtResource("3_icclu")
@@ -44,7 +47,7 @@ script = ExtResource("4_xwovo")
 id = &"holy_avenger_longsword"
 display_name = "Святой мститель"
 display_name_en = "Holy Avenger (Longsword)"
-description = "+3 к атаке и урону; +2d10 излучением по исчадиям и нежити, аура 10 футов с преимуществом на спасброски от магии. Требует настройки. Дополнительный урон и аура пока не моделируются."
+description = "+3 к атаке и урону; +2d10 излучением по исчадиям и нежити; аура пока не моделируется. Требует настройки."
 category = 0
 subcategory = &"martial_melee"
 tags = Array[StringName]([&"magical"])

@@ -9,6 +9,8 @@
 [sub_resource type="Resource" id="Resource_t2oh0"]
 script = ExtResource("2_sj4y3")
 requires_attunement = true
+bonus_damage_dice = "2d6"
+bonus_damage_type = &"fire"
 
 [sub_resource type="Resource" id="Resource_i46ci"]
 script = ExtResource("3_sosvw")
@@ -31,7 +33,7 @@ script = ExtResource("4_sdxo6")
 id = &"flame_tongue_longsword"
 display_name = "Пламенный язык"
 display_name_en = "Flame Tongue (Longsword)"
-description = "Бонусным действием клинок охватывает пламя: +2d6 урона огнём при попадании. Требует настройки. Дополнительные кости урона пока не моделируются."
+description = "Бонусным действием клинок охватывает пламя: +2d6 урона огнём при попадании; в игре пламя считается всегда активным. Требует настройки."
 category = 0
 subcategory = &"martial_melee"
 tags = Array[StringName]([&"magical"])

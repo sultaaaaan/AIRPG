@@ -9,6 +9,9 @@
 [sub_resource type="Resource" id="Resource_uqfx6"]
 script = ExtResource("2_75byp")
 requires_attunement = true
+bonus_damage_dice = "2d6"
+bonus_damage_type = &"radiant"
+bonus_damage_vs = Array[StringName]([&"fiend", &"undead"])
 
 [sub_resource type="Resource" id="Resource_7axv1"]
 script = ExtResource("3_fnphb")
@@ -28,7 +31,7 @@ script = ExtResource("4_nxwhr")
 id = &"mace_of_disruption"
 display_name = "Булава изгнания"
 display_name_en = "Mace of Disruption"
-description = "Наносит +2d6 урона излучением исчадиям и нежити; существо с 25 HP или меньше может быть уничтожено (СЛ 15 Мудрости). Требует настройки. Механика пока не реализована."
+description = "Наносит +2d6 урона излучением исчадиям и нежити; уничтожение при 25 HP пока не моделируется. Требует настройки."
 category = 0
 subcategory = &"simple_melee"
 tags = Array[StringName]([&"magical"])

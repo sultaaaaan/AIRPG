@@ -151,6 +151,17 @@ godot --headless --path . res://tools/UiSmoke.tscn
 предмета (`duration`, `speed_ft`, `break_on_*`) накладываются поверх каталога.
 Очарованное существо не выбирает очаровавшего его персонажа враждебной целью.
 
+Бонусные кости урона магического оружия задаются на уровне предмета:
+
+```json
+"bonus_damage": { "dice": "2d6", "type": "fire" }
+"bonus_damage": { "dice": "2d10", "type": "radiant", "vs": ["fiend", "undead"] }
+```
+
+`type` можно опустить — тогда используется тип урона оружия. `vs` ограничивает
+бонус видами существ (`undead`, `fiend`, `dragon`, `giant` и другие из
+`Creature.KIND_KEYS`). Критическое попадание удваивает кости бонуса.
+
 ### Расходник
 
 ```json
@@ -275,6 +286,9 @@ godot --headless --path . res://tools/UiSmoke.tscn
 - ✅ **Временные HP и баффы.** `temp_hp`, `invulnerability`, `haste`. Работают у
   Potion of Heroism (10 временных HP), Potion of Invulnerability (сопротивление
   всему урону) и Potion of Speed (двойная скорость и +2 КД).
+- ✅ **Бонусные кости оружия.** `bonus_damage` с `dice`, `type` и `vs`. Работают
+  Flame Tongue, Frost Brand, Vicious Weapon, Sword of Wounding, Holy Avenger,
+  Dragon/Giant Slayer, Sun Blade, Mace of Disruption и Thunderous Greatclub.
 - Дальше: добивать data-only предметы по мере надобности, добавлять новые
   заклинания в каталог и балансировать существующие эффекты.
 - Тесты: `validate_data.gd` проверяет данные сопротивлений, невидимость, полёт,

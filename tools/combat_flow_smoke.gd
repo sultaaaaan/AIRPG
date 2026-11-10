@@ -108,6 +108,29 @@ func _ready() -> void:
 		await get_tree().process_frame
 		if skeleton.find_nearest_hostile(200.0) != local:
 			_fail("skeleton should target the player after charm ends")
+
+		local.server_add_item(&"holy_avenger_longsword", "Святой мститель", 1)
+		local.request_equip_slot(
+			_uid_for(local, &"holy_avenger_longsword"), ItemCatalog.Slot.MAIN_HAND
+		)
+		await get_tree().process_frame
+		var holy_bonus := local.weapon_bonus_damage(skeleton, false)
+		if holy_bonus < 2 or holy_bonus > 20:
+			_fail("Holy Avenger should add 2d10 radiant to an undead target")
+		if local.weapon_bonus_damage(local, false) != 0:
+			_fail("Holy Avenger should not add damage against a humanoid")
+
+		local.server_add_item(&"flame_tongue_longsword", "Пламенный язык", 1)
+		local.request_equip_slot(
+			_uid_for(local, &"flame_tongue_longsword"), ItemCatalog.Slot.MAIN_HAND
+		)
+		await get_tree().process_frame
+		var fire_bonus := local.weapon_bonus_damage(skeleton, false)
+		if fire_bonus < 2 or fire_bonus > 12:
+			_fail("Flame Tongue should add 2d6 fire damage")
+		if local.weapon_bonus_damage_type() != &"fire":
+			_fail("Flame Tongue bonus damage type should be fire")
+
 		skeleton.receive_damage(skeleton.max_hp + 100)
 		await get_tree().process_frame
 		await get_tree().process_frame
