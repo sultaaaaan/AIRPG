@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/armor_profile.gd" id="1_ashll"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="2_1j5af"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="3_g8qvh"]
+
+[sub_resource type="Resource" id="Resource_xcjhr"]
+script = ExtResource("1_ashll")
+armor_type = &"shield"
+base_ac = 2
+don_time = "1 действие"
+doff_time = "1 действие"
+
+[sub_resource type="Resource" id="Resource_1p3ua"]
+script = ExtResource("2_1j5af")
+proficiency = Array[StringName]([&"shield"])
+
+[resource]
+script = ExtResource("3_g8qvh")
+id = &"shield"
+display_name = "Щит"
+display_name_en = "Shield"
+category = 1
+subcategory = &"shield"
+weight_lb = 6.0
+value_cp = 1000
+equip_slots = Array[int]([11])
+requirements = SubResource("Resource_1p3ua")
+armor = SubResource("Resource_xcjhr")

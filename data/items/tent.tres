@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_ke3ei"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_e8txd"]
+
+[sub_resource type="Resource" id="Resource_hpmd5"]
+script = ExtResource("1_ke3ei")
+
+[resource]
+script = ExtResource("2_e8txd")
+id = &"tent"
+display_name = "Палатка"
+display_name_en = "Tent"
+category = 4
+subcategory = &"camping"
+tags = Array[StringName]([&"camping"])
+weight_lb = 20.0
+value_cp = 200
+requirements = SubResource("Resource_hpmd5")

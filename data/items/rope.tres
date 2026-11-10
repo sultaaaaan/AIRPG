@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_btc21"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_cvoun"]
+
+[sub_resource type="Resource" id="Resource_njf3n"]
+script = ExtResource("1_btc21")
+
+[resource]
+script = ExtResource("2_cvoun")
+id = &"rope"
+display_name = "Верёвка"
+display_name_en = "Rope"
+category = 4
+subcategory = &"climbing"
+weight_lb = 5.0
+value_cp = 100
+requirements = SubResource("Resource_njf3n")

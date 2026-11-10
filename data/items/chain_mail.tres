@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/armor_profile.gd" id="1_8r555"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="2_i33fj"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="3_uxkoh"]
+
+[sub_resource type="Resource" id="Resource_n83km"]
+script = ExtResource("1_8r555")
+armor_type = &"heavy"
+base_ac = 16
+dex_cap = 0
+strength_req = 13
+stealth_disadvantage = true
+don_time = "10 минут"
+doff_time = "5 минут"
+
+[sub_resource type="Resource" id="Resource_86nsw"]
+script = ExtResource("2_i33fj")
+proficiency = Array[StringName]([&"heavy_armor"])
+strength = 13
+
+[resource]
+script = ExtResource("3_uxkoh")
+id = &"chain_mail"
+display_name = "Кольчуга"
+display_name_en = "Chain Mail"
+category = 1
+subcategory = &"heavy"
+weight_lb = 55.0
+value_cp = 7500
+equip_slots = Array[int]([3])
+requirements = SubResource("Resource_86nsw")
+armor = SubResource("Resource_n83km")

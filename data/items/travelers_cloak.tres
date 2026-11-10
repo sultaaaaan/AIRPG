@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_nb1ro"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_klrdw"]
+
+[sub_resource type="Resource" id="Resource_5t5ug"]
+script = ExtResource("1_nb1ro")
+
+[resource]
+script = ExtResource("2_klrdw")
+id = &"travelers_cloak"
+display_name = "Дорожный плащ"
+display_name_en = "Traveler's Cloak"
+category = 5
+subcategory = &"cloak"
+weight_lb = 1.0
+value_cp = 50
+equip_slots = Array[int]([2])
+requirements = SubResource("Resource_5t5ug")

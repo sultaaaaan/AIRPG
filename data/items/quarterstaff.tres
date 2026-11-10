@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_01ji1"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_i48ka"]
+[ext_resource type="Script" path="res://scripts/items/weapon_profile.gd" id="3_vbl0q"]
+
+[sub_resource type="Resource" id="Resource_fjunv"]
+script = ExtResource("1_01ji1")
+proficiency = Array[StringName]([&"simple"])
+
+[sub_resource type="Resource" id="Resource_ulc0h"]
+script = ExtResource("3_vbl0q")
+damage = "1d6"
+damage_type = &"bludgeoning"
+properties = Array[StringName]([&"versatile"])
+versatile_damage = "1d8"
+range_normal_ft = 5
+reach_ft = 5
+range_units = 2.2
+mastery = &"topple"
+
+[resource]
+script = ExtResource("2_i48ka")
+id = &"quarterstaff"
+display_name = "Боевой посох"
+display_name_en = "Quarterstaff"
+category = 0
+subcategory = &"simple_melee"
+weight_lb = 4.0
+value_cp = 10
+equip_slots = Array[int]([10, 11])
+requirements = SubResource("Resource_fjunv")
+weapon = SubResource("Resource_ulc0h")

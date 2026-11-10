@@ -1,0 +1,73 @@
+[
+  {
+    "id": "ring_of_protection",
+    "name": "Кольцо защиты",
+    "name_en": "Ring of Protection",
+    "description": "+1 к КД и спасброскам. Требует настройки.",
+    "category": "magic_item",
+    "subcategory": "ring",
+    "tags": ["magical"],
+    "rarity": "rare",
+    "weight_lb": 0.1,
+    "value_cp": 350000,
+    "max_stack": 1,
+    "equip_slots": ["ring_1", "ring_2"],
+    "requirements": { "proficiency": [] },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": [
+        { "stat": "ac", "value": 1 },
+        { "stat": "saving_throws", "value": 1 }
+      ]
+    }
+  },
+  {
+    "id": "cloak_of_protection",
+    "name": "Плащ защиты",
+    "name_en": "Cloak of Protection",
+    "description": "+1 к КД и спасброскам. Требует настройки.",
+    "category": "magic_item",
+    "subcategory": "wondrous",
+    "tags": ["magical"],
+    "rarity": "uncommon",
+    "weight_lb": 1.0,
+    "value_cp": 50000,
+    "max_stack": 1,
+    "equip_slots": ["cloak"],
+    "requirements": { "proficiency": [] },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": [
+        { "stat": "ac", "value": 1 },
+        { "stat": "saving_throws", "value": 1 }
+      ]
+    }
+  },
+  {
+    "id": "amulet_of_health",
+    "name": "Амулет здоровья",
+    "name_en": "Amulet of Health",
+    "description": "Устанавливает Телосложение 19. Требует настройки.",
+    "category": "magic_item",
+    "subcategory": "amulet",
+    "tags": ["magical"],
+    "rarity": "rare",
+    "weight_lb": 0.1,
+    "value_cp": 400000,
+    "max_stack": 1,
+    "equip_slots": ["necklace"],
+    "requirements": { "proficiency": [] },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": [
+        { "stat": "constitution", "value": 19, "condition": "set" }
+      ]
+    }
+  }
+]

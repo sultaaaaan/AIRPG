@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_hedao"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_rfvdj"]
+
+[sub_resource type="Resource" id="Resource_q2owu"]
+script = ExtResource("1_hedao")
+
+[resource]
+script = ExtResource("2_rfvdj")
+id = &"iron_pot"
+display_name = "Железный котёл"
+display_name_en = "Iron Pot"
+category = 4
+subcategory = &"camping"
+tags = Array[StringName]([&"camping"])
+weight_lb = 10.0
+value_cp = 200
+max_stack = 5
+requirements = SubResource("Resource_q2owu")

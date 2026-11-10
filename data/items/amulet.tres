@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_wjxff"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_3as2u"]
+
+[sub_resource type="Resource" id="Resource_7wif4"]
+script = ExtResource("1_wjxff")
+
+[resource]
+script = ExtResource("2_3as2u")
+id = &"amulet"
+display_name = "Амулет"
+display_name_en = "Amulet"
+category = 5
+subcategory = &"jewelry"
+weight_lb = 0.1
+value_cp = 100
+equip_slots = Array[int]([6])
+requirements = SubResource("Resource_7wif4")

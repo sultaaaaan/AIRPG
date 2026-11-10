@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_hq2pk"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_dyktf"]
+
+[sub_resource type="Resource" id="Resource_vawdt"]
+script = ExtResource("1_hq2pk")
+
+[resource]
+script = ExtResource("2_dyktf")
+id = &"costume"
+display_name = "Костюм"
+display_name_en = "Costume"
+category = 5
+subcategory = &"everyday"
+weight_lb = 4.0
+value_cp = 500
+equip_slots = Array[int]([9])
+requirements = SubResource("Resource_vawdt")

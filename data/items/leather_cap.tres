@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_1o0xq"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_hltxo"]
+
+[sub_resource type="Resource" id="Resource_323m0"]
+script = ExtResource("1_1o0xq")
+
+[resource]
+script = ExtResource("2_hltxo")
+id = &"leather_cap"
+display_name = "Кожаный шлем"
+display_name_en = "Leather Cap"
+category = 5
+subcategory = &"headwear"
+weight_lb = 0.5
+value_cp = 100
+equip_slots = Array[int]([1])
+requirements = SubResource("Resource_323m0")

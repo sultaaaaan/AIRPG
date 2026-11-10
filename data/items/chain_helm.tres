@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_mqf2e"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_mq7mu"]
+
+[sub_resource type="Resource" id="Resource_047dq"]
+script = ExtResource("1_mqf2e")
+
+[resource]
+script = ExtResource("2_mq7mu")
+id = &"chain_helm"
+display_name = "Кольчужный шлем"
+display_name_en = "Chain Helm"
+category = 5
+subcategory = &"headwear"
+weight_lb = 3.0
+value_cp = 1000
+equip_slots = Array[int]([1])
+requirements = SubResource("Resource_047dq")

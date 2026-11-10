@@ -22,6 +22,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		if visible:
 			close()
 		else:
+			# Esc first closes an open interface window; the menu opens only
+			# when nothing is covering the game.
+			var game := get_parent()
+			if game != null and game.has_method("try_close_top_ui") and game.try_close_top_ui():
+				get_viewport().set_input_as_handled()
+				return
 			open()
 		get_viewport().set_input_as_handled()
 

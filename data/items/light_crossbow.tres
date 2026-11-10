@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_xtasb"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_hcgab"]
+[ext_resource type="Script" path="res://scripts/items/weapon_profile.gd" id="3_douan"]
+
+[sub_resource type="Resource" id="Resource_jchm2"]
+script = ExtResource("1_xtasb")
+proficiency = Array[StringName]([&"simple"])
+
+[sub_resource type="Resource" id="Resource_yyksc"]
+script = ExtResource("3_douan")
+damage = "1d8"
+damage_type = &"piercing"
+properties = Array[StringName]([&"ammunition", &"loading", &"two_handed"])
+range_normal_ft = 80
+range_long_ft = 320
+range_units = 12.0
+ammunition_id = &"crossbow_bolts"
+mastery = &"slow"
+ability = &"dexterity"
+ranged = true
+
+[resource]
+script = ExtResource("2_hcgab")
+id = &"light_crossbow"
+display_name = "Лёгкий арбалет"
+display_name_en = "Light Crossbow"
+category = 0
+subcategory = &"simple_ranged"
+weight_lb = 5.0
+value_cp = 2500
+equip_slots = Array[int]([10, 11])
+requirements = SubResource("Resource_jchm2")
+weapon = SubResource("Resource_yyksc")

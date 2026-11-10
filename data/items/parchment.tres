@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_51afl"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_eldqg"]
+
+[sub_resource type="Resource" id="Resource_2gi0h"]
+script = ExtResource("1_51afl")
+
+[resource]
+script = ExtResource("2_eldqg")
+id = &"parchment"
+display_name = "Пергамент"
+display_name_en = "Parchment"
+category = 4
+subcategory = &"misc_gear"
+weight_lb = 0.1
+value_cp = 10
+max_stack = 50
+requirements = SubResource("Resource_2gi0h")

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_v370c"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_du8cu"]
+
+[sub_resource type="Resource" id="Resource_smner"]
+script = ExtResource("1_v370c")
+
+[resource]
+script = ExtResource("2_du8cu")
+id = &"manacles"
+display_name = "Кандалы"
+display_name_en = "Manacles"
+category = 4
+subcategory = &"misc_gear"
+weight_lb = 6.0
+value_cp = 200
+requirements = SubResource("Resource_smner")

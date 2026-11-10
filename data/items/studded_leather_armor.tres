@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/armor_profile.gd" id="1_irssh"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="2_rn2yi"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="3_xxpuw"]
+
+[sub_resource type="Resource" id="Resource_s635p"]
+script = ExtResource("1_irssh")
+base_ac = 12
+don_time = "1 минута"
+doff_time = "1 минута"
+
+[sub_resource type="Resource" id="Resource_xa85b"]
+script = ExtResource("2_rn2yi")
+proficiency = Array[StringName]([&"light_armor"])
+
+[resource]
+script = ExtResource("3_xxpuw")
+id = &"studded_leather_armor"
+display_name = "Проклёпанный кожаный доспех"
+display_name_en = "Studded Leather Armor"
+category = 1
+subcategory = &"light"
+weight_lb = 13.0
+value_cp = 4500
+equip_slots = Array[int]([3])
+requirements = SubResource("Resource_xa85b")
+armor = SubResource("Resource_s635p")

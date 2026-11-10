@@ -12,13 +12,15 @@ const CAMERA_FOLLOW_SPEED := 8.0
 @onready var players_root: Node3D = $Players
 @onready var dropped_items: Node3D = $DroppedItems
 @onready var arena_camera: Camera3D = $ArenaCamera
-@onready var stats_title: Label = $HUD/StatsPanel/Margin/Stats/Title
-@onready var stats_vitals: Label = $HUD/StatsPanel/Margin/Stats/Vitals
-@onready var stats_skills: Label = $HUD/StatsPanel/Margin/Stats/Skills
-@onready var combat_log: Label = $HUD/CombatLog
+@onready var combat_log_panel: CombatLogPanel = $HUD/CombatLogPanel
 @onready var interact_hint: Label = $HUD/InteractHint
 @onready var nearby_panel: NearbyPanel = $HUD/NearbyPanel
+@onready var ability_bar: AbilityBar = $HUD/AbilityBar
+@onready var combat_hud: CombatHUD = $HUD/CombatHUD
+@onready var combat_manager: CombatManager = $CombatManager
 @onready var inventory_panel: InventoryPanel = $InventoryPanel
+@onready var level_up_panel: LevelUpPanel = $LevelUpPanel
+@onready var inventory_button: Button = $HUD/TopRightMenu/InventoryButton
 
 var _next_slot: int = 0
 var _next_drop_id: int = 1
@@ -36,6 +38,7 @@ func _ready() -> void:
 	NetworkManager.players_updated.connect(_on_players_updated)
 	NetworkManager.disconnected.connect(_on_network_disconnected)
 	inventory_panel.toggled.connect(_on_inventory_toggled)
+	inventory_button.pressed.connect(_toggle_inventory)
 
 	if NetworkManager.is_online() and not NetworkManager.is_host():
 		# Client: tell the server this scene (and its spawner) exists.
@@ -76,41 +79,46 @@ func _find_local_player() -> PlayerCharacter:
 	return null
 
 
-# --- stats HUD ---------------------------------------------------------------
+# --- UI binding --------------------------------------------------------------
 
 func _bind_stats(hero: PlayerCharacter) -> void:
 	if _stats_player == hero:
 		return
 	if is_instance_valid(_stats_player):
-		if _stats_player.health_changed.is_connected(_on_health_changed):
-			_stats_player.health_changed.disconnect(_on_health_changed)
 		if _stats_player.combat_message.is_connected(_on_combat_message):
 			_stats_player.combat_message.disconnect(_on_combat_message)
-		if _stats_player.equipment_changed.is_connected(_on_equipment_changed):
-			_stats_player.equipment_changed.disconnect(_on_equipment_changed)
 	_stats_player = hero
-	if not hero.health_changed.is_connected(_on_health_changed):
-		hero.health_changed.connect(_on_health_changed)
 	if not hero.combat_message.is_connected(_on_combat_message):
 		hero.combat_message.connect(_on_combat_message)
-	if not hero.equipment_changed.is_connected(_on_equipment_changed):
-		hero.equipment_changed.connect(_on_equipment_changed)
 	inventory_panel.bind_player(hero)
-	combat_log.text = ""
-	_refresh_stats()
-
-
-func _on_health_changed(_current: int, _maximum: int) -> void:
-	_refresh_vitals()
-
-
-func _on_equipment_changed() -> void:
-	_refresh_vitals()
+	inventory_panel.bind_level_up(level_up_panel)
+	ability_bar.bind_player(hero)
+	combat_hud.bind_player(hero)
+	combat_hud.bind_combat(combat_manager)
+	combat_log_panel.clear()
 
 
 func _on_inventory_toggled(open: bool) -> void:
 	if is_instance_valid(_local_player):
 		_local_player.inventory_open = open
+
+
+func _toggle_inventory() -> void:
+	if inventory_panel.visible:
+		inventory_panel.close()
+	else:
+		inventory_panel.open_nearby()
+
+
+## Esc priority: close the open interface window before opening the pause menu.
+func try_close_top_ui() -> bool:
+	if level_up_panel.visible:
+		level_up_panel.close()
+		return true
+	if inventory_panel.visible:
+		inventory_panel.close()
+		return true
+	return false
 
 
 func _update_interaction_prompt() -> void:
@@ -145,6 +153,12 @@ func _update_interaction_prompt() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed \
+			and event.button_index == MOUSE_BUTTON_LEFT:
+		if _try_combat_click(event.position):
+			get_viewport().set_input_as_handled()
+			return
+
 	if not event.is_action_pressed("interact"):
 		return
 	if inventory_panel.visible:
@@ -164,50 +178,33 @@ func _unhandled_input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 
+## Turn-based targeting: an action must be selected, then LMB a creature.
+func _try_combat_click(screen_position: Vector2) -> bool:
+	if not is_instance_valid(_local_player) or _local_player.selected_action == &"":
+		return false
+	if combat_manager.active and not _local_player.is_current_turn:
+		return false
+	var creature := _pick_creature_at(screen_position)
+	if creature == null:
+		return false
+	_local_player.execute_selected_action(creature)
+	return true
+
+
+func _pick_creature_at(screen_position: Vector2) -> Creature:
+	var from := arena_camera.project_ray_origin(screen_position)
+	var to := from + arena_camera.project_ray_normal(screen_position) * 100.0
+	var query := PhysicsRayQueryParameters3D.create(from, to, 2 | 4)
+	query.collide_with_areas = false
+	var hit := arena_camera.get_world_3d().direct_space_state.intersect_ray(query)
+	if hit.is_empty():
+		return null
+	var collider: Variant = hit.get("collider")
+	return collider as Creature
+
+
 func _on_combat_message(text: String, hit: bool) -> void:
-	combat_log.text = text
-	combat_log.add_theme_color_override(
-		"font_color",
-		Color(0.6, 0.95, 0.7) if hit else Color(0.95, 0.72, 0.55)
-	)
-
-
-func _refresh_stats() -> void:
-	if not is_instance_valid(_stats_player):
-		return
-	var title := _stats_player.nickname
-	if not _stats_player.hero_class.is_empty():
-		title += " · %s, %d ур." % [_stats_player.hero_class, _stats_player.level]
-	stats_title.text = title
-	_refresh_vitals()
-	_refresh_skills()
-
-
-func _refresh_vitals() -> void:
-	if not is_instance_valid(_stats_player):
-		return
-	stats_vitals.text = "HP %d / %d    КД %d\nСкорость %d фт · Пасс. восприятие %d\nОружие: %s" % [
-		_stats_player.current_hp,
-		_stats_player.max_hp,
-		_stats_player.armor_class,
-		_stats_player.speed_ft,
-		_stats_player.passive_perception,
-		str(_stats_player.weapon.get("name", "Без оружия")),
-	]
-
-
-func _refresh_skills() -> void:
-	if not is_instance_valid(_stats_player):
-		return
-	var trained: Array = _stats_player.skills.keys()
-	trained.sort()
-	var parts := PackedStringArray()
-	for key in trained:
-		parts.append("%s %+d" % [
-			String(CharacterText.SKILL_NAMES_RU.get(StringName(str(key)), key)),
-			int(_stats_player.skills[key]),
-		])
-	stats_skills.text = "Навыки: %s" % (", ".join(parts) if not parts.is_empty() else "—")
+	combat_log_panel.add_message(text, hit)
 
 
 func _spawn_player_node(data: Dictionary) -> Node:

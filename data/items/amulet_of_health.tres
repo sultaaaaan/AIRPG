@@ -1,0 +1,37 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_c7k0r"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_ddlgp"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_uugpi"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_tb786"]
+
+[sub_resource type="Resource" id="Resource_a37ml"]
+script = ExtResource("1_c7k0r")
+stat = &"constitution"
+value = 19
+condition = &"set"
+source = &"amulet_of_health"
+
+[sub_resource type="Resource" id="Resource_si6br"]
+script = ExtResource("2_ddlgp")
+requires_attunement = true
+bonuses = Array[ExtResource("1_c7k0r")]([SubResource("Resource_a37ml")])
+
+[sub_resource type="Resource" id="Resource_vbtpt"]
+script = ExtResource("3_uugpi")
+
+[resource]
+script = ExtResource("4_tb786")
+id = &"amulet_of_health"
+display_name = "Амулет здоровья"
+display_name_en = "Amulet of Health"
+description = "Устанавливает Телосложение 19. Требует настройки."
+category = 3
+subcategory = &"amulet"
+tags = Array[StringName]([&"magical"])
+rarity = 2
+weight_lb = 0.1
+value_cp = 400000
+equip_slots = Array[int]([6])
+requirements = SubResource("Resource_vbtpt")
+magic = SubResource("Resource_si6br")

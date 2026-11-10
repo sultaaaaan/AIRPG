@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_4e202"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_3hmt7"]
+
+[sub_resource type="Resource" id="Resource_iq4r2"]
+script = ExtResource("1_4e202")
+
+[resource]
+script = ExtResource("2_3hmt7")
+id = &"dungeoneers_pack"
+display_name = "Набор исследователя подземелий"
+display_name_en = "Dungeoneer's Pack"
+category = 4
+subcategory = &"pack"
+tags = Array[StringName]([&"pack"])
+weight_lb = 30.0
+value_cp = 1200
+requirements = SubResource("Resource_iq4r2")

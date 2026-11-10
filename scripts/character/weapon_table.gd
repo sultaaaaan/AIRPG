@@ -41,16 +41,44 @@ const WEAPONS := {
 
 
 static func has_weapon(item_id: StringName) -> bool:
+	var definition := ItemDatabase.find(item_id)
+	if definition != null:
+		return definition.weapon != null
 	return WEAPONS.has(item_id)
 
 
 ## Stats for `item_id`, or an unarmed strike for anything unknown.
 static func get_weapon(item_id: StringName) -> Dictionary:
+	var definition := ItemDatabase.find(item_id)
+	if definition != null and definition.weapon != null:
+		return _from_definition(definition)
 	if WEAPONS.has(item_id):
 		var weapon: Dictionary = WEAPONS[item_id].duplicate()
 		weapon["id"] = String(item_id)
 		return weapon
 	return UNARMED.duplicate()
+
+
+## Builds the dictionary combat already expects from a WeaponProfile.
+static func _from_definition(definition: ItemDefinition) -> Dictionary:
+	var profile := definition.weapon
+	var properties := profile.properties
+	return {
+		"id": String(definition.id),
+		"name": definition.display_name,
+		"count": profile.dice_count(),
+		"faces": profile.dice_faces(),
+		"ability": String(profile.ability),
+		"category": String(profile.category),
+		"finesse": &"finesse" in properties,
+		"light": &"light" in properties,
+		"heavy": &"heavy" in properties,
+		"two_handed": &"two_handed" in properties,
+		"thrown": &"thrown" in properties,
+		"loading": &"loading" in properties,
+		"ranged": profile.ranged,
+		"range": profile.world_range(),
+	}
 
 
 ## True when a class/option training list covers this weapon's category.

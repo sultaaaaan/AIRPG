@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_npyig"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_ydtsk"]
+
+[sub_resource type="Resource" id="Resource_ohs1y"]
+script = ExtResource("1_npyig")
+
+[resource]
+script = ExtResource("2_ydtsk")
+id = &"gaming_set"
+display_name = "Игровой набор"
+display_name_en = "Gaming Set"
+category = 4
+subcategory = &"gaming_set"
+tags = Array[StringName]([&"tool"])
+weight_lb = 1.0
+value_cp = 100
+requirements = SubResource("Resource_ohs1y")

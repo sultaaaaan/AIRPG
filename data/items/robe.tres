@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_gcuws"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_s2s6t"]
+
+[sub_resource type="Resource" id="Resource_tl4iu"]
+script = ExtResource("1_gcuws")
+
+[resource]
+script = ExtResource("2_s2s6t")
+id = &"robe"
+display_name = "Мантия"
+display_name_en = "Robe"
+category = 5
+subcategory = &"robe"
+weight_lb = 4.0
+value_cp = 100
+equip_slots = Array[int]([9])
+requirements = SubResource("Resource_tl4iu")

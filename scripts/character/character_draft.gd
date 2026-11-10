@@ -999,6 +999,7 @@ func _derived_payload() -> Dictionary:
 		"equipment": equipment,
 		"gold": starting_gold(),
 		"spell_slots": spell_slots_text(),
+		"spell_slots_by_level": Array(spell_slots()),
 	}
 
 

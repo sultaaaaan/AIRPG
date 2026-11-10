@@ -1,0 +1,170 @@
+class_name AbilityData
+extends Resource
+## One usable class ability.
+##
+## Pure data: cooldowns, uses and buff timers live in AbilityComponent. The
+## player reads these resources to decide which buttons to show and the server
+## uses the same resources to validate activation.
+
+enum ActionCost {
+	FREE,
+	ACTION,
+	BONUS,
+}
+
+enum EffectKind {
+	## Instantly restores hit points to the caster.
+	SELF_HEAL,
+	## Applies a timed buff to the caster (damage bonus / resistance).
+	SELF_BUFF,
+	## Grants extra attacks that ignore the normal attack cooldown.
+	SELF_ATTACK_SURGE,
+	## Empowers the next melee hit with extra radiant damage, at a spell slot cost.
+	SELF_SMITE,
+	## Channel Divinity: heals the caster or damages a nearby enemy.
+	DIVINE_SPARK,
+	## Channel Divinity: forces nearby undead to make a Wisdom save.
+	TURN_UNDEAD,
+	## Channel Divinity: frightens nearby enemies, weakening their attacks.
+	ABJURE_FOES,
+}
+
+## Stable machine id, e.g. &"second_wind". Never localise this.
+@export var id: StringName = &""
+## Localised name shown on the HUD.
+@export var display_name: String = ""
+## Localised rules text shown as a tooltip and in the character sheet.
+@export_multiline var description: String = ""
+## Class that grants the ability.
+@export var class_id: StringName = &""
+## Character level at which the ability is unlocked.
+@export_range(1, 20, 1) var min_level: int = 1
+## Ordering inside the ability bar; lower comes first.
+@export_range(0, 99, 1) var order: int = 10
+
+@export_group("Activation")
+@export var effect_kind: EffectKind = EffectKind.SELF_HEAL
+## Turn-based action economy cost.
+@export var action_cost: ActionCost = ActionCost.ACTION
+## True when the action needs an explicit LMB target.
+@export var requires_target: bool = false
+## How many times the ability can be used before the uses are restored.
+## Ignored when spell_slot_level is set; the spell slots are the resource then.
+@export_range(0, 20, 1) var max_uses: int = 1
+## Seconds before the ability can be used again. The use is still consumed.
+@export_range(0.0, 600.0, 0.1) var cooldown: float = 1.0
+## Required spell slot level (1..9). Zero means the ability uses max_uses.
+@export_range(0, 9, 1) var spell_slot_level: int = 0
+## Shared charge pool, e.g. &"channel_divinity". Empty means this ability's id.
+@export var resource_id: StringName = &""
+## Maximum distance in feet. Zero means touch/self.
+@export_range(0, 300, 5) var range_ft: int = 0
+## Ability used for the caster's save DC (Wisdom for clerics, Charisma for paladins).
+@export var dc_ability: StringName = &"wisdom"
+
+@export_group("Self heal")
+@export_range(0, 20, 1) var heal_dice_count: int = 1
+@export_range(1, 20, 1) var heal_dice_faces: int = 10
+## Extra healing per character level, e.g. 1 for Second Wind.
+@export_range(0, 20, 1) var heal_flat_per_level: int = 0
+
+@export_group("Self buff")
+## Buff duration in seconds.
+@export_range(0.0, 600.0, 0.1) var duration: float = 0.0
+## Extra damage added to melee attacks while the buff is active.
+@export_range(0, 20, 1) var damage_bonus: int = 0
+## Halves incoming weapon damage while the buff is active.
+@export var damage_resistance: bool = false
+
+@export_group("Extra attacks")
+## How many attacks ignore the normal cooldown after activation.
+@export_range(0, 5, 1) var extra_attacks: int = 0
+## How long the extra attacks stay available, in seconds.
+@export_range(0.0, 600.0, 0.1) var charge_duration: float = 0.0
+
+@export_group("Smite")
+## Extra radiant damage dice on the next melee hit.
+@export_range(0, 20, 1) var smite_dice_count: int = 2
+@export_range(1, 20, 1) var smite_dice_faces: int = 8
+
+@export_group("Divine Spark")
+## Dice added to the Spark roll, before the ability modifier.
+@export_range(0, 20, 1) var spark_dice_count: int = 1
+@export_range(1, 20, 1) var spark_dice_faces: int = 8
+## Ability whose modifier is added to the Spark roll.
+@export var spark_ability: StringName = &"wisdom"
+
+@export_group("Turn Undead")
+## How long an undead stays turned, in seconds.
+@export_range(0.0, 600.0, 0.1) var turn_duration: float = 10.0
+## Saving throw used to resist Turn Undead.
+@export var save_ability: StringName = &"wisdom"
+
+@export_group("Abjure Foes")
+## How long the frightened condition lasts, in seconds.
+@export_range(0.0, 600.0, 0.1) var fear_duration: float = 10.0
+
+
+## Cheap sanity check used by the content validator.
+func validate() -> PackedStringArray:
+	var problems := PackedStringArray()
+	if id == &"":
+		problems.append("id is empty")
+	if display_name.is_empty():
+		problems.append("display_name is empty")
+	if class_id == &"":
+		problems.append("class_id is empty")
+	if spell_slot_level == 0 and max_uses < 1:
+		problems.append("max_uses must be at least 1 without a spell slot cost")
+	if cooldown < 0.0:
+		problems.append("cooldown must be non-negative")
+	if effect_kind == EffectKind.SELF_HEAL:
+		if heal_dice_count < 1:
+			problems.append("heal_dice_count must be at least 1")
+		if heal_dice_faces < 1:
+			problems.append("heal_dice_faces must be at least 1")
+	elif effect_kind == EffectKind.SELF_BUFF:
+		if duration <= 0.0:
+			problems.append("duration must be positive for a buff")
+		if damage_bonus <= 0 and not damage_resistance:
+			problems.append("buff has neither damage_bonus nor damage_resistance")
+	elif effect_kind == EffectKind.SELF_ATTACK_SURGE:
+		if extra_attacks < 1:
+			problems.append("extra_attacks must be at least 1")
+		if charge_duration <= 0.0:
+			problems.append("charge_duration must be positive")
+	elif effect_kind == EffectKind.SELF_SMITE:
+		if spell_slot_level < 1:
+			problems.append("smite must cost a spell slot")
+		if smite_dice_count < 1:
+			problems.append("smite_dice_count must be at least 1")
+		if smite_dice_faces < 1:
+			problems.append("smite_dice_faces must be at least 1")
+		if charge_duration <= 0.0:
+			problems.append("charge_duration must be positive")
+	elif effect_kind == EffectKind.DIVINE_SPARK:
+		if spark_dice_count < 1:
+			problems.append("spark_dice_count must be at least 1")
+		if spark_dice_faces < 1:
+			problems.append("spark_dice_faces must be at least 1")
+		if spark_ability == &"":
+			problems.append("spark_ability is empty")
+		if range_ft <= 0:
+			problems.append("range_ft must be positive")
+	elif effect_kind == EffectKind.TURN_UNDEAD:
+		if range_ft <= 0:
+			problems.append("range_ft must be positive")
+		if turn_duration <= 0.0:
+			problems.append("turn_duration must be positive")
+		if save_ability == &"":
+			problems.append("save_ability is empty")
+	elif effect_kind == EffectKind.ABJURE_FOES:
+		if range_ft <= 0:
+			problems.append("range_ft must be positive")
+		if fear_duration <= 0.0:
+			problems.append("fear_duration must be positive")
+		if save_ability == &"":
+			problems.append("save_ability is empty")
+		if dc_ability == &"":
+			problems.append("dc_ability is empty")
+	return problems

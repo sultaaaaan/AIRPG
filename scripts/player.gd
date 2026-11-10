@@ -1,5 +1,5 @@
 class_name PlayerCharacter
-extends CharacterBody3D
+extends Creature
 ## Networked top-down controller.
 ##
 ## The owning peer reads input and moves the body. Remote peers receive a
@@ -10,9 +10,10 @@ extends CharacterBody3D
 ## Character stats (HP, AC, skills, speed) arrive in the spawn payload from
 ## CharacterDraft.to_payload() and are exposed for the HUD and future combat.
 
-signal health_changed(current: int, maximum: int)
 signal combat_message(text: String, hit: bool)
 signal equipment_changed
+## Emitted whenever an ability state (uses, cooldown, buff) changes.
+signal abilities_changed
 
 @export var move_speed: float = 6.0
 @export var ground_acceleration: float = 60.0
@@ -32,21 +33,14 @@ signal equipment_changed
 const HUE_STEP: float = 0.618033988749895
 
 ## Set by the spawn function before the node enters the tree.
-var nickname: String = "Игрок"
 var slot: int = 0
 ## Character payload from CharacterDraft.to_payload(); empty in a bare test.
 var character: Dictionary = {}
 
 ## Derived character stats, filled from `character.derived`.
 var hero_class: String = ""
-var level: int = 1
-var max_hp: int = 1
-var current_hp: int = 1
-var armor_class: int = 10
 var passive_perception: int = 10
-var speed_ft: int = 30
 var skills: Dictionary = {}
-var saves: Dictionary = {}
 var ability_scores: Dictionary = {}
 var proficiency_bonus_value: int = 2
 var armor_training: Array = []
@@ -55,15 +49,21 @@ var weapon_training: Array = []
 ## Combat state. The server owns damage and death; the owner only sends input.
 const ATTACK_COOLDOWN_MS: int = 600
 const RESPAWN_DELAY: float = 3.0
-
 var weapon_id: StringName = &"unarmed"
 var weapon: Dictionary = WeaponTable.get_weapon(&"unarmed")
+var off_hand_id: StringName = &""
+var off_hand_weapon: Dictionary = {}
 var armor_id: StringName = &""
 var clothing_id: StringName = &""
-var shield_id: StringName = &""
+var head_id: StringName = &""
+var cloak_id: StringName = &""
+var gloves_id: StringName = &""
+var boots_id: StringName = &""
+var necklace_id: StringName = &""
+var ring1_id: StringName = &""
+var ring2_id: StringName = &""
 var unarmored_defense_ability: StringName = &""
 var unarmored_defense_allows_shield: bool = true
-var is_alive: bool = true
 ## Runtime contents derived from the character's starting equipment.
 var inventory: Inventory = Inventory.new()
 ## Set by the inventory panel; while open, the attack key is ignored.
@@ -76,6 +76,7 @@ var _rng := RandomNumberGenerator.new()
 @onready var health_label: Label3D = $HealthLabel
 @onready var body: MeshInstance3D = $Body
 @onready var visor: MeshInstance3D = $Visor
+@onready var abilities: AbilityComponent = $AbilityComponent
 
 var _gravity: float = float(ProjectSettings.get_setting("physics/3d/default_gravity", 9.8))
 var _sync_timer: float = 0.0
@@ -88,7 +89,12 @@ var _time_since_sync: float = 0.0
 
 
 func _ready() -> void:
+	creature_kind = Creature.Kind.HUMANOID
+	faction = Creature.Faction.PLAYERS
+	super._ready()
 	_rng.randomize()
+	abilities.state_changed.connect(_on_ability_state_changed)
+	abilities.buff_expired.connect(_on_ability_buff_expired)
 	_apply_character()
 	name_label.text = nickname
 	global_position = _slot_position(slot)
@@ -102,18 +108,36 @@ func _apply_character() -> void:
 	var hero_name := str(character.get("name", "")).strip_edges()
 	if not hero_name.is_empty():
 		nickname = hero_name
+	display_name = nickname
 
 	var derived: Variant = character.get("derived", {})
 	if not (derived is Dictionary) or derived.is_empty():
 		return
 
+	_apply_character_stats(false)
+	_build_inventory(derived)
+	_recalculate_armor_class()
+	_setup_abilities()
+
+
+## Rebuilds stats from the current payload without touching the runtime
+## inventory or equipped items. Used by in-game level-up.
+func _apply_character_stats(preserve_hp: bool = true) -> void:
+	var derived: Variant = character.get("derived", {})
+	if not (derived is Dictionary) or derived.is_empty():
+		return
+
+	var old_max := max_hp
 	hero_class = str(character.get("class_name", ""))
 	level = maxi(1, int(character.get("level", 1)))
 	max_hp = maxi(1, int(derived.get("hp", 1)))
-	current_hp = max_hp
-	armor_class = int(derived.get("ac", 10))
+	if preserve_hp:
+		current_hp = mini(max_hp, current_hp + maxi(0, max_hp - old_max))
+	else:
+		current_hp = max_hp
 	passive_perception = int(derived.get("passive_perception", 10))
 	speed_ft = int(derived.get("speed_ft", 30))
+	initiative_bonus = int(derived.get("initiative", 0))
 	move_speed = float(speed_ft) * 0.2
 	proficiency_bonus_value = int(derived.get("proficiency", 2))
 
@@ -135,8 +159,68 @@ func _apply_character() -> void:
 	unarmored_defense_ability = StringName(str(derived.get("unarmored_defense_ability", "")))
 	unarmored_defense_allows_shield = bool(derived.get("unarmored_defense_allows_shield", true))
 
-	_build_inventory(derived)
+	var hero_name := str(character.get("name", "")).strip_edges()
+	if not hero_name.is_empty():
+		nickname = hero_name
+		display_name = nickname
+		if is_instance_valid(name_label):
+			name_label.text = nickname
+
 	_recalculate_armor_class()
+	_setup_abilities()
+	_update_health_label()
+	health_changed.emit(current_hp, max_hp)
+
+
+## Grants the abilities this build unlocks. The server validates the payload
+## before it reaches us, so the same catalog on every peer agrees.
+func _setup_abilities() -> void:
+	var slots: Array[int] = []
+	var derived: Variant = character.get("derived", {})
+	if derived is Dictionary:
+		var raw: Variant = derived.get("spell_slots_by_level", [])
+		if raw is Array:
+			for value in raw:
+				slots.append(maxi(0, int(value)))
+
+	var modifiers := {}
+	for key in ability_scores:
+		modifiers[str(key)] = ability_modifier_for(StringName(str(key)))
+	abilities.setup(AbilityCatalog.for_character(character), level, slots, modifiers)
+
+
+## Client -> server: re-validate and apply a changed character build (level-up).
+func request_character_update(payload: Dictionary) -> void:
+	if not _is_authority():
+		return
+	if multiplayer.is_server():
+		_request_character_update(payload)
+	else:
+		_request_character_update.rpc_id(1, payload)
+
+
+@rpc("any_peer", "reliable")
+func _request_character_update(payload: Dictionary) -> void:
+	if not multiplayer.is_server() or in_combat:
+		return
+	var sender := multiplayer.get_remote_sender_id()
+	if sender != 0 and sender != get_multiplayer_authority():
+		return
+	var draft := CharacterDraft.from_payload(payload)
+	if draft == null or not draft.validate().is_empty():
+		return
+	var validated := draft.to_payload()
+	character = validated
+	_apply_character_stats()
+	_character_sync.rpc(validated)
+
+
+@rpc("any_peer", "call_local", "reliable")
+func _character_sync(payload: Dictionary) -> void:
+	if not _rpc_from_server():
+		return
+	character = payload
+	_apply_character_stats()
 
 
 ## Builds the runtime inventory from the character payload. Kept read-only for
@@ -152,13 +236,16 @@ func _recalculate_armor_class() -> void:
 	var unarmored_modifier := 0
 	if unarmored_defense_ability != &"":
 		unarmored_modifier = ability_modifier_for(unarmored_defense_ability)
+	var has_shield := off_hand_id != &"" \
+		and ItemCatalog.category(off_hand_id) == ItemCatalog.Category.SHIELD
 	armor_class = ItemCatalog.armor_class(
 		ability_modifier_for(&"dexterity"),
 		armor_id,
-		shield_id != &"",
+		has_shield,
 		unarmored_modifier,
 		unarmored_defense_allows_shield
 	)
+	_update_health_label()
 
 
 ## Client -> server: drop a stack on the ground in front of the character.
@@ -215,11 +302,12 @@ func _physics_process(delta: float) -> void:
 	if not is_on_floor():
 		velocity.y -= _gravity * delta
 
-	if Input.is_action_just_pressed("jump") and is_on_floor():
+	var can_move := can_move_in_combat()
+	if can_move and Input.is_action_just_pressed("jump") and is_on_floor():
 		velocity.y = jump_velocity
 
 	# Fixed camera: W always moves up the screen (-Z), A/D across the screen.
-	var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_back") if can_move else Vector2.ZERO
 	var direction := Vector3(input_dir.x, 0.0, input_dir.y)
 	var target := direction * move_speed
 	var acceleration := ground_acceleration if is_on_floor() else air_acceleration
@@ -232,7 +320,10 @@ func _physics_process(delta: float) -> void:
 		var target_yaw := atan2(-direction.x, -direction.z)
 		rotation.y = lerp_angle(rotation.y, target_yaw, minf(1.0, turn_speed * delta))
 
+	var before_move := global_position
 	move_and_slide()
+	if in_combat:
+		spend_movement(_flat_distance_to(before_move))
 
 	_sync_timer += delta
 	if _sync_timer >= 1.0 / sync_rate:
@@ -241,6 +332,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _process(delta: float) -> void:
+	super._process(delta)
 	# Only remote copies interpolate; the authority is driven by physics.
 	if _is_authority() or not _has_remote_target:
 		return
@@ -266,6 +358,9 @@ func _is_authority() -> bool:
 func _unhandled_input(event: InputEvent) -> void:
 	if not _is_authority() or not is_alive or inventory_open:
 		return
+	# Turn-based combat uses action selection + LMB targeting; ignore F/1-4.
+	if in_combat:
+		return
 	if event.is_action_pressed("attack"):
 		if multiplayer.is_server():
 			# An RPC to yourself is rejected without call_local.
@@ -275,29 +370,399 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-# --- equipment --------------------------------------------------------------
+# --- abilities --------------------------------------------------------------
 
-## Called by the inventory UI. The server validates ownership before switching.
-func request_equip(item_id: StringName) -> void:
-	if not _is_authority() or not is_alive:
+func request_use_ability(ability_id: StringName) -> void:
+	if not _is_authority() or not is_alive or inventory_open:
+		return
+	if abilities.find(ability_id) == null:
 		return
 	if multiplayer.is_server():
-		request_equip_item(item_id)
+		request_ability(ability_id)
 	else:
-		request_equip_item.rpc_id(1, item_id)
+		request_ability.rpc_id(1, ability_id)
 
 
+# --- turn-based combat intent ------------------------------------------------
+
+## Called by the combat HUD when the player picks an action before targeting.
+func select_action(action_id: StringName) -> void:
+	selected_action = action_id
+
+
+## LMB on a target after an action was selected.
+func execute_selected_action(target: Creature) -> void:
+	if selected_action == &"" or target == null:
+		return
+	var action := selected_action
+	selected_action = &""
+	if action == &"attack":
+		request_combat_attack(target)
+	else:
+		request_combat_ability(action, target)
+
+
+func request_combat_attack(target: Creature) -> void:
+	if not _is_authority() or not is_alive or target == null:
+		return
+	var manager = get_combat_manager()
+	if manager == null:
+		return
+	if multiplayer.is_server():
+		manager.request_attack(str(name), str(target.name))
+	else:
+		manager.request_attack.rpc_id(1, str(name), str(target.name))
+
+
+func request_combat_ability(ability_id: StringName, target: Creature = null) -> void:
+	if not _is_authority() or not is_alive:
+		return
+	var manager = get_combat_manager()
+	if manager == null:
+		return
+	var target_name := str(target.name) if target != null else ""
+	if multiplayer.is_server():
+		manager.request_ability(str(name), ability_id, target_name)
+	else:
+		manager.request_ability.rpc_id(1, str(name), ability_id, target_name)
+
+
+func request_end_turn() -> void:
+	if not _is_authority():
+		return
+	var manager = get_combat_manager()
+	if manager == null or not manager.active:
+		return
+	if multiplayer.is_server():
+		manager.request_end_turn(str(name))
+	else:
+		manager.request_end_turn.rpc_id(1, str(name))
+
+
+## Client -> server. The server owns uses, cooldowns and the effect roll, so a
+## tampered client cannot heal itself without spending a use.
 @rpc("any_peer", "reliable")
-func request_equip_item(item_id: StringName) -> void:
+func request_ability(ability_id: StringName) -> void:
 	if not multiplayer.is_server() or not is_alive:
 		return
 	var sender := multiplayer.get_remote_sender_id()
 	if sender != 0 and sender != get_multiplayer_authority():
 		return
-	var slot := ItemCatalog.equip_slot(item_id)
-	if slot == ItemCatalog.Slot.NONE or not inventory.has_item(item_id):
+	var manager = get_combat_manager()
+	if manager != null and manager.active:
 		return
+	combat_use_ability(ability_id)
+
+
+## Server-side ability resolution, shared by the out-of-combat RPC and
+## CombatManager (which owns the action/bonus budget and target validation).
+func combat_use_ability(ability_id: StringName, target: Creature = null) -> bool:
+	if not _is_server_context() or not is_alive:
+		return false
+
+	var requested := abilities.find(ability_id)
+	if requested == null:
+		return false
+	if requested.effect_kind == AbilityData.EffectKind.TURN_UNDEAD \
+			and _find_turn_targets(requested).is_empty():
+		_notify_attacker("В радиусе нет нежити.", false)
+		return false
+	if requested.effect_kind == AbilityData.EffectKind.ABJURE_FOES \
+			and _find_abjure_targets(requested).is_empty():
+		_notify_attacker("В радиусе нет врагов.", false)
+		return false
+
+	var result := abilities.try_activate(ability_id)
+	if not bool(result.get("ok", false)):
+		_notify_attacker(_ability_failure_text(String(result.get("reason", ""))), false)
+		return false
+
+	var ability := result.get("ability") as AbilityData
+	if ability == null:
+		return false
+	_apply_ability_result(ability, result, target)
+
+	if multiplayer.has_multiplayer_peer() and not multiplayer.get_peers().is_empty():
+		play_ability.rpc(ability.id)
+	_broadcast_ability_state()
+	return true
+
+
+func _apply_ability_result(ability: AbilityData, result: Dictionary, target: Creature = null) -> void:
+	match ability.effect_kind:
+		AbilityData.EffectKind.SELF_HEAL:
+			var amount := int(result.get("heal", 0))
+			# Report what was actually restored, not overhealing.
+			var healed := mini(amount, maxi(0, max_hp - current_hp))
+			if multiplayer.has_multiplayer_peer() and not multiplayer.get_peers().is_empty():
+				receive_heal.rpc(healed)
+			elif healed > 0:
+				heal(healed)
+			_notify_attacker("«%s»: восстановлено %d HP." % [ability.display_name, healed], true)
+		AbilityData.EffectKind.SELF_BUFF:
+			_notify_attacker("«%s»: активно %.0f с." % [
+				ability.display_name, float(result.get("duration", 0.0)),
+			], true)
+		AbilityData.EffectKind.SELF_SMITE:
+			var slot_level := int(result.get("slot_level", ability.spell_slot_level))
+			var dice := ability.smite_dice_count + maxi(0, slot_level - ability.spell_slot_level)
+			_notify_attacker("«%s»: следующая рукопашная атака +%dd%d (%.0f с)." % [
+				ability.display_name,
+				dice,
+				ability.smite_dice_faces,
+				float(result.get("duration", 0.0)),
+			], true)
+		AbilityData.EffectKind.DIVINE_SPARK:
+			_resolve_divine_spark(ability, int(result.get("amount", 0)), target)
+		AbilityData.EffectKind.TURN_UNDEAD:
+			_resolve_turn_undead(ability)
+		AbilityData.EffectKind.ABJURE_FOES:
+			_resolve_abjure_foes(ability)
+
+
+## Server -> everyone. Mirrors the authoritative uses/cooldowns/buffs.
+@rpc("any_peer", "call_local", "reliable")
+func _ability_state_sync(data: Dictionary) -> void:
+	if not _rpc_from_server():
+		return
+	abilities.apply_state(data)
+
+
+func broadcast_ability_state() -> void:
+	_broadcast_ability_state()
+
+
+func _broadcast_ability_state() -> void:
+	if not _is_server_context():
+		return
+	if multiplayer.has_multiplayer_peer() and not multiplayer.get_peers().is_empty():
+		_ability_state_sync.rpc(abilities.state_payload())
+
+
+func _ability_failure_text(reason: String) -> String:
+	match reason:
+		AbilityComponent.REASON_COOLDOWN:
+			return "Способность ещё перезаряжается."
+		AbilityComponent.REASON_NO_USES:
+			return "Больше нет применений способности."
+		AbilityComponent.REASON_ALREADY_ACTIVE:
+			return "Эта способность уже активна."
+		_:
+			return "Способность недоступна."
+
+
+## Divine Spark: damage the nearest enemy in range, or heal self when alone.
+## The server rolls the Spark amount in AbilityComponent and this method only
+## resolves the target and the Constitution save.
+func _resolve_divine_spark(ability: AbilityData, amount: int, target: Creature = null) -> void:
+	if target == null:
+		target = _find_nearest_combat_target(float(ability.range_ft) * 0.2)
+	if target == null or target == self or not is_hostile_to(target):
+		var heal_target: Creature = target if target != null else self
+		var healed := mini(amount, maxi(0, heal_target.max_hp - heal_target.current_hp))
+		if healed > 0:
+			if multiplayer.has_multiplayer_peer() and not multiplayer.get_peers().is_empty():
+				heal_target.receive_heal.rpc(healed)
+			else:
+				heal_target.heal(healed)
+		_notify_attacker("«%s»: восстановлено %d HP." % [ability.display_name, healed], true)
+		return
+
+	var dc := spell_save_dc_for(ability)
+	var natural := _rng.randi_range(1, 20)
+	var save_ability := ability.save_ability if ability.save_ability != &"" else &"constitution"
+	var save_bonus := _save_bonus_for(target, save_ability)
+	var total := natural + save_bonus
+	var saved := natural == 20 or (natural != 1 and total >= dc)
+	var damage := amount if not saved else maxi(1, int(floor(float(amount) * 0.5)))
+	target.receive_damage.rpc(damage)
+	_notify_attacker("«%s» по «%s»: спасбросок Тел. %d (d20 %d %+d) против КС %d — %d урона." % [
+		ability.display_name,
+		target.nickname,
+		total,
+		natural,
+		save_bonus,
+		dc,
+		damage,
+	], true)
+
+
+func spell_save_dc_for(ability: AbilityData) -> int:
+	var ability_key := ability.dc_ability if ability.dc_ability != &"" else &"wisdom"
+	return 8 + proficiency_bonus_value + ability_modifier_for(ability_key)
+
+
+## Every undead within the ability's range.
+func _find_turn_targets(ability: AbilityData) -> Array[Creature]:
+	return find_undead_in_range(float(ability.range_ft) * 0.2)
+
+
+func _resolve_turn_undead(ability: AbilityData) -> void:
+	var targets := _find_turn_targets(ability)
+	var dc := spell_save_dc_for(ability)
+	var turned := 0
+	var details := PackedStringArray()
+	for target in targets:
+		var save_bonus := _save_bonus_for(target, ability.save_ability)
+		var natural := _rng.randi_range(1, 20)
+		var total := natural + save_bonus
+		var saved := natural == 20 or (natural != 1 and total >= dc)
+		var target_name := _turn_target_name(target)
+		if saved:
+			details.append("%s — спасся (%d)" % [target_name, total])
+			continue
+		turned += 1
+		details.append("%s — обращён" % target_name)
+		if target.has_method("apply_turned"):
+			target.apply_turned(ability.turn_duration, global_position)
+	_notify_attacker("«%s»: обращено %d из %d. %s" % [
+		ability.display_name,
+		turned,
+		targets.size(),
+		", ".join(details),
+	], turned > 0)
+
+
+func _find_abjure_targets(ability: AbilityData) -> Array[Creature]:
+	return find_hostiles_in_range(float(ability.range_ft) * 0.2)
+
+
+func _resolve_abjure_foes(ability: AbilityData) -> void:
+	var targets := _find_abjure_targets(ability)
+	var dc := spell_save_dc_for(ability)
+	var frightened := 0
+	var details := PackedStringArray()
+	for target in targets:
+		var save_bonus := _save_bonus_for(target, ability.save_ability)
+		var natural := _rng.randi_range(1, 20)
+		var total := natural + save_bonus
+		var saved := natural == 20 or (natural != 1 and total >= dc)
+		var target_name := _turn_target_name(target)
+		if saved:
+			details.append("%s — спасся (%d)" % [target_name, total])
+			continue
+		frightened += 1
+		details.append("%s — испуган" % target_name)
+		if target.has_method("apply_frightened"):
+			target.apply_frightened(ability.fear_duration, global_position)
+	_notify_attacker("«%s»: испугано %d из %d. %s" % [
+		ability.display_name,
+		frightened,
+		targets.size(),
+		", ".join(details),
+	], frightened > 0)
+
+
+func _on_status_applied(turned: bool) -> void:
+	super._on_status_applied(turned)
+	if not turned:
+		_notify_attacker("Вас сковал страх: -2 к броскам атаки.", false)
+
+
+func _save_bonus_for(target: Node, ability_id: StringName) -> int:
+	if target is Creature:
+		return (target as Creature).get_save_bonus(ability_id)
+	var saves_value: Variant = target.get("saves")
+	if saves_value is Dictionary:
+		return int(saves_value.get(String(ability_id), 0))
+	if target.has_method("save_bonus"):
+		return int(target.save_bonus(ability_id))
+	return 0
+
+
+func _turn_target_name(target: Node) -> String:
+	if target is Creature:
+		return (target as Creature).get_display_name()
+	return str(target.get("nickname"))
+
+
+## Server helper used by request_attack(): rage halves incoming weapon damage.
+func modify_incoming_damage(amount: int) -> int:
+	if amount <= 0:
+		return 0
+	return maxi(1, ceili(float(amount) * abilities.incoming_damage_multiplier()))
+
+
+@rpc("any_peer", "call_local", "unreliable")
+func play_ability(ability_id: StringName) -> void:
+	if not _rpc_from_server() or not is_alive:
+		return
+	var ability := abilities.find(ability_id)
+	if ability == null:
+		return
+	var tween := create_tween()
+	tween.set_parallel(true)
+	tween.tween_property(body, "scale", Vector3(1.12, 1.12, 1.12), 0.10)
+	tween.tween_property(body, "scale", Vector3.ONE, 0.22).set_delay(0.10)
+	if ability.effect_kind == AbilityData.EffectKind.SELF_BUFF:
+		tween.tween_property(visor, "scale", Vector3(1.5, 1.5, 1.5), 0.10)
+		tween.tween_property(visor, "scale", Vector3.ONE, 0.22).set_delay(0.10)
+
+
+func _on_ability_state_changed() -> void:
+	abilities_changed.emit()
+
+
+func _on_ability_buff_expired(ability: AbilityData) -> void:
+	if not _is_server_context():
+		return
+	_broadcast_ability_state()
+	_notify_attacker("«%s» закончилась." % ability.display_name, false)
+
+
+# --- equipment --------------------------------------------------------------
+
+## Called by the inventory UI. NONE means "pick the first free allowed slot".
+func request_equip(item_id: StringName) -> void:
+	request_equip_slot(item_id, ItemCatalog.Slot.NONE)
+
+
+func request_equip_slot(item_id: StringName, slot: int) -> void:
+	if not _is_authority() or not is_alive:
+		return
+	if multiplayer.is_server():
+		request_equip_item(item_id, slot)
+	else:
+		request_equip_item.rpc_id(1, item_id, slot)
+
+
+@rpc("any_peer", "reliable")
+func request_equip_item(item_id: StringName, slot: int) -> void:
+	if not multiplayer.is_server() or not is_alive:
+		return
+	var sender := multiplayer.get_remote_sender_id()
+	if sender != 0 and sender != get_multiplayer_authority():
+		return
+	var allowed := ItemCatalog.equip_slots_for(item_id)
+	if allowed.is_empty() or not inventory.has_item(item_id):
+		return
+	if slot != ItemCatalog.Slot.NONE and slot not in allowed:
+		return
+	if slot == ItemCatalog.Slot.NONE:
+		slot = _first_free_slot(allowed)
+	if slot == ItemCatalog.Slot.NONE:
+		slot = allowed[0]
 	_equip_local(item_id, slot)
+	_equipment_sync.rpc(_equipment_payload())
+
+
+func request_unequip(slot: int) -> void:
+	if not _is_authority() or not is_alive:
+		return
+	if multiplayer.is_server():
+		request_unequip_item(slot)
+	else:
+		request_unequip_item.rpc_id(1, slot)
+
+
+@rpc("any_peer", "reliable")
+func request_unequip_item(slot: int) -> void:
+	if not multiplayer.is_server() or not is_alive:
+		return
+	var sender := multiplayer.get_remote_sender_id()
+	if sender != 0 and sender != get_multiplayer_authority():
+		return
+	_unequip_local(slot)
 	_equipment_sync.rpc(_equipment_payload())
 
 
@@ -308,36 +773,110 @@ func _equipment_sync(data: Dictionary) -> void:
 	_apply_equipment_payload(data)
 
 
+func get_equipped_id(slot: int) -> StringName:
+	match slot:
+		ItemCatalog.Slot.HEAD: return head_id
+		ItemCatalog.Slot.CLOAK: return cloak_id
+		ItemCatalog.Slot.ARMOR: return armor_id
+		ItemCatalog.Slot.GLOVES: return gloves_id
+		ItemCatalog.Slot.BOOTS: return boots_id
+		ItemCatalog.Slot.NECKLACE: return necklace_id
+		ItemCatalog.Slot.RING_1: return ring1_id
+		ItemCatalog.Slot.RING_2: return ring2_id
+		ItemCatalog.Slot.CLOTHING: return clothing_id
+		ItemCatalog.Slot.MAIN_HAND: return weapon_id
+		ItemCatalog.Slot.OFF_HAND: return off_hand_id
+		_: return &""
+
+
+func is_item_equipped(item_id: StringName) -> bool:
+	if item_id == &"":
+		return false
+	for slot in ItemCatalog.EQUIPMENT_SLOT_ORDER:
+		if get_equipped_id(slot) == item_id:
+			return true
+	return false
+
+
+func _first_free_slot(allowed: Array[int]) -> int:
+	for slot in allowed:
+		if get_equipped_id(slot) == &"":
+			return slot
+	return ItemCatalog.Slot.NONE
+
+
 func _equip_local(item_id: StringName, slot: int) -> void:
 	match slot:
-		ItemCatalog.Slot.WEAPON:
+		ItemCatalog.Slot.HEAD: head_id = item_id
+		ItemCatalog.Slot.CLOAK: cloak_id = item_id
+		ItemCatalog.Slot.ARMOR: armor_id = item_id
+		ItemCatalog.Slot.GLOVES: gloves_id = item_id
+		ItemCatalog.Slot.BOOTS: boots_id = item_id
+		ItemCatalog.Slot.NECKLACE: necklace_id = item_id
+		ItemCatalog.Slot.RING_1: ring1_id = item_id
+		ItemCatalog.Slot.RING_2: ring2_id = item_id
+		ItemCatalog.Slot.CLOTHING: clothing_id = item_id
+		ItemCatalog.Slot.MAIN_HAND:
 			weapon_id = item_id
 			weapon = WeaponTable.get_weapon(item_id)
-		ItemCatalog.Slot.ARMOR:
-			armor_id = item_id
-		ItemCatalog.Slot.CLOTHING:
-			clothing_id = item_id
-		ItemCatalog.Slot.SHIELD:
-			shield_id = item_id
+		ItemCatalog.Slot.OFF_HAND:
+			off_hand_id = item_id
+			off_hand_weapon = WeaponTable.get_weapon(item_id) if WeaponTable.has_weapon(item_id) else {}
+	_recalculate_armor_class()
+	equipment_changed.emit()
+
+
+func _unequip_local(slot: int) -> void:
+	match slot:
+		ItemCatalog.Slot.HEAD: head_id = &""
+		ItemCatalog.Slot.CLOAK: cloak_id = &""
+		ItemCatalog.Slot.ARMOR: armor_id = &""
+		ItemCatalog.Slot.GLOVES: gloves_id = &""
+		ItemCatalog.Slot.BOOTS: boots_id = &""
+		ItemCatalog.Slot.NECKLACE: necklace_id = &""
+		ItemCatalog.Slot.RING_1: ring1_id = &""
+		ItemCatalog.Slot.RING_2: ring2_id = &""
+		ItemCatalog.Slot.CLOTHING: clothing_id = &""
+		ItemCatalog.Slot.MAIN_HAND:
+			weapon_id = &"unarmed"
+			weapon = WeaponTable.get_weapon(weapon_id)
+		ItemCatalog.Slot.OFF_HAND:
+			off_hand_id = &""
+			off_hand_weapon = {}
 	_recalculate_armor_class()
 	equipment_changed.emit()
 
 
 func _equipment_payload() -> Dictionary:
 	return {
-		"weapon": String(weapon_id),
+		"head": String(head_id),
+		"cloak": String(cloak_id),
 		"armor": String(armor_id),
+		"gloves": String(gloves_id),
+		"boots": String(boots_id),
+		"necklace": String(necklace_id),
+		"ring1": String(ring1_id),
+		"ring2": String(ring2_id),
 		"clothing": String(clothing_id),
-		"shield": String(shield_id),
+		"main_hand": String(weapon_id),
+		"off_hand": String(off_hand_id),
 	}
 
 
 func _apply_equipment_payload(data: Dictionary) -> void:
-	weapon_id = StringName(str(data.get("weapon", "unarmed")))
-	weapon = WeaponTable.get_weapon(weapon_id)
+	head_id = StringName(str(data.get("head", "")))
+	cloak_id = StringName(str(data.get("cloak", "")))
 	armor_id = StringName(str(data.get("armor", "")))
+	gloves_id = StringName(str(data.get("gloves", "")))
+	boots_id = StringName(str(data.get("boots", "")))
+	necklace_id = StringName(str(data.get("necklace", "")))
+	ring1_id = StringName(str(data.get("ring1", "")))
+	ring2_id = StringName(str(data.get("ring2", "")))
 	clothing_id = StringName(str(data.get("clothing", "")))
-	shield_id = StringName(str(data.get("shield", "")))
+	weapon_id = StringName(str(data.get("main_hand", "unarmed")))
+	weapon = WeaponTable.get_weapon(weapon_id)
+	off_hand_id = StringName(str(data.get("off_hand", "")))
+	off_hand_weapon = WeaponTable.get_weapon(off_hand_id) if WeaponTable.has_weapon(off_hand_id) else {}
 	_recalculate_armor_class()
 	equipment_changed.emit()
 
@@ -346,19 +885,13 @@ func _apply_equipment_payload(data: Dictionary) -> void:
 ## No automatic replacement: equipping is manual.
 func _revalidate_equipment() -> void:
 	var changed := false
-	if weapon_id != &"unarmed" and not inventory.has_item(weapon_id):
-		weapon_id = &"unarmed"
-		weapon = WeaponTable.get_weapon(weapon_id)
-		changed = true
-	if armor_id != &"" and not inventory.has_item(armor_id):
-		armor_id = &""
-		changed = true
-	if clothing_id != &"" and not inventory.has_item(clothing_id):
-		clothing_id = &""
-		changed = true
-	if shield_id != &"" and not inventory.has_item(shield_id):
-		shield_id = &""
-		changed = true
+	for slot in ItemCatalog.EQUIPMENT_SLOT_ORDER:
+		var item_id := get_equipped_id(slot)
+		if item_id == &"" or item_id == &"unarmed":
+			continue
+		if not inventory.has_item(item_id):
+			_unequip_local(slot)
+			changed = true
 	if changed:
 		_recalculate_armor_class()
 		equipment_changed.emit()
@@ -397,17 +930,10 @@ func _broadcast_inventory() -> void:
 		_inventory_sync.rpc(inventory.to_payload())
 
 
-## True on the real server, and also in a standalone headless run with no peer.
-func _is_server_context() -> bool:
-	if not multiplayer.has_multiplayer_peer():
-		return true
-	return multiplayer.is_server()
-
-
 # --- combat -----------------------------------------------------------------
 
-## Client -> server. The server resolves the attack, so reach, cooldown, AC and
-## damage are authoritative; the owner only sends the intent.
+## Out-of-combat F attack. It only starts the encounter; the actual strike
+## happens on the player's turn through CombatManager.
 @rpc("any_peer", "reliable")
 func request_attack() -> void:
 	if not multiplayer.is_server() or not is_alive:
@@ -415,36 +941,83 @@ func request_attack() -> void:
 	var sender := multiplayer.get_remote_sender_id()
 	if sender != 0 and sender != get_multiplayer_authority():
 		return
-	var now := Time.get_ticks_msec()
-	if now - _last_attack_ms < ATTACK_COOLDOWN_MS:
+	var manager = get_combat_manager()
+	if manager != null and manager.active:
 		return
-	_last_attack_ms = now
-
-	play_swing.rpc()
 	var target := _find_target()
 	if target == null:
 		_notify_attacker("В радиусе атаки никого нет.", false)
 		return
+	if manager != null:
+		if not manager.start_combat(self, target):
+			_notify_attacker("Не удалось начать бой.", false)
+	else:
+		perform_attack(target)
+
+
+## Server-side attack resolution. CombatManager validates the turn and action;
+## this method handles the roll, Action Surge, Smite, Rage and damage.
+func perform_attack(target: Creature) -> void:
+	if not _is_server_context() or not is_alive or target == null or not target.is_alive:
+		return
+	# Action Surge: the next attack is free within the action economy.
+	var free_attack := abilities.has_extra_attack()
+	_last_attack_ms = Time.get_ticks_msec()
+	play_swing.rpc()
+
+	if free_attack:
+		abilities.consume_extra_attack()
+		_broadcast_ability_state()
+	var prefix := "Всплеск действий · " if free_attack else ""
 
 	var natural := _rng.randi_range(1, 20)
 	var total := natural + attack_bonus()
-	var hit := natural != 1 and (natural == 20 or total >= target.armor_class)
+	var hit: bool = natural != 1 and (natural == 20 or total >= int(target.armor_class))
 
 	if not hit:
-		_notify_attacker("Промах по «%s»: %d против КД %d." % [target.nickname, total, target.armor_class], false)
+		_notify_attacker("%sПромах по «%s»: %d против КД %d." % [prefix, target.get_display_name(), total, target.armor_class], false)
 		return
 
 	var critical := natural == 20
+	var melee := not bool(weapon.get("ranged", false))
+	# Smite is declared before the hit roll but only spends its slot on a hit.
+	var smite_damage := 0
+	if melee and abilities.has_smite():
+		var smite := abilities.consume_smite(critical)
+		if bool(smite.get("ok", false)):
+			smite_damage = int(smite.get("damage", 0))
+			_broadcast_ability_state()
+
 	var damage := roll_damage(critical)
+	# Rage adds melee damage; resistance halves the final number on the target.
+	if melee:
+		damage += abilities.damage_bonus()
+	damage += smite_damage
+	damage = target.modify_incoming_damage(damage)
 	target.receive_damage.rpc(damage)
-	_notify_attacker("%s «%s»: %d урона." % [
+	var smite_note := " (кара +%d)" % smite_damage if smite_damage > 0 else ""
+	_notify_attacker("%s%s «%s»: %d урона%s." % [
+		prefix,
 		"Критическое попадание по" if critical else "Попадание по",
-		target.nickname,
+		target.get_display_name(),
 		damage,
+		smite_note,
 	], true)
 
 
+## Server-side entry point for other combatants (e.g. the undead skeleton).
+func notify_combat(text: String, hit: bool) -> void:
+	if not _is_server_context():
+		return
+	_notify_attacker(text, hit)
+
+
 func _notify_attacker(text: String, hit: bool) -> void:
+	# A headless/offline server has no remote peers; emit locally instead of
+	# trying to RPC to a synthetic authority id.
+	if not multiplayer.has_multiplayer_peer() or multiplayer.get_peers().is_empty():
+		combat_message.emit(text, hit)
+		return
 	var owner_id := get_multiplayer_authority()
 	if owner_id == multiplayer.get_unique_id():
 		# The host's own node: call directly, an RPC to yourself is rejected.
@@ -469,24 +1042,11 @@ func play_swing() -> void:
 	tween.tween_property(body, "rotation:x", 0.0, 0.16)
 
 
-## Server -> everyone. Applies damage on every peer; the server also schedules
-## the respawn after the death timer.
-@rpc("any_peer", "call_local", "reliable")
-func receive_damage(amount: int) -> void:
-	if not _rpc_from_server() or amount <= 0:
-		return
-	_set_hp_local(current_hp - amount)
-	if current_hp == 0 and multiplayer.is_server():
-		_respawn_after_delay()
-
-
 @rpc("any_peer", "call_local", "reliable")
 func respawn_at(position: Vector3, hp: int) -> void:
 	if not _rpc_from_server():
 		return
-	global_position = position
-	_set_hp_local(maxi(1, hp))
-	_set_alive(true)
+	revive_at(position, hp)
 
 
 func _respawn_after_delay() -> void:
@@ -496,21 +1056,41 @@ func _respawn_after_delay() -> void:
 	respawn_at.rpc(_slot_position(slot), max_hp)
 
 
-func _find_target() -> PlayerCharacter:
-	var best: PlayerCharacter = null
+func _find_target() -> Creature:
+	return find_nearest_hostile(float(weapon.get("range", 2.2)))
+
+
+func can_reach(target: Creature) -> bool:
+	if target == null:
+		return false
+	return _flat_distance_to(target.global_position) <= float(weapon.get("range", 2.2)) + 0.2
+
+
+## Kept for tests and for abilities that should only consider player targets.
+func _find_nearest_player(max_distance: float) -> PlayerCharacter:
+	return _find_nearest_in_group(&"players", max_distance) as PlayerCharacter
+
+
+## Nearest hostile creature, used by attacks and Divine Spark.
+func _find_nearest_combat_target(max_distance: float) -> Creature:
+	return find_nearest_hostile(max_distance)
+
+
+func _find_nearest_in_group(group: StringName, max_distance: float) -> Node3D:
+	var best: Node3D = null
 	var best_distance := INF
-	var attack_range := float(weapon.get("range", 2.2))
-	for node in get_parent().get_children():
-		if node == self or not (node is PlayerCharacter):
+	for node in get_tree().get_nodes_in_group(group):
+		if node == self or not (node is Node3D):
 			continue
-		var other := node as PlayerCharacter
-		if not other.is_alive:
+		var candidate := node as Node3D
+		var alive: Variant = candidate.get("is_alive")
+		if alive != null and not bool(alive):
 			continue
 		var distance := Vector2(global_position.x, global_position.z).distance_to(
-			Vector2(other.global_position.x, other.global_position.z)
+			Vector2(candidate.global_position.x, candidate.global_position.z)
 		)
-		if distance <= attack_range and distance < best_distance:
-			best = other
+		if distance <= max_distance and distance < best_distance:
+			best = candidate
 			best_distance = distance
 	return best
 
@@ -533,6 +1113,8 @@ func attack_bonus() -> int:
 	var bonus := ability_modifier_for(attack_ability())
 	if WeaponTable.is_proficient(weapon, weapon_training):
 		bonus += proficiency_bonus_value
+	if frightened_time > 0.0:
+		bonus -= FRIGHTENED_ATTACK_PENALTY
 	return bonus
 
 
@@ -549,32 +1131,11 @@ func roll_damage(critical: bool = false) -> int:
 	return maxi(1, total)
 
 
-## True when the RPC came from the server (or was called locally on the host).
-func _rpc_from_server() -> bool:
-	if not multiplayer.has_multiplayer_peer():
-		return true
-	var sender := multiplayer.get_remote_sender_id()
-	if multiplayer.is_server():
-		# Local calls can report either 0 or the server's own id, depending on
-		# whether the RPC was invoked with call_local. Remote clients are never
-		# allowed to drive damage/respawns/swings on the server.
-		return sender == 0 or sender == multiplayer.get_unique_id()
-	return sender == 1
-
-
 ## Character-sheet API for scripts/tests; only this peer may change its HP.
 func set_hp(value: int) -> void:
 	if not _is_authority():
 		return
-	_set_hp_local(value)
-
-
-func _set_hp_local(value: int) -> void:
-	current_hp = clampi(value, 0, max_hp)
-	health_changed.emit(current_hp, max_hp)
-	_update_health_label()
-	if current_hp == 0:
-		_set_alive(false)
+	set_hp_local(value)
 
 
 func apply_damage(amount: int) -> void:
@@ -582,34 +1143,45 @@ func apply_damage(amount: int) -> void:
 		set_hp(current_hp - amount)
 
 
-func heal(amount: int) -> void:
-	if amount > 0:
-		set_hp(current_hp + amount)
+func _on_vitals_changed() -> void:
+	_update_health_label()
 
 
-func _set_alive(value: bool) -> void:
-	if is_alive == value:
-		return
-	is_alive = value
-	body.visible = value
-	visor.visible = value
+func _on_alive_changed(alive: bool) -> void:
+	body.visible = alive
+	visor.visible = alive
 	velocity = Vector3.ZERO
 	_update_health_label()
 	if not _is_authority():
 		return
-	if value:
+	if alive:
 		combat_message.emit("Вы возрождены.", true)
 	else:
 		combat_message.emit("Вы погибли. Возрождение через %.0f с." % RESPAWN_DELAY, false)
 
 
+func _on_death() -> void:
+	# Death ends Rage and any other timed buff.
+	abilities.clear_buffs()
+	_broadcast_ability_state()
+	# In combat the dead skip turns and revive when the encounter ends.
+	var manager = get_combat_manager()
+	if manager != null and manager.active:
+		if manager.current_creature() == self:
+			manager.end_turn(self)
+		return
+	_respawn_after_delay()
+
+
+func _on_revived() -> void:
+	abilities.reset_uses()
+	_broadcast_ability_state()
+
+
 func _update_health_label() -> void:
 	if not is_instance_valid(health_label):
 		return
-	if is_alive:
-		health_label.text = "HP %d / %d" % [current_hp, max_hp]
-	else:
-		health_label.text = "погиб"
+	health_label.text = vitals_line() if is_alive else "%s · погиб" % vitals_line()
 
 
 @rpc("authority", "call_local", "unreliable_ordered", 1)
@@ -640,6 +1212,10 @@ func _sync_state(new_position: Vector3, yaw: float) -> void:
 func _slot_position(slot_index: int) -> Vector3:
 	var angle := float(slot_index) * TAU / float(NetworkManager.MAX_CLIENTS)
 	return Vector3(cos(angle) * 4.0, 0.05, sin(angle) * 4.0)
+
+
+func get_respawn_position() -> Vector3:
+	return _slot_position(slot)
 
 
 func _apply_body_color() -> void:

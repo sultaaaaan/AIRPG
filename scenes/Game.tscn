@@ -1,4 +1,4 @@
-[gd_scene load_steps=16 format=3 uid="uid://c1u0tejjkrari"]
+[gd_scene load_steps=23 format=3 uid="uid://c1u0tejjkrari"]
 
 [ext_resource type="Script" uid="uid://cqppray4js083" path="res://scripts/game.gd" id="1_game"]
 [ext_resource type="Script" path="res://scripts/pause_menu.gd" id="2_pause"]
@@ -6,6 +6,13 @@
 [ext_resource type="PackedScene" path="res://scenes/LootChest.tscn" id="4_chest"]
 [ext_resource type="PackedScene" path="res://scenes/ItemPickup.tscn" id="5_pickup"]
 [ext_resource type="Script" path="res://scripts/ui/nearby_panel.gd" id="6_nearby"]
+[ext_resource type="Script" path="res://scripts/ui/ability_bar.gd" id="7_abilitybar"]
+[ext_resource type="PackedScene" path="res://scenes/UndeadSkeleton.tscn" id="8_undead"]
+[ext_resource type="Script" path="res://scripts/combat/combat_manager.gd" id="9_combat"]
+[ext_resource type="Script" path="res://scripts/ui/combat_hud.gd" id="10_combathud"]
+[ext_resource type="Script" path="res://scripts/ui/combat_log_panel.gd" id="11_combatlog"]
+[ext_resource type="Script" path="res://scripts/ui/hint_plate.gd" id="12_hint"]
+[ext_resource type="Script" path="res://scripts/ui/level_up_panel.gd" id="14_levelup"]
 
 [sub_resource type="Environment" id="Environment_main"]
 background_mode = 1
@@ -69,8 +76,13 @@ corner_radius_top_right = 8
 corner_radius_bottom_right = 8
 corner_radius_bottom_left = 8
 
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_log"]
+
 [node name="Game" type="Node3D" unique_id=482239952]
 script = ExtResource("1_game")
+
+[node name="CombatManager" type="Node" parent="." unique_id=1700000070]
+script = ExtResource("9_combat")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=600699586]
 environment = SubResource("Environment_main")
@@ -161,6 +173,9 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, 4)
 item_id = &"healers_kit"
 display_name = "Набор целителя"
 
+[node name="UndeadSkeleton" parent="." instance=ExtResource("8_undead") unique_id=1700000060]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
 [node name="Players" type="Node3D" parent="." unique_id=683225094]
 
 [node name="DroppedItems" type="Node3D" parent="." unique_id=1700000050]
@@ -175,59 +190,41 @@ fov = 45.0
 
 [node name="HUD" type="CanvasLayer" parent="." unique_id=1818269160]
 
-[node name="Hint" type="Label" parent="HUD" unique_id=180005713]
+[node name="CombatLogPanel" type="PanelContainer" parent="HUD" unique_id=1700000007]
+anchor_bottom = 0.25
 offset_left = 16.0
 offset_top = 12.0
-offset_right = 1000.0
-offset_bottom = 40.0
-theme_override_colors/font_color = Color(1, 1, 1, 0.85)
-theme_override_colors/font_outline_color = Color(0, 0, 0, 0.9)
-theme_override_constants/outline_size = 4
-text = "WASD — движение · Space — прыжок · F — атака · E — взаимодействие · I — инвентарь · Esc — меню"
+offset_right = 430.0
+offset_bottom = -8.0
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxEmpty_log")
+script = ExtResource("11_combatlog")
 
-[node name="StatsPanel" type="PanelContainer" parent="HUD" unique_id=1700000001]
-offset_left = 16.0
-offset_top = 52.0
-offset_right = 420.0
-offset_bottom = 200.0
-theme_override_styles/panel = SubResource("StyleBoxFlat_hud")
-
-[node name="Margin" type="MarginContainer" parent="HUD/StatsPanel" unique_id=1700000002]
+[node name="Margin" type="MarginContainer" parent="HUD/CombatLogPanel" unique_id=1700000100]
 layout_mode = 2
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 8
 
-[node name="Stats" type="VBoxContainer" parent="HUD/StatsPanel/Margin" unique_id=1700000003]
+[node name="VBox" type="VBoxContainer" parent="HUD/CombatLogPanel/Margin" unique_id=1700000101]
 layout_mode = 2
 theme_override_constants/separation = 4
 
-[node name="Title" type="Label" parent="HUD/StatsPanel/Margin/Stats" unique_id=1700000004]
+[node name="Title" type="Label" parent="HUD/CombatLogPanel/Margin/VBox" unique_id=1700000102]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.88, 0.94, 1, 1)
-theme_override_font_sizes/font_size = 18
-text = "Игрок"
+theme_override_colors/font_color = Color(0.72, 0.85, 1, 1)
+theme_override_font_sizes/font_size = 11
+text = "ЖУРНАЛ БОЯ"
 
-[node name="Vitals" type="Label" parent="HUD/StatsPanel/Margin/Stats" unique_id=1700000005]
+[node name="Log" type="RichTextLabel" parent="HUD/CombatLogPanel/Margin/VBox" unique_id=1700000103]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.75, 0.85, 0.95, 1)
-theme_override_font_sizes/font_size = 14
-text = "HP — / —    КД —"
-autowrap_mode = 2
-
-[node name="Skills" type="Label" parent="HUD/StatsPanel/Margin/Stats" unique_id=1700000006]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.62, 0.72, 0.85, 1)
-theme_override_font_sizes/font_size = 12
-text = "Навыки: —"
-autowrap_mode = 2
-
-[node name="CombatLog" type="Label" parent="HUD" unique_id=1700000007]
-offset_left = 16.0
-offset_top = 206.0
-offset_right = 560.0
-offset_bottom = 250.0
-theme_override_colors/font_color = Color(0.9, 0.92, 0.96, 0.95)
-theme_override_colors/font_outline_color = Color(0, 0, 0, 0.9)
-theme_override_constants/outline_size = 4
-theme_override_font_sizes/font_size = 14
+size_flags_vertical = 3
+theme_override_font_sizes/normal_font_size = 11
+theme_override_font_sizes/bold_font_size = 11
+bbcode_enabled = true
+scroll_following = true
+scroll_active = true
 autowrap_mode = 2
 
 [node name="InteractHint" type="Label" parent="HUD" unique_id=1700000025]
@@ -263,6 +260,117 @@ text = "РЯДОМ"
 [node name="List" type="VBoxContainer" parent="HUD/NearbyPanel/Content" unique_id=1700000043]
 layout_mode = 2
 theme_override_constants/separation = 4
+
+[node name="TopRightMenu" type="HBoxContainer" parent="HUD" unique_id=1700000092]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -200.0
+offset_top = 12.0
+offset_right = -16.0
+offset_bottom = 52.0
+grow_horizontal = 0
+theme_override_constants/separation = 8
+alignment = 2
+
+[node name="InventoryButton" type="Button" parent="HUD/TopRightMenu" unique_id=1700000094]
+custom_minimum_size = Vector2(160, 38)
+layout_mode = 2
+text = "Инвентарь  [I]"
+
+[node name="HintPlate" type="PanelContainer" parent="HUD" unique_id=1700000095]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -300.0
+offset_top = 60.0
+offset_right = -16.0
+offset_bottom = 196.0
+grow_horizontal = 0
+theme_override_styles/panel = SubResource("StyleBoxFlat_hud")
+script = ExtResource("12_hint")
+
+[node name="Label" type="Label" parent="HUD/HintPlate" unique_id=1700000096]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.78, 0.88, 1, 1)
+theme_override_font_sizes/font_size = 11
+text = "WASD — движение · Space — прыжок\nF — начать бой · ЛКМ — цель\nE — взаимодействие · I — инвентарь\nEsc — закрыть окно / меню"
+autowrap_mode = 2
+
+[node name="CombatHUD" type="Control" parent="HUD" unique_id=1700000080]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("10_combathud")
+
+[node name="TurnPanel" type="PanelContainer" parent="HUD/CombatHUD" unique_id=1700000081]
+layout_mode = 3
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -340.0
+offset_top = 186.0
+offset_right = -16.0
+offset_bottom = 410.0
+grow_horizontal = 0
+theme_override_styles/panel = SubResource("StyleBoxFlat_hud")
+
+[node name="Margin" type="MarginContainer" parent="HUD/CombatHUD/TurnPanel" unique_id=1700000082]
+layout_mode = 2
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 8
+
+[node name="VBox" type="VBoxContainer" parent="HUD/CombatHUD/TurnPanel/Margin" unique_id=1700000083]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Round" type="Label" parent="HUD/CombatHUD/TurnPanel/Margin/VBox" unique_id=1700000084]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9, 0.82, 0.55, 1)
+theme_override_font_sizes/font_size = 16
+text = "Раунд 1 · 60 с"
+
+[node name="Queue" type="Label" parent="HUD/CombatHUD/TurnPanel/Margin/VBox" unique_id=1700000085]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.78, 0.88, 1, 1)
+theme_override_font_sizes/font_size = 13
+text = ""
+autowrap_mode = 2
+
+[node name="Selected" type="Label" parent="HUD/CombatHUD/TurnPanel/Margin/VBox" unique_id=1700000086]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.65, 0.9, 0.7, 1)
+theme_override_font_sizes/font_size = 12
+text = "Действие не выбрано"
+autowrap_mode = 2
+
+[node name="AbilityBar" type="PanelContainer" parent="HUD" unique_id=1700000050]
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -360.0
+offset_top = -150.0
+offset_right = 360.0
+offset_bottom = -12.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_hud")
+script = ExtResource("7_abilitybar")
+
+[node name="Grid" type="GridContainer" parent="HUD/AbilityBar" unique_id=1700000051]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/h_separation = 4
+theme_override_constants/v_separation = 4
+columns = 8
 
 [node name="PauseMenu" type="CanvasLayer" parent="." unique_id=1082513466]
 process_mode = 3
@@ -321,6 +429,11 @@ text = "Выйти в лобби"
 custom_minimum_size = Vector2(0, 42)
 layout_mode = 2
 text = "Выйти из игры"
+
+[node name="LevelUpPanel" type="CanvasLayer" parent="." unique_id=1700000130]
+visible = false
+layer = 10
+script = ExtResource("14_levelup")
 
 [node name="InventoryPanel" type="CanvasLayer" parent="." unique_id=1700000010]
 visible = false

@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_vgppd"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_s3owl"]
+[ext_resource type="Script" path="res://scripts/items/weapon_profile.gd" id="3_410yq"]
+
+[sub_resource type="Resource" id="Resource_oqnre"]
+script = ExtResource("1_vgppd")
+proficiency = Array[StringName]([&"martial"])
+
+[sub_resource type="Resource" id="Resource_h200a"]
+script = ExtResource("3_410yq")
+damage = "1d8"
+damage_type = &"slashing"
+properties = Array[StringName]([&"versatile"])
+versatile_damage = "1d10"
+range_normal_ft = 5
+reach_ft = 5
+range_units = 2.2
+mastery = &"sap"
+category = &"martial"
+
+[resource]
+script = ExtResource("2_s3owl")
+id = &"longsword"
+display_name = "Длинный меч"
+display_name_en = "Longsword"
+category = 0
+subcategory = &"martial_melee"
+weight_lb = 3.0
+value_cp = 1500
+equip_slots = Array[int]([10, 11])
+requirements = SubResource("Resource_oqnre")
+weapon = SubResource("Resource_h200a")

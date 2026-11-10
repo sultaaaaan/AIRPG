@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_pa8bs"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_7mbu5"]
+
+[sub_resource type="Resource" id="Resource_yq7e8"]
+script = ExtResource("1_pa8bs")
+
+[resource]
+script = ExtResource("2_7mbu5")
+id = &"burglars_pack"
+display_name = "Набор взломщика"
+display_name_en = "Burglar's Pack"
+category = 4
+subcategory = &"pack"
+tags = Array[StringName]([&"pack"])
+weight_lb = 30.0
+value_cp = 1600
+requirements = SubResource("Resource_yq7e8")

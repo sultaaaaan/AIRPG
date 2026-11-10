@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/armor_profile.gd" id="1_s41xg"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="2_0mdei"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="3_pspjo"]
+
+[sub_resource type="Resource" id="Resource_is605"]
+script = ExtResource("1_s41xg")
+base_ac = 11
+don_time = "1 минута"
+doff_time = "1 минута"
+
+[sub_resource type="Resource" id="Resource_x1vp7"]
+script = ExtResource("2_0mdei")
+proficiency = Array[StringName]([&"light_armor"])
+
+[resource]
+script = ExtResource("3_pspjo")
+id = &"leather_armor"
+display_name = "Кожаный доспех"
+display_name_en = "Leather Armor"
+category = 1
+subcategory = &"light"
+weight_lb = 10.0
+value_cp = 1000
+equip_slots = Array[int]([3])
+requirements = SubResource("Resource_x1vp7")
+armor = SubResource("Resource_is605")

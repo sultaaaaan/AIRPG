@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_q0kd8"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_ku7td"]
+
+[sub_resource type="Resource" id="Resource_ddjlu"]
+script = ExtResource("1_q0kd8")
+
+[resource]
+script = ExtResource("2_ku7td")
+id = &"scholars_pack"
+display_name = "Набор учёного"
+display_name_en = "Scholar's Pack"
+category = 4
+subcategory = &"pack"
+tags = Array[StringName]([&"pack"])
+weight_lb = 30.0
+value_cp = 4000
+requirements = SubResource("Resource_ddjlu")

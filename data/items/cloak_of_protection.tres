@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_wawjr"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_iwa3v"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_qvrdh"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_df20j"]
+
+[sub_resource type="Resource" id="Resource_u5hdx"]
+script = ExtResource("1_wawjr")
+stat = &"ac"
+value = 1
+source = &"cloak_of_protection"
+
+[sub_resource type="Resource" id="Resource_lv4m8"]
+script = ExtResource("1_wawjr")
+stat = &"saving_throws"
+value = 1
+source = &"cloak_of_protection"
+
+[sub_resource type="Resource" id="Resource_abhou"]
+script = ExtResource("2_iwa3v")
+requires_attunement = true
+bonuses = Array[ExtResource("1_wawjr")]([SubResource("Resource_u5hdx"), SubResource("Resource_lv4m8")])
+
+[sub_resource type="Resource" id="Resource_io7yc"]
+script = ExtResource("3_qvrdh")
+
+[resource]
+script = ExtResource("4_df20j")
+id = &"cloak_of_protection"
+display_name = "Плащ защиты"
+display_name_en = "Cloak of Protection"
+description = "+1 к КД и спасброскам. Требует настройки."
+category = 3
+subcategory = &"wondrous"
+tags = Array[StringName]([&"magical"])
+rarity = 1
+weight_lb = 1.0
+value_cp = 50000
+equip_slots = Array[int]([2])
+requirements = SubResource("Resource_io7yc")
+magic = SubResource("Resource_abhou")

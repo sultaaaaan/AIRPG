@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_uoo8b"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_ad4mc"]
+
+[sub_resource type="Resource" id="Resource_rd6vw"]
+script = ExtResource("1_uoo8b")
+
+[resource]
+script = ExtResource("2_ad4mc")
+id = &"artisan_tools"
+display_name = "Ремесленный инструмент"
+display_name_en = "Artisan's Tools"
+category = 4
+subcategory = &"tool"
+tags = Array[StringName]([&"tool"])
+weight_lb = 5.0
+value_cp = 500
+requirements = SubResource("Resource_rd6vw")

@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_x8ovl"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_xeyxd"]
+[ext_resource type="Script" path="res://scripts/items/weapon_profile.gd" id="3_xu04f"]
+
+[sub_resource type="Resource" id="Resource_giygp"]
+script = ExtResource("1_x8ovl")
+proficiency = Array[StringName]([&"martial"])
+
+[sub_resource type="Resource" id="Resource_bwdk6"]
+script = ExtResource("3_xu04f")
+damage = "1d8"
+damage_type = &"bludgeoning"
+range_normal_ft = 5
+reach_ft = 5
+range_units = 2.2
+mastery = &"sap"
+category = &"martial"
+
+[resource]
+script = ExtResource("2_xeyxd")
+id = &"flail"
+display_name = "Цеп"
+display_name_en = "Flail"
+category = 0
+subcategory = &"martial_melee"
+weight_lb = 2.0
+value_cp = 1000
+equip_slots = Array[int]([10, 11])
+requirements = SubResource("Resource_giygp")
+weapon = SubResource("Resource_bwdk6")

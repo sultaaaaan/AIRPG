@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_gxlca"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_3ak8e"]
+
+[sub_resource type="Resource" id="Resource_wyo3f"]
+script = ExtResource("1_gxlca")
+
+[resource]
+script = ExtResource("2_3ak8e")
+id = &"lamp"
+display_name = "Лампа"
+display_name_en = "Lamp"
+category = 4
+subcategory = &"light_source"
+tags = Array[StringName]([&"light_source"])
+weight_lb = 1.0
+value_cp = 50
+requirements = SubResource("Resource_wyo3f")

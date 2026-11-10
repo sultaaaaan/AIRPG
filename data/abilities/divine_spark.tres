@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="AbilityData" format=3]
+
+[ext_resource type="Script" path="res://scripts/abilities/ability_data.gd" id="1_ability"]
+
+[resource]
+script = ExtResource("1_ability")
+id = &"divine_spark"
+display_name = "Божественная искра"
+description = "Потратьте заряд Божественного канала: ближайший враг в радиусе 30 фт получает 1d8 + МУД урона (спасбросок Тел. — половина). Если врагов рядом нет, вы восстанавливаете столько же HP. 2 заряда; восстанавливаются после возрождения."
+class_id = &"cleric"
+min_level = 2
+order = 10
+effect_kind = 4
+action_cost = 1
+requires_target = true
+max_uses = 2
+resource_id = &"channel_divinity"
+cooldown = 2.0
+range_ft = 30
+spark_dice_count = 1
+spark_dice_faces = 8
+spark_ability = &"wisdom"
+save_ability = &"constitution"

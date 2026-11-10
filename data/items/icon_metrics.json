@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "master": {
+    "width": 128,
+    "height": 128,
+    "safe_area": 112,
+    "padding": 8,
+    "format": "png",
+    "color_space": "sRGB",
+    "alpha": true
+  },
+  "display": {
+    "grid": 48,
+    "equipment": 44,
+    "detail": 96,
+    "compact": 32,
+    "fallback": 48
+  },
+  "slots": {
+    "grid": { "width": 64, "height": 48 },
+    "equipment": { "width": 145, "height": 52 }
+  },
+  "path_pattern": "res://assets/items/icons/{id}.png",
+  "import": {
+    "compress_mode": "lossless",
+    "mipmaps": true,
+    "filter": "linear",
+    "fix_alpha_border": true,
+    "detect_3d": false
+  },
+  "fallback": {
+    "shape": "rounded_rect",
+    "label": "two_letters",
+    "background": "category_color"
+  }
+}

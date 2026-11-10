@@ -1,0 +1,490 @@
+class_name Creature
+extends CharacterBody3D
+## Base class for every combat-capable being in AIRPG.
+##
+## Owns the shared contract: identity, faction, hit points, armour class,
+## saving throws, damage/death, the Turn Undead / Frightened status timers and
+## the "nearest hostile" queries used by attacks and abilities.
+##
+## Subclasses keep their own concerns:
+##   PlayerCharacter  -> input, movement, abilities, inventory, networking
+##   UndeadSkeleton   -> server AI, steering, respawn
+##
+## The hierarchy is intentionally shallow. Prefer composition for new behaviour
+## (components/child nodes) and only extend Creature for a new *kind of being*.
+
+signal health_changed(current: int, maximum: int)
+signal died(creature: Creature)
+signal revived(creature: Creature)
+signal status_changed
+
+enum Kind {
+	HUMANOID,
+	UNDEAD,
+	BEAST,
+	CONSTRUCT,
+	MONSTROSITY,
+	OTHER,
+}
+
+enum Faction {
+	PLAYERS,
+	MONSTERS,
+	NEUTRAL,
+}
+
+const FRIGHTENED_ATTACK_PENALTY: int = 2
+
+@export_group("Identity")
+@export var display_name: String = "Существо"
+@export var nickname: String = "Существо"
+@export var creature_kind: Kind = Kind.HUMANOID
+@export var faction: Faction = Faction.NEUTRAL
+
+@export_group("Combat")
+@export var max_hp: int = 1
+@export var armor_class: int = 10
+## Initiative modifier added to the d20 roll at combat start.
+@export var initiative_bonus: int = 0
+## Character/monster level shown in the overhead vitals line.
+@export var level: int = 1
+## Movement speed in feet; 1 foot = 0.2 world units in this project.
+@export var speed_ft: int = 30
+## Saving throw bonuses by ability id, e.g. {"wisdom": 3, "constitution": 1}.
+@export var saves: Dictionary = {}
+## Whether attacks and abilities may pick this creature as a target.
+@export var combat_target: bool = true
+
+var current_hp: int = 1
+var is_alive: bool = true
+
+## Turn Undead status (only meaningful for undead creatures).
+var turned_time: float = 0.0
+var turn_source: Vector3 = Vector3.ZERO
+## Frightened status (Abjure Foes and future fear effects).
+var frightened_time: float = 0.0
+var fright_source: Vector3 = Vector3.ZERO
+
+## Turn-based combat state, driven by CombatManager.
+var in_combat: bool = false
+var is_current_turn: bool = false
+var action_available: bool = true
+var bonus_available: bool = true
+var movement_left: float = 0.0
+var turn_start_position: Vector3 = Vector3.ZERO
+var selected_action: StringName = &""
+## Explicit enemies created by a PvP attack. Monsters are hostile by faction.
+var combat_enemies: Array[Creature] = []
+## Untyped to avoid a cyclic class reference with CombatManager.
+var combat_manager: Node = null
+
+
+func _ready() -> void:
+	current_hp = max_hp
+	add_to_group("creatures")
+	if combat_target:
+		add_to_group("combat_targets")
+	if is_undead():
+		add_to_group("undead")
+	if faction == Faction.PLAYERS:
+		add_to_group("players")
+	if faction == Faction.MONSTERS:
+		add_to_group("monsters")
+
+
+func _process(delta: float) -> void:
+	# In turn-based combat statuses advance once per round instead of per frame.
+	if in_combat:
+		return
+	_tick_statuses(delta)
+
+
+func _tick_statuses(amount: float) -> void:
+	var changed := false
+	if turned_time > 0.0:
+		turned_time = maxf(0.0, turned_time - amount)
+		changed = true
+	if frightened_time > 0.0:
+		frightened_time = maxf(0.0, frightened_time - amount)
+		changed = true
+	if changed:
+		status_changed.emit()
+
+
+## One D&D round is six seconds. CombatManager calls this at round start.
+func tick_combat_round() -> void:
+	_tick_statuses(6.0)
+
+
+func broadcast_status() -> void:
+	_broadcast_status()
+
+
+# --- identity ---------------------------------------------------------------
+
+func is_undead() -> bool:
+	return creature_kind == Kind.UNDEAD
+
+
+func get_display_name() -> String:
+	return display_name if not display_name.is_empty() else nickname
+
+
+func is_hostile_to(other: Creature) -> bool:
+	if other == null or other == self:
+		return false
+	if faction != Faction.NEUTRAL and other.faction != Faction.NEUTRAL and faction != other.faction:
+		return true
+	return other in combat_enemies or self in other.combat_enemies
+
+
+func add_combat_enemy(other: Creature) -> void:
+	if other == null or other == self:
+		return
+	if other not in combat_enemies:
+		combat_enemies.append(other)
+	if self not in other.combat_enemies:
+		other.combat_enemies.append(self)
+
+
+func clear_combat_enemies() -> void:
+	combat_enemies.clear()
+
+
+func get_save_bonus(ability: StringName) -> int:
+	return int(saves.get(String(ability), 0))
+
+
+## One standard overhead line for every creature:
+## HP current/max · AC · level.
+func vitals_line() -> String:
+	return "HP %d/%d · КД %d · %d ур." % [current_hp, max_hp, armor_class, level]
+
+
+# --- turn-based combat state ------------------------------------------------
+
+func get_combat_manager() -> Node:
+	if combat_manager == null or not is_instance_valid(combat_manager):
+		combat_manager = get_tree().get_first_node_in_group("combat_manager")
+	return combat_manager
+
+
+## Movement budget for one turn, in world units.
+func movement_budget_units() -> float:
+	return float(speed_ft) * 0.2
+
+
+func begin_combat_turn() -> void:
+	in_combat = true
+	is_current_turn = true
+	action_available = true
+	bonus_available = true
+	movement_left = movement_budget_units()
+	turn_start_position = global_position
+
+
+func end_combat_turn() -> void:
+	is_current_turn = false
+	movement_left = 0.0
+
+
+func enter_combat() -> void:
+	in_combat = true
+	is_current_turn = false
+	action_available = false
+	bonus_available = false
+	movement_left = 0.0
+
+
+func leave_combat() -> void:
+	in_combat = false
+	is_current_turn = false
+	action_available = true
+	bonus_available = true
+	movement_left = 0.0
+	selected_action = &""
+
+
+func can_move_in_combat() -> bool:
+	return not in_combat or (is_current_turn and movement_left > 0.001)
+
+
+func spend_action() -> bool:
+	if in_combat and not action_available:
+		return false
+	if in_combat:
+		action_available = false
+	return true
+
+
+func spend_bonus() -> bool:
+	if in_combat and not bonus_available:
+		return false
+	if in_combat:
+		bonus_available = false
+	return true
+
+
+func spend_movement(distance: float) -> void:
+	if not in_combat or distance <= 0.0:
+		return
+	movement_left = maxf(0.0, movement_left - distance)
+
+
+# --- targeting --------------------------------------------------------------
+
+func find_nearest_hostile(max_distance: float) -> Creature:
+	var best: Creature = null
+	var best_distance := INF
+	for node in get_tree().get_nodes_in_group("creatures"):
+		if node == self or not (node is Creature):
+			continue
+		var other := node as Creature
+		if not other.is_alive or not is_hostile_to(other):
+			continue
+		var distance := _flat_distance_to(other.global_position)
+		if distance <= max_distance and distance < best_distance:
+			best = other
+			best_distance = distance
+	return best
+
+
+func find_hostiles_in_range(max_distance: float) -> Array[Creature]:
+	var out: Array[Creature] = []
+	for node in get_tree().get_nodes_in_group("creatures"):
+		if node == self or not (node is Creature):
+			continue
+		var other := node as Creature
+		if not other.is_alive or not is_hostile_to(other):
+			continue
+		if _flat_distance_to(other.global_position) <= max_distance:
+			out.append(other)
+	return out
+
+
+func find_undead_in_range(max_distance: float) -> Array[Creature]:
+	var out: Array[Creature] = []
+	for node in get_tree().get_nodes_in_group("creatures"):
+		if node == self or not (node is Creature):
+			continue
+		var other := node as Creature
+		if not other.is_alive or not other.is_undead():
+			continue
+		if _flat_distance_to(other.global_position) <= max_distance:
+			out.append(other)
+	return out
+
+
+func _flat_distance_to(point: Vector3) -> float:
+	return Vector2(global_position.x, global_position.z).distance_to(Vector2(point.x, point.z))
+
+
+## Where this creature comes back after combat. Override in subclasses.
+func get_respawn_position() -> Vector3:
+	return global_position
+
+
+# --- damage, death, revival -------------------------------------------------
+
+func set_hp_local(value: int) -> void:
+	current_hp = clampi(value, 0, max_hp)
+	health_changed.emit(current_hp, max_hp)
+	_on_vitals_changed()
+	if current_hp == 0:
+		_kill()
+
+
+func heal(amount: int) -> void:
+	if amount > 0 and is_alive:
+		set_hp_local(current_hp + amount)
+
+
+## Override when a creature reduces incoming damage (e.g. Rage).
+func modify_incoming_damage(amount: int) -> int:
+	return maxi(0, amount)
+
+
+## Server -> everyone. Subclasses normally do not override this; use the
+## _on_damaged/_on_death hooks instead.
+@rpc("any_peer", "call_local", "reliable")
+func receive_damage(amount: int) -> void:
+	if not _rpc_from_server() or amount <= 0 or not is_alive:
+		return
+	current_hp = maxi(0, current_hp - amount)
+	clear_statuses()
+	_on_damaged(amount)
+	health_changed.emit(current_hp, max_hp)
+	_on_vitals_changed()
+	if current_hp == 0:
+		_kill()
+
+
+## Server -> everyone. Used by healing abilities and Second Wind.
+@rpc("any_peer", "call_local", "reliable")
+func receive_heal(amount: int) -> void:
+	if not _rpc_from_server() or amount <= 0 or not is_alive:
+		return
+	heal(amount)
+
+
+func _kill() -> void:
+	if not is_alive:
+		return
+	is_alive = false
+	clear_statuses()
+	_on_alive_changed(false)
+	died.emit(self)
+	_broadcast_alive()
+	if _is_server_context():
+		_on_death()
+
+
+func revive_at(position: Vector3, hp: int) -> void:
+	global_position = position
+	current_hp = clampi(hp, 1, max_hp)
+	is_alive = true
+	clear_statuses()
+	_on_alive_changed(true)
+	health_changed.emit(current_hp, max_hp)
+	_on_vitals_changed()
+	revived.emit(self)
+	_broadcast_alive()
+	if _is_server_context():
+		_on_revived()
+
+
+func _broadcast_alive() -> void:
+	if not _is_server_context():
+		return
+	if multiplayer.has_multiplayer_peer() and not multiplayer.get_peers().is_empty():
+		_alive_sync.rpc(is_alive)
+
+
+@rpc("authority", "call_local", "reliable")
+func _alive_sync(alive: bool) -> void:
+	if _is_server_context() or is_alive == alive:
+		return
+	is_alive = alive
+	if is_alive and current_hp <= 0:
+		current_hp = 1
+	_on_alive_changed(alive)
+	_on_vitals_changed()
+
+
+# --- statuses ---------------------------------------------------------------
+
+## Turn Undead. Only undead creatures are affected.
+func apply_turned(duration: float, source_position: Vector3 = Vector3.ZERO) -> void:
+	if not _is_server_context() or not is_alive or duration <= 0.0 or not is_undead():
+		return
+	turned_time = maxf(turned_time, duration)
+	turn_source = source_position
+	_on_status_applied(true)
+	_broadcast_status()
+
+
+## Abjure Foes and future fear effects.
+func apply_frightened(duration: float, source_position: Vector3 = Vector3.ZERO) -> void:
+	if not _is_server_context() or not is_alive or duration <= 0.0:
+		return
+	frightened_time = maxf(frightened_time, duration)
+	fright_source = source_position
+	_on_status_applied(false)
+	_broadcast_status()
+
+
+func is_turned() -> bool:
+	return turned_time > 0.0
+
+
+func is_frightened() -> bool:
+	return frightened_time > 0.0
+
+
+func clear_statuses() -> void:
+	if turned_time <= 0.0 and frightened_time <= 0.0:
+		return
+	turned_time = 0.0
+	frightened_time = 0.0
+	turn_source = Vector3.ZERO
+	fright_source = Vector3.ZERO
+	status_changed.emit()
+
+
+func _broadcast_status() -> void:
+	if not _is_server_context():
+		return
+	if multiplayer.has_multiplayer_peer() and not multiplayer.get_peers().is_empty():
+		_status_sync.rpc(turned_time, turn_source, frightened_time, fright_source)
+
+
+@rpc("authority", "call_local", "reliable")
+func _status_sync(turned: float, turn_src: Vector3, frightened: float, fear_src: Vector3) -> void:
+	if _is_server_context():
+		return
+	turned_time = maxf(0.0, turned)
+	turn_source = turn_src
+	frightened_time = maxf(0.0, frightened)
+	fright_source = fear_src
+	status_changed.emit()
+
+
+# --- networking helpers -----------------------------------------------------
+
+## True on the real server, and also in a standalone run with no ENet peer.
+func _is_server_context() -> bool:
+	if not multiplayer.has_multiplayer_peer():
+		return true
+	return multiplayer.is_server()
+
+
+## True when the RPC came from the server (or was called locally on the host).
+func _rpc_from_server() -> bool:
+	if not multiplayer.has_multiplayer_peer():
+		return true
+	var sender := multiplayer.get_remote_sender_id()
+	if multiplayer.is_server():
+		return sender == 0 or sender == multiplayer.get_unique_id()
+	return sender == 1
+
+
+## Server-side hook for combat messages to this creature's owner.
+func notify_combat(_text: String, _hit: bool) -> void:
+	pass
+
+
+## Server-only AI turn hook. Player-controlled creatures do nothing here.
+func take_combat_turn(_combat: Node) -> void:
+	await get_tree().process_frame
+
+
+# --- subclass hooks ---------------------------------------------------------
+
+## Called after HP changed, on every peer. Refresh labels/bars here.
+func _on_vitals_changed() -> void:
+	pass
+
+
+## Called on every peer when the creature dies or is revived.
+func _on_alive_changed(_alive: bool) -> void:
+	pass
+
+
+## Called after a status is applied on the server.
+func _on_status_applied(_turned: bool) -> void:
+	status_changed.emit()
+
+
+## Server-only: schedule respawn / clean up AI here.
+func _on_death() -> void:
+	pass
+
+
+## Server-only: restore resources on revival here.
+func _on_revived() -> void:
+	pass
+
+
+## Server-only: hook after damage was applied (before death is resolved).
+func _on_damaged(_amount: int) -> void:
+	pass

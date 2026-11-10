@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_e2lxi"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_xyxum"]
+[ext_resource type="Script" path="res://scripts/items/weapon_profile.gd" id="3_mi4fu"]
+
+[sub_resource type="Resource" id="Resource_7b00g"]
+script = ExtResource("1_e2lxi")
+proficiency = Array[StringName]([&"martial"])
+
+[sub_resource type="Resource" id="Resource_r7r45"]
+script = ExtResource("3_mi4fu")
+damage = "1d6"
+damage_type = &"piercing"
+properties = Array[StringName]([&"finesse", &"light"])
+range_normal_ft = 5
+reach_ft = 5
+range_units = 2.2
+mastery = &"vex"
+category = &"martial"
+
+[resource]
+script = ExtResource("2_xyxum")
+id = &"shortsword"
+display_name = "Короткий меч"
+display_name_en = "Shortsword"
+category = 0
+subcategory = &"martial_melee"
+weight_lb = 2.0
+value_cp = 1000
+equip_slots = Array[int]([10, 11])
+requirements = SubResource("Resource_7b00g")
+weapon = SubResource("Resource_r7r45")

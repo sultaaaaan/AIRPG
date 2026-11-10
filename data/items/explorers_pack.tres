@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_y7x7o"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_614vy"]
+
+[sub_resource type="Resource" id="Resource_yruhf"]
+script = ExtResource("1_y7x7o")
+
+[resource]
+script = ExtResource("2_614vy")
+id = &"explorers_pack"
+display_name = "Набор путешественника"
+display_name_en = "Explorer's Pack"
+category = 4
+subcategory = &"pack"
+tags = Array[StringName]([&"pack"])
+weight_lb = 30.0
+value_cp = 1000
+requirements = SubResource("Resource_yruhf")

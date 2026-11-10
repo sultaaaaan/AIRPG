@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_22fbi"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_jhgp1"]
+
+[sub_resource type="Resource" id="Resource_kgl3r"]
+script = ExtResource("1_22fbi")
+
+[resource]
+script = ExtResource("2_jhgp1")
+id = &"arrow"
+display_name = "Стрела"
+display_name_en = "Arrow"
+category = 0
+subcategory = &"ammunition"
+tags = Array[StringName]([&"ammunition"])
+weight_lb = 0.05
+value_cp = 5
+max_stack = 999
+requirements = SubResource("Resource_kgl3r")

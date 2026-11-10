@@ -1,53 +1,49 @@
 class_name InventoryPanel
 extends CanvasLayer
-## Two-column, slot-grid inventory screen.
+## Full inventory screen:
+##   left   — character profile / stats / skills
+##   centre — 11 equipment slots
+##   right  — 5×8 backpack
+##   bottom — nearby ground items or an open chest
 ##
-## Left grid: nearby ground items or the contents of an open chest.
-## Right side: equipment slots (weapon / armour / clothing / shield) plus the
-## player's 5×8 backpack grid. Click a slot to select it; the details bar below
-## offers the valid action (equip / take / pick up / put into chest).
-##
-## All mutations go through the server; the panel only renders synced state.
+## All item mutations go through the server; this screen only renders synced
+## state. Level-up is a local profile action and is sent to the server through
+## PlayerCharacter.request_character_update().
 
 signal toggled(open: bool)
 
-const COLUMNS: int = 5
+const BACKPACK_COLUMNS: int = 5
 const SLOT_SIZE := Vector2(64, 48)
-
 const ACCENT := Color(0.72, 0.85, 1.0)
 const MUTED := Color(0.62, 0.7, 0.82)
 const GOOD := Color(0.6, 0.95, 0.7)
 
-@onready var gold_label: Label = $Center/Panel/Margin/Content/Header/GoldLabel
-@onready var close_button: Button = $Center/Panel/Margin/Content/Header/CloseButton
-@onready var external_title: Label = $Center/Panel/Margin/Content/Columns/ExternalPanel/ExternalContent/ExternalTitle
-@onready var external_grid: GridContainer = $Center/Panel/Margin/Content/Columns/ExternalPanel/ExternalContent/ExternalScroll/ExternalGrid
-@onready var equipment_row: HBoxContainer = $Center/Panel/Margin/Content/Columns/PlayerPanel/PlayerContent/EquipmentRow
-@onready var equipped_label: Label = $Center/Panel/Margin/Content/Columns/PlayerPanel/PlayerContent/EquippedLabel
-@onready var player_grid: GridContainer = $Center/Panel/Margin/Content/Columns/PlayerPanel/PlayerContent/PlayerScroll/PlayerGrid
-@onready var details_label: Label = $Center/Panel/Margin/Content/Details/DetailsLabel
-@onready var primary_button: Button = $Center/Panel/Margin/Content/Details/PrimaryButton
-@onready var secondary_button: Button = $Center/Panel/Margin/Content/Details/SecondaryButton
-@onready var drop_button: Button = $Center/Panel/Margin/Content/Details/DropButton
-
 var _player: PlayerCharacter = null
+var _level_up_panel: LevelUpPanel = null
 var _container: LootChest = null
 var _nearby: Array = []
 var _nearby_ids: Array = []
 var _selection: Dictionary = {}
 
+var _gold_label: Label
+var _character_text: RichTextLabel
+var _level_button: Button
+var _level_hint: Label
+var _equipment_grid: GridContainer
+var _equipped_label: Label
+var _backpack_grid: GridContainer
+var _external_panel: PanelContainer
+var _external_title: Label
+var _external_grid: GridContainer
+var _details_label: Label
+var _primary_button: Button
+var _secondary_button: Button
+var _drop_button: Button
+
 
 func _ready() -> void:
 	visible = false
-	close_button.pressed.connect(close)
-	external_grid.columns = COLUMNS
-	player_grid.columns = COLUMNS
-	external_grid.set_drag_forwarding(_no_drag, _can_drop_external, _drop_external)
-	player_grid.set_drag_forwarding(_no_drag, _can_drop_player_grid, _drop_player_grid)
-	primary_button.pressed.connect(_on_primary_pressed)
-	secondary_button.pressed.connect(_on_secondary_pressed)
-	drop_button.pressed.connect(_on_drop_pressed)
-	_clear_details()
+	_build_ui()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -65,16 +61,33 @@ func bind_player(hero: PlayerCharacter) -> void:
 			_player.equipment_changed.disconnect(_on_equipment_changed)
 		if _player.inventory.changed.is_connected(_on_inventory_changed):
 			_player.inventory.changed.disconnect(_on_inventory_changed)
+		if _player.health_changed.is_connected(_on_character_changed):
+			_player.health_changed.disconnect(_on_character_changed)
+		if _player.abilities_changed.is_connected(_on_character_changed):
+			_player.abilities_changed.disconnect(_on_character_changed)
 	_player = hero
 	if _player == null:
 		return
 	_player.equipment_changed.connect(_on_equipment_changed)
 	_player.inventory.changed.connect(_on_inventory_changed)
+	_player.health_changed.connect(_on_character_changed)
+	_player.abilities_changed.connect(_on_character_changed)
 	if visible:
 		_refresh()
 
 
-## Game keeps this list fresh from the interactables in range.
+func bind_level_up(panel: LevelUpPanel) -> void:
+	if _level_up_panel != null and _level_up_panel.completed.is_connected(_on_level_up_completed):
+		_level_up_panel.completed.disconnect(_on_level_up_completed)
+	_level_up_panel = panel
+	if _level_up_panel != null:
+		_level_up_panel.completed.connect(_on_level_up_completed)
+
+
+func _on_level_up_completed() -> void:
+	_refresh()
+
+
 func set_nearby(pickups: Array) -> void:
 	var ids: Array = []
 	for pickup in pickups:
@@ -140,97 +153,387 @@ func _on_container_changed() -> void:
 		_refresh()
 
 
+func _on_character_changed(_a: int = 0, _b: int = 0) -> void:
+	if visible:
+		_refresh()
+
+
+# --- UI construction --------------------------------------------------------
+
+func _build_ui() -> void:
+	for child in get_children():
+		remove_child(child)
+		child.queue_free()
+
+	var root := Control.new()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(root)
+
+	var overlay := ColorRect.new()
+	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	overlay.color = Color(0.02, 0.03, 0.05, 0.72)
+	root.add_child(overlay)
+
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.add_child(center)
+
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(1240, 690)
+	panel.add_theme_stylebox_override("panel", _panel_style())
+	center.add_child(panel)
+
+	var margin := MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 14)
+	margin.add_theme_constant_override("margin_top", 12)
+	margin.add_theme_constant_override("margin_right", 14)
+	margin.add_theme_constant_override("margin_bottom", 12)
+	panel.add_child(margin)
+
+	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation", 8)
+	margin.add_child(content)
+
+	# Header
+	var header := HBoxContainer.new()
+	header.add_theme_constant_override("separation", 12)
+	content.add_child(header)
+	var title := Label.new()
+	title.text = "Инвентарь и персонаж"
+	title.add_theme_font_size_override("font_size", 26)
+	title.add_theme_color_override("font_color", Color(0.85, 0.92, 1))
+	header.add_child(title)
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(spacer)
+	_gold_label = Label.new()
+	_gold_label.add_theme_font_size_override("font_size", 15)
+	_gold_label.add_theme_color_override("font_color", Color(0.9, 0.8, 0.5))
+	header.add_child(_gold_label)
+	var close_button := Button.new()
+	close_button.text = "Закрыть"
+	close_button.custom_minimum_size = Vector2(120, 0)
+	close_button.pressed.connect(close)
+	header.add_child(close_button)
+
+	# Three columns
+	var columns := HBoxContainer.new()
+	columns.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	columns.add_theme_constant_override("separation", 10)
+	content.add_child(columns)
+
+	# Left: profile and stats
+	var character_panel := PanelContainer.new()
+	character_panel.custom_minimum_size = Vector2(360, 0)
+	character_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	character_panel.add_theme_stylebox_override("panel", _panel_style())
+	columns.add_child(character_panel)
+	var character_box := VBoxContainer.new()
+	character_box.add_theme_constant_override("separation", 6)
+	character_panel.add_child(character_box)
+	character_box.add_child(_section_label("ПЕРСОНАЖ"))
+	var character_scroll := ScrollContainer.new()
+	character_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	character_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	character_box.add_child(character_scroll)
+	_character_text = RichTextLabel.new()
+	_character_text.bbcode_enabled = true
+	_character_text.fit_content = true
+	_character_text.scroll_active = false
+	_character_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_character_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_character_text.add_theme_font_size_override("normal_font_size", 12)
+	_character_text.add_theme_font_size_override("bold_font_size", 13)
+	character_scroll.add_child(_character_text)
+
+	_level_button = Button.new()
+	_level_button.text = "Повысить уровень"
+	_level_button.pressed.connect(_on_level_up_pressed)
+	character_box.add_child(_level_button)
+	_level_hint = Label.new()
+	_level_hint.add_theme_font_size_override("font_size", 11)
+	_level_hint.add_theme_color_override("font_color", MUTED)
+	_level_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	character_box.add_child(_level_hint)
+
+	# Centre: equipment slots
+	var equipment_panel := PanelContainer.new()
+	equipment_panel.custom_minimum_size = Vector2(330, 0)
+	equipment_panel.add_theme_stylebox_override("panel", _panel_style())
+	columns.add_child(equipment_panel)
+	var equipment_box := VBoxContainer.new()
+	equipment_box.add_theme_constant_override("separation", 6)
+	equipment_panel.add_child(equipment_box)
+	equipment_box.add_child(_section_label("СЛОТЫ ПЕРСОНАЖА"))
+	_equipped_label = Label.new()
+	_equipped_label.add_theme_font_size_override("font_size", 11)
+	_equipped_label.add_theme_color_override("font_color", MUTED)
+	_equipped_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	equipment_box.add_child(_equipped_label)
+	_equipment_grid = GridContainer.new()
+	_equipment_grid.columns = 2
+	_equipment_grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_equipment_grid.add_theme_constant_override("h_separation", 4)
+	_equipment_grid.add_theme_constant_override("v_separation", 4)
+	equipment_box.add_child(_equipment_grid)
+
+	# Right: backpack
+	var backpack_panel := PanelContainer.new()
+	backpack_panel.custom_minimum_size = Vector2(430, 0)
+	backpack_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	backpack_panel.add_theme_stylebox_override("panel", _panel_style())
+	columns.add_child(backpack_panel)
+	var backpack_box := VBoxContainer.new()
+	backpack_box.add_theme_constant_override("separation", 6)
+	backpack_panel.add_child(backpack_box)
+	backpack_box.add_child(_section_label("РЮКЗАК"))
+	var backpack_scroll := ScrollContainer.new()
+	backpack_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	backpack_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	backpack_box.add_child(backpack_scroll)
+	_backpack_grid = GridContainer.new()
+	_backpack_grid.columns = BACKPACK_COLUMNS
+	_backpack_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_backpack_grid.add_theme_constant_override("h_separation", 4)
+	_backpack_grid.add_theme_constant_override("v_separation", 4)
+	backpack_scroll.add_child(_backpack_grid)
+
+	# Bottom: nearby / chest
+	_external_panel = PanelContainer.new()
+	_external_panel.add_theme_stylebox_override("panel", _panel_style())
+	content.add_child(_external_panel)
+	var external_box := VBoxContainer.new()
+	external_box.add_theme_constant_override("separation", 4)
+	_external_panel.add_child(external_box)
+	_external_title = _section_label("ПРЕДМЕТЫ РЯДОМ")
+	external_box.add_child(_external_title)
+	var external_scroll := ScrollContainer.new()
+	external_scroll.custom_minimum_size = Vector2(0, 96)
+	external_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	external_box.add_child(external_scroll)
+	_external_grid = GridContainer.new()
+	_external_grid.columns = 10
+	_external_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_external_grid.add_theme_constant_override("h_separation", 4)
+	_external_grid.add_theme_constant_override("v_separation", 4)
+	external_scroll.add_child(_external_grid)
+
+	# Details
+	var details := HBoxContainer.new()
+	details.add_theme_constant_override("separation", 8)
+	content.add_child(details)
+	_details_label = Label.new()
+	_details_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_details_label.add_theme_font_size_override("font_size", 12)
+	_details_label.add_theme_color_override("font_color", MUTED)
+	_details_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	details.add_child(_details_label)
+	_primary_button = _action_button("Экипировать", _on_primary_pressed)
+	details.add_child(_primary_button)
+	_secondary_button = _action_button("В сундук", _on_secondary_pressed)
+	details.add_child(_secondary_button)
+	_drop_button = _action_button("Выбросить", _on_drop_pressed)
+	details.add_child(_drop_button)
+
+	var hint := Label.new()
+	hint.text = "I или Esc — закрыть · клик — выбрать · перетаскивание — экипировать/переложить"
+	hint.add_theme_font_size_override("font_size", 11)
+	hint.add_theme_color_override("font_color", Color(0.45, 0.55, 0.7))
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	content.add_child(hint)
+
+	_clear_details()
+
+
+func _section_label(text: String) -> Label:
+	var label := Label.new()
+	label.text = text
+	label.add_theme_font_size_override("font_size", 14)
+	label.add_theme_color_override("font_color", ACCENT)
+	return label
+
+
+func _action_button(text: String, callback: Callable) -> Button:
+	var button := Button.new()
+	button.text = text
+	button.visible = false
+	button.custom_minimum_size = Vector2(140, 34)
+	button.pressed.connect(callback)
+	return button
+
+
+func _panel_style() -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.04, 0.06, 0.09, 0.94)
+	style.border_width_left = 1
+	style.border_width_top = 1
+	style.border_width_right = 1
+	style.border_width_bottom = 1
+	style.border_color = Color(0.25, 0.45, 0.75, 0.65)
+	style.corner_radius_top_left = 8
+	style.corner_radius_top_right = 8
+	style.corner_radius_bottom_right = 8
+	style.corner_radius_bottom_left = 8
+	style.content_margin_left = 10
+	style.content_margin_top = 8
+	style.content_margin_right = 10
+	style.content_margin_bottom = 8
+	return style
+
+
 # --- rendering --------------------------------------------------------------
 
 func _refresh() -> void:
 	_selection = {}
-	_clear_grid(external_grid)
-	_clear_grid(player_grid)
-	_clear_children(equipment_row)
+	_clear_grid(_equipment_grid)
+	_clear_grid(_backpack_grid)
+	_clear_grid(_external_grid)
 
 	if _player == null:
-		gold_label.text = ""
-		equipped_label.text = "Нет локального игрока."
-		external_title.text = "Предметы рядом"
-		_add_empty_grid(external_grid)
-		_add_empty_grid(player_grid)
+		_gold_label.text = ""
+		_character_text.text = "Нет локального игрока."
+		_level_button.visible = false
+		_level_hint.text = ""
+		_equipped_label.text = ""
+		_external_panel.visible = false
+		_add_empty_slots(_backpack_grid, Inventory.MAX_SLOTS)
 		_clear_details()
 		return
 
-	gold_label.text = "Золото: %d" % _player.inventory.gold
-	var weapon_name := str(_player.weapon.get("name", "Без оружия"))
-	equipped_label.text = "В руках: %s  ·  %s" % [weapon_name, ItemCatalog.describe(_player.weapon_id)]
-	_build_equipment_row()
-
-	if _container != null:
-		external_title.text = "Сундук: %s" % _container.display_name
-		_fill_inventory_grid(external_grid, _container.inventory, "chest")
-	else:
-		external_title.text = "Предметы рядом"
-		_fill_nearby_grid(external_grid)
-
-	_fill_inventory_grid(player_grid, _player.inventory, "player")
+	_gold_label.text = "Золото: %d" % _player.inventory.gold
+	_character_text.text = _build_character_text()
+	_update_level_button()
+	_equipped_label.text = "Правая рука: %s" % _item_name(_player.weapon_id)
+	_build_equipment_grid()
+	_fill_backpack()
+	_refresh_external()
 	_clear_details()
 
 
-func _build_equipment_row() -> void:
-	var slots := [
-		[ItemCatalog.Slot.WEAPON, _player.weapon_id],
-		[ItemCatalog.Slot.ARMOR, _player.armor_id],
-		[ItemCatalog.Slot.CLOTHING, _player.clothing_id],
-		[ItemCatalog.Slot.SHIELD, _player.shield_id],
-	]
-	for entry in slots:
-		var slot: int = entry[0]
-		var item_id: StringName = entry[1]
-		var label := Button.new()
-		label.focus_mode = Control.FOCUS_NONE
-		label.clip_text = true
-		label.custom_minimum_size = Vector2(0, 30)
-		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		label.add_theme_font_size_override("font_size", 11)
-		var item_name := "—"
+func _build_character_text() -> String:
+	var lines := PackedStringArray()
+	var subclass := str(_player.character.get("subclass_name", ""))
+	var species := str(_player.character.get("species_name", ""))
+	var background := str(_player.character.get("background_name", ""))
+	var class_line := _player.hero_class if not _player.hero_class.is_empty() else "—"
+	if not subclass.is_empty():
+		class_line += " · %s" % subclass
+
+	lines.append("[b]ПРОФИЛЬ[/b]")
+	lines.append("%s — %d уровень" % [class_line, _player.level])
+	lines.append("%s · %s" % [
+		species if not species.is_empty() else "—",
+		background if not background.is_empty() else "—",
+	])
+
+	lines.append("")
+	lines.append("[b]БОЙ[/b]")
+	lines.append("HP %d/%d · КД %d · %d ур." % [
+		_player.current_hp, _player.max_hp, _player.armor_class, _player.level,
+	])
+	lines.append("Скорость %d фт · Инициатива %+d · Пасс. восприятие %d" % [
+		_player.speed_ft, _player.initiative_bonus, _player.passive_perception,
+	])
+	lines.append("Бонус мастерства +%d" % _player.proficiency_bonus_value)
+
+	lines.append("")
+	lines.append("[b]ХАРАКТЕРИСТИКИ[/b]")
+	for ability in CharacterDraft.ABILITIES:
+		var score := int(_player.ability_scores.get(String(ability), 10))
+		lines.append("%s %d (%+d)" % [
+			String(CharacterDraft.ABILITY_LABELS_RU.get(ability, ability)),
+			score,
+			_player.ability_modifier_for(ability),
+		])
+
+	lines.append("")
+	lines.append("[b]СПАСБРОСКИ[/b]")
+	var saves := PackedStringArray()
+	for ability in CharacterDraft.ABILITIES:
+		saves.append("%s %+d" % [
+			String(CharacterDraft.ABILITY_LABELS_RU.get(ability, ability)),
+			int(_player.saves.get(String(ability), 0)),
+		])
+	lines.append(" · ".join(saves))
+
+	lines.append("")
+	lines.append("[b]НАВЫКИ[/b]")
+	var skills := PackedStringArray()
+	var skill_keys: Array = _player.skills.keys()
+	skill_keys.sort()
+	for key in skill_keys:
+		skills.append("%s %+d" % [
+			String(CharacterText.SKILL_NAMES_RU.get(StringName(str(key)), key)),
+			int(_player.skills[key]),
+		])
+	lines.append(" · ".join(skills) if not skills.is_empty() else "—")
+
+	lines.append("")
+	lines.append("[b]СПОСОБНОСТИ[/b]")
+	var abilities := _player.abilities.granted()
+	if abilities.is_empty():
+		lines.append("—")
+	else:
+		for ability in abilities:
+			var cost := _cost_label(ability)
+			var uses := _player.abilities.uses_left(ability.id)
+			var capacity := _player.abilities.uses_capacity(ability.id)
+			var suffix := "  (%d/%d)" % [uses, capacity] if capacity > 0 else ""
+			lines.append("[color=#8fc7ff]%s[/color] [%s]%s — %s" % [
+				ability.display_name, cost, suffix, ability.description,
+			])
+	return "\n".join(lines)
+
+
+func _build_equipment_grid() -> void:
+	for slot in ItemCatalog.EQUIPMENT_SLOT_ORDER:
+		var item_id := _player.get_equipped_id(slot)
+		var button := Button.new()
+		button.custom_minimum_size = Vector2(145, 52)
+		button.clip_text = true
+		button.add_theme_font_size_override("font_size", 10)
+		var item_name := _item_name(item_id)
+		button.text = "%s\n%s" % [ItemCatalog.SLOT_NAMES_RU.get(slot, "—"), item_name]
+		button.tooltip_text = "%s\n%s" % [ItemCatalog.SLOT_NAMES_RU.get(slot, "—"), item_name]
 		if item_id != &"" and item_id != &"unarmed":
-			item_name = _player.inventory.get_display_name(item_id)
-		elif item_id == &"unarmed":
-			item_name = "Без оружия"
-		label.text = "%s: %s" % [ItemCatalog.SLOT_NAMES_RU.get(slot, "Слот"), item_name]
-		label.tooltip_text = "Перетащите подходящий предмет из рюкзака"
-		if item_id != &"" and item_id != &"unarmed":
-			label.tooltip_text = "%s\n%s\nПеретащите другой предмет, чтобы заменить" % [
-				item_name, ItemCatalog.describe(item_id),
-			]
-		label.set_drag_forwarding(
+			button.add_theme_color_override("font_color", GOOD)
+			button.tooltip_text += "\n" + ItemCatalog.describe(item_id)
+		button.pressed.connect(_on_equipment_slot_pressed.bind(slot))
+		button.set_drag_forwarding(
 			_no_drag,
 			_can_drop_equipment.bind(slot),
 			_drop_equipment.bind(slot)
 		)
-		equipment_row.add_child(label)
+		_equipment_grid.add_child(button)
 
 
-func _fill_inventory_grid(grid: GridContainer, inventory: Inventory, source: String) -> void:
-	for index in inventory.slots.size():
-		var slot: Dictionary = inventory.slots[index]
-		grid.add_child(_make_slot(
-			slot["id"], str(slot["display_name"]), int(slot["quantity"]), source
+func _fill_backpack() -> void:
+	for slot in _player.inventory.slots:
+		_backpack_grid.add_child(_make_item_slot(
+			slot["id"], str(slot["display_name"]), int(slot["quantity"]), "player"
 		))
-	var empty := Inventory.MAX_SLOTS - inventory.slots.size()
-	for _index in maxi(0, empty):
-		grid.add_child(_make_empty_slot())
+	_add_empty_slots(_backpack_grid, maxi(0, Inventory.MAX_SLOTS - _player.inventory.slots.size()))
 
 
-func _fill_nearby_grid(grid: GridContainer) -> void:
-	var used := 0
+func _refresh_external() -> void:
+	_external_panel.visible = _container != null or not _nearby.is_empty()
+	if not _external_panel.visible:
+		return
+	if _container != null:
+		_external_title.text = "СУНДУК: %s" % _container.display_name
+		for slot in _container.inventory.slots:
+			_external_grid.add_child(_make_item_slot(
+				slot["id"], str(slot["display_name"]), int(slot["quantity"]), "chest"
+			))
+		return
+	_external_title.text = "ПРЕДМЕТЫ РЯДОМ"
 	for pickup in _nearby:
-		if not is_instance_valid(pickup) or not pickup.is_available():
-			continue
-		grid.add_child(_make_pickup_slot(pickup))
-		used += 1
-	for _index in maxi(0, Inventory.MAX_SLOTS - used):
-		grid.add_child(_make_empty_slot())
+		if is_instance_valid(pickup) and pickup.is_available():
+			_external_grid.add_child(_make_pickup_slot(pickup))
 
 
-func _make_slot(item_id: StringName, display_name: String, quantity: int, source: String, pickup: ItemPickup = null) -> Button:
+func _make_item_slot(item_id: StringName, display_name: String, quantity: int, source: String) -> Button:
 	var button := Button.new()
 	button.custom_minimum_size = SLOT_SIZE
 	button.clip_text = true
@@ -238,22 +541,18 @@ func _make_slot(item_id: StringName, display_name: String, quantity: int, source
 	var text := display_name
 	if quantity > 1:
 		text += " ×%d" % quantity
-	if _is_equipped(item_id):
+	if _player.is_item_equipped(item_id):
 		text = "• " + text
-	button.text = text
-
-	var description := ItemCatalog.describe(item_id)
-	button.tooltip_text = "%s\n%s\nКоличество: %d" % [display_name, description, quantity]
-	if _is_equipped(item_id):
-		button.tooltip_text += "\nЭкипировано"
 		button.add_theme_color_override("font_color", GOOD)
-	button.pressed.connect(_on_slot_pressed.bind(source, item_id, display_name, quantity, pickup))
-	var can_drop := _can_drop_player_grid if source == "player" else _can_drop_external
-	var drop := _drop_player_grid if source == "player" else _drop_external
+	button.text = text
+	button.tooltip_text = "%s\n%s\nКоличество: %d" % [
+		display_name, ItemCatalog.describe(item_id), quantity,
+	]
+	button.pressed.connect(_on_item_slot_pressed.bind(source, item_id, display_name, quantity))
 	button.set_drag_forwarding(
-		_slot_drag_data.bind(button, source, item_id, display_name, quantity, pickup),
-		can_drop,
-		drop
+		_slot_drag_data.bind(button, source, item_id, display_name, quantity, null),
+		_can_drop_backpack,
+		_drop_backpack
 	)
 	return button
 
@@ -269,41 +568,81 @@ func _make_pickup_slot(pickup: ItemPickup) -> Button:
 	button.tooltip_text = "%s\n%s\nКоличество: %d" % [
 		pickup.display_name, ItemCatalog.describe(pickup.item_id), pickup.quantity,
 	]
-	button.pressed.connect(_on_slot_pressed.bind(
-		"pickup", pickup.item_id, pickup.display_name, pickup.quantity, pickup
-	))
+	button.pressed.connect(_on_pickup_slot_pressed.bind(pickup))
 	button.set_drag_forwarding(
 		_slot_drag_data.bind(button, "pickup", pickup.item_id, pickup.display_name, pickup.quantity, pickup),
-		_can_drop_external,
-		_drop_external
+		_can_drop_backpack,
+		_drop_backpack
 	)
 	return button
 
 
-func _make_empty_slot() -> Button:
-	var button := Button.new()
-	button.custom_minimum_size = SLOT_SIZE
-	button.disabled = true
-	button.focus_mode = Control.FOCUS_NONE
-	button.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	button.modulate = Color(1, 1, 1, 0.4)
-	return button
+func _add_empty_slots(grid: GridContainer, count: int) -> void:
+	for _index in maxi(0, count):
+		var button := Button.new()
+		button.custom_minimum_size = SLOT_SIZE
+		button.disabled = true
+		button.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		button.modulate = Color(1, 1, 1, 0.35)
+		grid.add_child(button)
+
+
+func _clear_grid(grid: GridContainer) -> void:
+	for child in grid.get_children():
+		grid.remove_child(child)
+		child.queue_free()
+
+
+func _item_name(item_id: StringName) -> String:
+	if item_id == &"":
+		return "—"
+	if item_id == &"unarmed":
+		return "Без оружия"
+	var name := _player.inventory.get_display_name(item_id)
+	return name if not name.is_empty() else String(item_id)
+
+
+func _cost_label(ability: AbilityData) -> String:
+	match ability.action_cost:
+		AbilityData.ActionCost.ACTION: return "Д"
+		AbilityData.ActionCost.BONUS: return "Б"
+		_: return "С"
 
 
 # --- selection / actions ----------------------------------------------------
 
-func _on_slot_pressed(
-	source: String,
-	item_id: StringName,
-	display_name: String,
-	quantity: int,
-	pickup: ItemPickup
-) -> void:
+func _on_equipment_slot_pressed(slot: int) -> void:
+	var item_id := _player.get_equipped_id(slot) if _player != null else &""
+	if item_id == &"" or item_id == &"unarmed":
+		_selection = {}
+		_clear_details()
+		return
+	_selection = {
+		"source": "equipment",
+		"slot": slot,
+		"item_id": item_id,
+		"display_name": _item_name(item_id),
+		"quantity": 1,
+	}
+	_update_details()
+
+
+func _on_item_slot_pressed(source: String, item_id: StringName, display_name: String, quantity: int) -> void:
 	_selection = {
 		"source": source,
 		"item_id": item_id,
 		"display_name": display_name,
 		"quantity": quantity,
+	}
+	_update_details()
+
+
+func _on_pickup_slot_pressed(pickup: ItemPickup) -> void:
+	_selection = {
+		"source": "pickup",
+		"item_id": pickup.item_id,
+		"display_name": pickup.display_name,
+		"quantity": pickup.quantity,
 		"pickup": pickup,
 	}
 	_update_details()
@@ -313,70 +652,65 @@ func _update_details() -> void:
 	if _selection.is_empty() or _player == null:
 		_clear_details()
 		return
-
 	var item_id: StringName = _selection["item_id"]
-	var name := str(_selection["display_name"])
+	var item_name := str(_selection["display_name"])
 	var quantity := int(_selection["quantity"])
 	var source := str(_selection["source"])
-	var lines := PackedStringArray()
-	lines.append("%s%s" % [name, " ×%d" % quantity if quantity > 1 else ""])
-	lines.append(ItemCatalog.describe(item_id))
-	details_label.text = "\n".join(lines)
-
-	primary_button.visible = false
-	secondary_button.visible = false
-	drop_button.visible = false
+	_details_label.text = "%s%s\n%s" % [
+		item_name,
+		" ×%d" % quantity if quantity > 1 else "",
+		ItemCatalog.describe(item_id),
+	]
+	_primary_button.visible = false
+	_secondary_button.visible = false
+	_drop_button.visible = false
 
 	match source:
 		"player":
-			var slot := ItemCatalog.equip_slot(item_id)
-			if slot != ItemCatalog.Slot.NONE:
-				primary_button.visible = true
-				if _is_equipped(item_id):
-					primary_button.text = "Уже надето"
-					primary_button.disabled = true
-				else:
-					primary_button.text = "Экипировать"
-					primary_button.disabled = not _player.is_alive
+			if ItemCatalog.is_equipment(item_id):
+				_primary_button.visible = true
+				_primary_button.text = "Экипировать"
+				_primary_button.disabled = not _player.is_alive
 			if _container != null:
-				secondary_button.visible = true
-				secondary_button.text = "В сундук"
-				secondary_button.disabled = not _player.is_alive
-			drop_button.visible = true
-			drop_button.text = "Выбросить"
-			drop_button.disabled = not _player.is_alive
+				_secondary_button.visible = true
+				_secondary_button.disabled = not _player.is_alive
+			_drop_button.visible = true
+			_drop_button.disabled = not _player.is_alive
+		"equipment":
+			_primary_button.visible = true
+			_primary_button.text = "Снять"
+			_primary_button.disabled = not _player.is_alive
 		"chest":
-			primary_button.visible = true
-			primary_button.text = "Забрать"
-			primary_button.disabled = not _player.is_alive
+			_primary_button.visible = true
+			_primary_button.text = "Забрать"
+			_primary_button.disabled = not _player.is_alive
 		"pickup":
-			primary_button.visible = true
-			primary_button.text = "Подобрать"
-			primary_button.disabled = not _player.is_alive
+			_primary_button.visible = true
+			_primary_button.text = "Подобрать"
+			_primary_button.disabled = not _player.is_alive
 
 
 func _clear_details() -> void:
-	details_label.text = "Выберите предмет, чтобы увидеть описание и действия."
-	primary_button.visible = false
-	primary_button.disabled = false
-	secondary_button.visible = false
-	secondary_button.disabled = false
-	drop_button.visible = false
-	drop_button.disabled = false
+	_details_label.text = "Выберите предмет, чтобы увидеть описание и действия."
+	_primary_button.visible = false
+	_primary_button.disabled = false
+	_secondary_button.visible = false
+	_secondary_button.disabled = false
+	_drop_button.visible = false
+	_drop_button.disabled = false
 
 
 func _on_primary_pressed() -> void:
 	if _selection.is_empty():
 		return
-	var source := str(_selection["source"])
-	var item_id: StringName = _selection["item_id"]
-	var quantity := int(_selection["quantity"])
-	match source:
+	match str(_selection["source"]):
 		"player":
-			_player.request_equip(item_id)
+			_player.request_equip(StringName(str(_selection["item_id"])))
+		"equipment":
+			_player.request_unequip(int(_selection["slot"]))
 		"chest":
 			if _container != null:
-				_container.request_take(item_id, quantity)
+				_container.request_take(StringName(str(_selection["item_id"])), int(_selection["quantity"]))
 		"pickup":
 			var pickup: ItemPickup = _selection.get("pickup")
 			if is_instance_valid(pickup):
@@ -386,9 +720,7 @@ func _on_primary_pressed() -> void:
 func _on_secondary_pressed() -> void:
 	if _selection.is_empty() or _container == null:
 		return
-	var item_id: StringName = _selection["item_id"]
-	var quantity := int(_selection["quantity"])
-	_container.request_put(item_id, quantity)
+	_container.request_put(StringName(str(_selection["item_id"])), int(_selection["quantity"]))
 
 
 func _on_drop_pressed() -> void:
@@ -396,36 +728,35 @@ func _on_drop_pressed() -> void:
 		return
 	if str(_selection.get("source", "")) != "player":
 		return
-	_player.request_drop(
-		StringName(str(_selection.get("item_id", ""))),
-		int(_selection.get("quantity", 1))
-	)
+	_player.request_drop(StringName(str(_selection["item_id"])), int(_selection["quantity"]))
 
 
-# --- helpers ----------------------------------------------------------------
+# --- level up ---------------------------------------------------------------
 
-func _is_equipped(item_id: StringName) -> bool:
-	return item_id != &"" and (
-		item_id == _player.weapon_id
-		or item_id == _player.armor_id
-		or item_id == _player.clothing_id
-		or item_id == _player.shield_id
-	)
-
-
-func _clear_grid(grid: GridContainer) -> void:
-	_clear_children(grid)
-
-
-func _clear_children(parent: Node) -> void:
-	for child in parent.get_children():
-		parent.remove_child(child)
-		child.queue_free()
+func _update_level_button() -> void:
+	var draft := PlayerProfile.draft
+	if draft == null or not draft.can_level_up():
+		_level_button.visible = false
+		_level_hint.text = "Максимальный уровень." if draft != null else "Персонаж недоступен."
+		return
+	_level_button.visible = true
+	var in_combat := _player != null and _player.in_combat
+	_level_button.disabled = in_combat
+	if in_combat:
+		_level_hint.text = "Нельзя повышать уровень в бою."
+	else:
+		_level_hint.text = "Откроется редактор: %d → %d уровень." % [
+			draft.level, draft.level + 1,
+		]
 
 
-func _add_empty_grid(grid: GridContainer) -> void:
-	for _index in Inventory.MAX_SLOTS:
-		grid.add_child(_make_empty_slot())
+func _on_level_up_pressed() -> void:
+	if _player == null or _player.in_combat or _level_up_panel == null:
+		return
+	var draft := PlayerProfile.begin_edit()
+	if draft == null or not draft.can_level_up():
+		return
+	_level_up_panel.open(_player, draft)
 
 
 # --- drag and drop ----------------------------------------------------------
@@ -441,22 +772,17 @@ func _slot_drag_data(
 	item_id: StringName,
 	display_name: String,
 	quantity: int,
-	pickup: ItemPickup
+	pickup: ItemPickup = null
 ) -> Variant:
 	if _player == null or not _player.is_alive:
 		return null
-
 	var preview := Label.new()
 	preview.text = display_name
 	if quantity > 1:
 		preview.text += " ×%d" % quantity
 	preview.add_theme_color_override("font_color", Color(1, 0.95, 0.7))
-	preview.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
-	preview.add_theme_constant_override("shadow_offset_x", 2)
-	preview.add_theme_constant_override("shadow_offset_y", 2)
 	if button.get_viewport().gui_is_dragging():
 		button.set_drag_preview(preview)
-
 	return {
 		"source": source,
 		"item_id": String(item_id),
@@ -466,22 +792,22 @@ func _slot_drag_data(
 	}
 
 
-func _can_drop_external(_at_position: Vector2, data: Variant) -> bool:
-	if not (data is Dictionary) or _container == null or _player == null:
+func _can_drop_equipment(_at_position: Vector2, data: Variant, slot: int) -> bool:
+	if not (data is Dictionary) or _player == null or not _player.is_alive:
 		return false
-	return str(data.get("source", "")) == "player" and _player.is_alive
+	if str(data.get("source", "")) != "player":
+		return false
+	var item_id := StringName(str(data.get("item_id", "")))
+	return slot in ItemCatalog.equip_slots_for(item_id)
 
 
-func _drop_external(_at_position: Vector2, data: Variant) -> void:
-	if not _can_drop_external(_at_position, data):
+func _drop_equipment(_at_position: Vector2, data: Variant, slot: int) -> void:
+	if not _can_drop_equipment(_at_position, data, slot):
 		return
-	_container.request_put(
-		StringName(str(data.get("item_id", ""))),
-		int(data.get("quantity", 1))
-	)
+	_player.request_equip_slot(StringName(str(data.get("item_id", ""))), slot)
 
 
-func _can_drop_player_grid(_at_position: Vector2, data: Variant) -> bool:
+func _can_drop_backpack(_at_position: Vector2, data: Variant) -> bool:
 	if not (data is Dictionary) or _player == null or not _player.is_alive:
 		return false
 	var source := str(data.get("source", ""))
@@ -493,31 +819,15 @@ func _can_drop_player_grid(_at_position: Vector2, data: Variant) -> bool:
 	return false
 
 
-func _drop_player_grid(_at_position: Vector2, data: Variant) -> void:
-	if not _can_drop_player_grid(_at_position, data):
+func _drop_backpack(_at_position: Vector2, data: Variant) -> void:
+	if not _can_drop_backpack(_at_position, data):
 		return
 	var source := str(data.get("source", ""))
-	if source == "chest":
-		_container.request_take(
-			StringName(str(data.get("item_id", ""))),
-			int(data.get("quantity", 1))
-		)
+	var item_id := StringName(str(data.get("item_id", "")))
+	var quantity := int(data.get("quantity", 1))
+	if source == "chest" and _container != null:
+		_container.request_take(item_id, quantity)
 	elif source == "pickup":
 		var pickup: ItemPickup = data.get("pickup")
 		if is_instance_valid(pickup):
 			pickup.request()
-
-
-func _can_drop_equipment(_at_position: Vector2, data: Variant, slot: int) -> bool:
-	if not (data is Dictionary) or _player == null or not _player.is_alive:
-		return false
-	if str(data.get("source", "")) != "player":
-		return false
-	var item_id := StringName(str(data.get("item_id", "")))
-	return ItemCatalog.equip_slot(item_id) == slot
-
-
-func _drop_equipment(_at_position: Vector2, data: Variant, slot: int) -> void:
-	if not _can_drop_equipment(_at_position, data, slot):
-		return
-	_player.request_equip(StringName(str(data.get("item_id", ""))))

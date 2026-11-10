@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_661cn"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_uaoki"]
+
+[sub_resource type="Resource" id="Resource_jtykg"]
+script = ExtResource("1_661cn")
+
+[resource]
+script = ExtResource("2_uaoki")
+id = &"priests_pack"
+display_name = "Набор священника"
+display_name_en = "Priest's Pack"
+category = 4
+subcategory = &"pack"
+tags = Array[StringName]([&"pack"])
+weight_lb = 30.0
+value_cp = 1900
+requirements = SubResource("Resource_jtykg")

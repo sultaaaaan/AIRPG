@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_xboes"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_rctup"]
+
+[sub_resource type="Resource" id="Resource_yggkx"]
+script = ExtResource("1_xboes")
+
+[resource]
+script = ExtResource("2_rctup")
+id = &"book"
+display_name = "Книга (история)"
+display_name_en = "Book"
+category = 4
+subcategory = &"book"
+tags = Array[StringName]([&"book"])
+weight_lb = 5.0
+value_cp = 2500
+requirements = SubResource("Resource_yggkx")

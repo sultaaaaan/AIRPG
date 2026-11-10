@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_li7wg"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_m04sd"]
+
+[sub_resource type="Resource" id="Resource_amusy"]
+script = ExtResource("1_li7wg")
+
+[resource]
+script = ExtResource("2_m04sd")
+id = &"entertainers_pack"
+display_name = "Набор артиста"
+display_name_en = "Entertainer's Pack"
+category = 4
+subcategory = &"pack"
+tags = Array[StringName]([&"pack"])
+weight_lb = 30.0
+value_cp = 4000
+requirements = SubResource("Resource_amusy")

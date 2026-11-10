@@ -19,6 +19,13 @@ const CHEST_LOOT := {
 		[&"longbow", "Длинный лук", 1],
 		[&"arrow", "Стрела", 40],
 		[&"chain_shirt", "Кольчужная рубаха", 1],
+		[&"leather_cap", "Кожаный шлем", 1],
+		[&"chain_helm", "Кольчужный шлем", 1],
+		[&"travelers_cloak", "Дорожный плащ", 1],
+		[&"leather_gloves", "Кожаные перчатки", 1],
+		[&"leather_boots", "Кожаные сапоги", 1],
+		[&"amulet", "Амулет", 1],
+		[&"ring_of_protection", "Кольцо защиты", 1],
 	],
 	&"supplies": [
 		[&"healers_kit", "Набор целителя", 1],
@@ -27,6 +34,9 @@ const CHEST_LOOT := {
 		[&"dagger", "Кинжал", 1],
 		[&"javelin", "Метательное копьё", 4],
 		[&"leather_armor", "Кожаный доспех", 1],
+		[&"leather_cap", "Кожаный шлем", 1],
+		[&"travelers_cloak", "Дорожный плащ", 1],
+		[&"leather_boots", "Кожаные сапоги", 1],
 	],
 }
 

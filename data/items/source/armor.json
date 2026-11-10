@@ -1,0 +1,117 @@
+[
+  {
+    "id": "leather_armor",
+    "name": "Кожаный доспех",
+    "name_en": "Leather Armor",
+    "category": "armor",
+    "subcategory": "light",
+    "tags": [],
+    "rarity": "common",
+    "weight_lb": 10.0,
+    "value_cp": 1000,
+    "max_stack": 1,
+    "equip_slots": ["armor"],
+    "requirements": { "proficiency": ["light_armor"] },
+    "armor": {
+      "armor_type": "light",
+      "base_ac": 11,
+      "dex_cap": -1,
+      "strength_req": 0,
+      "stealth_disadvantage": false,
+      "don_time": "1 минута",
+      "doff_time": "1 минута"
+    }
+  },
+  {
+    "id": "studded_leather_armor",
+    "name": "Проклёпанный кожаный доспех",
+    "name_en": "Studded Leather Armor",
+    "category": "armor",
+    "subcategory": "light",
+    "tags": [],
+    "rarity": "common",
+    "weight_lb": 13.0,
+    "value_cp": 4500,
+    "max_stack": 1,
+    "equip_slots": ["armor"],
+    "requirements": { "proficiency": ["light_armor"] },
+    "armor": {
+      "armor_type": "light",
+      "base_ac": 12,
+      "dex_cap": -1,
+      "strength_req": 0,
+      "stealth_disadvantage": false,
+      "don_time": "1 минута",
+      "doff_time": "1 минута"
+    }
+  },
+  {
+    "id": "chain_shirt",
+    "name": "Кольчужная рубаха",
+    "name_en": "Chain Shirt",
+    "category": "armor",
+    "subcategory": "medium",
+    "tags": [],
+    "rarity": "common",
+    "weight_lb": 20.0,
+    "value_cp": 5000,
+    "max_stack": 1,
+    "equip_slots": ["armor"],
+    "requirements": { "proficiency": ["medium_armor"] },
+    "armor": {
+      "armor_type": "medium",
+      "base_ac": 13,
+      "dex_cap": 2,
+      "strength_req": 0,
+      "stealth_disadvantage": false,
+      "don_time": "5 минут",
+      "doff_time": "1 минута"
+    }
+  },
+  {
+    "id": "chain_mail",
+    "name": "Кольчуга",
+    "name_en": "Chain Mail",
+    "category": "armor",
+    "subcategory": "heavy",
+    "tags": [],
+    "rarity": "common",
+    "weight_lb": 55.0,
+    "value_cp": 7500,
+    "max_stack": 1,
+    "equip_slots": ["armor"],
+    "requirements": { "proficiency": ["heavy_armor"], "strength": 13 },
+    "armor": {
+      "armor_type": "heavy",
+      "base_ac": 16,
+      "dex_cap": 0,
+      "strength_req": 13,
+      "stealth_disadvantage": true,
+      "don_time": "10 минут",
+      "doff_time": "5 минут"
+    }
+  },
+  {
+    "id": "shield",
+    "name": "Щит",
+    "name_en": "Shield",
+    "category": "armor",
+    "subcategory": "shield",
+    "tags": [],
+    "rarity": "common",
+    "weight_lb": 6.0,
+    "value_cp": 1000,
+    "max_stack": 1,
+    "equip_slots": ["off_hand"],
+    "requirements": { "proficiency": ["shield"] },
+    "armor": {
+      "armor_type": "shield",
+      "base_ac": 2,
+      "dex_cap": -1,
+      "strength_req": 0,
+      "stealth_disadvantage": false,
+      "don_time": "1 действие",
+      "doff_time": "1 действие"
+    }
+  }
+]

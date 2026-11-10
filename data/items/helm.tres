@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_5ckkc"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_witdj"]
+
+[sub_resource type="Resource" id="Resource_oa78r"]
+script = ExtResource("1_5ckkc")
+
+[resource]
+script = ExtResource("2_witdj")
+id = &"helm"
+display_name = "Шлем"
+display_name_en = "Helm"
+category = 5
+subcategory = &"headwear"
+weight_lb = 2.0
+value_cp = 500
+equip_slots = Array[int]([1])
+requirements = SubResource("Resource_oa78r")

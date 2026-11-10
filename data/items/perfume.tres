@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_thklf"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_wn8nw"]
+
+[sub_resource type="Resource" id="Resource_fki5i"]
+script = ExtResource("1_thklf")
+
+[resource]
+script = ExtResource("2_wn8nw")
+id = &"perfume"
+display_name = "Парфюм"
+display_name_en = "Perfume"
+category = 4
+subcategory = &"misc_gear"
+weight_lb = 0.1
+value_cp = 500
+max_stack = 5
+requirements = SubResource("Resource_fki5i")

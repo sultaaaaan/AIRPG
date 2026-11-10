@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="AbilityData" format=3]
+
+[ext_resource type="Script" path="res://scripts/abilities/ability_data.gd" id="1_ability"]
+
+[resource]
+script = ExtResource("1_ability")
+id = &"abjure_foes"
+display_name = "Отвращение врагов"
+description = "Потратьте заряд Божественного канала: все враги в радиусе 60 фт делают спасбросок Мудрости против вашего КС заклинаний. При провале они испуганы 8 секунд: игроки получают -2 к атакам, нежить не атакует и убегает. 2 заряда; восстанавливаются после возрождения."
+class_id = &"paladin"
+min_level = 3
+order = 20
+effect_kind = 6
+action_cost = 1
+max_uses = 2
+resource_id = &"paladin_channel_divinity"
+cooldown = 2.0
+range_ft = 60
+dc_ability = &"charisma"
+save_ability = &"wisdom"
+fear_duration = 8.0

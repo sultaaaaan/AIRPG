@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="AbilityData" format=3]
+
+[ext_resource type="Script" path="res://scripts/abilities/ability_data.gd" id="1_ability"]
+
+[resource]
+script = ExtResource("1_ability")
+id = &"paladins_smite"
+display_name = "Кара паладина"
+description = "Потратьте ячейку заклинания: следующая рукопашная атака в течение 10 секунд нанесёт дополнительно 2d8 урона (+1d8 за каждый уровень ячейки выше 1). Ячейки восстанавливаются после возрождения."
+class_id = &"paladin"
+min_level = 2
+order = 10
+effect_kind = 3
+action_cost = 2
+max_uses = 0
+cooldown = 1.0
+spell_slot_level = 1
+charge_duration = 10.0
+smite_dice_count = 2
+smite_dice_faces = 8

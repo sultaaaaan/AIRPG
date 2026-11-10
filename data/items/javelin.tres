@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_2jj67"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_yg6go"]
+[ext_resource type="Script" path="res://scripts/items/weapon_profile.gd" id="3_uce41"]
+
+[sub_resource type="Resource" id="Resource_hyn73"]
+script = ExtResource("1_2jj67")
+proficiency = Array[StringName]([&"simple"])
+
+[sub_resource type="Resource" id="Resource_1wrti"]
+script = ExtResource("3_uce41")
+damage = "1d6"
+damage_type = &"piercing"
+properties = Array[StringName]([&"thrown"])
+range_normal_ft = 30
+range_long_ft = 120
+reach_ft = 5
+range_units = 2.2
+mastery = &"slow"
+
+[resource]
+script = ExtResource("2_yg6go")
+id = &"javelin"
+display_name = "Метательное копьё"
+display_name_en = "Javelin"
+category = 0
+subcategory = &"simple_melee"
+weight_lb = 2.0
+value_cp = 50
+max_stack = 20
+equip_slots = Array[int]([10, 11])
+requirements = SubResource("Resource_hyn73")
+weapon = SubResource("Resource_1wrti")

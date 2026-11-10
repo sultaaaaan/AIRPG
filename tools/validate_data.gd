@@ -14,6 +14,8 @@ func _initialize() -> void:
 	_validate_backgrounds()
 	_validate_species()
 	_validate_subclasses()
+	_validate_abilities()
+	_validate_items()
 	_smoke_fighter()
 	_smoke_subclass()
 	_smoke_wizard()
@@ -22,6 +24,7 @@ func _initialize() -> void:
 	_smoke_option_proficiencies()
 	_smoke_inventory()
 	_smoke_payload()
+	_smoke_abilities()
 
 	print("-".repeat(64))
 	if _failures == 0:
@@ -103,6 +106,135 @@ func _validate_subclasses() -> void:
 		for choice in group.choices:
 			if choice.options.is_empty():
 				_fail("[%s] choice %s has no options" % [group.id, choice.id])
+
+
+func _validate_abilities() -> void:
+	var abilities := AbilityCatalog.load_all()
+	print("abilities: %d" % abilities.size())
+	if abilities.size() < 7:
+		_fail("expected at least 7 abilities, found %d" % abilities.size())
+
+	var seen: Array[StringName] = []
+	for ability in abilities:
+		for problem in ability.validate():
+			_fail("[%s] %s" % [ability.id, problem])
+		if ability.id in seen:
+			_fail("[%s] duplicate ability id" % ability.id)
+		seen.append(ability.id)
+		if ClassRepository.find(ability.class_id) == null:
+			_fail("[%s] unknown class %s" % [ability.id, ability.class_id])
+
+
+# --- items ------------------------------------------------------------------
+
+func _validate_items() -> void:
+	var items := ItemDatabase.load_all()
+	print("items: %d" % items.size())
+	if items.is_empty():
+		_fail("item database is empty")
+
+	for definition in items:
+		for problem in definition.validate():
+			_fail("[%s] %s" % [definition.id, problem])
+
+		_expect(
+			ItemCatalog.equip_slots_for(definition.id),
+			definition.equip_slots,
+			"item slots %s" % definition.id
+		)
+		_expect(
+			ItemCatalog.stack_size(definition.id),
+			definition.max_stack,
+			"item stack %s" % definition.id
+		)
+		_expect(
+			ItemCatalog.is_equipment(definition.id),
+			not definition.equip_slots.is_empty(),
+			"item equipment %s" % definition.id
+		)
+		_expect(
+			ItemCatalog.is_weapon(definition.id),
+			definition.weapon != null,
+			"item weapon %s" % definition.id
+		)
+
+		if definition.armor != null and ItemCatalog.ARMOR_STATS.has(definition.id):
+			var stats: Array = ItemCatalog.ARMOR_STATS[definition.id]
+			_expect(definition.armor.base_ac, int(stats[0]), "armor base ac %s" % definition.id)
+			_expect(definition.armor.dex_cap, int(stats[1]), "armor dex cap %s" % definition.id)
+
+		if definition.weapon != null and WeaponTable.WEAPONS.has(definition.id):
+			_validate_weapon_definition(definition)
+
+	_validate_starting_item_ids()
+	_validate_item_type_keys()
+
+
+func _validate_weapon_definition(definition: ItemDefinition) -> void:
+	var legacy: Dictionary = WeaponTable.WEAPONS[definition.id]
+	var current := WeaponTable.get_weapon(definition.id)
+	for key in ["count", "faces", "ability", "category", "finesse", "light", "ranged"]:
+		_expect(
+			current.get(key),
+			legacy.get(key),
+			"weapon %s %s" % [definition.id, key]
+		)
+	_expect(
+		float(current.get("range", -1.0)),
+		float(legacy.get("range", -2.0)),
+		"weapon %s range" % definition.id
+	)
+
+
+func _validate_starting_item_ids() -> void:
+	for class_data in ClassRepository.load_all():
+		for entry in class_data.equipment_pack:
+			_expect(
+				ItemDatabase.has(entry.item_id),
+				true,
+				"class %s item %s" % [class_data.id, entry.item_id]
+			)
+	for background in BackgroundRepository.load_all():
+		for entry in background.equipment_pack:
+			_expect(
+				ItemDatabase.has(entry.item_id),
+				true,
+				"background %s item %s" % [background.id, entry.item_id]
+			)
+
+
+func _validate_item_type_keys() -> void:
+	for category in ItemTypes.CATEGORY_KEYS:
+		_expect(
+			ItemTypes.category_from_key(ItemTypes.category_key(category)),
+			category,
+			"category key round-trip %d" % category
+		)
+	for rarity in ItemTypes.RARITY_KEYS:
+		_expect(
+			ItemTypes.rarity_from_key(ItemTypes.rarity_key(rarity)),
+			rarity,
+			"rarity key round-trip %d" % rarity
+		)
+	for slot in ItemTypes.SLOT_KEYS:
+		_expect(
+			ItemTypes.slot_from_key(ItemTypes.slot_key(slot)),
+			slot,
+			"slot key round-trip %d" % slot
+		)
+
+	_expect(ItemCatalog.Slot.HEAD, ItemTypes.Slot.HEAD, "legacy slot head")
+	_expect(ItemCatalog.Slot.CLOAK, ItemTypes.Slot.CLOAK, "legacy slot cloak")
+	_expect(ItemCatalog.Slot.ARMOR, ItemTypes.Slot.ARMOR, "legacy slot armor")
+	_expect(ItemCatalog.Slot.GLOVES, ItemTypes.Slot.GLOVES, "legacy slot gloves")
+	_expect(ItemCatalog.Slot.BOOTS, ItemTypes.Slot.BOOTS, "legacy slot boots")
+	_expect(ItemCatalog.Slot.NECKLACE, ItemTypes.Slot.NECKLACE, "legacy slot necklace")
+	_expect(ItemCatalog.Slot.RING_1, ItemTypes.Slot.RING_1, "legacy slot ring 1")
+	_expect(ItemCatalog.Slot.RING_2, ItemTypes.Slot.RING_2, "legacy slot ring 2")
+	_expect(ItemCatalog.Slot.CLOTHING, ItemTypes.Slot.CLOTHING, "legacy slot clothing")
+	_expect(ItemCatalog.Slot.MAIN_HAND, ItemTypes.Slot.MAIN_HAND, "legacy slot main hand")
+	_expect(ItemCatalog.Slot.OFF_HAND, ItemTypes.Slot.OFF_HAND, "legacy slot off hand")
+	_expect(ItemCatalog.Slot.BELT, ItemTypes.Slot.BELT, "legacy slot belt")
 
 
 # --- draft smoke tests ------------------------------------------------------
@@ -263,6 +395,8 @@ func _smoke_paladin() -> void:
 
 	_expect(draft.spell_save_dc(), 12, "paladin spell DC 8+2+2")
 	_expect(draft.spell_slots_text(), "1 ур.: 2", "paladin level-1 slots")
+	_expect(draft.spell_slots(), [2], "paladin structured slots")
+	_expect(draft.to_payload()["derived"]["spell_slots_by_level"], [2], "paladin payload slots")
 	_expect(draft.max_hit_points(), 12, "paladin HP 10+2")
 
 	for problem in draft.validate():
@@ -365,10 +499,13 @@ func _smoke_inventory() -> void:
 	_expect(ItemCatalog.category(&"travelers_clothes"), ItemCatalog.Category.CLOTHING, "catalog clothing")
 	_expect(ItemCatalog.category(&"arrow"), ItemCatalog.Category.AMMO, "catalog ammo")
 	_expect(ItemCatalog.stack_size(&"arrow"), 999, "catalog arrow stack")
-	_expect(ItemCatalog.equip_slot(&"greatsword"), ItemCatalog.Slot.WEAPON, "equip weapon")
+	_expect(ItemCatalog.equip_slot(&"greatsword"), ItemCatalog.Slot.MAIN_HAND, "equip weapon")
 	_expect(ItemCatalog.equip_slot(&"chain_mail"), ItemCatalog.Slot.ARMOR, "equip armor")
 	_expect(ItemCatalog.equip_slot(&"travelers_clothes"), ItemCatalog.Slot.CLOTHING, "equip clothing")
-	_expect(ItemCatalog.equip_slot(&"shield"), ItemCatalog.Slot.SHIELD, "equip shield")
+	_expect(ItemCatalog.equip_slot(&"shield"), ItemCatalog.Slot.OFF_HAND, "equip shield")
+	_expect(ItemCatalog.equip_slots_for(&"ring"), [ItemCatalog.Slot.RING_1, ItemCatalog.Slot.RING_2], "ring slots")
+	_expect(ItemCatalog.equip_slot(&"helmet"), ItemCatalog.Slot.NONE, "unknown head id")
+	_expect(ItemCatalog.equip_slot(&"helm"), ItemCatalog.Slot.HEAD, "head slot")
 	_expect(ItemCatalog.armor_class(2, &"chain_mail", true, 0, true), 18, "AC chain mail + shield")
 	_expect(ItemCatalog.armor_class(2, &"", false, 3, true), 15, "AC unarmored defense")
 
@@ -383,6 +520,232 @@ func _smoke_inventory() -> void:
 	_expect(restored.get_item_count(&"greatsword"), 1, "inventory payload greatsword")
 	_expect(restored.get_item_count(&"chain_mail"), 1, "inventory payload chain mail")
 	_expect(restored.gold, inventory.gold, "inventory payload gold")
+
+
+## Ability resources, the runtime component and the character -> ability filter.
+func _smoke_abilities() -> void:
+	var fighter_abilities := AbilityCatalog.for_character({"class": "fighter", "level": 1})
+	_expect(fighter_abilities.size(), 1, "fighter level 1 ability count")
+	if not fighter_abilities.is_empty():
+		_expect(fighter_abilities[0].id, &"second_wind", "fighter gets Second Wind")
+
+	var fighter_level_2 := AbilityCatalog.for_character({"class": "fighter", "level": 2})
+	_expect(fighter_level_2.size(), 2, "fighter level 2 ability count")
+	if fighter_level_2.size() == 2:
+		_expect(fighter_level_2[0].id, &"second_wind", "fighter level 2 first ability")
+		_expect(fighter_level_2[1].id, &"action_surge", "fighter level 2 second ability")
+
+	var barbarian_abilities := AbilityCatalog.for_character({"class": "barbarian", "level": 1})
+	_expect(barbarian_abilities.size(), 1, "barbarian level 1 ability count")
+	if not barbarian_abilities.is_empty():
+		_expect(barbarian_abilities[0].id, &"rage", "barbarian gets Rage")
+
+	_expect(AbilityCatalog.for_character({"class": "wizard", "level": 5}).size(), 0, "wizard has no abilities yet")
+
+	var paladin_level_1 := AbilityCatalog.for_character({"class": "paladin", "level": 1})
+	_expect(paladin_level_1.size(), 0, "paladin gets Smite at level 2")
+	var paladin_abilities := AbilityCatalog.for_character({"class": "paladin", "level": 2})
+	_expect(paladin_abilities.size(), 1, "paladin level 2 ability count")
+	if not paladin_abilities.is_empty():
+		_expect(paladin_abilities[0].id, &"paladins_smite", "paladin gets Smite")
+	var paladin_level_3 := AbilityCatalog.for_character({"class": "paladin", "level": 3})
+	_expect(paladin_level_3.size(), 2, "paladin level 3 ability count")
+	if paladin_level_3.size() == 2:
+		_expect(paladin_level_3[0].id, &"paladins_smite", "paladin level 3 keeps Smite")
+		_expect(paladin_level_3[1].id, &"abjure_foes", "paladin gets Abjure Foes")
+
+	var cleric_level_1 := AbilityCatalog.for_character({"class": "cleric", "level": 1})
+	_expect(cleric_level_1.size(), 0, "cleric gets Channel Divinity at level 2")
+	var cleric_abilities := AbilityCatalog.for_character({"class": "cleric", "level": 2})
+	_expect(cleric_abilities.size(), 2, "cleric level 2 ability count")
+	if cleric_abilities.size() == 2:
+		_expect(cleric_abilities[0].id, &"divine_spark", "cleric first Channel Divinity option")
+		_expect(cleric_abilities[1].id, &"turn_undead", "cleric second Channel Divinity option")
+
+	var second_wind := AbilityCatalog.find(&"second_wind")
+	var rage := AbilityCatalog.find(&"rage")
+	var action_surge := AbilityCatalog.find(&"action_surge")
+	var smite := AbilityCatalog.find(&"paladins_smite")
+	var spark := AbilityCatalog.find(&"divine_spark")
+	var turn_undead := AbilityCatalog.find(&"turn_undead")
+	var abjure := AbilityCatalog.find(&"abjure_foes")
+	if second_wind == null or rage == null or action_surge == null or smite == null \
+			or spark == null or turn_undead == null or abjure == null:
+		_fail("ability smoke: core abilities not found")
+		return
+
+	var component := AbilityComponent.new()
+	component.setup(fighter_abilities, 5)
+	_expect(component.uses_left(&"second_wind"), 2, "second wind starts with 2 uses")
+
+	var first := component.try_activate(&"second_wind")
+	_expect(first.get("ok", false), true, "second wind activates")
+	var heal := int(first.get("heal", 0))
+	if heal < 6 or heal > 15:
+		_fail("second wind heal %d outside 1d10+5 (6..15)" % heal)
+	_expect(component.uses_left(&"second_wind"), 1, "second wind uses one charge")
+	_expect(component.cooldown_left(&"second_wind") > 0.0, true, "second wind starts cooldown")
+
+	var blocked := component.try_activate(&"second_wind")
+	_expect(blocked.get("ok", true), false, "second wind blocked by cooldown")
+	_expect(blocked.get("reason", ""), AbilityComponent.REASON_COOLDOWN, "second wind cooldown reason")
+
+	component._process(second_wind.cooldown + 0.1)
+	var second := component.try_activate(&"second_wind")
+	_expect(second.get("ok", false), true, "second wind activates after cooldown")
+	_expect(component.uses_left(&"second_wind"), 0, "second wind is out of uses")
+	component._process(second_wind.cooldown + 0.1)
+	var empty := component.try_activate(&"second_wind")
+	_expect(empty.get("reason", ""), AbilityComponent.REASON_NO_USES, "second wind no uses reason")
+
+	# The client mirror must restore the same authoritative state.
+	var state := component.state_payload()
+	var mirror := AbilityComponent.new()
+	mirror.setup(fighter_abilities, 5)
+	mirror.apply_state(state)
+	_expect(mirror.uses_left(&"second_wind"), 0, "ability state round-trip uses")
+
+	var rage_component := AbilityComponent.new()
+	rage_component.setup(barbarian_abilities, 1)
+	var rage_result := rage_component.try_activate(&"rage")
+	_expect(rage_result.get("ok", false), true, "rage activates")
+	_expect(rage_component.is_buff_active(&"rage"), true, "rage buff active")
+	_expect(rage_component.damage_bonus(), 2, "rage damage bonus")
+	_expect(rage_component.incoming_damage_multiplier(), 0.5, "rage damage resistance")
+	var already := rage_component.try_activate(&"rage")
+	_expect(already.get("reason", ""), AbilityComponent.REASON_ALREADY_ACTIVE, "rage already active reason")
+	rage_component._process(rage.duration + 0.1)
+	_expect(rage_component.is_buff_active(&"rage"), false, "rage buff expires")
+	_expect(rage_component.damage_bonus(), 0, "rage bonus removed after expiry")
+
+	rage_component.reset_uses()
+	_expect(rage_component.uses_left(&"rage"), 2, "respawn restores rage uses")
+
+	var surge_component := AbilityComponent.new()
+	surge_component.setup(fighter_level_2, 2)
+	var surge := surge_component.try_activate(&"action_surge")
+	_expect(surge.get("ok", false), true, "action surge activates")
+	_expect(surge_component.uses_left(&"action_surge"), 0, "action surge uses its only charge")
+	_expect(surge_component.has_extra_attack(), true, "action surge grants an extra attack")
+
+	var surge_state := surge_component.state_payload()
+	var surge_mirror := AbilityComponent.new()
+	surge_mirror.setup(fighter_level_2, 2)
+	surge_mirror.apply_state(surge_state)
+	_expect(surge_mirror.extra_attacks_left(), 1, "extra attack state round-trip")
+
+	_expect(surge_component.consume_extra_attack(), true, "extra attack is consumed once")
+	_expect(surge_component.consume_extra_attack(), false, "extra attack cannot be consumed twice")
+	var surge_again := surge_component.try_activate(&"action_surge")
+	_expect(surge_again.get("reason", ""), AbilityComponent.REASON_NO_USES, "action surge is once per rest")
+
+	var expiring := AbilityComponent.new()
+	expiring.setup(fighter_level_2, 2)
+	expiring.try_activate(&"action_surge")
+	expiring._process(action_surge.charge_duration + 0.1)
+	_expect(expiring.has_extra_attack(), false, "extra attack expires if unused")
+
+	# Smite spends real spell slots and charges the next melee hit.
+	var slots: Array[int] = [2]
+	var smite_component := AbilityComponent.new()
+	smite_component.setup(paladin_abilities, 2, slots)
+	_expect(smite_component.uses_left(&"paladins_smite"), 2, "smite starts with two slots")
+	_expect(smite_component.uses_capacity(&"paladins_smite"), 2, "smite capacity is two slots")
+
+	var smite_result := smite_component.try_activate(&"paladins_smite")
+	_expect(smite_result.get("ok", false), true, "smite activates")
+	_expect(smite_component.spell_slot_count(1), 1, "smite spends one level-1 slot")
+	_expect(smite_component.has_smite(), true, "smite charge is ready")
+	_expect(smite_component.uses_left(&"paladins_smite"), 1, "smite draws uses from slots")
+
+	var smite_state := smite_component.state_payload()
+	var smite_mirror := AbilityComponent.new()
+	smite_mirror.setup(paladin_abilities, 2, slots)
+	smite_mirror.apply_state(smite_state)
+	_expect(smite_mirror.spell_slot_count(1), 1, "spell slot state round-trip")
+	_expect(smite_mirror.has_smite(), true, "smite charge state round-trip")
+
+	var smite_hit := smite_component.consume_smite(false)
+	_expect(smite_hit.get("ok", false), true, "smite charge is consumed")
+	var smite_damage := int(smite_hit.get("damage", 0))
+	if smite_damage < 2 or smite_damage > 16:
+		_fail("smite damage %d outside 2d8 (2..16)" % smite_damage)
+	_expect(smite_component.has_smite(), false, "smite charge is gone after the hit")
+
+	smite_component._process(smite.cooldown + 0.1)
+	var smite_second := smite_component.try_activate(&"paladins_smite")
+	_expect(smite_second.get("ok", false), true, "smite activates with the second slot")
+	smite_component.consume_smite(false)
+	smite_component._process(smite.cooldown + 0.1)
+	var smite_empty := smite_component.try_activate(&"paladins_smite")
+	_expect(smite_empty.get("reason", ""), AbilityComponent.REASON_NO_USES, "smite needs a spell slot")
+	smite_component.reset_uses()
+	_expect(smite_component.spell_slot_count(1), 2, "respawn restores spell slots")
+
+	# Upcasting: a level-2 slot adds one more damage die.
+	var upcast_slots: Array[int] = [0, 1]
+	var upcast := AbilityComponent.new()
+	upcast.setup(paladin_abilities, 5, upcast_slots)
+	upcast.try_activate(&"paladins_smite")
+	_expect(upcast.spell_slot_count(2), 0, "upcast spends the level-2 slot")
+	var upcast_hit := upcast.consume_smite(false)
+	var upcast_damage := int(upcast_hit.get("damage", 0))
+	if upcast_damage < 3 or upcast_damage > 24:
+		_fail("upcast smite damage %d outside 3d8 (3..24)" % upcast_damage)
+
+	component.free()
+	mirror.free()
+	rage_component.free()
+	surge_component.free()
+	expiring.free()
+	surge_mirror.free()
+	# Channel Divinity: Divine Spark rolls 1d8 + WIS and spends a charge.
+	var spark_modifiers := {"wisdom": 3}
+	var spark_component := AbilityComponent.new()
+	spark_component.setup(cleric_abilities, 2, [], spark_modifiers)
+	_expect(spark_component.uses_left(&"divine_spark"), 2, "cleric starts with two Channel Divinity uses")
+	var spark_result := spark_component.try_activate(&"divine_spark")
+	_expect(spark_result.get("ok", false), true, "divine spark activates")
+	var spark_amount := int(spark_result.get("amount", 0))
+	if spark_amount < 4 or spark_amount > 11:
+		_fail("divine spark amount %d outside 1d8+3 (4..11)" % spark_amount)
+	_expect(spark_component.uses_left(&"divine_spark"), 1, "divine spark spends a charge")
+	_expect(spark_component.uses_left(&"turn_undead"), 1, "Channel Divinity charges are shared")
+	_expect(spark_component.cooldown_left(&"divine_spark") > 0.0, true, "divine spark starts cooldown")
+	var spark_blocked := spark_component.try_activate(&"divine_spark")
+	_expect(spark_blocked.get("reason", ""), AbilityComponent.REASON_COOLDOWN, "divine spark cooldown reason")
+	spark_component._process(spark.cooldown + 0.1)
+	spark_component.try_activate(&"divine_spark")
+	_expect(spark_component.uses_left(&"divine_spark"), 0, "divine spark uses both charges")
+	spark_component._process(spark.cooldown + 0.1)
+	var spark_empty := spark_component.try_activate(&"divine_spark")
+	_expect(spark_empty.get("reason", ""), AbilityComponent.REASON_NO_USES, "divine spark needs a charge")
+	spark_component.reset_uses()
+	_expect(spark_component.uses_left(&"divine_spark"), 2, "respawn restores Channel Divinity")
+	_expect(spark_component.uses_left(&"turn_undead"), 2, "respawn restores shared Channel Divinity")
+
+	# Turn Undead shares the pool and reports its duration.
+	var turn_component := AbilityComponent.new()
+	turn_component.setup(cleric_abilities, 2, [], spark_modifiers)
+	var turn_result := turn_component.try_activate(&"turn_undead")
+	_expect(turn_result.get("ok", false), true, "turn undead activates")
+	_expect(turn_result.get("duration", 0.0), turn_undead.turn_duration, "turn undead duration")
+	_expect(turn_component.uses_left(&"divine_spark"), 1, "turn undead shares the pool")
+	turn_component.free()
+
+	var abjure_component := AbilityComponent.new()
+	abjure_component.setup(paladin_level_3, 3, [3], {"charisma": 1})
+	_expect(abjure_component.uses_left(&"abjure_foes"), 2, "abjure starts with two charges")
+	var abjure_result := abjure_component.try_activate(&"abjure_foes")
+	_expect(abjure_result.get("ok", false), true, "abjure foes activates")
+	_expect(abjure_result.get("duration", 0.0), abjure.fear_duration, "abjure duration")
+	_expect(abjure_component.uses_left(&"abjure_foes"), 1, "abjure spends a charge")
+	abjure_component.free()
+
+	smite_component.free()
+	smite_mirror.free()
+	upcast.free()
+	spark_component.free()
 
 
 # --- helpers ----------------------------------------------------------------

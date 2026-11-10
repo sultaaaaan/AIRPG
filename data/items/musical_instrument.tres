@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_hk6pj"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_4l5oh"]
+
+[sub_resource type="Resource" id="Resource_xkidl"]
+script = ExtResource("1_hk6pj")
+
+[resource]
+script = ExtResource("2_4l5oh")
+id = &"musical_instrument"
+display_name = "Музыкальный инструмент"
+display_name_en = "Musical Instrument"
+category = 4
+subcategory = &"focus"
+tags = Array[StringName]([&"focus", &"instrument"])
+weight_lb = 3.0
+value_cp = 3000
+requirements = SubResource("Resource_xkidl")

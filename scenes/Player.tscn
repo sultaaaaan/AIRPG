@@ -1,6 +1,7 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://scripts/player.gd" id="1_player"]
+[ext_resource type="Script" path="res://scripts/abilities/ability_component.gd" id="2_abilities"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape_body"]
 radius = 0.4
@@ -23,7 +24,7 @@ roughness = 0.3
 
 [node name="Player" type="CharacterBody3D"]
 collision_layer = 2
-collision_mask = 1
+collision_mask = 5
 script = ExtResource("1_player")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="."]
@@ -38,6 +39,9 @@ mesh = SubResource("CapsuleMesh_body")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, -0.33)
 mesh = SubResource("BoxMesh_visor")
 material_override = SubResource("Material_visor")
+
+[node name="AbilityComponent" type="Node" parent="."]
+script = ExtResource("2_abilities")
 
 [node name="NameLabel" type="Label3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.3, 0)
@@ -55,6 +59,6 @@ billboard = 1
 no_depth_test = true
 outline_size = 10
 text = "HP"
-font_size = 34
+font_size = 32
 outline_modulate = Color(0, 0, 0, 0.85)
 pixel_size = 0.004
