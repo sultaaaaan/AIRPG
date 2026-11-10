@@ -150,6 +150,38 @@ func _ready() -> void:
 	if local.attack_bonus() != full_attack:
 		_fail("repair should restore the attack penalty")
 
+	var merchant: Merchant = game.get_node_or_null("Merchant") as Merchant
+	if merchant == null:
+		_fail("Game should spawn a merchant")
+	else:
+		local.global_position = merchant.global_position
+		local.server_adjust_balance(100000)
+		var stock_before := merchant.inventory.get_item_count(&"potion_of_healing")
+		var player_before := local.inventory.get_item_count(&"potion_of_healing")
+		var balance_before := local.inventory.balance_cp
+		var stock_slot := merchant.inventory.find_slot(&"potion_of_healing")
+		var stock_uid := merchant.inventory.slots[stock_slot].uid if stock_slot >= 0 else 0
+		merchant.request_buy(stock_uid, 1)
+		await get_tree().process_frame
+		await get_tree().process_frame
+		if local.inventory.get_item_count(&"potion_of_healing") != player_before + 1:
+			_fail("merchant buy should add the item")
+		if merchant.inventory.get_item_count(&"potion_of_healing") != stock_before - 1:
+			_fail("merchant buy should reduce stock")
+		if local.inventory.balance_cp >= balance_before:
+			_fail("merchant buy should spend money")
+		var sale_uid := _uid_for(local, &"potion_of_healing")
+		var balance_after_buy := local.inventory.balance_cp
+		merchant.request_sell(sale_uid, 1)
+		await get_tree().process_frame
+		await get_tree().process_frame
+		if local.inventory.get_item_count(&"potion_of_healing") != player_before:
+			_fail("merchant sell should remove the item")
+		if local.inventory.balance_cp <= balance_after_buy:
+			_fail("merchant sell should add money")
+		if merchant.inventory.get_item_count(&"potion_of_healing") != stock_before:
+			_fail("merchant sell should restore stock")
+
 	# After combat, the level-up button becomes usable and opens the editor.
 	game.inventory_panel.open_nearby()
 	await get_tree().process_frame

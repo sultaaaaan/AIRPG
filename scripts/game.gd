@@ -4,6 +4,7 @@ extends Node3D
 
 const PLAYER_SCENE: PackedScene = preload("res://scenes/Player.tscn")
 const PICKUP_SCENE: PackedScene = preload("res://scenes/ItemPickup.tscn")
+const MERCHANT_SCENE: PackedScene = preload("res://scenes/Merchant.tscn")
 ## Height 14 and 9 units behind produce a ~58 degree downward view.
 const CAMERA_OFFSET := Vector3(0.0, 14.0, 9.0)
 const CAMERA_FOLLOW_SPEED := 8.0
@@ -50,6 +51,7 @@ func _ready() -> void:
 	inventory_panel.toggled.connect(_on_inventory_toggled)
 	inventory_button.pressed.connect(_toggle_inventory)
 	_add_camp_marker()
+	_add_merchant()
 
 	if NetworkManager.is_online() and not NetworkManager.is_host():
 		# Client: tell the server this scene (and its spawner) exists.
@@ -129,6 +131,13 @@ func _add_camp_marker() -> void:
 	marker.add_child(label)
 
 
+func _add_merchant() -> void:
+	var merchant := MERCHANT_SCENE.instantiate()
+	merchant.name = "Merchant"
+	merchant.position = CAMP_POSITION + Vector3(2.0, 0.0, 0.0)
+	add_child(merchant)
+
+
 # --- UI binding --------------------------------------------------------------
 
 func _bind_stats(hero: PlayerCharacter) -> void:
@@ -182,6 +191,9 @@ func _update_interaction_prompt() -> void:
 		if node is LootChest:
 			if distance > LootChest.REACH:
 				continue
+		elif node is Merchant:
+			if distance > Merchant.REACH:
+				continue
 		else:
 			if distance > 3.0:
 				continue
@@ -196,7 +208,7 @@ func _update_interaction_prompt() -> void:
 
 	if inventory_panel.visible or best == null:
 		interact_hint.text = ""
-	elif best is LootChest:
+	elif best is LootChest or best is Merchant:
 		interact_hint.text = str(best.prompt_text())
 	else:
 		interact_hint.text = "E — предметы рядом (%d)" % pickups.size()
@@ -222,6 +234,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		var chest := _nearest_interactable as LootChest
 		chest.request_open()
 		inventory_panel.open_container(chest)
+	elif _nearest_interactable is Merchant:
+		var merchant := _nearest_interactable as Merchant
+		merchant.request_open()
+		inventory_panel.open_merchant(merchant)
 	else:
 		# Near ground items: open the two-column screen, left side lists them.
 		inventory_panel.open_nearby()

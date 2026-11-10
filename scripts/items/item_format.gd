@@ -23,3 +23,15 @@ static func weight(lb: float) -> String:
 	if lb <= 0.0:
 		return "—"
 	return "%.1f lb" % lb
+
+
+static func buy_price(definition: ItemDefinition, multiplier: float = 1.0) -> int:
+	if definition == null:
+		return 0
+	return maxi(1, int(ceil(float(definition.value_cp) * multiplier)))
+
+
+static func sell_price(definition: ItemDefinition, multiplier: float = 0.5) -> int:
+	if definition == null:
+		return 0
+	return maxi(0, int(floor(float(definition.value_cp) * multiplier)))

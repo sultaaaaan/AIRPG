@@ -22,6 +22,7 @@ const BAD := Color(0.95, 0.55, 0.5)
 var _player: PlayerCharacter = null
 var _level_up_panel: LevelUpPanel = null
 var _container: LootChest = null
+var _merchant: Merchant = null
 var _nearby: Array = []
 var _nearby_ids: Array = []
 var _selection: Dictionary = {}
@@ -121,7 +122,7 @@ func set_nearby(pickups: Array) -> void:
 		return
 	_nearby_ids = ids
 	_nearby = pickups.duplicate()
-	if visible and _container == null:
+	if visible and _container == null and _merchant == null:
 		_refresh()
 
 
@@ -145,6 +146,18 @@ func open_container(chest: LootChest) -> void:
 		_refresh()
 
 
+func open_merchant(merchant: Merchant) -> void:
+	if _merchant != merchant:
+		_disconnect_container()
+		_merchant = merchant
+		if _merchant != null:
+			_merchant.inventory.changed.connect(_on_container_changed)
+	if not visible:
+		open()
+	else:
+		_refresh()
+
+
 func open() -> void:
 	visible = true
 	_refresh()
@@ -160,7 +173,10 @@ func close() -> void:
 func _disconnect_container() -> void:
 	if _container != null and _container.inventory.changed.is_connected(_on_container_changed):
 		_container.inventory.changed.disconnect(_on_container_changed)
+	if _merchant != null and _merchant.inventory.changed.is_connected(_on_container_changed):
+		_merchant.inventory.changed.disconnect(_on_container_changed)
 	_container = null
+	_merchant = null
 
 
 func _on_equipment_changed() -> void:
@@ -729,7 +745,8 @@ func _fill_backpack() -> void:
 
 
 func _refresh_external() -> void:
-	_external_panel.visible = _container != null or not _nearby.is_empty()
+	_external_panel.visible = _container != null or _merchant != null \
+		or not _nearby.is_empty()
 	if not _external_panel.visible:
 		return
 	if _container != null:
@@ -737,6 +754,13 @@ func _refresh_external() -> void:
 		for slot in _container.inventory.slots:
 			_external_grid.add_child(_make_item_slot(
 				slot.uid, slot.def_id, slot.display_name(), slot.quantity, "chest"
+			))
+		return
+	if _merchant != null:
+		_external_title.text = "ТОРГОВЕЦ: %s" % _merchant.display_name
+		for slot in _merchant.inventory.slots:
+			_external_grid.add_child(_make_item_slot(
+				slot.uid, slot.def_id, slot.display_name(), slot.quantity, "merchant"
 			))
 		return
 	_external_title.text = "ПРЕДМЕТЫ РЯДОМ"
@@ -893,6 +917,23 @@ func _update_details() -> void:
 	var durability := _durability_text(uid, item_id)
 	if not durability.is_empty():
 		_details_label.text += "\n" + durability
+	if _merchant != null:
+		if source == "merchant":
+			var stock_instance := _merchant.inventory.find_uid(uid)
+			var stock_definition := ItemDatabase.find(stock_instance.def_id) \
+				if stock_instance != null else null
+			if stock_definition != null:
+				_details_label.text += "\nЦена: %s" % ItemFormat.money(
+					ItemFormat.buy_price(stock_definition, Merchant.BUY_MULTIPLIER) * quantity
+				)
+		elif source == "player":
+			var sale_instance := _player.inventory.find_uid(uid)
+			var sale_definition := ItemDatabase.find(sale_instance.def_id) \
+				if sale_instance != null else null
+			if sale_definition != null:
+				_details_label.text += "\nПродажа: %s" % ItemFormat.money(
+					ItemFormat.sell_price(sale_definition, Merchant.SELL_MULTIPLIER) * quantity
+				)
 	_primary_button.visible = false
 	_secondary_button.visible = false
 	_drop_button.visible = false
@@ -922,7 +963,15 @@ func _update_details() -> void:
 				_primary_button.disabled = not _player.is_alive
 			if _container != null:
 				_secondary_button.visible = true
+				_secondary_button.text = "В сундук"
 				_secondary_button.disabled = not _player.is_alive
+			elif _merchant != null:
+				_secondary_button.visible = true
+				_secondary_button.text = "Продать"
+				var sell_check := _merchant.can_sell(_player, uid, quantity)
+				_secondary_button.disabled = not bool(sell_check.get("ok", false))
+				_secondary_button.tooltip_text = "" if _secondary_button.disabled == false \
+					else str(sell_check.get("reason", "Продажа недоступна."))
 			_drop_button.visible = true
 			_drop_button.disabled = not _player.is_alive
 			if _player.is_attunable(uid):
@@ -962,6 +1011,16 @@ func _update_details() -> void:
 			_primary_button.visible = true
 			_primary_button.text = "Забрать"
 			_primary_button.disabled = not _player.is_alive
+		"merchant":
+			_primary_button.visible = true
+			_primary_button.text = "Купить"
+			if _merchant != null:
+				var buy_check := _merchant.can_buy(_player, uid, quantity)
+				_primary_button.disabled = not bool(buy_check.get("ok", false))
+				_primary_button.tooltip_text = "" if _primary_button.disabled == false \
+					else str(buy_check.get("reason", "Покупка недоступна."))
+			else:
+				_primary_button.disabled = true
 		"pickup":
 			_primary_button.visible = true
 			_primary_button.text = "Подобрать"
@@ -997,6 +1056,9 @@ func _on_primary_pressed() -> void:
 		"chest":
 			if _container != null:
 				_container.request_take(int(_selection.get("uid", 0)), int(_selection["quantity"]))
+		"merchant":
+			if _merchant != null:
+				_merchant.request_buy(int(_selection.get("uid", 0)), int(_selection["quantity"]))
 		"pickup":
 			var pickup: ItemPickup = _selection.get("pickup")
 			if is_instance_valid(pickup):
@@ -1004,9 +1066,12 @@ func _on_primary_pressed() -> void:
 
 
 func _on_secondary_pressed() -> void:
-	if _selection.is_empty() or _container == null:
+	if _selection.is_empty():
 		return
-	_container.request_put(int(_selection.get("uid", 0)), int(_selection["quantity"]))
+	if _container != null:
+		_container.request_put(int(_selection.get("uid", 0)), int(_selection["quantity"]))
+	elif _merchant != null:
+		_merchant.request_sell(int(_selection.get("uid", 0)), int(_selection["quantity"]))
 
 
 func _on_drop_pressed() -> void:
@@ -1192,6 +1257,8 @@ func _can_drop_backpack(_at_position: Vector2, data: Variant) -> bool:
 	var source := str(data.get("source", ""))
 	if source == "chest":
 		return _container != null
+	if source == "merchant":
+		return _merchant != null
 	if source == "pickup":
 		var pickup: ItemPickup = data.get("pickup")
 		return is_instance_valid(pickup) and pickup.is_available()
@@ -1206,6 +1273,8 @@ func _drop_backpack(_at_position: Vector2, data: Variant) -> void:
 	var quantity := int(data.get("quantity", 1))
 	if source == "chest" and _container != null:
 		_container.request_take(uid, quantity)
+	elif source == "merchant" and _merchant != null:
+		_merchant.request_buy(uid, quantity)
 	elif source == "pickup":
 		var pickup: ItemPickup = data.get("pickup")
 		if is_instance_valid(pickup):

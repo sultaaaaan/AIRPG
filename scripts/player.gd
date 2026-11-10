@@ -1471,6 +1471,7 @@ func server_take_uid(uid: int, quantity: int) -> ItemInstance:
 	var taken := inventory.take_uid(uid, quantity)
 	if taken != null:
 		_recalculate_capacity()
+		_revalidate_equipment()
 		_broadcast_inventory()
 	return taken
 
@@ -1498,8 +1499,17 @@ func server_remove_item(item_id: StringName, quantity: int) -> int:
 	var removed := inventory.remove_item(item_id, quantity)
 	if removed > 0:
 		_recalculate_capacity()
+		_revalidate_equipment()
 		_broadcast_inventory()
 	return removed
+
+
+func server_adjust_balance(delta: int) -> int:
+	if not _is_server_context():
+		return inventory.balance_cp
+	inventory.balance_cp = maxi(0, inventory.balance_cp + delta)
+	_broadcast_inventory()
+	return inventory.balance_cp
 
 
 # --- durability & repair ------------------------------------------------------

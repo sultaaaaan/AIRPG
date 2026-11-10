@@ -29,6 +29,7 @@ func _initialize() -> void:
 	_smoke_rest_controller()
 	_smoke_weight_and_loot()
 	_smoke_crafting()
+	_smoke_merchant()
 	_smoke_payload()
 	_smoke_abilities()
 
@@ -1103,6 +1104,13 @@ func _smoke_crafting() -> void:
 		true,
 		"inventory can_add empty"
 	)
+
+
+## Merchant price rules.
+func _smoke_merchant() -> void:
+	var potion := ItemDatabase.find(&"potion_of_healing")
+	_expect(ItemFormat.buy_price(potion), 5000, "merchant buy price")
+	_expect(ItemFormat.sell_price(potion), 2500, "merchant sell price")
 
 
 ## Ability resources, the runtime component and the character -> ability filter.
