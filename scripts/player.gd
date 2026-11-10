@@ -587,17 +587,21 @@ func use_item(uid: int, target: Creature) -> bool:
 
 
 ## Server-only. Asks the arena SummonService to create the item's ally.
-## Reuse is blocked while the owner still has a live summon from this item.
+## The service owns the per-item limit (`max_active`), so a bag that allows
+## three creatures is not blocked after the first one.
 func _use_summon_item(definition: ItemDefinition, instance: ItemInstance) -> Dictionary:
 	var service := get_tree().get_first_node_in_group(SummonService.SERVICE_GROUP) as SummonService
 	if service == null:
 		return {"ok": false, "text": "Призыв недоступен в этой сцене."}
-	if service.has_active_summon(self, definition.id):
-		return {
-			"ok": false,
-			"text": "«%s» уже действует." % definition.summon.display_name,
-		}
 	return service.request_summon(definition.summon, self, definition.id, instance.uid)
+
+
+## Server-only. A long rest is the prototype's "next dawn": temporary allies
+## vanish and dawn-recharge items refill.
+func _despawn_summons() -> void:
+	var service := get_tree().get_first_node_in_group(SummonService.SERVICE_GROUP) as SummonService
+	if service != null:
+		service.despawn_for_owner(self, &"long_rest")
 
 
 func _find_creature_by_name(creature_name: String) -> Creature:
@@ -1394,6 +1398,7 @@ func _complete_rest(kind: int) -> void:
 		clear_invulnerability()
 		clear_haste()
 		clear_strength_override()
+		_despawn_summons()
 		abilities.reset_uses()
 		_restore_item_charges(false)
 		_notify_attacker("Длинный отдых завершён.", true)

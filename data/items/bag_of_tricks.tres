@@ -1,27 +1,153 @@
 [gd_resource type="Resource" script_class="ItemDefinition" format=3]
 
-[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_cc5w2"]
-[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_lwwph"]
-[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_6sf3s"]
-[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_s5e6d"]
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_6sf3s"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_s5e6d"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_dnscm"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_kh43j"]
+[ext_resource type="Script" path="res://scripts/summons/summon_profile.gd" id="5_y2cf5"]
+[ext_resource type="Script" path="res://scripts/items/item_use_profile.gd" id="6_s15u2"]
 
-[sub_resource type="Resource" id="Resource_dnscm"]
-script = ExtResource("2_lwwph")
+[sub_resource type="Resource" id="Resource_kcx6g"]
+script = ExtResource("2_s5e6d")
+charges_max = 3
+recharge = 1
 
-[sub_resource type="Resource" id="Resource_kh43j"]
-script = ExtResource("3_6sf3s")
+[sub_resource type="Resource" id="Resource_7mtu0"]
+script = ExtResource("3_dnscm")
+
+[sub_resource type="Resource" id="Resource_wun22"]
+script = ExtResource("5_y2cf5")
+display_name = "Сумка фокусов"
+max_active = 3
+stats = {
+"armor_class": 11.0,
+"attack_bonus": 2.0,
+"creature_kind": "beast",
+"damage_bonus": 1.0,
+"damage_dice": "",
+"damage_type": "piercing",
+"initiative_bonus": 0.0,
+"level": 1.0,
+"max_hp": 5.0,
+"reach_ft": 5.0,
+"speed_ft": 20.0
+}
+random_table = Array[Dictionary]([{
+"armor_class": 13.0,
+"attack_bonus": 5.0,
+"damage_bonus": 1.0,
+"damage_dice": "",
+"damage_type": "piercing",
+"initiative_bonus": 3.0,
+"level": 1.0,
+"max_hp": 1.0,
+"name": "Ласка",
+"reach_ft": 5.0,
+"speed_ft": 30.0
+}, {
+"armor_class": 13.0,
+"attack_bonus": 5.0,
+"damage_bonus": 3.0,
+"damage_dice": "1d4",
+"damage_type": "piercing",
+"initiative_bonus": 3.0,
+"level": 1.0,
+"max_hp": 7.0,
+"name": "Гигантская крыса",
+"reach_ft": 5.0,
+"speed_ft": 30.0
+}, {
+"armor_class": 11.0,
+"attack_bonus": 2.0,
+"damage_bonus": 1.0,
+"damage_dice": "",
+"damage_type": "piercing",
+"initiative_bonus": 0.0,
+"level": 1.0,
+"max_hp": 5.0,
+"name": "Барсук",
+"reach_ft": 5.0,
+"speed_ft": 20.0
+}, {
+"armor_class": 11.0,
+"attack_bonus": 3.0,
+"damage_bonus": 1.0,
+"damage_dice": "1d6",
+"damage_type": "piercing",
+"initiative_bonus": 0.0,
+"level": 1.0,
+"max_hp": 13.0,
+"name": "Кабан",
+"reach_ft": 5.0,
+"speed_ft": 40.0
+}, {
+"armor_class": 13.0,
+"attack_bonus": 5.0,
+"damage_bonus": 3.0,
+"damage_dice": "1d6",
+"damage_type": "slashing",
+"initiative_bonus": 3.0,
+"level": 1.0,
+"max_hp": 13.0,
+"name": "Пантера",
+"reach_ft": 5.0,
+"speed_ft": 50.0
+}, {
+"armor_class": 13.0,
+"attack_bonus": 3.0,
+"damage_bonus": 1.0,
+"damage_dice": "2d4",
+"damage_type": "piercing",
+"initiative_bonus": 0.0,
+"level": 1.0,
+"max_hp": 15.0,
+"name": "Гигантский барсук",
+"reach_ft": 5.0,
+"speed_ft": 30.0
+}, {
+"armor_class": 14.0,
+"attack_bonus": 5.0,
+"damage_bonus": 3.0,
+"damage_dice": "1d10",
+"damage_type": "piercing",
+"initiative_bonus": 2.0,
+"level": 2.0,
+"max_hp": 22.0,
+"name": "Лютый волк",
+"reach_ft": 5.0,
+"speed_ft": 50.0
+}, {
+"armor_class": 14.0,
+"attack_bonus": 6.0,
+"damage_bonus": 4.0,
+"damage_dice": "2d6",
+"damage_type": "bludgeoning",
+"initiative_bonus": 6.0,
+"level": 3.0,
+"max_hp": 42.0,
+"name": "Гигантский лось",
+"reach_ft": 10.0,
+"speed_ft": 60.0
+}])
+
+[sub_resource type="Resource" id="Resource_badoj"]
+script = ExtResource("6_s15u2")
+consumes = false
+charges_cost = 1
 
 [resource]
-script = ExtResource("4_s5e6d")
+script = ExtResource("4_kh43j")
 id = &"bag_of_tricks"
 display_name = "Сумка фокусов"
 display_name_en = "Bag of Tricks"
-description = "Действием магии вытаскивает пушистый комок, который превращается в дружественное существо; до трёх использований в день. Настройка не требуется. Механика пока не реализована."
+description = "Действием вы достаёте пушистый комок, и рядом появляется дружественное существо. Серая таблица: ласка, гигантская крыса, барсук, кабан, пантера, гигантский барсук, лютый волк или гигантский лось. Существо исчезает через час, при смерти или после длинного отдыха. Три использования до следующего рассвета. Настройка не требуется."
 category = 3
 subcategory = &"wondrous"
 tags = Array[StringName]([&"magical"])
 rarity = 1
 weight_lb = 1.0
 value_cp = 40000
-requirements = SubResource("Resource_kh43j")
-magic = SubResource("Resource_dnscm")
+requirements = SubResource("Resource_7mtu0")
+use = SubResource("Resource_badoj")
+magic = SubResource("Resource_kcx6g")
+summon = SubResource("Resource_wun22")

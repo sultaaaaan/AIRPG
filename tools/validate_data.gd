@@ -1450,6 +1450,29 @@ func _smoke_summons() -> void:
 		_expect(is_equal_approx(summon.attack_range, 2.9), true, "summon: reach becomes range")
 	node.free()
 
+	var bag := ItemDatabase.find(&"bag_of_tricks")
+	if bag == null or bag.summon == null:
+		_fail("summon: bag_of_tricks is missing a profile")
+		return
+	for problem in bag.summon.validate():
+		_fail("bag summon: %s" % problem)
+	_expect(bag.magic != null, true, "summon: bag has a magic profile")
+	if bag.magic != null:
+		_expect(bag.magic.charges_max, 3, "summon: bag daily charges")
+	_expect(bag.use != null, true, "summon: bag has a use profile")
+	if bag.use != null:
+		_expect(bag.use.charges_cost, 1, "summon: bag charge cost")
+	_expect(bag.summon.max_active, 3, "summon: bag active limit")
+	_expect(bag.summon.random_table.size(), 8, "summon: bag has eight variants")
+
+	var bag_rng := RandomNumberGenerator.new()
+	bag_rng.seed = 424242
+	var rolled_names := {}
+	for _index in 240:
+		var variant := bag.summon.roll_variant(bag_rng)
+		rolled_names[str(variant.get("name", ""))] = true
+	_expect(rolled_names.size(), 8, "summon: every bag variant can be rolled")
+
 
 ## Timed Strength override used by Potions of Giant Strength.
 func _smoke_strength_override() -> void:

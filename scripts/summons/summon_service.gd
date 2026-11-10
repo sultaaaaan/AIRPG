@@ -72,7 +72,7 @@ func request_summon(
 		return _failure("Этот призыв уже действует.")
 
 	var stats := _merged_stats(profile)
-	var spawn_position := _spawn_position_for(owner)
+	var spawn_position := _spawn_position_for(owner, _count_for(owner, &""))
 	var summon_id := _next_summon_id
 	_next_summon_id += 1
 	var payload := {
@@ -150,6 +150,21 @@ func despawn(summon: Node, _reason: StringName = &"") -> void:
 		summon.queue_free()
 
 
+## Removes every summon of one owner. Used by long rest, which is the
+## prototype's "next dawn".
+func despawn_for_owner(owner: Creature, reason: StringName = &"owner") -> void:
+	if owner == null:
+		return
+	var owner_id := owner.get_instance_id()
+	for summon_id in _active.keys():
+		var record: Dictionary = _active[summon_id]
+		if int(record.get("owner_id", -1)) != owner_id:
+			continue
+		var summon: Variant = record.get("summon")
+		if summon is Node and is_instance_valid(summon):
+			despawn(summon, reason)
+
+
 # --- spawner ----------------------------------------------------------------
 
 ## Runs on every peer. The Spawner sends `data` in the custom spawn payload, so
@@ -183,13 +198,11 @@ func _merged_stats(profile: SummonProfile) -> Dictionary:
 	return stats
 
 
-func _spawn_position_for(owner: Creature) -> Vector3:
-	var side := owner.global_transform.basis.x
-	side.y = 0.0
-	if side.length_squared() < 0.0001:
-		side = Vector3.RIGHT
-	side = side.normalized()
-	var position := owner.global_position + side * 1.6
+func _spawn_position_for(owner: Creature, slot: int) -> Vector3:
+	# Spread multiple allies around the owner instead of stacking them.
+	var angle := TAU * float(slot % 6) / 6.0
+	var offset := Vector3(cos(angle), 0.0, sin(angle)) * 1.6
+	var position := owner.global_position + offset
 	position.y = owner.global_position.y + 0.05
 	return position
 
@@ -214,15 +227,8 @@ func _on_owner_exiting(owner: Creature) -> void:
 func _despawn_owner(owner: Creature, reason: StringName) -> void:
 	if owner == null:
 		return
-	var owner_id := owner.get_instance_id()
-	for summon_id in _active.keys():
-		var record: Dictionary = _active[summon_id]
-		if int(record.get("owner_id", -1)) != owner_id:
-			continue
-		var summon: Variant = record.get("summon")
-		if summon is Node and is_instance_valid(summon):
-			despawn(summon, reason)
-	_owner_watch.erase(owner_id)
+	despawn_for_owner(owner, reason)
+	_owner_watch.erase(owner.get_instance_id())
 
 
 func _on_summon_exiting(summon: SummonedCreature) -> void:

@@ -114,6 +114,9 @@ func _validate_stats(source: Dictionary, label: String, require_core: bool) -> P
 		if not source.has(key):
 			continue
 		var dice := str(source[key])
+		# Empty dice means flat damage from a manual attack (e.g. a weasel).
+		if dice.is_empty():
+			continue
 		var parts := dice.split("d", false, 1)
 		if parts.size() != 2 or int(parts[0]) <= 0 or int(parts[1]) <= 0:
 			problems.append("%s.%s must look like 2d6" % [label, key])

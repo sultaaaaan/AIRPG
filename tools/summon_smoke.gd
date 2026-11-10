@@ -166,6 +166,67 @@ func _ready() -> void:
 			_fail("an owner's death should despawn the summon")
 		_expect(service.total_active(), 0, "owner death clears the active record")
 	owner_dummy.queue_free()
+	await get_tree().process_frame
+
+	# --- Bag of Tricks: eight variants, three charges, three allies -------
+	local.server_add_item(&"bag_of_tricks", "Сумка фокусов", 1)
+	var bag_uid := _uid_for(local, &"bag_of_tricks")
+	var bag_instance := local.inventory.find_uid(bag_uid)
+	var bag_definition := ItemDatabase.find(&"bag_of_tricks")
+	if bag_instance == null or bag_definition == null or bag_definition.summon == null:
+		_fail("bag_of_tricks is missing from the inventory or definitions")
+		_finish()
+		return
+
+	var bag_variants := {}
+	for entry in bag_definition.summon.random_table:
+		bag_variants[str(entry.get("name", ""))] = int(entry.get("max_hp", 0))
+	_expect(bag_variants.size(), 8, "bag has eight variants")
+	_expect(bag_instance.charges, 3, "bag starts with three charges")
+
+	for index in 3:
+		if not local.use_item(bag_uid, null):
+			_fail("bag use %d should succeed" % (index + 1))
+		await get_tree().process_frame
+		await get_tree().process_frame
+	_expect(bag_instance.charges, 0, "bag spends one charge per use")
+	_expect(service.active_count(local, &"bag_of_tricks"), 3, "bag keeps three allies alive")
+
+	if local.use_item(bag_uid, null):
+		_fail("an empty bag should not summon a fourth creature")
+	await get_tree().process_frame
+	_expect(service.active_count(local, &"bag_of_tricks"), 3, "a failed bag use adds nothing")
+
+	var rolled_names := {}
+	for node in get_tree().get_nodes_in_group(SummonService.SUMMON_GROUP):
+		var creature := node as SummonedCreature
+		if creature == null or creature.summon_item_id != &"bag_of_tricks":
+			continue
+		rolled_names[creature.display_name] = true
+		if not bag_variants.has(creature.display_name):
+			_fail("bag summoned unknown variant '%s'" % creature.display_name)
+		else:
+			_expect(
+				creature.max_hp,
+				bag_variants[creature.display_name],
+				"bag variant HP for %s" % creature.display_name
+			)
+	_expect(rolled_names.size() > 0, true, "bag allies carry a variant name")
+
+	# Long rest is the prototype's "next dawn": allies vanish, charges return.
+	await get_tree().process_frame
+	local.global_position = game.CAMP_POSITION
+	await get_tree().process_frame
+	local.request_rest(RestController.State.LONG)
+	await get_tree().process_frame
+	if not local.is_resting():
+		_fail("long rest should start after the bag test")
+	else:
+		local.rest.ends_at_ms = 0
+		await get_tree().process_frame
+		await get_tree().process_frame
+		_expect(service.active_count(local, &"bag_of_tricks"), 0, "long rest dismisses summons")
+		_expect(bag_instance.charges, 3, "long rest restores bag charges")
 
 	_finish()
 
