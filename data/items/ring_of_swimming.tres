@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_0ppwh"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_opfkf"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_t2toe"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_e5aip"]
+
+[sub_resource type="Resource" id="Resource_dfg22"]
+script = ExtResource("2_opfkf")
+
+[sub_resource type="Resource" id="Resource_3vqvq"]
+script = ExtResource("3_t2toe")
+
+[resource]
+script = ExtResource("4_e5aip")
+id = &"ring_of_swimming"
+display_name = "Кольцо плавания"
+display_name_en = "Ring of Swimming"
+description = "Даёт скорость плавания 40 футов. Настройка не требуется. Механика пока не реализована."
+category = 3
+subcategory = &"ring"
+tags = Array[StringName]([&"magical"])
+rarity = 1
+weight_lb = 0.1
+value_cp = 40000
+equip_slots = Array[int]([7, 8])
+requirements = SubResource("Resource_3vqvq")
+magic = SubResource("Resource_dfg22")

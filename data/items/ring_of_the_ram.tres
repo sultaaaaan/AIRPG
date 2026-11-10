@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_juiam"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_livl8"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_gmbkn"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_tehmf"]
+[ext_resource type="Script" path="res://scripts/items/item_use_profile.gd" id="5_h8ivf"]
+
+[sub_resource type="Resource" id="Resource_8ob3t"]
+script = ExtResource("2_livl8")
+requires_attunement = true
+charges_max = 3
+recharge = 1
+
+[sub_resource type="Resource" id="Resource_dd5jn"]
+script = ExtResource("3_gmbkn")
+
+[sub_resource type="Resource" id="Resource_ris45"]
+script = ExtResource("5_h8ivf")
+target = 1
+effects = Array[Dictionary]([{
+"damage_type": "force",
+"dice": "2d10",
+"type": "damage"
+}])
+consumes = false
+charges_cost = 1
+range_ft = 60
+
+[resource]
+script = ExtResource("4_tehmf")
+id = &"ring_of_the_ram"
+display_name = "Кольцо тарана"
+display_name_en = "Ring of the Ram"
+description = "3 заряда, восстановление 1d3 на рассвете. За 1–3 заряда наносит 2d10 урона силой за каждый заряд (атака +7, толчок на 5 футов). Требует настройки. В игре пока применяется только урон за 1 заряд."
+category = 3
+subcategory = &"ring"
+tags = Array[StringName]([&"magical"])
+rarity = 2
+weight_lb = 0.1
+value_cp = 400000
+equip_slots = Array[int]([7, 8])
+requirements = SubResource("Resource_dd5jn")
+use = SubResource("Resource_ris45")
+magic = SubResource("Resource_8ob3t")

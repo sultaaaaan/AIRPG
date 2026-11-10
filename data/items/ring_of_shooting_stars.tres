@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_j5olv"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_apd1q"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_cnrd5"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_agqid"]
+
+[sub_resource type="Resource" id="Resource_klyvk"]
+script = ExtResource("2_apd1q")
+requires_attunement = true
+charges_max = 6
+recharge = 1
+
+[sub_resource type="Resource" id="Resource_2rop2"]
+script = ExtResource("3_cnrd5")
+
+[resource]
+script = ExtResource("4_agqid")
+id = &"ring_of_shooting_stars"
+display_name = "Кольцо падающих звёзд"
+display_name_en = "Ring of Shooting Stars"
+description = "6 зарядов, восстановление 1d6 на рассвете. Позволяет «Танцующие огоньки», «Свет», «Огонь фей», сферы молний и «Падающие звёзды». Требует настройки. Механика пока не реализована."
+category = 3
+subcategory = &"ring"
+tags = Array[StringName]([&"magical"])
+rarity = 3
+weight_lb = 0.1
+value_cp = 4000000
+equip_slots = Array[int]([7, 8])
+requirements = SubResource("Resource_2rop2")
+magic = SubResource("Resource_klyvk")

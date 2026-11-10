@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_81xg5"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_tm6lh"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_t6g1u"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_5j0wi"]
+
+[sub_resource type="Resource" id="Resource_jkwc2"]
+script = ExtResource("2_tm6lh")
+charges_max = 3
+recharge = 1
+
+[sub_resource type="Resource" id="Resource_yajao"]
+script = ExtResource("3_t6g1u")
+
+[resource]
+script = ExtResource("4_5j0wi")
+id = &"ring_of_animal_influence"
+display_name = "Кольцо влияния на животных"
+display_name_en = "Ring of Animal Influence"
+description = "3 заряда, восстановление 1d3 на рассвете. Позволяет наложить «Дружбу с животными», «Страх» (только звери) или «Разговор с животными», СЛ 13. Механика пока не реализована."
+category = 3
+subcategory = &"ring"
+tags = Array[StringName]([&"magical"])
+rarity = 2
+weight_lb = 0.1
+value_cp = 400000
+equip_slots = Array[int]([7, 8])
+requirements = SubResource("Resource_yajao")
+magic = SubResource("Resource_jkwc2")

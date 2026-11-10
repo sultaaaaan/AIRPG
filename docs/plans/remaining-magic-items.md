@@ -1,8 +1,10 @@
 # Handoff — remaining magic items
 
-Статус на 2026-11-10: **260 предметов**, SRD-манифест **242 covered / 1 pending**
-(`magic_items_remaining`). Крафт, отдых, экипировка, использование и контейнеры
-уже работают. Этот файл — точка входа для новой сессии.
+Статус на 2026-11-10: **281 предмет**, SRD-манифест **263 covered / 5 pending
+под-батчей**. Кольца закрыты (`magic_items_rings`), остались wondrous,
+weapons/armor, wands/staves/rods, potions/scrolls и artifacts. Крафт, отдых,
+экипировка, использование и контейнеры уже работают. Этот файл — точка входа для
+новой сессии.
 
 ## Как начать новую сессию
 
@@ -15,9 +17,10 @@ godot --headless --path . res://tools/CombatFlowSmoke.tscn
 godot --headless --path . res://tools/UiSmoke.tscn
 ```
 
-3. Разбей `magic_items_remaining` на под-батчи по 20–30 предметов.
+3. Возьми следующий pending-под-батч из `srd_manifest.json` (сейчас первым идёт
+   `magic_items_wondrous`) и нарежь его на 20–30 предметов.
 4. Для каждого батча: JSON → генератор → валидатор → smoke-тесты → коммит.
-5. В конце закрой `magic_items_remaining` (удали pending-батч).
+5. В конце закрой все pending-под-батчи.
 
 ## Где что лежит
 
@@ -112,14 +115,10 @@ godot --headless --path . res://tools/UiSmoke.tscn
 
 ## Порядок добавления батча
 
-1. **Манифест.** В `srd_manifest.json` разбей `magic_items_remaining` на
-   под-батчи, например:
-   ```json
-   { "id": "magic_items_rings", "status": "pending" },
-   { "id": "magic_items_wondrous", "status": "pending" },
-   { "id": "magic_items_weapons", "status": "pending" },
-   { "id": "magic_items_potions_scrolls", "status": "pending" }
-   ```
+1. **Манифест.** Держи в `srd_manifest.json` отдельный под-батч на каждый заход.
+   Сейчас pending-батчи: `magic_items_wondrous`, `magic_items_weapons_armor`,
+   `magic_items_wands_staves_rods`, `magic_items_potions_scrolls`,
+   `magic_items_artifacts`. Если под-батч больше 30 предметов — раздели его.
 2. **JSON.** Добавь предметы в нужный source-файл. `id` — стабильный snake_case,
    `name` — русский, `name_en` — английский.
 3. **Генератор.**
@@ -168,8 +167,8 @@ godot --headless --path . res://tools/UiSmoke.tscn
 
 ## Рекомендуемые батчи
 
-1. **Rings** — защита, тепло, плавание, прыжки, падение, свобода действий,
-   невидимость, хранение заклинаний (часть без механики).
+1. ✅ **Rings** — закрыто: 22 кольца SRD (21 добавлено, `ring_of_protection` был
+   в ядре). Почти все data-only; `ring_of_the_ram` использует `damage` за 1 заряд.
 2. **Wondrous** — плащи, сапоги, перчатки, очки, верёвки, летающие предметы
    (много data-only).
 3. **Weapons/armor** — +1/+2/+3 варианты, Flame Tongue, Frost Brand, Sun Blade,

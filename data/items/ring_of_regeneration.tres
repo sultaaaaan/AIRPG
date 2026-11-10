@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_upw72"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_y20vn"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_y6exj"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_el5jq"]
+
+[sub_resource type="Resource" id="Resource_bpe38"]
+script = ExtResource("2_y20vn")
+requires_attunement = true
+
+[sub_resource type="Resource" id="Resource_mojba"]
+script = ExtResource("3_y6exj")
+
+[resource]
+script = ExtResource("4_el5jq")
+id = &"ring_of_regeneration"
+display_name = "Кольцо регенерации"
+display_name_en = "Ring of Regeneration"
+description = "Восстанавливает 1d6 HP каждые 10 минут, пока есть хотя бы 1 HP; отращивает утраченные части тела. Требует настройки. Механика пока не реализована."
+category = 3
+subcategory = &"ring"
+tags = Array[StringName]([&"magical"])
+rarity = 3
+weight_lb = 0.1
+value_cp = 4000000
+equip_slots = Array[int]([7, 8])
+requirements = SubResource("Resource_mojba")
+magic = SubResource("Resource_bpe38")

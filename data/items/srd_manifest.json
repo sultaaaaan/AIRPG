@@ -293,7 +293,50 @@
       ]
     },
     {
-      "id": "magic_items_remaining",
+      "id": "magic_items_rings",
+      "status": "covered",
+      "items": [
+        "ring_of_free_action",
+        "ring_of_evasion",
+        "ring_of_animal_influence",
+        "ring_of_invisibility",
+        "ring_of_mind_shielding",
+        "ring_of_warmth",
+        "ring_of_djinni_summoning",
+        "ring_of_shooting_stars",
+        "ring_of_feather_falling",
+        "ring_of_elemental_command",
+        "ring_of_water_walking",
+        "ring_of_swimming",
+        "ring_of_x_ray_vision",
+        "ring_of_regeneration",
+        "ring_of_spell_turning",
+        "ring_of_resistance",
+        "ring_of_jumping",
+        "ring_of_spell_storing",
+        "ring_of_telekinesis",
+        "ring_of_three_wishes",
+        "ring_of_the_ram"
+      ]
+    },
+    {
+      "id": "magic_items_wondrous",
+      "status": "pending"
+    },
+    {
+      "id": "magic_items_weapons_armor",
+      "status": "pending"
+    },
+    {
+      "id": "magic_items_wands_staves_rods",
+      "status": "pending"
+    },
+    {
+      "id": "magic_items_potions_scrolls",
+      "status": "pending"
+    },
+    {
+      "id": "magic_items_artifacts",
       "status": "pending"
     }
   ]

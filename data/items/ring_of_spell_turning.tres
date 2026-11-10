@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_cfbd2"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_kevcg"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_lg27g"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_1xmkc"]
+
+[sub_resource type="Resource" id="Resource_cqge2"]
+script = ExtResource("2_kevcg")
+requires_attunement = true
+
+[sub_resource type="Resource" id="Resource_2ltmd"]
+script = ExtResource("3_lg27g")
+
+[resource]
+script = ExtResource("4_1xmkc")
+id = &"ring_of_spell_turning"
+display_name = "Кольцо отражения заклинаний"
+display_name_en = "Ring of Spell Turning"
+description = "Даёт преимущество на спасброски от заклинаний; при успехе заклинание 7 уровня и ниже не действует. Требует настройки. Механика пока не реализована."
+category = 3
+subcategory = &"ring"
+tags = Array[StringName]([&"magical"])
+rarity = 4
+weight_lb = 0.1
+value_cp = 20000000
+equip_slots = Array[int]([7, 8])
+requirements = SubResource("Resource_2ltmd")
+magic = SubResource("Resource_cqge2")

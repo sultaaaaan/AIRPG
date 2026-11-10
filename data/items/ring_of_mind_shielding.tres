@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_boayx"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_o7dri"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_k0djr"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_rg7i6"]
+
+[sub_resource type="Resource" id="Resource_ny0xl"]
+script = ExtResource("2_o7dri")
+requires_attunement = true
+
+[sub_resource type="Resource" id="Resource_85sf3"]
+script = ExtResource("3_k0djr")
+
+[resource]
+script = ExtResource("4_rg7i6")
+id = &"ring_of_mind_shielding"
+display_name = "Кольцо защиты разума"
+display_name_en = "Ring of Mind Shielding"
+description = "Защищает разум от чтения мыслей, определения лжи, мировоззрения и типа существа; позволяет скрыть кольцо. Требует настройки. Механика пока не реализована."
+category = 3
+subcategory = &"ring"
+tags = Array[StringName]([&"magical"])
+rarity = 1
+weight_lb = 0.1
+value_cp = 40000
+equip_slots = Array[int]([7, 8])
+requirements = SubResource("Resource_85sf3")
+magic = SubResource("Resource_ny0xl")

@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_lrvq1"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_khhl4"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_h5fbd"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_x2llq"]
+
+[sub_resource type="Resource" id="Resource_gml3i"]
+script = ExtResource("2_khhl4")
+requires_attunement = true
+charges_max = 5
+recharge = 1
+
+[sub_resource type="Resource" id="Resource_vdo2m"]
+script = ExtResource("3_h5fbd")
+
+[resource]
+script = ExtResource("4_x2llq")
+id = &"ring_of_elemental_command"
+display_name = "Кольцо повелевания элементалями"
+display_name_en = "Ring of Elemental Command"
+description = "Связано с одним планом стихий. Даёт преимущество против элементалей, позволяет повелевать ими и накладывать заклинания; 5 зарядов. Требует настройки. Механика пока не реализована."
+category = 3
+subcategory = &"ring"
+tags = Array[StringName]([&"magical"])
+rarity = 4
+weight_lb = 0.1
+value_cp = 20000000
+equip_slots = Array[int]([7, 8])
+requirements = SubResource("Resource_vdo2m")
+magic = SubResource("Resource_gml3i")

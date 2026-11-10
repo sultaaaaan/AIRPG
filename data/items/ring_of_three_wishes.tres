@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_0fihs"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_e011k"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_0ntu7"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_1qtuq"]
+
+[sub_resource type="Resource" id="Resource_bg51n"]
+script = ExtResource("2_e011k")
+charges_max = 3
+
+[sub_resource type="Resource" id="Resource_vyiyc"]
+script = ExtResource("3_0ntu7")
+
+[resource]
+script = ExtResource("4_1qtuq")
+id = &"ring_of_three_wishes"
+display_name = "Кольцо трёх желаний"
+display_name_en = "Ring of Three Wishes"
+description = "3 заряда. Позволяет наложить «Желание»; после последнего заряда кольцо становится немагическим. Настройка не требуется. Механика пока не реализована."
+category = 3
+subcategory = &"ring"
+tags = Array[StringName]([&"magical"])
+rarity = 4
+weight_lb = 0.1
+value_cp = 20000000
+equip_slots = Array[int]([7, 8])
+requirements = SubResource("Resource_vyiyc")
+magic = SubResource("Resource_bg51n")
