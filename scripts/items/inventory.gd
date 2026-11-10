@@ -11,14 +11,16 @@ signal changed
 const MAX_SLOTS: int = 40
 
 var slots: Array[ItemInstance] = []
-var gold: int = 0
+## Single wallet in copper pieces (1 GP = 100 CP).
+var balance_cp: int = 0
 
 
 ## Replaces the contents with the starting equipment from the spawn payload.
+## `starting_gold` is in gold pieces; internally the wallet is stored in CP.
 ## `uid_base` makes starting-inventory UIDs deterministic on every peer.
 func setup(entries: Array, starting_gold: int, uid_base: int = 0) -> void:
 	slots.clear()
-	gold = maxi(0, starting_gold)
+	balance_cp = maxi(0, starting_gold) * 100
 	var next_uid := uid_base
 	for entry in entries:
 		if not (entry is Dictionary):
@@ -139,7 +141,21 @@ func has_item(item_id: StringName, quantity: int = 1) -> bool:
 
 
 func is_empty() -> bool:
-	return slots.is_empty() and gold <= 0
+	return slots.is_empty() and balance_cp <= 0
+
+
+func total_weight() -> float:
+	var total := 0.0
+	for slot in slots:
+		total += slot.total_weight()
+	return total
+
+
+func total_value_cp() -> int:
+	var total := 0
+	for slot in slots:
+		total += slot.total_value_cp()
+	return total
 
 
 func find_slot(item_id: StringName) -> int:
@@ -173,7 +189,7 @@ func to_payload() -> Dictionary:
 		out_slots.append(slot.to_dict())
 	return {
 		"version": 2,
-		"balance_cp": gold,
+		"balance_cp": balance_cp,
 		"slots": out_slots,
 	}
 
@@ -182,7 +198,11 @@ func to_payload() -> Dictionary:
 ## is still accepted and converted into instances.
 func apply_payload(data: Dictionary) -> void:
 	slots.clear()
-	gold = maxi(0, int(data.get("balance_cp", data.get("gold", 0))))
+	if data.has("balance_cp"):
+		balance_cp = maxi(0, int(data.get("balance_cp", 0)))
+	else:
+		# Version-1 payloads stored gold pieces.
+		balance_cp = maxi(0, int(data.get("gold", 0))) * 100
 	var version := int(data.get("version", 1))
 	var raw: Variant = data.get("slots", [])
 	if raw is Array:

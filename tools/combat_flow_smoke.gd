@@ -93,6 +93,15 @@ func _ready() -> void:
 		await get_tree().process_frame
 		if combat.active:
 			_fail("combat should end immediately after the last enemy dies")
+	if game.dropped_items.get_child_count() == 0:
+		_fail("skeleton should drop loot")
+	if local.current_weight() <= 0.0:
+		_fail("inventory weight should be positive")
+	if local.carrying_capacity() <= 0.0:
+		_fail("carrying capacity should be positive")
+	var heavy := ItemInstance.create(ItemDatabase.find(&"chain_mail"), 10)
+	if local.can_carry_instance(heavy):
+		_fail("carrying capacity should reject a heavy stack")
 
 	# After combat, the level-up button becomes usable and opens the editor.
 	game.inventory_panel.open_nearby()

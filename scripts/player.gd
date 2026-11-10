@@ -1023,6 +1023,21 @@ func _equipment_context() -> Dictionary:
 	}
 
 
+func carrying_capacity() -> float:
+	var strength := int(ability_scores.get("strength", ability_scores.get(&"strength", 10)))
+	return maxf(0.0, float(strength) * 15.0)
+
+
+func current_weight() -> float:
+	return inventory.total_weight()
+
+
+func can_carry_instance(instance: ItemInstance) -> bool:
+	if instance == null:
+		return false
+	return inventory.total_weight() + instance.total_weight() <= carrying_capacity() + 0.001
+
+
 func _send_equipment_error(reason: StringName) -> void:
 	var target := get_multiplayer_authority()
 	if multiplayer.is_server() and multiplayer.get_unique_id() == target:
@@ -1344,6 +1359,9 @@ func _inventory_sync(data: Dictionary) -> void:
 func server_add_instance(instance: ItemInstance) -> int:
 	if not _is_server_context() or instance == null:
 		return instance.quantity if instance != null else 0
+	if not can_carry_instance(instance):
+		_notify_attacker("Слишком тяжело: «%s»." % instance.display_name(), false)
+		return instance.quantity
 	var original := instance.quantity
 	var leftover := inventory.add_instance(instance)
 	if leftover < original:

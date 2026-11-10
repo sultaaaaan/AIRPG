@@ -22,6 +22,13 @@ enum State {
 
 const GRAVITY: float = 20.0
 
+## One weighted roll when the skeleton dies.
+const LOOT_TABLE := [
+	{"id": "potion_of_healing", "weight": 45, "min": 1, "max": 1},
+	{"id": "alchemists_fire", "weight": 25, "min": 1, "max": 1},
+	{"id": "arrow", "weight": 30, "min": 5, "max": 10},
+]
+
 @export var move_speed: float = 2.6
 @export var aggro_range: float = 7.0
 @export var attack_range: float = 1.9
@@ -297,6 +304,33 @@ func _on_alive_changed(alive: bool) -> void:
 func _on_death() -> void:
 	# The arena has one skeleton and it does not respawn after defeat.
 	_sync_vitals()
+	_drop_loot()
+
+
+func _drop_loot() -> void:
+	var drop := LootTable.roll(LOOT_TABLE, _rng)
+	if drop.is_empty():
+		return
+	var definition := ItemDatabase.find(StringName(str(drop.get("id", ""))))
+	if definition == null:
+		return
+	var game := _game_node()
+	if game == null or not game.has_method("spawn_dropped_item"):
+		return
+	var instance := ItemInstance.create(definition, int(drop.get("quantity", 1)))
+	game.spawn_dropped_item(instance, global_position + Vector3(0.0, 0.1, 0.0))
+
+
+func _game_node() -> Node:
+	var scene := get_tree().current_scene
+	if scene != null and scene.has_method("spawn_dropped_item"):
+		return scene
+	var current: Node = get_parent()
+	while current != null:
+		if current.has_method("spawn_dropped_item"):
+			return current
+		current = current.get_parent()
+	return null
 
 
 func _on_revived() -> void:

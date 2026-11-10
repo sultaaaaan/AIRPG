@@ -17,6 +17,7 @@ const SLOT_SIZE := Vector2(64, 48)
 const ACCENT := Color(0.72, 0.85, 1.0)
 const MUTED := Color(0.62, 0.7, 0.82)
 const GOOD := Color(0.6, 0.95, 0.7)
+const BAD := Color(0.95, 0.55, 0.5)
 
 var _player: PlayerCharacter = null
 var _level_up_panel: LevelUpPanel = null
@@ -545,7 +546,15 @@ func _refresh() -> void:
 		_refresh_rest()
 		return
 
-	_gold_label.text = "Золото: %d" % _player.inventory.gold
+	var weight := _player.current_weight()
+	var capacity := _player.carrying_capacity()
+	_gold_label.text = "Золото: %s · Вес: %.1f / %.0f lb" % [
+		ItemFormat.money(_player.inventory.balance_cp), weight, capacity,
+	]
+	_gold_label.add_theme_color_override(
+		"font_color",
+		BAD if weight > capacity + 0.001 else Color(0.9, 0.8, 0.5)
+	)
 	_character_text.text = _build_character_text()
 	_update_level_button()
 	_equipped_label.text = "Правая рука: %s" % _item_name(_player.weapon_id)
@@ -690,8 +699,12 @@ func _make_item_slot(uid: int, item_id: StringName, display_name: String, quanti
 		text = "• " + text
 		button.add_theme_color_override("font_color", GOOD)
 	button.text = text
-	button.tooltip_text = "%s\n%s\nКоличество: %d" % [
-		display_name, _item_description(uid, item_id), quantity,
+	button.tooltip_text = "%s\n%s\nКоличество: %d\nВес: %s · Стоимость: %s" % [
+		display_name,
+		_item_description(uid, item_id),
+		quantity,
+		_item_weight_text(uid, item_id, quantity),
+		_item_value_text(uid, item_id, quantity),
 	]
 	button.pressed.connect(_on_item_slot_pressed.bind(source, uid, item_id, display_name, quantity))
 	button.set_drag_forwarding(
@@ -809,10 +822,12 @@ func _update_details() -> void:
 	var quantity := int(_selection["quantity"])
 	var source := str(_selection["source"])
 	var uid := int(_selection.get("uid", 0))
-	_details_label.text = "%s%s\n%s" % [
+	_details_label.text = "%s%s\n%s\nВес: %s · Стоимость: %s" % [
 		item_name,
 		" ×%d" % quantity if quantity > 1 else "",
 		_item_description(uid, item_id),
+		_item_weight_text(uid, item_id, quantity),
+		_item_value_text(uid, item_id, quantity),
 	]
 	_primary_button.visible = false
 	_secondary_button.visible = false
@@ -965,6 +980,30 @@ func _item_description(uid: int, item_id: StringName) -> String:
 		if instance != null and not instance.identified:
 			return "Свойства неизвестны."
 	return ItemCatalog.describe(item_id)
+
+
+func _item_weight_text(uid: int, item_id: StringName, quantity: int) -> String:
+	if uid > 0 and _player != null:
+		var instance := _player.inventory.find_uid(uid)
+		if instance != null:
+			return ItemFormat.weight(instance.total_weight())
+	var definition := ItemDatabase.find(item_id)
+	if definition == null:
+		return "—"
+	return ItemFormat.weight(definition.weight_lb * quantity)
+
+
+func _item_value_text(uid: int, item_id: StringName, quantity: int) -> String:
+	if uid > 0 and _player != null:
+		var instance := _player.inventory.find_uid(uid)
+		if instance != null:
+			if not instance.identified:
+				return "?"
+			return ItemFormat.money(instance.total_value_cp())
+	var definition := ItemDatabase.find(item_id)
+	if definition == null:
+		return "—"
+	return ItemFormat.money(definition.value_cp * quantity)
 
 
 # --- level up ---------------------------------------------------------------

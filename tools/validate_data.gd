@@ -26,6 +26,7 @@ func _initialize() -> void:
 	_smoke_item_instances()
 	_smoke_equipment()
 	_smoke_rest_controller()
+	_smoke_weight_and_loot()
 	_smoke_payload()
 	_smoke_abilities()
 
@@ -522,7 +523,7 @@ func _smoke_inventory() -> void:
 	restored.apply_payload(inventory.to_payload())
 	_expect(restored.get_item_count(&"greatsword"), 1, "inventory payload greatsword")
 	_expect(restored.get_item_count(&"chain_mail"), 1, "inventory payload chain mail")
-	_expect(restored.gold, inventory.gold, "inventory payload gold")
+	_expect(restored.balance_cp, inventory.balance_cp, "inventory payload balance")
 
 
 ## Instances carry state that stacks must not silently merge away.
@@ -604,7 +605,7 @@ func _smoke_item_instances() -> void:
 		"gold": 3,
 	})
 	_expect(legacy.get_item_count(&"arrow"), 7, "instance v1 import count")
-	_expect(legacy.gold, 3, "instance v1 import gold")
+	_expect(legacy.balance_cp, 300, "instance v1 import gold")
 	_expect(legacy.slots[0].uid > 0, true, "instance v1 import allocates uid")
 
 	var entries := [{"item_id": "arrow", "display_name": "Стрела", "quantity": 20}]
@@ -880,6 +881,34 @@ func _smoke_rest_controller() -> void:
 	queued.cancel()
 	_expect(queued.is_resting(), false, "rest cancel clears state")
 	_expect(queued.pending_attunements.is_empty(), true, "rest cancel clears pending")
+
+
+## Weight, value formatting and loot rolls.
+func _smoke_weight_and_loot() -> void:
+	var inventory := Inventory.new()
+	inventory.setup([], 0)
+	inventory.add_item(&"chain_mail", "", 1)
+	inventory.add_item(&"potion_of_healing", "", 2)
+	_expect(inventory.total_weight(), 56.0, "inventory total weight")
+	_expect(inventory.total_value_cp(), 17500, "inventory total value")
+	_expect(ItemFormat.money(17500), "175 ГП", "format gold")
+	_expect(ItemFormat.money(1234), "12 ГП 3 СП 4 МП", "format mixed coins")
+	_expect(ItemFormat.money(0), "0 МП", "format zero coins")
+	_expect(ItemFormat.weight(56.0), "56.0 lb", "format weight")
+	_expect(ItemFormat.weight(0.0), "—", "format zero weight")
+
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1
+	var drop := LootTable.roll([
+		{"id": "potion_of_healing", "weight": 1, "min": 2, "max": 2},
+	], rng)
+	_expect(drop.get("id"), &"potion_of_healing", "loot table id")
+	_expect(drop.get("quantity"), 2, "loot table quantity")
+	_expect(
+		LootTable.roll([], rng).is_empty(),
+		true,
+		"loot table empty entries"
+	)
 
 
 ## Ability resources, the runtime component and the character -> ability filter.

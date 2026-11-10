@@ -113,6 +113,20 @@ func stack_limit() -> int:
 	return maxi(1, definition.max_stack) if definition != null else 1
 
 
+func total_weight() -> float:
+	var definition := ItemDatabase.find(def_id)
+	if definition == null:
+		return 0.0
+	return maxf(0.0, definition.weight_lb) * quantity
+
+
+func total_value_cp() -> int:
+	var definition := ItemDatabase.find(def_id)
+	if definition == null:
+		return 0
+	return maxi(0, definition.value_cp) * quantity
+
+
 func can_stack_with(other: ItemInstance) -> bool:
 	if other == null or def_id != other.def_id:
 		return false
