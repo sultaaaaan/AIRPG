@@ -80,7 +80,7 @@ func start_combat(initiator: Creature, target: Creature = null) -> bool:
 	var rolls: Array[Dictionary] = []
 	for index in participants.size():
 		var creature := participants[index]
-		var roll := randi_range(1, 20) + creature.initiative_bonus
+		var roll := _roll_initiative(creature)
 		rolls.append({"creature": creature, "roll": roll, "index": index})
 		_initiative_by_name[str(creature.name)] = roll
 	rolls.sort_custom(_sort_initiative)
@@ -249,6 +249,13 @@ func _check_end_after_death() -> void:
 		end_combat()
 
 
+func _roll_initiative(creature: Creature) -> int:
+	var first := randi_range(1, 20)
+	if creature.has_initiative_advantage():
+		first = maxi(first, randi_range(1, 20))
+	return first + creature.initiative_bonus
+
+
 func _sort_initiative(first: Dictionary, second: Dictionary) -> bool:
 	if int(first["roll"]) != int(second["roll"]):
 		return int(first["roll"]) > int(second["roll"])
@@ -291,7 +298,7 @@ func _scan_for_joiners() -> void:
 		creature.enter_combat()
 		order.append(creature)
 		_connect_death(creature)
-		_initiative_by_name[str(creature.name)] = randi_range(1, 20) + creature.initiative_bonus
+		_initiative_by_name[str(creature.name)] = _roll_initiative(creature)
 	_publish_state()
 
 

@@ -627,6 +627,8 @@ func clear_poisoned() -> void:
 func apply_restrained(duration: float) -> void:
 	if not _is_server_context() or not is_alive or duration <= 0.0:
 		return
+	if has_status_immunity(&"restrained"):
+		return
 	restrained_time = maxf(restrained_time, duration)
 	status_changed.emit()
 	_broadcast_status()
@@ -649,6 +651,8 @@ func is_restrained() -> bool:
 
 func apply_paralyzed(duration: float) -> void:
 	if not _is_server_context() or not is_alive or duration <= 0.0:
+		return
+	if has_status_immunity(&"paralyzed"):
 		return
 	paralyzed_time = maxf(paralyzed_time, duration)
 	status_changed.emit()
@@ -855,6 +859,19 @@ func _on_alive_changed(_alive: bool) -> void:
 ## Called after a status is applied on the server.
 func _on_status_applied(_turned: bool) -> void:
 	status_changed.emit()
+
+
+## Passive equipment hooks. PlayerCharacter overrides these from EquipmentState.
+func has_status_immunity(_condition: StringName) -> bool:
+	return false
+
+
+func has_attacker_disadvantage() -> bool:
+	return false
+
+
+func has_initiative_advantage() -> bool:
+	return false
 
 
 ## Server-only: schedule respawn / clean up AI here.

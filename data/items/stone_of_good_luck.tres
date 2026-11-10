@@ -6,10 +6,17 @@
 [ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_elxit"]
 
 [sub_resource type="Resource" id="Resource_i8wnu"]
-script = ExtResource("2_06e8n")
-requires_attunement = true
+script = ExtResource("1_6frrg")
+stat = &"saving_throws"
+value = 1
+source = &"stone_of_good_luck"
 
 [sub_resource type="Resource" id="Resource_4nn75"]
+script = ExtResource("2_06e8n")
+requires_attunement = true
+bonuses = Array[ExtResource("1_6frrg")]([SubResource("Resource_i8wnu")])
+
+[sub_resource type="Resource" id="Resource_6310k"]
 script = ExtResource("3_qf53q")
 
 [resource]
@@ -17,12 +24,13 @@ script = ExtResource("4_elxit")
 id = &"stone_of_good_luck"
 display_name = "Камень удачи"
 display_name_en = "Stone of Good Luck (Luckstone)"
-description = "Пока камень при вас, вы получаете +1 к проверкам характеристик и спасброскам. Механика пока не реализована."
+description = "+1 к спасброскам; проверки характеристик пока не моделируются. Требует настройки."
 category = 3
 subcategory = &"wondrous"
 tags = Array[StringName]([&"magical"])
 rarity = 1
 weight_lb = 0.1
 value_cp = 40000
-requirements = SubResource("Resource_4nn75")
-magic = SubResource("Resource_i8wnu")
+equip_slots = Array[int]([6])
+requirements = SubResource("Resource_6310k")
+magic = SubResource("Resource_4nn75")

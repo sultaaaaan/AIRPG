@@ -9,6 +9,7 @@
 [sub_resource type="Resource" id="Resource_kdmbe"]
 script = ExtResource("2_ss17x")
 requires_attunement = true
+initiative_advantage = true
 
 [sub_resource type="Resource" id="Resource_iou2y"]
 script = ExtResource("3_fkywd")
@@ -31,7 +32,7 @@ script = ExtResource("4_3vhd0")
 id = &"weapon_of_warning_longsword"
 display_name = "Оружие предупреждения"
 display_name_en = "Weapon of Warning (Longsword)"
-description = "Пока оружие в пределах досягаемости, вы и союзники в 30 футах получают преимущество на инициативу и пробуждаетесь при начале боя. Требует настройки. Механика пока не реализована."
+description = "Даёт носителю преимущество на инициативу; союзники и пробуждение при бое пока не моделируются. Требует настройки."
 category = 0
 subcategory = &"martial_melee"
 tags = Array[StringName]([&"magical"])

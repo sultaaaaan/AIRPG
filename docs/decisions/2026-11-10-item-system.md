@@ -728,6 +728,9 @@ data/items/*.tres                     # сгенерированные опре�
 - Бонусные кости оружия: `MagicProfile.bonus_damage_*` + `weapon_bonus_damage`.
   Поддерживаются `dice`, `type` и `vs` (вид существа); криты удваивают кости.
   Урон бонуса проходит сопротивление отдельно от базового урона оружия.
+- Пассивные свойства: `MagicProfile.immunities`, `attacker_disadvantage`,
+  `initiative_advantage`; `EquipmentState` собирает их с надетых и настроенных
+  предметов. Инициатива с преимуществом учитывается CombatManager.
 - `damage_type` из оружия и эффектов предметов проходит в
   `PlayerCharacter.modify_incoming_damage`. `EquipmentState.has_resistance`
   собирает `magic.resistances` с надетых и настроенных предметов; сопротивление

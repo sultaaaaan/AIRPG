@@ -1804,11 +1804,24 @@ func perform_attack(target: Creature) -> void:
 func _roll_attack_d20(target: Creature) -> int:
 	var first := _rng.randi_range(1, 20)
 	var advantage := target != null and target.is_restrained()
-	var disadvantage := is_poisoned()
+	var disadvantage := is_poisoned() \
+		or (target != null and target.has_attacker_disadvantage())
 	if advantage == disadvantage:
 		return first
 	var second := _rng.randi_range(1, 20)
 	return maxi(first, second) if advantage else mini(first, second)
+
+
+func has_status_immunity(condition: StringName) -> bool:
+	return equipment.has_immunity(condition, inventory)
+
+
+func has_attacker_disadvantage() -> bool:
+	return equipment.has_attacker_disadvantage(inventory)
+
+
+func has_initiative_advantage() -> bool:
+	return equipment.has_initiative_advantage(inventory)
 
 
 ## Server-side entry point for other combatants (e.g. the undead skeleton).

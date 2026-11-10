@@ -238,6 +238,36 @@ func total_bonus(stat: StringName, inventory: Inventory, _context: Dictionary) -
 func has_resistance(damage_type: StringName, inventory: Inventory) -> bool:
 	if damage_type == &"":
 		return false
+	for definition in _active_magics(inventory):
+		if damage_type in definition.magic.resistances:
+			return true
+	return false
+
+
+func has_immunity(condition: StringName, inventory: Inventory) -> bool:
+	for definition in _active_magics(inventory):
+		if condition in definition.magic.immunities:
+			return true
+	return false
+
+
+func has_attacker_disadvantage(inventory: Inventory) -> bool:
+	for definition in _active_magics(inventory):
+		if definition.magic.attacker_disadvantage:
+			return true
+	return false
+
+
+func has_initiative_advantage(inventory: Inventory) -> bool:
+	for definition in _active_magics(inventory):
+		if definition.magic.initiative_advantage:
+			return true
+	return false
+
+
+## Equipped, attuned magic definitions in slot order.
+func _active_magics(inventory: Inventory) -> Array[ItemDefinition]:
+	var out: Array[ItemDefinition] = []
 	for slot in slots:
 		var uid := int(slots[slot])
 		var instance := inventory.find_uid(uid) if inventory != null else null
@@ -248,9 +278,8 @@ func has_resistance(damage_type: StringName, inventory: Inventory) -> bool:
 			continue
 		if definition.magic.requires_attunement and uid not in attuned:
 			continue
-		if damage_type in definition.magic.resistances:
-			return true
-	return false
+		out.append(definition)
+	return out
 
 
 func armor_class(

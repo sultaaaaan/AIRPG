@@ -633,7 +633,7 @@
     "id": "sentinel_shield",
     "name": "Щит стража",
     "name_en": "Sentinel Shield",
-    "description": "Даёт преимущество на броски инициативы и проверки Мудрости (Восприятие). Настройка не требуется.",
+    "description": "Даёт преимущество на броски инициативы; проверки Восприятия пока не моделируются. Настройка не требуется.",
     "category": "armor",
     "subcategory": "shield",
     "tags": ["magical"],
@@ -656,6 +656,7 @@
       "requires_attunement": false,
       "charges_max": 0,
       "recharge": "none",
+      "initiative_advantage": true,
       "bonuses": []
     }
   },

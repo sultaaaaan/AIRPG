@@ -437,7 +437,7 @@
     "id": "ring_of_free_action",
     "name": "Кольцо свободы действий",
     "name_en": "Ring of Free Action",
-    "description": "Труднопроходимая местность не замедляет; магия не может снизить скорость или вызвать паралич либо захват. Требует настройки. Механика пока не реализована.",
+    "description": "Даёт иммунитет к параличу и захвату; труднопроходимая местность пока не моделируется. Требует настройки.",
     "category": "magic_item",
     "subcategory": "ring",
     "tags": ["magical"],
@@ -451,6 +451,7 @@
       "requires_attunement": true,
       "charges_max": 0,
       "recharge": "none",
+      "immunities": ["restrained", "paralyzed"],
       "bonuses": []
     }
   },
@@ -899,7 +900,7 @@
     "id": "stone_of_good_luck",
     "name": "Камень удачи",
     "name_en": "Stone of Good Luck (Luckstone)",
-    "description": "Пока камень при вас, вы получаете +1 к проверкам характеристик и спасброскам. Механика пока не реализована.",
+    "description": "+1 к спасброскам; проверки характеристик пока не моделируются. Требует настройки.",
     "category": "magic_item",
     "subcategory": "wondrous",
     "tags": ["magical"],
@@ -907,20 +908,20 @@
     "weight_lb": 0.1,
     "value_cp": 40000,
     "max_stack": 1,
-    "equip_slots": [],
+    "equip_slots": ["necklace"],
     "requirements": { "proficiency": [] },
     "magic": {
       "requires_attunement": true,
       "charges_max": 0,
       "recharge": "none",
-      "bonuses": []
+      "bonuses": [{ "stat": "saving_throws", "value": 1 }]
     }
   },
   {
     "id": "cloak_of_displacement",
     "name": "Плащ смещения",
     "name_en": "Cloak of Displacement",
-    "description": "Создаёт иллюзию, из-за которой атаки по вам совершаются с помехой; свойство отключается после получения урона до начала вашего следующего хода и при скорости 0. Требует настройки. Механика пока не реализована.",
+    "description": "Создаёт иллюзию, из-за которой атаки по вам совершаются с помехой; отключение после урона пока не моделируется. Требует настройки.",
     "category": "magic_item",
     "subcategory": "wondrous",
     "tags": ["magical"],
@@ -934,6 +935,7 @@
       "requires_attunement": true,
       "charges_max": 0,
       "recharge": "none",
+      "attacker_disadvantage": true,
       "bonuses": []
     }
   },

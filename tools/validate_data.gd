@@ -27,6 +27,7 @@ func _initialize() -> void:
 	_smoke_item_instances()
 	_smoke_weapon_bonus_data()
 	_smoke_equipment()
+	_smoke_passive_item_properties()
 	_smoke_damage_resistance()
 	_smoke_invisibility()
 	_smoke_flight()
@@ -1345,6 +1346,50 @@ func _smoke_temp_hp_and_buffs() -> void:
 
 	subject.free()
 	user.free()
+
+
+## Passive equipment hooks: immunities, attacker disadvantage, initiative
+## advantage and the Stone of Good Luck saving-throw bonus.
+func _smoke_passive_item_properties() -> void:
+	var inventory := Inventory.new()
+	inventory.setup([], 0, 9_000_000)
+	for item_id in [
+		&"ring_of_free_action", &"cloak_of_displacement",
+		&"sentinel_shield", &"stone_of_good_luck",
+	]:
+		inventory.add_item(item_id, "", 1)
+
+	var equipment := EquipmentState.new()
+	var fighter := _fighter_context()
+	var ring_uid := _uid_of(inventory, &"ring_of_free_action")
+	var cloak_uid := _uid_of(inventory, &"cloak_of_displacement")
+	var shield_uid := _uid_of(inventory, &"sentinel_shield")
+	var stone_uid := _uid_of(inventory, &"stone_of_good_luck")
+
+	equipment.equip(inventory.find_uid(ring_uid), ItemTypes.Slot.RING_1, inventory, fighter)
+	_expect(equipment.has_immunity(&"restrained", inventory), false, "immunity needs attunement")
+	_expect(equipment.attune(inventory.find_uid(ring_uid), inventory), true, "free action attuned")
+	_expect(equipment.has_immunity(&"restrained", inventory), true, "restrained immunity")
+	_expect(equipment.has_immunity(&"paralyzed", inventory), true, "paralyzed immunity")
+	_expect(equipment.has_immunity(&"poisoned", inventory), false, "unrelated immunity")
+
+	equipment.equip(inventory.find_uid(cloak_uid), ItemTypes.Slot.CLOAK, inventory, fighter)
+	_expect(equipment.attune(inventory.find_uid(cloak_uid), inventory), true, "displacement attuned")
+	_expect(equipment.has_attacker_disadvantage(inventory), true, "displacement disadvantage")
+
+	equipment.equip(inventory.find_uid(shield_uid), ItemTypes.Slot.OFF_HAND, inventory, fighter)
+	_expect(equipment.has_initiative_advantage(inventory), true, "sentinel initiative")
+
+	equipment.equip(inventory.find_uid(stone_uid), ItemTypes.Slot.NECKLACE, inventory, fighter)
+	_expect(equipment.attune(inventory.find_uid(stone_uid), inventory), true, "luckstone attuned")
+	_expect(
+		equipment.total_bonus(&"saving_throws", inventory, fighter),
+		1,
+		"luckstone saving throws"
+	)
+
+	equipment.unequip(ItemTypes.Slot.RING_1)
+	_expect(equipment.has_immunity(&"restrained", inventory), false, "immunity ends when removed")
 
 
 ## Rest timer and attunement queue without a full scene.

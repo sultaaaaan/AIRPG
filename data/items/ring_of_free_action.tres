@@ -8,6 +8,7 @@
 [sub_resource type="Resource" id="Resource_6t037"]
 script = ExtResource("2_w2f3p")
 requires_attunement = true
+immunities = Array[StringName]([&"restrained", &"paralyzed"])
 
 [sub_resource type="Resource" id="Resource_cgkkv"]
 script = ExtResource("3_emeb7")
@@ -17,7 +18,7 @@ script = ExtResource("4_i8dhq")
 id = &"ring_of_free_action"
 display_name = "Кольцо свободы действий"
 display_name_en = "Ring of Free Action"
-description = "Труднопроходимая местность не замедляет; магия не может снизить скорость или вызвать паралич либо захват. Требует настройки. Механика пока не реализована."
+description = "Даёт иммунитет к параличу и захвату; труднопроходимая местность пока не моделируется. Требует настройки."
 category = 3
 subcategory = &"ring"
 tags = Array[StringName]([&"magical"])

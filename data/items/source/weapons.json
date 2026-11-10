@@ -1377,7 +1377,7 @@
     "id": "weapon_of_warning_longsword",
     "name": "Оружие предупреждения",
     "name_en": "Weapon of Warning (Longsword)",
-    "description": "Пока оружие в пределах досягаемости, вы и союзники в 30 футах получают преимущество на инициативу и пробуждаетесь при начале боя. Требует настройки. Механика пока не реализована.",
+    "description": "Даёт носителю преимущество на инициативу; союзники и пробуждение при бое пока не моделируются. Требует настройки.",
     "category": "weapon",
     "subcategory": "martial_melee",
     "tags": ["magical"],
@@ -1404,6 +1404,7 @@
       "requires_attunement": true,
       "charges_max": 0,
       "recharge": "none",
+      "initiative_advantage": true,
       "bonuses": []
     }
   },

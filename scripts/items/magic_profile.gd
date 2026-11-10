@@ -14,6 +14,11 @@ const KNOWN_TARGET_KINDS := [
 	&"fey", &"fiend", &"giant", &"ooze", &"plant",
 ]
 
+const KNOWN_CONDITIONS := [
+	&"frightened", &"turned", &"invisible", &"charmed",
+	&"poisoned", &"restrained", &"paralyzed", &"stunned",
+]
+
 @export var requires_attunement: bool = false
 @export var attunement_by: Array[StringName] = []
 @export var charges_max: int = 0
@@ -29,6 +34,10 @@ const KNOWN_TARGET_KINDS := [
 @export var bonus_damage_type: StringName = &""
 ## Empty means "any target"; otherwise creature kind keys from Creature.KIND_KEYS.
 @export var bonus_damage_vs: Array[StringName] = []
+## Passive combat properties.
+@export var immunities: Array[StringName] = []
+@export var attacker_disadvantage: bool = false
+@export var initiative_advantage: bool = false
 @export var activated_effects: Array[Dictionary] = []
 
 
@@ -54,4 +63,7 @@ func validate() -> PackedStringArray:
 	for kind in bonus_damage_vs:
 		if kind not in KNOWN_TARGET_KINDS:
 			problems.append("magic.bonus_damage.vs has unknown creature kind '%s'" % kind)
+	for condition in immunities:
+		if condition not in KNOWN_CONDITIONS:
+			problems.append("magic.immunities has unknown condition '%s'" % condition)
 	return problems

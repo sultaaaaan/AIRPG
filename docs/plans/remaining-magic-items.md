@@ -162,6 +162,20 @@ godot --headless --path . res://tools/UiSmoke.tscn
 бонус видами существ (`undead`, `fiend`, `dragon`, `giant` и другие из
 `Creature.KIND_KEYS`). Критическое попадание удваивает кости бонуса.
 
+Пассивные боевые свойства задаются в `magic`:
+
+```json
+"magic": {
+  "requires_attunement": true,
+  "charges_max": 0,
+  "recharge": "none",
+  "immunities": ["restrained", "paralyzed"],
+  "attacker_disadvantage": true,
+  "initiative_advantage": true,
+  "bonuses": [{ "stat": "saving_throws", "value": 1 }]
+}
+```
+
 ### Расходник
 
 ```json
@@ -289,6 +303,9 @@ godot --headless --path . res://tools/UiSmoke.tscn
 - ✅ **Бонусные кости оружия.** `bonus_damage` с `dice`, `type` и `vs`. Работают
   Flame Tongue, Frost Brand, Vicious Weapon, Sword of Wounding, Holy Avenger,
   Dragon/Giant Slayer, Sun Blade, Mace of Disruption и Thunderous Greatclub.
+- ✅ **Пассивные боевые свойства.** `immunities`, `attacker_disadvantage`,
+  `initiative_advantage`. Работают Ring of Free Action, Cloak of Displacement,
+  Stone of Good Luck, Sentinel Shield и Weapon of Warning.
 - Дальше: добивать data-only предметы по мере надобности, добавлять новые
   заклинания в каталог и балансировать существующие эффекты.
 - Тесты: `validate_data.gd` проверяет данные сопротивлений, невидимость, полёт,
