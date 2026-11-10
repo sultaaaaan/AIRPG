@@ -24,6 +24,7 @@ func _initialize() -> void:
 	_smoke_option_proficiencies()
 	_smoke_inventory()
 	_smoke_item_instances()
+	_smoke_equipment()
 	_smoke_payload()
 	_smoke_abilities()
 
@@ -617,6 +618,216 @@ func _smoke_item_instances() -> void:
 	)
 
 
+## Equipment slots store uids and enforce slot, proficiency and two-hand rules.
+func _smoke_equipment() -> void:
+	var inventory := Inventory.new()
+	inventory.setup([], 0, 9_000_000)
+	for item_id in [
+		&"chain_mail", &"greatsword", &"shield", &"longsword", &"dagger",
+		&"ring", &"ring_of_protection", &"cloak_of_protection",
+		&"amulet_of_health",
+	]:
+		inventory.add_item(item_id, "", 1)
+	inventory.add_item(&"ring_of_protection", "", 1)
+
+	var equipment := EquipmentState.new()
+	var fighter := _fighter_context()
+	var chain_uid := _uid_of(inventory, &"chain_mail")
+	var greatsword_uid := _uid_of(inventory, &"greatsword")
+	var shield_uid := _uid_of(inventory, &"shield")
+	var longsword_uid := _uid_of(inventory, &"longsword")
+
+	var result := equipment.equip(
+		inventory.find_uid(chain_uid), ItemTypes.Slot.ARMOR, inventory, fighter
+	)
+	_expect(bool(result["ok"]), true, "equipment armor accepted")
+	_expect(
+		equipment.equipped_def_id(ItemTypes.Slot.ARMOR, inventory),
+		&"chain_mail",
+		"equipment armor def"
+	)
+	_expect(
+		equipment.armor_class(2, 0, true, inventory, fighter),
+		16,
+		"equipment heavy armor ac"
+	)
+
+	result = equipment.equip(
+		inventory.find_uid(shield_uid), ItemTypes.Slot.OFF_HAND, inventory, fighter
+	)
+	_expect(bool(result["ok"]), true, "equipment shield accepted")
+	_expect(
+		equipment.armor_class(2, 0, true, inventory, fighter),
+		18,
+		"equipment shield ac"
+	)
+
+	result = equipment.equip(
+		inventory.find_uid(greatsword_uid), ItemTypes.Slot.MAIN_HAND, inventory, fighter
+	)
+	_expect(bool(result["ok"]), false, "equipment two-handed blocked by shield")
+	_expect(
+		str(result["reason"]),
+		"two_handed",
+		"equipment two-handed reason"
+	)
+
+	equipment.unequip(ItemTypes.Slot.OFF_HAND)
+	result = equipment.equip(
+		inventory.find_uid(greatsword_uid), ItemTypes.Slot.MAIN_HAND, inventory, fighter
+	)
+	_expect(bool(result["ok"]), true, "equipment two-handed accepted")
+	_expect(
+		equipment.equipped_def_id(ItemTypes.Slot.MAIN_HAND, inventory),
+		&"greatsword",
+		"equipment two-handed def"
+	)
+
+	result = equipment.equip(
+		inventory.find_uid(shield_uid), ItemTypes.Slot.OFF_HAND, inventory, fighter
+	)
+	_expect(bool(result["ok"]), false, "equipment shield blocked by greatsword")
+
+	result = equipment.equip(
+		inventory.find_uid(longsword_uid), ItemTypes.Slot.MAIN_HAND, inventory, fighter
+	)
+	_expect(bool(result["ok"]), true, "equipment one-handed replaces two-handed")
+	result = equipment.equip(
+		inventory.find_uid(shield_uid), ItemTypes.Slot.OFF_HAND, inventory, fighter
+	)
+	_expect(bool(result["ok"]), true, "equipment shield with one-handed")
+
+	result = equipment.equip(
+		inventory.find_uid(longsword_uid), ItemTypes.Slot.OFF_HAND, inventory, fighter
+	)
+	_expect(bool(result["ok"]), false, "equipment same instance cannot fill two slots")
+	_expect(
+		str(result["reason"]),
+		"already_equipped",
+		"equipment already equipped reason"
+	)
+
+	result = equipment.equip(
+		inventory.find_uid(shield_uid), ItemTypes.Slot.MAIN_HAND, inventory, fighter
+	)
+	_expect(bool(result["ok"]), false, "equipment wrong slot rejected")
+	_expect(str(result["reason"]), "wrong_slot", "equipment wrong slot reason")
+
+	var wizard: Dictionary = {
+		"weapon_training": [&"simple"],
+		"armor_training": [],
+		"strength": 10,
+		"class_id": &"wizard",
+		"species_id": &"elf",
+		"level": 1,
+		"alignment": &"",
+	}
+	_expect(
+		bool(equipment.can_equip(
+			inventory.find_uid(greatsword_uid), ItemTypes.Slot.MAIN_HAND, inventory, wizard
+		)["ok"]),
+		false,
+		"equipment martial proficiency rejected"
+	)
+	_expect(
+		bool(equipment.can_equip(
+			inventory.find_uid(chain_uid), ItemTypes.Slot.ARMOR, inventory, wizard
+		)["ok"]),
+		false,
+		"equipment armor proficiency rejected"
+	)
+	_expect(
+		bool(equipment.can_equip(
+			inventory.find_uid(_uid_of(inventory, &"dagger")),
+			ItemTypes.Slot.MAIN_HAND, inventory, wizard
+		)["ok"]),
+		true,
+		"equipment simple proficiency accepted"
+	)
+
+	var weak := fighter.duplicate()
+	weak["strength"] = 10
+	_expect(
+		bool(equipment.can_equip(
+			inventory.find_uid(chain_uid), ItemTypes.Slot.ARMOR, inventory, weak
+		)["ok"]),
+		false,
+		"equipment strength requirement rejected"
+	)
+
+	# Attunement and passive bonuses.
+	equipment.clear()
+	var ring_uid := _uid_of(inventory, &"ring_of_protection")
+	var cloak_uid := _uid_of(inventory, &"cloak_of_protection")
+	var amulet_uid := _uid_of(inventory, &"amulet_of_health")
+	equipment.equip(
+		inventory.find_uid(ring_uid), ItemTypes.Slot.RING_2, inventory, fighter
+	)
+	equipment.equip(
+		inventory.find_uid(cloak_uid), ItemTypes.Slot.CLOAK, inventory, fighter
+	)
+	equipment.equip(
+		inventory.find_uid(amulet_uid), ItemTypes.Slot.NECKLACE, inventory, fighter
+	)
+	_expect(equipment.attune(inventory.find_uid(ring_uid), inventory), true, "equipment attune ring")
+	_expect(equipment.attune(inventory.find_uid(cloak_uid), inventory), true, "equipment attune cloak")
+	_expect(equipment.attune(inventory.find_uid(amulet_uid), inventory), true, "equipment attune amulet")
+	_expect(equipment.attuned.size(), 3, "equipment attunement cap size")
+	_expect(
+		equipment.can_attune(inventory.find_uid(ring_uid), inventory),
+		false,
+		"equipment duplicate attunement rejected"
+	)
+	_expect(
+		equipment.total_bonus(&"ac", inventory, fighter),
+		2,
+		"equipment attuned ac bonus"
+	)
+	_expect(
+		equipment.armor_class(2, 0, true, inventory, fighter),
+		14,
+		"equipment unarmored ac with bonuses"
+	)
+
+	var payload := equipment.to_payload()
+	var restored := EquipmentState.new()
+	restored.apply_payload(payload, inventory)
+	_expect(
+		restored.equipped_uid(ItemTypes.Slot.RING_2),
+		equipment.equipped_uid(ItemTypes.Slot.RING_2),
+		"equipment payload ring uid"
+	)
+	_expect(restored.attuned.size(), 3, "equipment payload attuned")
+
+	var legacy := EquipmentState.new()
+	legacy.apply_payload({
+		"head": "",
+		"armor": "chain_mail",
+		"main_hand": "longsword",
+		"off_hand": "",
+		"ring1": "",
+	}, inventory)
+	_expect(
+		legacy.equipped_def_id(ItemTypes.Slot.ARMOR, inventory),
+		&"chain_mail",
+		"equipment v1 armor import"
+	)
+	_expect(
+		legacy.equipped_def_id(ItemTypes.Slot.MAIN_HAND, inventory),
+		&"longsword",
+		"equipment v1 weapon import"
+	)
+
+	var armor_uid := legacy.equipped_uid(ItemTypes.Slot.ARMOR)
+	inventory.remove_uid(armor_uid, 1)
+	_expect(legacy.revalidate(inventory), true, "equipment revalidate removes lost item")
+	_expect(
+		legacy.equipped_uid(ItemTypes.Slot.ARMOR),
+		0,
+		"equipment lost armor slot cleared"
+	)
+
+
 ## Ability resources, the runtime component and the character -> ability filter.
 func _smoke_abilities() -> void:
 	var fighter_abilities := AbilityCatalog.for_character({"class": "fighter", "level": 1})
@@ -859,6 +1070,23 @@ func _draft(class_id: StringName, background_id: StringName, species_id: StringN
 	draft.background = background
 	draft.species = species
 	return draft
+
+
+func _fighter_context() -> Dictionary:
+	return {
+		"weapon_training": [&"simple", &"martial"],
+		"armor_training": [&"light", &"medium", &"heavy", &"shields"],
+		"strength": 16,
+		"class_id": &"fighter",
+		"species_id": &"dwarf",
+		"level": 5,
+		"alignment": &"",
+	}
+
+
+func _uid_of(inventory: Inventory, item_id: StringName) -> int:
+	var index := inventory.find_slot(item_id)
+	return inventory.slots[index].uid if index >= 0 else 0
 
 
 func _expect(actual: Variant, expected: Variant, label: String) -> void:

@@ -12,6 +12,7 @@ extends Creature
 
 signal combat_message(text: String, hit: bool)
 signal equipment_changed
+signal equipment_error(message: String)
 ## Emitted whenever an ability state (uses, cooldown, buff) changes.
 signal abilities_changed
 
@@ -62,10 +63,13 @@ var boots_id: StringName = &""
 var necklace_id: StringName = &""
 var ring1_id: StringName = &""
 var ring2_id: StringName = &""
+var belt_id: StringName = &""
 var unarmored_defense_ability: StringName = &""
 var unarmored_defense_allows_shield: bool = true
 ## Runtime contents derived from the character's starting equipment.
 var inventory: Inventory = Inventory.new()
+## Equipped uids. The *_id fields below are a cache for combat and UI.
+var equipment: EquipmentState = EquipmentState.new()
 ## Set by the inventory panel; while open, the attack key is ignored.
 var inventory_open: bool = false
 
@@ -116,6 +120,7 @@ func _apply_character() -> void:
 
 	_apply_character_stats(false)
 	_build_inventory(derived)
+	_refresh_equipment_cache()
 	_recalculate_armor_class()
 	_setup_abilities()
 
@@ -241,14 +246,12 @@ func _recalculate_armor_class() -> void:
 	var unarmored_modifier := 0
 	if unarmored_defense_ability != &"":
 		unarmored_modifier = ability_modifier_for(unarmored_defense_ability)
-	var has_shield := off_hand_id != &"" \
-		and ItemCatalog.category(off_hand_id) == ItemCatalog.Category.SHIELD
-	armor_class = ItemCatalog.armor_class(
+	armor_class = equipment.armor_class(
 		ability_modifier_for(&"dexterity"),
-		armor_id,
-		has_shield,
 		unarmored_modifier,
-		unarmored_defense_allows_shield
+		unarmored_defense_allows_shield,
+		inventory,
+		_equipment_context()
 	)
 	_update_health_label()
 
@@ -712,36 +715,53 @@ func _on_ability_buff_expired(ability: AbilityData) -> void:
 # --- equipment --------------------------------------------------------------
 
 ## Called by the inventory UI. NONE means "pick the first free allowed slot".
-func request_equip(item_id: StringName) -> void:
-	request_equip_slot(item_id, ItemCatalog.Slot.NONE)
+func request_equip(uid: int) -> void:
+	request_equip_slot(uid, ItemTypes.Slot.NONE)
 
 
-func request_equip_slot(item_id: StringName, slot: int) -> void:
+func request_equip_slot(uid: int, slot: int) -> void:
 	if not _is_authority() or not is_alive:
 		return
 	if multiplayer.is_server():
-		request_equip_item(item_id, slot)
+		_request_equip_item(uid, slot)
 	else:
-		request_equip_item.rpc_id(1, item_id, slot)
+		_request_equip_item.rpc_id(1, uid, slot)
 
 
 @rpc("any_peer", "reliable")
-func request_equip_item(item_id: StringName, slot: int) -> void:
+func _request_equip_item(uid: int, slot: int) -> void:
 	if not multiplayer.is_server() or not is_alive:
 		return
 	var sender := multiplayer.get_remote_sender_id()
 	if sender != 0 and sender != get_multiplayer_authority():
 		return
-	var allowed := ItemCatalog.equip_slots_for(item_id)
-	if allowed.is_empty() or not inventory.has_item(item_id):
+
+	var instance := inventory.find_uid(uid)
+	if instance == null:
+		_send_equipment_error(&"not_owned")
 		return
-	if slot != ItemCatalog.Slot.NONE and slot not in allowed:
+	var definition := ItemDatabase.find(instance.def_id)
+	if definition == null:
+		_send_equipment_error(&"not_owned")
 		return
-	if slot == ItemCatalog.Slot.NONE:
-		slot = _first_free_slot(allowed)
-	if slot == ItemCatalog.Slot.NONE:
+	var allowed: Array[int] = []
+	allowed.assign(definition.equip_slots)
+	if allowed.is_empty():
+		_send_equipment_error(&"wrong_slot")
+		return
+	if slot == ItemTypes.Slot.NONE:
+		slot = equipment.first_free_slot(allowed)
+	if slot == ItemTypes.Slot.NONE:
 		slot = allowed[0]
-	_equip_local(item_id, slot)
+
+	var result := equipment.equip(instance, slot, inventory, _equipment_context())
+	if not bool(result.get("ok", false)):
+		_send_equipment_error(StringName(str(result.get("reason", &"wrong_slot"))))
+		return
+
+	_refresh_equipment_cache()
+	_recalculate_armor_class()
+	equipment_changed.emit()
 	_equipment_sync.rpc(_equipment_payload())
 
 
@@ -749,19 +769,22 @@ func request_unequip(slot: int) -> void:
 	if not _is_authority() or not is_alive:
 		return
 	if multiplayer.is_server():
-		request_unequip_item(slot)
+		_request_unequip_item(slot)
 	else:
-		request_unequip_item.rpc_id(1, slot)
+		_request_unequip_item.rpc_id(1, slot)
 
 
 @rpc("any_peer", "reliable")
-func request_unequip_item(slot: int) -> void:
+func _request_unequip_item(slot: int) -> void:
 	if not multiplayer.is_server() or not is_alive:
 		return
 	var sender := multiplayer.get_remote_sender_id()
 	if sender != 0 and sender != get_multiplayer_authority():
 		return
-	_unequip_local(slot)
+	equipment.unequip(slot)
+	_refresh_equipment_cache()
+	_recalculate_armor_class()
+	equipment_changed.emit()
 	_equipment_sync.rpc(_equipment_payload())
 
 
@@ -772,19 +795,31 @@ func _equipment_sync(data: Dictionary) -> void:
 	_apply_equipment_payload(data)
 
 
+@rpc("any_peer", "reliable")
+func _equipment_error(reason: StringName) -> void:
+	if not _rpc_from_server():
+		return
+	equipment_error.emit(EquipmentState.reason_text(reason))
+
+
+func get_equipped_uid(slot: int) -> int:
+	return equipment.equipped_uid(slot)
+
+
 func get_equipped_id(slot: int) -> StringName:
 	match slot:
-		ItemCatalog.Slot.HEAD: return head_id
-		ItemCatalog.Slot.CLOAK: return cloak_id
-		ItemCatalog.Slot.ARMOR: return armor_id
-		ItemCatalog.Slot.GLOVES: return gloves_id
-		ItemCatalog.Slot.BOOTS: return boots_id
-		ItemCatalog.Slot.NECKLACE: return necklace_id
-		ItemCatalog.Slot.RING_1: return ring1_id
-		ItemCatalog.Slot.RING_2: return ring2_id
-		ItemCatalog.Slot.CLOTHING: return clothing_id
-		ItemCatalog.Slot.MAIN_HAND: return weapon_id
-		ItemCatalog.Slot.OFF_HAND: return off_hand_id
+		ItemTypes.Slot.HEAD: return head_id
+		ItemTypes.Slot.CLOAK: return cloak_id
+		ItemTypes.Slot.ARMOR: return armor_id
+		ItemTypes.Slot.GLOVES: return gloves_id
+		ItemTypes.Slot.BOOTS: return boots_id
+		ItemTypes.Slot.NECKLACE: return necklace_id
+		ItemTypes.Slot.RING_1: return ring1_id
+		ItemTypes.Slot.RING_2: return ring2_id
+		ItemTypes.Slot.CLOTHING: return clothing_id
+		ItemTypes.Slot.BELT: return belt_id
+		ItemTypes.Slot.MAIN_HAND: return weapon_id
+		ItemTypes.Slot.OFF_HAND: return off_hand_id
 		_: return &""
 
 
@@ -797,85 +832,58 @@ func is_item_equipped(item_id: StringName) -> bool:
 	return false
 
 
-func _first_free_slot(allowed: Array[int]) -> int:
-	for slot in allowed:
-		if get_equipped_id(slot) == &"":
-			return slot
-	return ItemCatalog.Slot.NONE
+func is_uid_equipped(uid: int) -> bool:
+	return equipment.is_uid_equipped(uid)
 
 
-func _equip_local(item_id: StringName, slot: int) -> void:
-	match slot:
-		ItemCatalog.Slot.HEAD: head_id = item_id
-		ItemCatalog.Slot.CLOAK: cloak_id = item_id
-		ItemCatalog.Slot.ARMOR: armor_id = item_id
-		ItemCatalog.Slot.GLOVES: gloves_id = item_id
-		ItemCatalog.Slot.BOOTS: boots_id = item_id
-		ItemCatalog.Slot.NECKLACE: necklace_id = item_id
-		ItemCatalog.Slot.RING_1: ring1_id = item_id
-		ItemCatalog.Slot.RING_2: ring2_id = item_id
-		ItemCatalog.Slot.CLOTHING: clothing_id = item_id
-		ItemCatalog.Slot.MAIN_HAND:
-			weapon_id = item_id
-			weapon = WeaponTable.get_weapon(item_id)
-		ItemCatalog.Slot.OFF_HAND:
-			off_hand_id = item_id
-			off_hand_weapon = WeaponTable.get_weapon(item_id) if WeaponTable.has_weapon(item_id) else {}
-	_recalculate_armor_class()
-	equipment_changed.emit()
+func _refresh_equipment_cache() -> void:
+	head_id = equipment.equipped_def_id(ItemTypes.Slot.HEAD, inventory)
+	cloak_id = equipment.equipped_def_id(ItemTypes.Slot.CLOAK, inventory)
+	armor_id = equipment.equipped_def_id(ItemTypes.Slot.ARMOR, inventory)
+	gloves_id = equipment.equipped_def_id(ItemTypes.Slot.GLOVES, inventory)
+	boots_id = equipment.equipped_def_id(ItemTypes.Slot.BOOTS, inventory)
+	necklace_id = equipment.equipped_def_id(ItemTypes.Slot.NECKLACE, inventory)
+	ring1_id = equipment.equipped_def_id(ItemTypes.Slot.RING_1, inventory)
+	ring2_id = equipment.equipped_def_id(ItemTypes.Slot.RING_2, inventory)
+	clothing_id = equipment.equipped_def_id(ItemTypes.Slot.CLOTHING, inventory)
+	belt_id = equipment.equipped_def_id(ItemTypes.Slot.BELT, inventory)
+	weapon_id = equipment.equipped_def_id(ItemTypes.Slot.MAIN_HAND, inventory)
+	if weapon_id == &"":
+		weapon_id = &"unarmed"
+	weapon = WeaponTable.get_weapon(weapon_id)
+	off_hand_id = equipment.equipped_def_id(ItemTypes.Slot.OFF_HAND, inventory)
+	off_hand_weapon = WeaponTable.get_weapon(off_hand_id) \
+		if WeaponTable.has_weapon(off_hand_id) else {}
 
 
-func _unequip_local(slot: int) -> void:
-	match slot:
-		ItemCatalog.Slot.HEAD: head_id = &""
-		ItemCatalog.Slot.CLOAK: cloak_id = &""
-		ItemCatalog.Slot.ARMOR: armor_id = &""
-		ItemCatalog.Slot.GLOVES: gloves_id = &""
-		ItemCatalog.Slot.BOOTS: boots_id = &""
-		ItemCatalog.Slot.NECKLACE: necklace_id = &""
-		ItemCatalog.Slot.RING_1: ring1_id = &""
-		ItemCatalog.Slot.RING_2: ring2_id = &""
-		ItemCatalog.Slot.CLOTHING: clothing_id = &""
-		ItemCatalog.Slot.MAIN_HAND:
-			weapon_id = &"unarmed"
-			weapon = WeaponTable.get_weapon(weapon_id)
-		ItemCatalog.Slot.OFF_HAND:
-			off_hand_id = &""
-			off_hand_weapon = {}
-	_recalculate_armor_class()
-	equipment_changed.emit()
-
-
-func _equipment_payload() -> Dictionary:
+func _equipment_context() -> Dictionary:
+	var strength := int(ability_scores.get("strength", ability_scores.get(&"strength", 10)))
 	return {
-		"head": String(head_id),
-		"cloak": String(cloak_id),
-		"armor": String(armor_id),
-		"gloves": String(gloves_id),
-		"boots": String(boots_id),
-		"necklace": String(necklace_id),
-		"ring1": String(ring1_id),
-		"ring2": String(ring2_id),
-		"clothing": String(clothing_id),
-		"main_hand": String(weapon_id),
-		"off_hand": String(off_hand_id),
+		"weapon_training": weapon_training,
+		"armor_training": armor_training,
+		"strength": strength,
+		"class_id": StringName(str(character.get("class", ""))),
+		"species_id": StringName(str(character.get("species", ""))),
+		"level": level,
+		"alignment": StringName(str(character.get("alignment", ""))),
 	}
 
 
+func _send_equipment_error(reason: StringName) -> void:
+	var target := get_multiplayer_authority()
+	if multiplayer.is_server() and multiplayer.get_unique_id() == target:
+		equipment_error.emit(EquipmentState.reason_text(reason))
+	else:
+		_equipment_error.rpc_id(target, reason)
+
+
+func _equipment_payload() -> Dictionary:
+	return equipment.to_payload()
+
+
 func _apply_equipment_payload(data: Dictionary) -> void:
-	head_id = StringName(str(data.get("head", "")))
-	cloak_id = StringName(str(data.get("cloak", "")))
-	armor_id = StringName(str(data.get("armor", "")))
-	gloves_id = StringName(str(data.get("gloves", "")))
-	boots_id = StringName(str(data.get("boots", "")))
-	necklace_id = StringName(str(data.get("necklace", "")))
-	ring1_id = StringName(str(data.get("ring1", "")))
-	ring2_id = StringName(str(data.get("ring2", "")))
-	clothing_id = StringName(str(data.get("clothing", "")))
-	weapon_id = StringName(str(data.get("main_hand", "unarmed")))
-	weapon = WeaponTable.get_weapon(weapon_id)
-	off_hand_id = StringName(str(data.get("off_hand", "")))
-	off_hand_weapon = WeaponTable.get_weapon(off_hand_id) if WeaponTable.has_weapon(off_hand_id) else {}
+	equipment.apply_payload(data, inventory)
+	_refresh_equipment_cache()
 	_recalculate_armor_class()
 	equipment_changed.emit()
 
@@ -883,15 +891,8 @@ func _apply_equipment_payload(data: Dictionary) -> void:
 ## After a deposit/pickup, clear equipment that is no longer in the backpack.
 ## No automatic replacement: equipping is manual.
 func _revalidate_equipment() -> void:
-	var changed := false
-	for slot in ItemCatalog.EQUIPMENT_SLOT_ORDER:
-		var item_id := get_equipped_id(slot)
-		if item_id == &"" or item_id == &"unarmed":
-			continue
-		if not inventory.has_item(item_id):
-			_unequip_local(slot)
-			changed = true
-	if changed:
+	if equipment.revalidate(inventory):
+		_refresh_equipment_cache()
 		_recalculate_armor_class()
 		equipment_changed.emit()
 

@@ -70,8 +70,8 @@ func _ready() -> void:
 		_fail("Level-up should be disabled during combat")
 
 	# New equipment slots accept items and recalculate AC.
-	local.request_equip_slot(&"chain_mail", ItemCatalog.Slot.ARMOR)
-	local.request_equip_slot(&"greatsword", ItemCatalog.Slot.MAIN_HAND)
+	local.request_equip_slot(_uid_for(local, &"chain_mail"), ItemCatalog.Slot.ARMOR)
+	local.request_equip_slot(_uid_for(local, &"greatsword"), ItemCatalog.Slot.MAIN_HAND)
 	if local.armor_id != &"chain_mail":
 		_fail("Armor slot did not accept chain mail")
 	if local.weapon_id != &"greatsword":
@@ -135,6 +135,11 @@ func _fighter_draft() -> CharacterDraft:
 	draft.skill_choices = [&"athletics", &"perception"]
 	draft.select_option(&"fighting_style", &"dueling")
 	return draft
+
+
+func _uid_for(player: PlayerCharacter, item_id: StringName) -> int:
+	var index := player.inventory.find_slot(item_id)
+	return player.inventory.slots[index].uid if index >= 0 else 0
 
 
 func _fail(message: String) -> void:

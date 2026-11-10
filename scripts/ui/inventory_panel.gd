@@ -61,6 +61,8 @@ func bind_player(hero: PlayerCharacter) -> void:
 			_player.equipment_changed.disconnect(_on_equipment_changed)
 		if _player.inventory.changed.is_connected(_on_inventory_changed):
 			_player.inventory.changed.disconnect(_on_inventory_changed)
+		if _player.equipment_error.is_connected(_on_equipment_error):
+			_player.equipment_error.disconnect(_on_equipment_error)
 		if _player.health_changed.is_connected(_on_character_changed):
 			_player.health_changed.disconnect(_on_character_changed)
 		if _player.abilities_changed.is_connected(_on_character_changed):
@@ -70,6 +72,7 @@ func bind_player(hero: PlayerCharacter) -> void:
 		return
 	_player.equipment_changed.connect(_on_equipment_changed)
 	_player.inventory.changed.connect(_on_inventory_changed)
+	_player.equipment_error.connect(_on_equipment_error)
 	_player.health_changed.connect(_on_character_changed)
 	_player.abilities_changed.connect(_on_character_changed)
 	if visible:
@@ -146,6 +149,11 @@ func _on_equipment_changed() -> void:
 func _on_inventory_changed() -> void:
 	if visible:
 		_refresh()
+
+
+func _on_equipment_error(message: String) -> void:
+	if visible:
+		_details_label.text = "Нельзя: %s" % message
 
 
 func _on_container_changed() -> void:
@@ -541,7 +549,7 @@ func _make_item_slot(uid: int, item_id: StringName, display_name: String, quanti
 	var text := display_name
 	if quantity > 1:
 		text += " ×%d" % quantity
-	if _player.is_item_equipped(item_id):
+	if _player.is_uid_equipped(uid):
 		text = "• " + text
 		button.add_theme_color_override("font_color", GOOD)
 	button.text = text
@@ -624,7 +632,7 @@ func _on_equipment_slot_pressed(slot: int) -> void:
 	_selection = {
 		"source": "equipment",
 		"slot": slot,
-		"uid": 0,
+		"uid": _player.get_equipped_uid(slot),
 		"item_id": item_id,
 		"display_name": _item_name(item_id),
 		"quantity": 1,
@@ -712,7 +720,7 @@ func _on_primary_pressed() -> void:
 		return
 	match str(_selection["source"]):
 		"player":
-			_player.request_equip(StringName(str(_selection["item_id"])))
+			_player.request_equip(int(_selection.get("uid", 0)))
 		"equipment":
 			_player.request_unequip(int(_selection["slot"]))
 		"chest":
@@ -813,7 +821,10 @@ func _can_drop_equipment(_at_position: Vector2, data: Variant, slot: int) -> boo
 func _drop_equipment(_at_position: Vector2, data: Variant, slot: int) -> void:
 	if not _can_drop_equipment(_at_position, data, slot):
 		return
-	_player.request_equip_slot(StringName(str(data.get("item_id", ""))), slot)
+	var uid := int(data.get("uid", 0))
+	if uid <= 0:
+		return
+	_player.request_equip_slot(uid, slot)
 
 
 func _can_drop_backpack(_at_position: Vector2, data: Variant) -> bool:

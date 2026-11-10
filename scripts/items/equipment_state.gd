@@ -1,0 +1,350 @@
+class_name EquipmentState
+extends RefCounted
+## Equipped items for one creature. Slots store ItemInstance uids, not ids, so
+## two identical swords remain distinguishable. The owning node caches display
+## ids for combat and UI.
+
+signal changed
+
+const MAX_ATTUNED: int = 3
+
+const REASON_NAMES_RU := {
+	&"not_owned": "предмет не найден в рюкзаке",
+	&"wrong_slot": "этот предмет нельзя надеть в выбранный слот",
+	&"broken": "предмет сломан",
+	&"requirements": "не выполнены требования предмета",
+	&"two_handed": "двуручное оружие занимает обе руки",
+	&"already_equipped": "этот предмет уже надет в другой слот",
+}
+
+const LEGACY_SLOT_KEYS := {
+	&"head": ItemTypes.Slot.HEAD,
+	&"cloak": ItemTypes.Slot.CLOAK,
+	&"armor": ItemTypes.Slot.ARMOR,
+	&"gloves": ItemTypes.Slot.GLOVES,
+	&"boots": ItemTypes.Slot.BOOTS,
+	&"necklace": ItemTypes.Slot.NECKLACE,
+	&"ring1": ItemTypes.Slot.RING_1,
+	&"ring2": ItemTypes.Slot.RING_2,
+	&"clothing": ItemTypes.Slot.CLOTHING,
+	&"main_hand": ItemTypes.Slot.MAIN_HAND,
+	&"off_hand": ItemTypes.Slot.OFF_HAND,
+}
+
+## ItemTypes.Slot -> ItemInstance.uid.
+var slots: Dictionary = {}
+## Attuned ItemInstance uids. Bonuses apply only while the item is equipped.
+var attuned: Array[int] = []
+
+
+static func reason_text(reason: StringName) -> String:
+	return str(REASON_NAMES_RU.get(reason, "предмет нельзя экипировать"))
+
+
+func clear() -> void:
+	slots.clear()
+	attuned.clear()
+	changed.emit()
+
+
+func equipped_uid(slot: int) -> int:
+	return int(slots.get(slot, 0))
+
+
+func equipped_instance(slot: int, inventory: Inventory) -> ItemInstance:
+	var uid := equipped_uid(slot)
+	if uid <= 0 or inventory == null:
+		return null
+	return inventory.find_uid(uid)
+
+
+func equipped_def(slot: int, inventory: Inventory) -> ItemDefinition:
+	var instance := equipped_instance(slot, inventory)
+	return ItemDatabase.find(instance.def_id) if instance != null else null
+
+
+func equipped_def_id(slot: int, inventory: Inventory) -> StringName:
+	var instance := equipped_instance(slot, inventory)
+	return instance.def_id if instance != null else &""
+
+
+func is_uid_equipped(uid: int) -> bool:
+	return uid > 0 and slots.values().has(uid)
+
+
+func first_free_slot(allowed: Array[int]) -> int:
+	for slot in allowed:
+		if equipped_uid(slot) == 0:
+			return slot
+	return ItemTypes.Slot.NONE
+
+
+func can_equip(
+	instance: ItemInstance,
+	slot: int,
+	inventory: Inventory,
+	context: Dictionary
+) -> Dictionary:
+	if instance == null or inventory == null or inventory.find_uid(instance.uid) == null:
+		return _result(false, &"not_owned")
+
+	var definition := ItemDatabase.find(instance.def_id)
+	if definition == null:
+		return _result(false, &"not_owned")
+	if slot == ItemTypes.Slot.NONE or slot not in definition.equip_slots:
+		return _result(false, &"wrong_slot")
+	if instance.condition == ItemTypes.Condition.BROKEN:
+		return _result(false, &"broken")
+	if not _requirements_met(definition, context):
+		return _result(false, &"requirements")
+	for equipped_slot in slots:
+		if int(slots[equipped_slot]) == instance.uid and int(equipped_slot) != slot:
+			return _result(false, &"already_equipped")
+
+	var two_handed := &"two_handed" in _weapon_properties(definition)
+	if two_handed and slot == ItemTypes.Slot.OFF_HAND:
+		return _result(false, &"two_handed")
+	if slot == ItemTypes.Slot.MAIN_HAND and two_handed \
+			and equipped_uid(ItemTypes.Slot.OFF_HAND) != 0:
+		return _result(false, &"two_handed")
+	if slot == ItemTypes.Slot.OFF_HAND:
+		var main_definition := equipped_def(ItemTypes.Slot.MAIN_HAND, inventory)
+		if main_definition != null and &"two_handed" in _weapon_properties(main_definition):
+			return _result(false, &"two_handed")
+
+	return _result(true, &"")
+
+
+func equip(
+	instance: ItemInstance,
+	slot: int,
+	inventory: Inventory,
+	context: Dictionary
+) -> Dictionary:
+	var result := can_equip(instance, slot, inventory, context)
+	if not bool(result["ok"]):
+		return result
+	slots[slot] = instance.uid
+	changed.emit()
+	return result
+
+
+func unequip(slot: int) -> void:
+	if slots.has(slot):
+		slots.erase(slot)
+		changed.emit()
+
+
+func revalidate(inventory: Inventory) -> bool:
+	var dirty := false
+	for slot in slots.keys():
+		var uid := int(slots[slot])
+		if inventory == null or inventory.find_uid(uid) == null:
+			slots.erase(slot)
+			dirty = true
+	for uid in attuned.duplicate():
+		if inventory == null or inventory.find_uid(int(uid)) == null:
+			attuned.erase(uid)
+			dirty = true
+	if dirty:
+		changed.emit()
+	return dirty
+
+
+func can_attune(instance: ItemInstance, inventory: Inventory) -> bool:
+	if instance == null or inventory == null or inventory.find_uid(instance.uid) == null:
+		return false
+	var definition := ItemDatabase.find(instance.def_id)
+	if definition == null or definition.magic == null:
+		return false
+	if not definition.magic.requires_attunement:
+		return false
+	if instance.uid in attuned or attuned.size() >= MAX_ATTUNED:
+		return false
+	for uid in attuned:
+		var other := inventory.find_uid(int(uid))
+		if other != null and other.def_id == instance.def_id:
+			return false
+	return true
+
+
+func attune(instance: ItemInstance, inventory: Inventory) -> bool:
+	if not can_attune(instance, inventory):
+		return false
+	attuned.append(instance.uid)
+	changed.emit()
+	return true
+
+
+func unattune(uid: int) -> void:
+	if uid in attuned:
+		attuned.erase(uid)
+		changed.emit()
+
+
+## Sums passive bonuses from equipped, attuned items. Conditions other than
+## `always`, `unarmored` and `no_shield` are deferred to the effect system.
+func total_bonus(stat: StringName, inventory: Inventory, _context: Dictionary) -> int:
+	var total := 0
+	for slot in slots:
+		var uid := int(slots[slot])
+		if uid not in attuned:
+			continue
+		var instance := inventory.find_uid(uid) if inventory != null else null
+		if instance == null:
+			continue
+		var definition := ItemDatabase.find(instance.def_id)
+		if definition == null or definition.magic == null:
+			continue
+		for bonus in definition.magic.bonuses:
+			if bonus == null or bonus.stat != stat:
+				continue
+			if not _condition_met(bonus.condition, inventory):
+				continue
+			total += bonus.value
+	return total
+
+
+func armor_class(
+	dex_modifier: int,
+	unarmored_modifier: int,
+	allows_shield: bool,
+	inventory: Inventory,
+	context: Dictionary
+) -> int:
+	var armor := equipped_def(ItemTypes.Slot.ARMOR, inventory)
+	var off_hand := equipped_def(ItemTypes.Slot.OFF_HAND, inventory)
+	var has_shield := off_hand != null \
+		and off_hand.category == ItemTypes.Category.ARMOR \
+		and off_hand.subcategory == &"shield"
+	var armor_id := armor.id if armor != null else &""
+	var base := ItemCatalog.armor_class(
+		dex_modifier,
+		armor_id,
+		has_shield,
+		unarmored_modifier,
+		allows_shield
+	)
+	return base + total_bonus(&"ac", inventory, context)
+
+
+func to_payload() -> Dictionary:
+	var out_slots := {}
+	for slot in slots:
+		out_slots[String(ItemTypes.slot_key(int(slot)))] = int(slots[slot])
+	return {
+		"version": 2,
+		"slots": out_slots,
+		"attuned": attuned.duplicate(),
+	}
+
+
+func apply_payload(data: Dictionary, inventory: Inventory) -> void:
+	slots.clear()
+	attuned.clear()
+	var version := int(data.get("version", 1))
+	var raw: Variant = data.get("slots", data)
+	if raw is Dictionary:
+		for key in raw:
+			var slot := ItemTypes.slot_from_key(StringName(str(key)))
+			if slot < 0:
+				slot = int(LEGACY_SLOT_KEYS.get(StringName(str(key)), ItemTypes.Slot.NONE))
+			if slot == ItemTypes.Slot.NONE:
+				continue
+			var uid := 0
+			if version >= 2:
+				uid = int(raw[key])
+			else:
+				var instance := _first_instance_by_def(inventory, StringName(str(raw[key])))
+				if instance != null:
+					uid = instance.uid
+			if uid > 0:
+				slots[slot] = uid
+
+	var raw_attuned: Variant = data.get("attuned", [])
+	if raw_attuned is Array:
+		for value in raw_attuned:
+			attuned.append(int(value))
+	changed.emit()
+
+
+func _first_instance_by_def(inventory: Inventory, def_id: StringName) -> ItemInstance:
+	if inventory == null or def_id == &"" or def_id == &"unarmed":
+		return null
+	for instance in inventory.slots:
+		if instance.def_id == def_id:
+			return instance
+	return null
+
+
+func _requirements_met(definition: ItemDefinition, context: Dictionary) -> bool:
+	var requirements := definition.requirements
+	if requirements == null:
+		return true
+	for tag in requirements.proficiency:
+		if not _has_proficiency(definition, tag, context):
+			return false
+	if requirements.strength > 0 \
+			and int(context.get("strength", 0)) < requirements.strength:
+		return false
+	if not requirements.class_ids.is_empty() \
+			and StringName(str(context.get("class_id", ""))) not in requirements.class_ids:
+		return false
+	if not requirements.species_ids.is_empty() \
+			and StringName(str(context.get("species_id", ""))) not in requirements.species_ids:
+		return false
+	if requirements.level > 0 and int(context.get("level", 0)) < requirements.level:
+		return false
+	if requirements.alignment != &"" \
+			and StringName(str(context.get("alignment", ""))) != requirements.alignment:
+		return false
+	return true
+
+
+func _has_proficiency(definition: ItemDefinition, tag: StringName, context: Dictionary) -> bool:
+	var weapon_training: Array = context.get("weapon_training", [])
+	var armor_training: Array = context.get("armor_training", [])
+	match tag:
+		&"simple", &"martial":
+			if tag in weapon_training:
+				return true
+			if tag == &"martial" and &"martial_light" in weapon_training:
+				return &"light" in _weapon_properties(definition)
+			return false
+		&"martial_light":
+			return tag in weapon_training
+		&"light_armor":
+			return &"light" in armor_training
+		&"medium_armor":
+			return &"medium" in armor_training
+		&"heavy_armor":
+			return &"heavy" in armor_training
+		&"shield":
+			return &"shields" in armor_training
+		_:
+			return tag in weapon_training or tag in armor_training
+
+
+func _weapon_properties(definition: ItemDefinition) -> Array[StringName]:
+	if definition == null or definition.weapon == null:
+		return []
+	return definition.weapon.properties
+
+
+func _condition_met(condition: StringName, inventory: Inventory) -> bool:
+	match condition:
+		&"", &"always":
+			return true
+		&"unarmored":
+			return equipped_def(ItemTypes.Slot.ARMOR, inventory) == null
+		&"no_shield":
+			var off_hand := equipped_def(ItemTypes.Slot.OFF_HAND, inventory)
+			return off_hand == null \
+				or off_hand.category != ItemTypes.Category.ARMOR \
+				or off_hand.subcategory != &"shield"
+		_:
+			return false
+
+
+func _result(ok: bool, reason: StringName) -> Dictionary:
+	return {"ok": ok, "reason": reason}
