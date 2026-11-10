@@ -19,9 +19,8 @@ script = ExtResource("3_ykl03")
 script = ExtResource("5_o5hlm")
 target = 1
 effects = Array[Dictionary]([{
-"condition": "frightened",
-"duration": 60.0,
-"type": "condition"
+"spell": "fear",
+"type": "spell"
 }])
 consumes = false
 charges_cost = 3

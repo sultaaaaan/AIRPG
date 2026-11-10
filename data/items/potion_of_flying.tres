@@ -10,8 +10,8 @@ script = ExtResource("1_av58j")
 [sub_resource type="Resource" id="Resource_w7apn"]
 script = ExtResource("3_awphj")
 effects = Array[Dictionary]([{
-"duration": 3600.0,
-"type": "flight"
+"spell": "fly",
+"type": "spell"
 }])
 
 [resource]

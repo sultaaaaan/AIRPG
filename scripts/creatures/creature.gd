@@ -72,6 +72,9 @@ var invisible_break_on_damage: bool = false
 ## Flight status: gravity is suspended and the player can ascend/descend.
 var flying_time: float = 0.0
 var fly_speed_ft: int = 0
+## Charmed status. The source is only used server-side for targeting.
+var charmed_time: float = 0.0
+var charm_source: Creature = null
 
 ## Turn-based combat state, driven by CombatManager.
 var in_combat: bool = false
@@ -120,6 +123,9 @@ func _tick_statuses(amount: float) -> void:
 		changed = true
 	if flying_time > 0.0:
 		flying_time = maxf(0.0, flying_time - amount)
+		changed = true
+	if charmed_time > 0.0:
+		charmed_time = maxf(0.0, charmed_time - amount)
 		changed = true
 	if changed:
 		status_changed.emit()
@@ -254,7 +260,8 @@ func find_nearest_hostile(max_distance: float) -> Creature:
 		if node == self or not (node is Creature):
 			continue
 		var other := node as Creature
-		if not other.is_alive or other.is_invisible() or not is_hostile_to(other):
+		if not other.is_alive or other.is_invisible() or is_charmed_by(other) \
+				or not is_hostile_to(other):
 			continue
 		var distance := _flat_distance_to(other.global_position)
 		if distance <= max_distance and distance < best_distance:
@@ -269,7 +276,8 @@ func find_hostiles_in_range(max_distance: float) -> Array[Creature]:
 		if node == self or not (node is Creature):
 			continue
 		var other := node as Creature
-		if not other.is_alive or other.is_invisible() or not is_hostile_to(other):
+		if not other.is_alive or other.is_invisible() or is_charmed_by(other) \
+				or not is_hostile_to(other):
 			continue
 		if _flat_distance_to(other.global_position) <= max_distance:
 			out.append(other)
@@ -467,6 +475,16 @@ func clear_flight() -> void:
 	status_changed.emit()
 
 
+## Charm effects: the target will not choose the charmer as a hostile target.
+func apply_charmed(duration: float, source: Creature) -> void:
+	if not _is_server_context() or not is_alive or duration <= 0.0 or source == null:
+		return
+	charmed_time = maxf(charmed_time, duration)
+	charm_source = source
+	status_changed.emit()
+	_broadcast_status()
+
+
 func is_turned() -> bool:
 	return turned_time > 0.0
 
@@ -483,13 +501,26 @@ func is_flying() -> bool:
 	return flying_time > 0.0
 
 
+func is_charmed() -> bool:
+	return charmed_time > 0.0
+
+
+func is_charmed_by(source: Creature) -> bool:
+	return charmed_time > 0.0 \
+		and charm_source == source \
+		and is_instance_valid(charm_source) \
+		and charm_source.is_alive
+
+
 func clear_statuses() -> void:
-	if turned_time <= 0.0 and frightened_time <= 0.0:
+	if turned_time <= 0.0 and frightened_time <= 0.0 and charmed_time <= 0.0:
 		return
 	turned_time = 0.0
 	frightened_time = 0.0
+	charmed_time = 0.0
 	turn_source = Vector3.ZERO
 	fright_source = Vector3.ZERO
+	charm_source = null
 	status_changed.emit()
 
 
@@ -509,6 +540,7 @@ func _broadcast_status() -> void:
 		"invisible_break_on_damage": invisible_break_on_damage,
 		"flying": flying_time,
 		"fly_speed_ft": fly_speed_ft,
+		"charmed": charmed_time,
 	})
 
 
@@ -525,6 +557,7 @@ func _status_sync(state: Dictionary) -> void:
 	invisible_break_on_damage = bool(state.get("invisible_break_on_damage", false))
 	flying_time = maxf(0.0, float(state.get("flying", 0.0)))
 	fly_speed_ft = int(state.get("fly_speed_ft", 0))
+	charmed_time = maxf(0.0, float(state.get("charmed", 0.0)))
 	status_changed.emit()
 
 

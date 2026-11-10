@@ -100,6 +100,14 @@ func _ready() -> void:
 		await get_tree().process_frame
 		if skeleton.find_nearest_hostile(200.0) != local:
 			_fail("visible player should be targeted by the skeleton")
+		skeleton.apply_charmed(60.0, local)
+		await get_tree().process_frame
+		if skeleton.find_nearest_hostile(200.0) == local:
+			_fail("charmed skeleton should not target its charmer")
+		skeleton.clear_statuses()
+		await get_tree().process_frame
+		if skeleton.find_nearest_hostile(200.0) != local:
+			_fail("skeleton should target the player after charm ends")
 		skeleton.receive_damage(skeleton.max_hp + 100)
 		await get_tree().process_frame
 		await get_tree().process_frame

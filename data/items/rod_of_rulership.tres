@@ -1,30 +1,44 @@
 [gd_resource type="Resource" script_class="ItemDefinition" format=3]
 
-[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_lbt8x"]
-[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_cefbf"]
-[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_jpcdt"]
-[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_o54rm"]
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_cefbf"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_jpcdt"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_o54rm"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_ynota"]
+[ext_resource type="Script" path="res://scripts/items/item_use_profile.gd" id="5_eu5f2"]
 
-[sub_resource type="Resource" id="Resource_ynota"]
-script = ExtResource("2_cefbf")
+[sub_resource type="Resource" id="Resource_n2vo5"]
+script = ExtResource("2_jpcdt")
 requires_attunement = true
 charges_max = 1
 recharge = 1
 
-[sub_resource type="Resource" id="Resource_eu5f2"]
-script = ExtResource("3_jpcdt")
+[sub_resource type="Resource" id="Resource_atd28"]
+script = ExtResource("3_o54rm")
+
+[sub_resource type="Resource" id="Resource_lmmp0"]
+script = ExtResource("5_eu5f2")
+target = 1
+effects = Array[Dictionary]([{
+"duration": 28800.0,
+"spell": "charm_monster",
+"type": "spell"
+}])
+consumes = false
+charges_cost = 1
+range_ft = 120
 
 [resource]
-script = ExtResource("4_o54rm")
+script = ExtResource("4_ynota")
 id = &"rod_of_rulership"
 display_name = "Стержень правления"
 display_name_en = "Rod of Rulership"
-description = "Раз в день действием магии заставляет выбранных существ в 120 футах пройти спасбросок Мудрости СЛ 15 или стать очарованными на 8 часов. Требует настройки. Механика пока не реализована."
+description = "Раз в день действием магии очаровывает одну цель в 120 футах на 8 часов (спасбросок Мудрости СЛ 15 в игре не моделируется). Требует настройки."
 category = 3
 subcategory = &"rod"
 tags = Array[StringName]([&"magical"])
 rarity = 2
 weight_lb = 2.0
 value_cp = 400000
-requirements = SubResource("Resource_eu5f2")
-magic = SubResource("Resource_ynota")
+requirements = SubResource("Resource_atd28")
+use = SubResource("Resource_lmmp0")
+magic = SubResource("Resource_n2vo5")

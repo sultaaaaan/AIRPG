@@ -29,6 +29,7 @@ func _initialize() -> void:
 	_smoke_damage_resistance()
 	_smoke_invisibility()
 	_smoke_flight()
+	_smoke_spells_and_charm()
 	_smoke_rest_controller()
 	_smoke_weight_and_loot()
 	_smoke_crafting()
@@ -1114,6 +1115,57 @@ func _smoke_flight() -> void:
 	_expect(target.is_flying(), true, "flight effect sets status")
 	_expect(target.fly_speed_ft, 50, "flight effect keeps speed")
 	target.free()
+	user.free()
+
+
+## Named spell aliases and the charmed status.
+func _smoke_spells_and_charm() -> void:
+	_expect(SpellEffectCatalog.effects_for(&"fear").size(), 1, "spell fear exists")
+	_expect(SpellEffectCatalog.effects_for(&"unknown").is_empty(), true, "unknown spell is empty")
+
+	var caster := Creature.new()
+	var target := Creature.new()
+	target.apply_charmed(60.0, caster)
+	_expect(target.is_charmed(), true, "charmed applied")
+	_expect(target.is_charmed_by(caster), true, "charmed by caster")
+	_expect(caster.is_charmed_by(target), false, "charm is directional")
+	target.clear_statuses()
+	_expect(target.is_charmed(), false, "charmed cleared")
+	target.free()
+	caster.free()
+
+	var user := Creature.new()
+	var subject := Creature.new()
+	subject.speed_ft = 30
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 13
+
+	var invisibility := ItemEffectResolver.apply_effects(
+		"Тест", [{ "type": "spell", "spell": "invisibility" }], user, subject, rng
+	)
+	_expect(bool(invisibility.get("ok", false)), true, "spell invisibility resolves")
+	_expect(subject.is_invisible(), true, "spell invisibility applies")
+
+	var charm := ItemEffectResolver.apply_effects(
+		"Тест", [{ "type": "spell", "spell": "charm_person" }], user, subject, rng
+	)
+	_expect(bool(charm.get("ok", false)), true, "spell charm resolves")
+	_expect(subject.is_charmed_by(user), true, "spell charm applies")
+
+	subject.clear_invisibility()
+	subject.clear_statuses()
+	var flight := ItemEffectResolver.apply_effects(
+		"Тест",
+		[{ "type": "spell", "spell": "fly", "speed_ft": 60 }],
+		user,
+		subject,
+		rng
+	)
+	_expect(bool(flight.get("ok", false)), true, "spell fly resolves")
+	_expect(subject.is_flying(), true, "spell fly applies")
+	_expect(subject.fly_speed_ft, 60, "spell fly override speed")
+
+	subject.free()
 	user.free()
 
 

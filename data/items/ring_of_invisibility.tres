@@ -18,9 +18,8 @@ script = ExtResource("5_sjm8i")
 effects = Array[Dictionary]([{
 "break_on_attack": false,
 "break_on_damage": false,
-"condition": "invisible",
-"duration": 3600.0,
-"type": "condition"
+"spell": "invisibility",
+"type": "spell"
 }])
 consumes = false
 

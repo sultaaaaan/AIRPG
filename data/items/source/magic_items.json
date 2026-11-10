@@ -515,9 +515,8 @@
       "target": "self",
       "effects": [
         {
-          "type": "condition",
-          "condition": "invisible",
-          "duration": 3600.0,
+          "type": "spell",
+          "spell": "invisibility",
           "break_on_attack": false,
           "break_on_damage": false
         }
@@ -1321,7 +1320,7 @@
       "action": "action",
       "target": "self",
       "effects": [
-        { "type": "flight", "duration": 3600.0, "speed_ft": 30 }
+        { "type": "spell", "spell": "fly", "speed_ft": 30 }
       ],
       "consumes": false,
       "charges_cost": 1
@@ -1351,7 +1350,7 @@
       "action": "action",
       "target": "self",
       "effects": [
-        { "type": "flight", "duration": 3600.0, "speed_ft": 60 }
+        { "type": "spell", "spell": "fly", "speed_ft": 60 }
       ],
       "consumes": false,
       "charges_cost": 1
@@ -1381,7 +1380,7 @@
       "action": "action",
       "target": "self",
       "effects": [
-        { "type": "flight", "duration": 3600.0, "speed_ft": 50 }
+        { "type": "spell", "spell": "fly", "speed_ft": 50 }
       ],
       "consumes": false
     },
@@ -1703,7 +1702,7 @@
     "id": "rod_of_rulership",
     "name": "Стержень правления",
     "name_en": "Rod of Rulership",
-    "description": "Раз в день действием магии заставляет выбранных существ в 120 футах пройти спасбросок Мудрости СЛ 15 или стать очарованными на 8 часов. Требует настройки. Механика пока не реализована.",
+    "description": "Раз в день действием магии очаровывает одну цель в 120 футах на 8 часов (спасбросок Мудрости СЛ 15 в игре не моделируется). Требует настройки.",
     "category": "magic_item",
     "subcategory": "rod",
     "tags": ["magical"],
@@ -1713,6 +1712,16 @@
     "max_stack": 1,
     "equip_slots": [],
     "requirements": { "proficiency": [] },
+    "use": {
+      "action": "action",
+      "target": "creature",
+      "range_ft": 120,
+      "effects": [
+        { "type": "spell", "spell": "charm_monster", "duration": 28800.0 }
+      ],
+      "consumes": false,
+      "charges_cost": 1
+    },
     "magic": {
       "requires_attunement": true,
       "charges_max": 1,
@@ -1745,7 +1754,7 @@
     "id": "staff_of_charming",
     "name": "Посох очарования",
     "name_en": "Staff of Charming",
-    "description": "10 зарядов, восстановление 1d8+2 на рассвете. Позволяет накладывать «Очарование личности», «Приказ» и «Понимание языков», отражать и resist очарование. Требует настройки. Механика пока не реализована.",
+    "description": "10 зарядов, восстановление 1d8+2 на рассвете. Позволяет наложить «Очарование личности» (1 заряд) на одну цель на 1 час. Требует настройки.",
     "category": "magic_item",
     "subcategory": "staff",
     "tags": ["magical"],
@@ -1755,6 +1764,16 @@
     "max_stack": 1,
     "equip_slots": [],
     "requirements": { "proficiency": [] },
+    "use": {
+      "action": "action",
+      "target": "creature",
+      "range_ft": 30,
+      "effects": [
+        { "type": "spell", "spell": "charm_person" }
+      ],
+      "consumes": false,
+      "charges_cost": 1
+    },
     "magic": {
       "requires_attunement": true,
       "charges_max": 10,
@@ -2096,7 +2115,7 @@
       "target": "creature",
       "range_ft": 60,
       "effects": [
-        { "type": "condition", "condition": "frightened", "duration": 60.0 }
+        { "type": "spell", "spell": "fear" }
       ],
       "consumes": false,
       "charges_cost": 3
@@ -2337,9 +2356,8 @@
       "target": "self",
       "effects": [
         {
-          "type": "condition",
-          "condition": "invisible",
-          "duration": 3600.0,
+          "type": "spell",
+          "spell": "invisibility",
           "break_on_attack": false,
           "break_on_damage": false
         }

@@ -10,11 +10,8 @@ script = ExtResource("1_kkysj")
 [sub_resource type="Resource" id="Resource_o570s"]
 script = ExtResource("3_8f42f")
 effects = Array[Dictionary]([{
-"break_on_attack": true,
-"break_on_damage": true,
-"condition": "invisible",
-"duration": 3600.0,
-"type": "condition"
+"spell": "invisibility",
+"type": "spell"
 }])
 
 [resource]

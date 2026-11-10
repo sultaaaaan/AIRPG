@@ -56,6 +56,7 @@ var _time_since_sync: float = 0.0
 var _normal_material: StandardMaterial3D
 var _turned_material: StandardMaterial3D
 var _frightened_material: StandardMaterial3D
+var _charmed_material: StandardMaterial3D
 
 @onready var body: MeshInstance3D = $Body
 @onready var name_label: Label3D = $NameLabel
@@ -83,6 +84,11 @@ func _ready() -> void:
 	_frightened_material.emission_enabled = true
 	_frightened_material.emission = Color(0.42, 0.2, 0.7)
 	_frightened_material.emission_energy_multiplier = 0.7
+	_charmed_material = StandardMaterial3D.new()
+	_charmed_material.albedo_color = Color(0.9, 0.76, 0.42)
+	_charmed_material.emission_enabled = true
+	_charmed_material.emission = Color(0.8, 0.55, 0.12)
+	_charmed_material.emission_energy_multiplier = 0.7
 	body.material_override = _normal_material
 	name_label.text = display_name
 	_remote_position = global_position
@@ -422,6 +428,8 @@ func _apply_visuals() -> void:
 		body.material_override = _turned_material
 	elif is_frightened():
 		body.material_override = _frightened_material
+	elif is_charmed():
+		body.material_override = _charmed_material
 	else:
 		body.material_override = _normal_material
 

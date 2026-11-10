@@ -7,6 +7,7 @@ extends RefCounted
 ##   {"type": "damage", "dice": "1d4", "bonus": 0, "damage_type": "fire"}
 ##   {"type": "condition", "condition": "frightened", "duration": 6.0}
 ##   {"type": "flight", "duration": 3600.0, "speed_ft": 30}
+##   {"type": "spell", "spell": "fear"}
 
 const KNOWN_EFFECTS := [&"heal", &"damage", &"condition", &"flight"]
 
@@ -26,7 +27,8 @@ static func apply_effects(
 	var damage := 0
 	var recognised := false
 
-	for raw in effects:
+	var expanded := _expand_spells(effects)
+	for raw in expanded:
 		if not (raw is Dictionary):
 			continue
 		var effect: Dictionary = raw
@@ -70,6 +72,9 @@ static func apply_effects(
 						var break_on_damage := bool(effect.get("break_on_damage", false))
 						target.apply_invisible(duration, break_on_attack, break_on_damage)
 						notes.append("невидимость на %.0f с" % duration)
+					&"charmed":
+						target.apply_charmed(duration, user)
+						notes.append("очарование на %.0f с" % duration)
 					_:
 						notes.append("неизвестный эффект")
 			&"flight":
@@ -90,6 +95,26 @@ static func apply_effects(
 		"healed": healed,
 		"damage": damage,
 	}
+
+
+static func _expand_spells(effects: Array) -> Array:
+	var out: Array = []
+	for raw in effects:
+		if not (raw is Dictionary):
+			continue
+		var effect: Dictionary = raw
+		if StringName(str(effect.get("type", ""))) != &"spell":
+			out.append(effect)
+			continue
+		var spell_id := StringName(str(effect.get("spell", "")))
+		for sub in SpellEffectCatalog.effects_for(spell_id):
+			var merged: Dictionary = sub
+			for key in effect:
+				if key == "type" or key == "spell":
+					continue
+				merged[key] = effect[key]
+			out.append(merged)
+	return out
 
 
 static func _roll(effect: Dictionary, rng: RandomNumberGenerator) -> int:

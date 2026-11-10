@@ -1,17 +1,27 @@
 [gd_resource type="Resource" script_class="ItemDefinition" format=3]
 
-[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_82s03"]
-[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_y55ct"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_y55ct"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_n2wmt"]
+[ext_resource type="Script" path="res://scripts/items/item_use_profile.gd" id="3_lveeg"]
 
-[sub_resource type="Resource" id="Resource_n2wmt"]
-script = ExtResource("1_82s03")
+[sub_resource type="Resource" id="Resource_dyutr"]
+script = ExtResource("1_y55ct")
+
+[sub_resource type="Resource" id="Resource_fi5il"]
+script = ExtResource("3_lveeg")
+target = 1
+effects = Array[Dictionary]([{
+"spell": "animal_friendship",
+"type": "spell"
+}])
+range_ft = 30
 
 [resource]
-script = ExtResource("2_y55ct")
+script = ExtResource("2_n2wmt")
 id = &"potion_of_animal_friendship"
 display_name = "Зелье дружбы с животными"
 display_name_en = "Potion of Animal Friendship"
-description = "Позволяет наложить «Дружбу с животными» 3 уровня (СЛ 13). Механика пока не реализована."
+description = "Очаровывает одного зверя на 24 часа (СЛ 13); в игре — одна цель. Тратится."
 category = 2
 subcategory = &"potion"
 tags = Array[StringName]([&"magical", &"consumable"])
@@ -19,4 +29,5 @@ rarity = 1
 weight_lb = 0.5
 value_cp = 15000
 max_stack = 5
-requirements = SubResource("Resource_n2wmt")
+requirements = SubResource("Resource_dyutr")
+use = SubResource("Resource_fi5il")

@@ -106,10 +106,12 @@ godot --headless --path . res://tools/UiSmoke.tscn
 ```
 
 Поддерживаемые эффекты: `heal`, `damage`, `condition` (`frightened`, `turned`,
-`invisible`) и `flight`. `target`: `self`, `creature`, `none`. `point` пока не
-поддерживается. Спасброски, AoE и баффы не моделируются — не обещай их в данных.
-У `damage` поле `damage_type` проходит в `modify_incoming_damage`, поэтому
-сопротивления предметов работают и для зелий/свитков.
+`invisible`, `charmed`) и `flight`. Плюс `spell` — именованный алиас, который
+разворачивается в эти же эффекты через `SpellEffectCatalog`. `target`: `self`,
+`creature`, `none`. `point` пока не поддерживается. Спасброски, AoE и баффы не
+моделируются — не обещай их в данных. У `damage` поле `damage_type` проходит в
+`modify_incoming_damage`, поэтому сопротивления предметов работают и для
+зелий/свитков.
 
 Невидимость задаётся так:
 
@@ -135,6 +137,18 @@ godot --headless --path . res://tools/UiSmoke.tscn
 
 `speed_ft` необязателен: без него используется скорость цели. В полёте Space
 поднимает, Shift опускает, гравитация не действует.
+
+Именованные заклинания:
+
+```json
+{ "type": "spell", "spell": "fear" }
+{ "type": "spell", "spell": "fly", "speed_ft": 60 }
+```
+
+`SpellEffectCatalog` знает `fear`, `invisibility`, `fly`, `charm_person`,
+`charm_monster`, `animal_friendship`, лечебные и уронные заклинания. Параметры
+предмета (`duration`, `speed_ft`, `break_on_*`) накладываются поверх каталога.
+Очарованное существо не выбирает очаровавшего его персонажа враждебной целью.
 
 ### Расходник
 
@@ -248,7 +262,11 @@ godot --headless --path . res://tools/UiSmoke.tscn
 - ✅ **Полёт.** `effect: flight` с `duration` и `speed_ft`; гравитация
   отключается, Space поднимает, Shift опускает. Работает у Potion of Flying,
   Winged Boots, Wings of Flying и Broom of Flying.
-- Дальше: `spell` как отдельный эффект; затем постепенно переводить data-only
-  предметы на реальные механики.
-- Тесты: `validate_data.gd` проверяет данные сопротивлений, невидимость и полёт,
-  `CombatFlowSmoke` — интеграцию с игроком, настройкой, визуалом и физикой.
+- ✅ **Заклинания и очарование.** `effect: spell` + `SpellEffectCatalog`;
+  `condition: charmed` не даёт очарованному выбирать очаровавшего целью.
+  Работает у Staff of Charming, Rod of Rulership и Potion of Animal Friendship.
+- Дальше: добивать data-only предметы по мере надобности, добавлять новые
+  заклинания в каталог и балансировать существующие эффекты.
+- Тесты: `validate_data.gd` проверяет данные сопротивлений, невидимость, полёт,
+  spell-каталог и очарование; `CombatFlowSmoke` — интеграцию с игроком,
+  настройкой, визуалом, физикой и таргетингом.

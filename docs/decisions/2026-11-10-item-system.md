@@ -708,6 +708,12 @@ data/items/*.tres                     # сгенерированные опре�
   Невидимое существо скрывает модель и не выбирается враждебным таргетингом.
 - Полёт: `apply_flight(duration, speed_ft)`. Гравитация отключается, Space
   поднимает, Shift опускает; окончание статуса возвращает обычное падение.
+- `spell` — именованный алиас: `SpellEffectCatalog` разворачивает `fear`,
+  `invisibility`, `fly`, `charm_*`, лечебные и уронные заклинания в обычные
+  эффекты. Параметры предмета переопределяют каталог.
+- Очарование: `apply_charmed(duration, source)`; очарованное существо не
+  выбирает источник враждебной целью. Работает у Staff of Charming, Rod of
+  Rulership и Potion of Animal Friendship.
 - `damage_type` из оружия и эффектов предметов проходит в
   `PlayerCharacter.modify_incoming_damage`. `EquipmentState.has_resistance`
   собирает `magic.resistances` с надетых и настроенных предметов; сопротивление

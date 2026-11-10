@@ -206,7 +206,7 @@
     "id": "potion_of_animal_friendship",
     "name": "Зелье дружбы с животными",
     "name_en": "Potion of Animal Friendship",
-    "description": "Позволяет наложить «Дружбу с животными» 3 уровня (СЛ 13). Механика пока не реализована.",
+    "description": "Очаровывает одного зверя на 24 часа (СЛ 13); в игре — одна цель. Тратится.",
     "category": "consumable",
     "subcategory": "potion",
     "tags": ["magical", "consumable"],
@@ -214,7 +214,16 @@
     "weight_lb": 0.5,
     "value_cp": 15000,
     "max_stack": 5,
-    "equip_slots": []
+    "equip_slots": [],
+    "use": {
+      "action": "action",
+      "target": "creature",
+      "range_ft": 30,
+      "effects": [
+        { "type": "spell", "spell": "animal_friendship" }
+      ],
+      "consumes": true
+    }
   },
   {
     "id": "potion_of_growth",
@@ -365,13 +374,7 @@
       "action": "action",
       "target": "self",
       "effects": [
-        {
-          "type": "condition",
-          "condition": "invisible",
-          "duration": 3600.0,
-          "break_on_attack": true,
-          "break_on_damage": true
-        }
+        { "type": "spell", "spell": "invisibility" }
       ],
       "consumes": true
     }
@@ -407,7 +410,7 @@
       "action": "action",
       "target": "self",
       "effects": [
-        { "type": "flight", "duration": 3600.0 }
+        { "type": "spell", "spell": "fly" }
       ],
       "consumes": true
     }
