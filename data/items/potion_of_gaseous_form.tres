@@ -1,17 +1,27 @@
 [gd_resource type="Resource" script_class="ItemDefinition" format=3]
 
-[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_ms0f1"]
-[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_gbsbj"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_gbsbj"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_xnimc"]
+[ext_resource type="Script" path="res://scripts/items/item_use_profile.gd" id="3_rmffr"]
 
-[sub_resource type="Resource" id="Resource_xnimc"]
-script = ExtResource("1_ms0f1")
+[sub_resource type="Resource" id="Resource_cuj3q"]
+script = ExtResource("1_gbsbj")
+
+[sub_resource type="Resource" id="Resource_gfrwx"]
+script = ExtResource("3_rmffr")
+action = 1
+effects = Array[Dictionary]([{
+"duration": 3600.0,
+"transform": "gaseous_form",
+"type": "transform"
+}])
 
 [resource]
-script = ExtResource("2_gbsbj")
+script = ExtResource("2_xnimc")
 id = &"potion_of_gaseous_form"
 display_name = "Зелье газообразной формы"
 display_name_en = "Potion of Gaseous Form"
-description = "Даёт эффект «Газообразной формы» на 1 час без концентрации. Механика пока не реализована."
+description = "Бонусным действием даёт «Газообразную форму» на 1 час без концентрации: нельзя атаковать и применять способности, но доступен полёт 10 фт. Тратится."
 category = 2
 subcategory = &"potion"
 tags = Array[StringName]([&"magical", &"consumable"])
@@ -19,4 +29,5 @@ rarity = 2
 weight_lb = 0.5
 value_cp = 45000
 max_stack = 5
-requirements = SubResource("Resource_xnimc")
+requirements = SubResource("Resource_cuj3q")
+use = SubResource("Resource_gfrwx")

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="TransformationProfile" format=3]
+
+[ext_resource type="Script" path="res://scripts/transformations/transformation_profile.gd" id="1_ndkpd"]
+
+[resource]
+script = ExtResource("1_ndkpd")
+id = &"gaseous_form"
+display_name = "Газообразная форма"
+scale = 0.8
+speed_ft = 10
+fly_speed_ft = 10
+can_attack = false
+can_use_abilities = false
+damage_multiplier = 0.0
+visual_alpha = 0.35

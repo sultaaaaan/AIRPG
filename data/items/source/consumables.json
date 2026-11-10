@@ -336,7 +336,7 @@
     "id": "potion_of_gaseous_form",
     "name": "Зелье газообразной формы",
     "name_en": "Potion of Gaseous Form",
-    "description": "Даёт эффект «Газообразной формы» на 1 час без концентрации. Механика пока не реализована.",
+    "description": "Бонусным действием даёт «Газообразную форму» на 1 час без концентрации: нельзя атаковать и применять способности, но доступен полёт 10 фт. Тратится.",
     "category": "consumable",
     "subcategory": "potion",
     "tags": ["magical", "consumable"],
@@ -344,7 +344,15 @@
     "weight_lb": 0.5,
     "value_cp": 45000,
     "max_stack": 5,
-    "equip_slots": []
+    "equip_slots": [],
+    "use": {
+      "action": "bonus",
+      "target": "self",
+      "effects": [
+        { "type": "transform", "transform": "gaseous_form", "duration": 3600 }
+      ],
+      "consumes": true
+    }
   },
   {
     "id": "potion_of_heroism",

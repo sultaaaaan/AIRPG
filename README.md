@@ -415,7 +415,9 @@
 | `tools/ability_smoke.gd/.tscn` | Способности, существа, ИИ и очередь боя |
 | `tools/combat_flow_smoke.gd/.tscn` | E2E: спавн игрока, бой скелета, HUD очереди, отдых и настройка |
 | `tools/summon_smoke.gd/.tscn` | E2E призывов: посох питона, лимит, ИИ, очередь, таймер и деспавн |
+| `tools/transformation_smoke.gd/.tscn` | E2E газообразной формы: запрет атаки/способностей, полёт, визуал и снятие |
 | `scripts/summons/*.gd`, `scenes/summons/SummonedBeast.tscn` | SummonProfile, SummonService, универсальный союзник-призыв |
+| `scripts/transformations/*.gd`, `data/transformations/*.tres` | TransformationProfile, каталог, сервис и данные превращений |
 | `docs/decisions/2026-11-08-turn-based-combat.md` | Зафиксированные решения по пошаговому бою |
 | `docs/decisions/2026-11-10-item-system.md` | Решения и план системы предметов: определения, экземпляры, отдых, сеть |
 | `docs/plans/remaining-magic-items.md` | Handoff по SRD magic items: батчи закрыты, счётчики и правила данных |
@@ -476,6 +478,9 @@ build-payload), а `_ready()` восстанавливает героя чере
 # Генерация определений предметов из data/items/source/*.json
 godot --headless --path . --script res://tools/generate_item_data.gd
 
+# Генерация превращений из data/transformations/source/*.json
+godot --headless --path . --script res://tools/generate_transformation_data.gd
+
 # Контент, правила, payload, инвентарь и определения предметов
 godot --headless --path . --script res://tools/validate_data.gd
 
@@ -493,6 +498,9 @@ godot --headless --path . res://tools/CombatFlowSmoke.tscn
 
 # Призывы: посох питона, лимит, ИИ, очередь боя и деспавн
 godot --headless --path . res://tools/SummonSmoke.tscn
+
+# Превращения: газообразная форма, запреты, полёт и снятие
+godot --headless --path . res://tools/TransformationSmoke.tscn
 ```
 
 ## Ограничения
@@ -524,6 +532,10 @@ godot --headless --path . res://tools/SummonSmoke.tscn
   заряда, до 3 союзников и восстановление после длинного отдыха. Призывы
   действуют по авто-AI, исчезают по таймеру/смерти/длинному отдыху и не
   оставляют лут. Остальные призывы ждут S3.
+- Превращения: реализована T1 «Газообразная форма» (`potion_of_gaseous_form`):
+  запрет атак и способностей, полёт 10 фт, полупрозрачный уменьшенный визуал,
+  снятие по таймеру, смерти и длинному отдыху. Growth/Diminution и Polymorph
+  ещё впереди.
 - Бой не учитывает укрытия/линию видимости, боеприпасы, реакции и opportunity
   attacks; у оружия упрощённые свойства из `ItemDatabase` (фасад `WeaponTable`).
 - Движение в свой ход считает клиент-владелец, сервер проверяет очередь,

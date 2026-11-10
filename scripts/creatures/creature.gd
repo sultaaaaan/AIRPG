@@ -118,6 +118,10 @@ var haste_time: float = 0.0
 ## Timed Strength override from Potions of Giant Strength.
 var strength_override_value: int = 0
 var strength_override_time: float = 0.0
+## Timed transformation state. The profile itself is resolved by id from
+## TransformationCatalog on every peer; only id + time travel over the network.
+var transform_id: StringName = &""
+var transform_time: float = 0.0
 
 ## Turn-based combat state, driven by CombatManager.
 var in_combat: bool = false
@@ -155,6 +159,7 @@ func _process(delta: float) -> void:
 
 func _tick_statuses(amount: float) -> void:
 	var changed := false
+	var transform_expired := false
 	if turned_time > 0.0:
 		turned_time = maxf(0.0, turned_time - amount)
 		changed = true
@@ -198,8 +203,16 @@ func _tick_statuses(amount: float) -> void:
 		if strength_override_time <= 0.0:
 			strength_override_value = 0
 		changed = true
+	if transform_time > 0.0:
+		transform_time = maxf(0.0, transform_time - amount)
+		if transform_time <= 0.0:
+			transform_id = &""
+			transform_expired = true
+		changed = true
 	if changed:
 		status_changed.emit()
+	if transform_expired:
+		_broadcast_status()
 
 
 ## One D&D round is six seconds. CombatManager calls this at round start.
@@ -427,6 +440,10 @@ func receive_damage(amount: int) -> void:
 		break_invisibility()
 	clear_statuses()
 	_on_damaged(remaining)
+	if is_transformed():
+		var profile := TransformationCatalog.find(transform_id)
+		if profile != null and profile.end_on_damage:
+			clear_transformation()
 	health_changed.emit(current_hp, max_hp)
 	_on_vitals_changed()
 	if current_hp == 0:
@@ -456,6 +473,7 @@ func _kill() -> void:
 	clear_invulnerability()
 	clear_haste()
 	clear_strength_override()
+	clear_transformation()
 	_on_alive_changed(false)
 	died.emit(self)
 	_broadcast_alive()
@@ -490,8 +508,10 @@ func revive_at(position: Vector3, hp: int) -> void:
 func _broadcast_alive() -> void:
 	if not _is_server_context():
 		return
-	if multiplayer.has_multiplayer_peer() and not multiplayer.get_peers().is_empty():
-		_alive_sync.rpc(is_alive)
+	var peer := multiplayer
+	if peer == null or not peer.has_multiplayer_peer() or peer.get_peers().is_empty():
+		return
+	_alive_sync.rpc(is_alive)
 
 
 @rpc("authority", "call_local", "reliable")
@@ -604,6 +624,10 @@ func is_invisible() -> bool:
 
 func is_flying() -> bool:
 	return flying_time > 0.0
+
+
+func is_transformed() -> bool:
+	return transform_id != &"" and transform_time > 0.0
 
 
 func is_charmed() -> bool:
@@ -779,6 +803,14 @@ func clear_strength_override() -> void:
 	status_changed.emit()
 
 
+func clear_transformation() -> void:
+	if transform_id == &"" and transform_time <= 0.0:
+		return
+	transform_id = &""
+	transform_time = 0.0
+	status_changed.emit()
+
+
 func clear_statuses() -> void:
 	if turned_time <= 0.0 and frightened_time <= 0.0 and charmed_time <= 0.0:
 		return
@@ -818,6 +850,8 @@ func _broadcast_status() -> void:
 		"haste": haste_time,
 		"strength_override": strength_override_value,
 		"strength_override_time": strength_override_time,
+		"transform_id": transform_id,
+		"transform_time": transform_time,
 	})
 
 
@@ -845,6 +879,8 @@ func _status_sync(state: Dictionary) -> void:
 	haste_time = maxf(0.0, float(state.get("haste", 0.0)))
 	strength_override_value = int(state.get("strength_override", 0))
 	strength_override_time = maxf(0.0, float(state.get("strength_override_time", 0.0)))
+	transform_id = StringName(str(state.get("transform_id", "")))
+	transform_time = maxf(0.0, float(state.get("transform_time", 0.0)))
 	status_changed.emit()
 
 

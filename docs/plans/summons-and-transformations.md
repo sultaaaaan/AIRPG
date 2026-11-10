@@ -2,8 +2,9 @@
 
 Статус на 2026-11-11: предметы SRD закрыты (**433 определения, 415 covered,
 0 pending**), текущая `Game.tscn` — тестовый полигон механик. Скелет на спавне
-убран; `CombatFlowSmoke` создаёт его сам. **S1 и S2 закрыты**:
-`staff_of_the_python` и `bag_of_tricks` создают союзников через `SummonService`.
+убран; `CombatFlowSmoke` создаёт его сам. **S1, S2 и T1 закрыты**:
+`staff_of_the_python` и `bag_of_tricks` создают союзников через `SummonService`,
+`potion_of_gaseous_form` накладывает превращение.
 
 Проект — приключенческая RPG с мастером мира и игроками. Мастер пока не
 реализуется: сначала доводятся механики. Поэтому призывы и превращения стоит
@@ -16,9 +17,9 @@
 ## С чего начать новую сессию
 
 1. Прочитай этот файл.
-2. Прогони `validate_data.gd`, `CombatFlowSmoke` и `SummonSmoke` — убедись, что
-   база зелёная.
-3. Начни с **T1** (Gaseous Form), не смешивая с призывами.
+2. Прогони `validate_data.gd`, `CombatFlowSmoke`, `SummonSmoke` и
+   `TransformationSmoke` — убедись, что база зелёная.
+3. Начни с **T2** (Growth / Diminution), не смешивая с призывами.
 4. Один батч — один коммит. После каждого батча — генератор, валидатор, smoke.
 
 ---
@@ -38,6 +39,7 @@
 | Тестовая сцена | `scenes/Game.tscn` | Полигон: игрок, сундуки, предметы, торговец, HUD |
 | Спавн игроков | `Game/MultiplayerSpawner` → `Game/Players` | Сетевой спавн игроков |
 | Призывы | `scripts/summons/*.gd`, `scenes/summons/SummonedBeast.tscn` | `SummonProfile`, `SummonService`, `SummonedCreature`, `Game/SummonSpawner` |
+| Превращения | `scripts/transformations/*.gd`, `data/transformations/*.tres` | `TransformationProfile`, `TransformationCatalog`, `TransformationService` |
 
 ### Что уже поддерживают предметы
 
@@ -283,6 +285,11 @@ payload/spawn-функцию без реальной сети.
 | `scripts/player.gd` | Размер, скорость, КД, атака, визуал, запрет способностей |
 | `scripts/items/item_effect_resolver.gd` | Новый эффект `transform` |
 
+T1 реализован: профили лежат в `data/transformations/` и генерируются из
+`data/transformations/source/transformations.json`; `Creature` хранит
+`transform_id`/`transform_time`, `PlayerCharacter` применяет скорость, КД,
+запреты и визуал. Проверка — `tools/TransformationSmoke.tscn`.
+
 ### 3.4. Что меняется у игрока
 
 - `resolved_size()` / размер для правил;
@@ -309,10 +316,10 @@ payload/spawn-функцию без реальной сети.
 
 ### 3.6. Предметы и батчи
 
-**Батч T1 — Gaseous Form**
+**Батч T1 — Gaseous Form** ✅
 
 - `potion_of_gaseous_form`: `transform: gaseous_form`, 1 час.
-- Нельзя атаковать; полёт 10 фт; визуал полупрозрачный.
+- Нельзя атаковать и использовать способности; полёт 10 фт; визуал полупрозрачный.
 - Тест: применить, проверить запрет атаки/полёт/снятие.
 
 **Батч T2 — Growth / Diminution**
@@ -340,7 +347,7 @@ payload/spawn-функцию без реальной сети.
    Случайная таблица, 3 использования в день, несколько вариантов статов.
 3. **S3. Дополнительные призывы.**
    Figurine, Elemental Gem, Bag of Beans — контент после отладки сервиса.
-4. **T1. Gaseous Form.**
+4. ✅ **T1. Gaseous Form.**
    Простой статус без замены статблока.
 5. **T2. Growth / Diminution.**
    Размер, масштаб, урон.
@@ -388,6 +395,9 @@ payload/spawn-функцию без реальной сети.
   --headless --path . --script res://tools/generate_item_data.gd
 
 & 'H:\Godot\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe' `
+  --headless --path . --script res://tools/generate_transformation_data.gd
+
+& 'H:\Godot\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe' `
   --headless --path . --script res://tools/validate_data.gd
 
 & 'H:\Godot\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe' `
@@ -395,6 +405,9 @@ payload/spawn-функцию без реальной сети.
 
 & 'H:\Godot\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe' `
   --headless --path . res://tools/SummonSmoke.tscn
+
+& 'H:\Godot\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe' `
+  --headless --path . res://tools/TransformationSmoke.tscn
 
 & 'H:\Godot\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe' `
   --headless --path . res://tools/UiSmoke.tscn
@@ -429,7 +442,7 @@ if ($before -eq $after) { "IDEMPOTENT" } else { "CHANGED" }
 - По таймеру/смерти призыв исчезает без лута.
 - `validate_data` и все smoke-тесты зелёные.
 
-## 9. Критерий готовности превращений (T1)
+## 9. Критерий готовности превращений (T1 — закрыт)
 
 - `potion_of_gaseous_form` накладывает превращение на 1 час.
 - Нельзя атаковать; доступен полёт/парение.

@@ -12,6 +12,7 @@ extends RefCounted
 const KNOWN_EFFECTS := [
 	&"heal", &"damage", &"condition", &"flight",
 	&"temp_hp", &"invulnerability", &"haste", &"strength_override",
+	&"transform",
 ]
 
 
@@ -125,6 +126,23 @@ static func apply_effects(
 				var strength_duration := maxf(0.0, float(effect.get("duration", 3600.0)))
 				target.apply_strength_override(strength_value, strength_duration)
 				notes.append("Сила %d на %.0f с" % [strength_value, strength_duration])
+			&"transform":
+				if target == null:
+					return {"ok": false, "text": "Нужна цель для превращения."}
+				var transform_id := StringName(str(effect.get("transform", "")))
+				var profile := TransformationCatalog.find(transform_id)
+				if profile == null:
+					return {"ok": false, "text": "Неизвестное превращение."}
+				var transform_duration := maxf(0.0, float(effect.get("duration", 0.0)))
+				var transform_result := TransformationService.apply(
+					target, profile, transform_duration
+				)
+				if not bool(transform_result.get("ok", false)):
+					return transform_result
+				notes.append("превращение «%s» на %.0f с" % [
+					profile.display_name,
+					float(transform_result.get("duration", 0.0)),
+				])
 
 	if not recognised:
 		return {"ok": false, "text": "У предмета нет эффекта."}

@@ -16,6 +16,7 @@ func _initialize() -> void:
 	_validate_subclasses()
 	_validate_abilities()
 	_validate_items()
+	_validate_transformations()
 	_validate_srd_manifest()
 	_smoke_fighter()
 	_smoke_subclass()
@@ -37,6 +38,7 @@ func _initialize() -> void:
 	_smoke_temp_hp_and_buffs()
 	_smoke_strength_override()
 	_smoke_summons()
+	_smoke_transformations()
 	_smoke_rest_controller()
 	_smoke_weight_and_loot()
 	_smoke_crafting()
@@ -142,6 +144,21 @@ func _validate_abilities() -> void:
 		seen.append(ability.id)
 		if ClassRepository.find(ability.class_id) == null:
 			_fail("[%s] unknown class %s" % [ability.id, ability.class_id])
+
+
+func _validate_transformations() -> void:
+	var profiles := TransformationCatalog.load_all()
+	print("transformations: %d" % profiles.size())
+	if profiles.is_empty():
+		_fail("transformation catalog is empty")
+		return
+	var seen: Array[StringName] = []
+	for profile in profiles:
+		for problem in profile.validate():
+			_fail("[%s] %s" % [profile.id, problem])
+		if profile.id in seen:
+			_fail("[%s] duplicate transformation id" % profile.id)
+		seen.append(profile.id)
 
 
 # --- items ------------------------------------------------------------------
@@ -1472,6 +1489,62 @@ func _smoke_summons() -> void:
 		var variant := bag.summon.roll_variant(bag_rng)
 		rolled_names[str(variant.get("name", ""))] = true
 	_expect(rolled_names.size(), 8, "summon: every bag variant can be rolled")
+
+
+## Timed transformation data and the item-effect path used by potions.
+func _smoke_transformations() -> void:
+	var profile := TransformationCatalog.find(&"gaseous_form")
+	if profile == null:
+		_fail("transformation: gaseous_form is missing")
+		return
+	_expect(profile.can_attack, false, "transformation: gaseous cannot attack")
+	_expect(profile.can_use_abilities, false, "transformation: gaseous cannot use abilities")
+	_expect(profile.speed_ft, 10, "transformation: gaseous speed")
+	_expect(profile.fly_speed_ft, 10, "transformation: gaseous flight")
+	_expect(is_equal_approx(profile.visual_alpha, 0.35), true, "transformation: gaseous alpha")
+
+	var target := Creature.new()
+	get_root().add_child(target)
+	var result := TransformationService.apply(target, profile)
+	_expect(bool(result.get("ok", false)), true, "transformation: apply resolves")
+	_expect(target.transform_id, &"gaseous_form", "transformation: id applied")
+	_expect(target.is_transformed(), true, "transformation: active")
+	_expect(target.transform_time, 3600.0, "transformation: duration applied")
+	TransformationService.remove(target)
+	_expect(target.is_transformed(), false, "transformation: removed")
+	target.free()
+
+	var fragile := Creature.new()
+	fragile.max_hp = 10
+	get_root().add_child(fragile)
+	fragile.current_hp = 10
+	var original_end_on_damage := profile.end_on_damage
+	profile.end_on_damage = true
+	TransformationService.apply(fragile, profile)
+	fragile.receive_damage(1)
+	_expect(fragile.is_transformed(), false, "transformation: damage ends the form")
+	_expect(fragile.is_alive, true, "transformation: damage does not kill the test subject")
+	profile.end_on_damage = original_end_on_damage
+	fragile.free()
+
+	var user := Creature.new()
+	var subject := Creature.new()
+	get_root().add_child(user)
+	get_root().add_child(subject)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 31
+	var effect_result := ItemEffectResolver.apply_effects(
+		"Зелье",
+		[{ "type": "transform", "transform": "gaseous_form", "duration": 30.0 }],
+		user,
+		subject,
+		rng
+	)
+	_expect(bool(effect_result.get("ok", false)), true, "transformation: item effect resolves")
+	_expect(subject.is_transformed(), true, "transformation: item effect applies")
+	_expect(subject.transform_time, 30.0, "transformation: item duration override")
+	subject.free()
+	user.free()
 
 
 ## Timed Strength override used by Potions of Giant Strength.

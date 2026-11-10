@@ -332,6 +332,9 @@ func request_attack(attacker_name: String, target_name: String) -> void:
 	if not target.is_alive:
 		attacker.notify_combat("Цель уже мертва.", false)
 		return
+	if not player.can_attack_now():
+		attacker.notify_combat("В этой форме нельзя атаковать.", false)
+		return
 	if not attacker.action_available and not free_attack:
 		attacker.notify_combat("Действие уже потрачено.", false)
 		return

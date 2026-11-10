@@ -82,6 +82,9 @@ var inventory_open: bool = false
 
 var _last_attack_ms: int = -ATTACK_COOLDOWN_MS
 var _rng := RandomNumberGenerator.new()
+## Cached transformation visual so per-frame status ticks do not rebuild materials.
+var _visual_transform_id: StringName = &""
+var _visual_alpha: float = 1.0
 
 @onready var name_label: Label3D = $NameLabel
 @onready var health_label: Label3D = $HealthLabel
@@ -271,6 +274,8 @@ func _recalculate_armor_class() -> void:
 		inventory,
 		_equipment_context()
 	)
+	if is_transformed():
+		armor_class += transformation_ac_bonus()
 	if is_hasted():
 		armor_class += 2
 	_update_health_label()
@@ -323,7 +328,7 @@ func _physics_process(delta: float) -> void:
 
 	var can_move := can_move_in_combat()
 	var flying := is_flying()
-	var current_speed := move_speed * (2.0 if is_hasted() else 1.0)
+	var current_speed := _effective_move_speed()
 	if flying:
 		# Flight suspends gravity. Space ascends, Shift descends, otherwise hover.
 		var vertical := 0.0
@@ -410,6 +415,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func request_use_ability(ability_id: StringName) -> void:
 	if not _is_authority() or not is_alive or inventory_open:
+		return
+	if not can_use_abilities_now():
+		_notify_attacker("В этой форме нельзя использовать способности.", false)
 		return
 	if abilities.find(ability_id) == null:
 		return
@@ -748,6 +756,9 @@ func request_ability(ability_id: StringName) -> void:
 func combat_use_ability(ability_id: StringName, target: Creature = null) -> bool:
 	if not _is_server_context() or not is_alive:
 		return false
+	if not can_use_abilities_now():
+		_notify_attacker("В этой форме нельзя использовать способности.", false)
+		return false
 
 	var requested := abilities.find(ability_id)
 	if requested == null:
@@ -977,6 +988,49 @@ func modify_incoming_damage(amount: int, damage_type: StringName = &"") -> int:
 	if is_invulnerable():
 		multiplier = minf(multiplier, 0.5)
 	return maxi(1, ceili(float(amount) * multiplier))
+
+
+# --- transformations --------------------------------------------------------
+
+## The profile currently applied, or null. Clients resolve it from the synced id.
+func transformation_profile() -> TransformationProfile:
+	if not is_transformed():
+		return null
+	return TransformationCatalog.find(transform_id)
+
+
+func transformation_ac_bonus() -> int:
+	var profile := transformation_profile()
+	return profile.ac_bonus if profile != null else 0
+
+
+func can_attack_now() -> bool:
+	var profile := transformation_profile()
+	return profile == null or profile.can_attack
+
+
+func can_use_abilities_now() -> bool:
+	var profile := transformation_profile()
+	return profile == null or profile.can_use_abilities
+
+
+func _effective_move_speed() -> float:
+	var haste := 2.0 if is_hasted() else 1.0
+	var profile := transformation_profile()
+	if profile != null:
+		var form_speed := profile.fly_speed_ft if profile.fly_speed_ft > 0 else profile.speed_ft
+		if form_speed > 0:
+			return float(form_speed) * 0.2 * haste
+	return move_speed * haste
+
+
+## Gaseous Form grants flight for its duration without touching the potion
+## flight timer, so effects cannot cancel each other by accident.
+func is_flying() -> bool:
+	if super.is_flying():
+		return true
+	var profile := transformation_profile()
+	return profile != null and profile.fly_speed_ft > 0
 
 
 @rpc("any_peer", "call_local", "unreliable")
@@ -1399,6 +1453,7 @@ func _complete_rest(kind: int) -> void:
 		clear_haste()
 		clear_strength_override()
 		_despawn_summons()
+		TransformationService.remove(self)
 		abilities.reset_uses()
 		_restore_item_charges(false)
 		_notify_attacker("Длинный отдых завершён.", true)
@@ -1747,6 +1802,9 @@ func request_attack() -> void:
 	var sender := multiplayer.get_remote_sender_id()
 	if sender != 0 and sender != get_multiplayer_authority():
 		return
+	if not can_attack_now():
+		_notify_attacker("В этой форме нельзя атаковать.", false)
+		return
 	_cancel_rest(&"action")
 	var manager = get_combat_manager()
 	if manager != null and manager.active:
@@ -1766,6 +1824,9 @@ func request_attack() -> void:
 ## this method handles the roll, Action Surge, Smite, Rage and damage.
 func perform_attack(target: Creature) -> void:
 	if not _is_server_context() or not is_alive or target == null or not target.is_alive:
+		return
+	if not can_attack_now():
+		_notify_attacker("В этой форме нельзя атаковать.", false)
 		return
 	if is_invisible() and invisible_break_on_attack:
 		break_invisibility()
@@ -1988,6 +2049,9 @@ func roll_damage(critical: bool = false) -> int:
 	var total := damage_modifier()
 	for _index in count:
 		total += _rng.randi_range(1, int(weapon.get("faces", 1)))
+	var profile := transformation_profile()
+	if profile != null and not is_equal_approx(profile.damage_multiplier, 1.0):
+		return maxi(0, int(floor(float(total) * profile.damage_multiplier)))
 	return maxi(1, total)
 
 
@@ -2061,7 +2125,7 @@ func _on_alive_changed(alive: bool) -> void:
 
 ## Called on every peer when frightened/turned/invisible timers change.
 func _on_status_changed() -> void:
-	_refresh_body_visibility()
+	_refresh_transformation_visual()
 	if is_node_ready():
 		_recalculate_armor_class()
 
@@ -2069,7 +2133,7 @@ func _on_status_changed() -> void:
 func _refresh_body_visibility() -> void:
 	var shown := is_alive and not is_invisible()
 	body.visible = shown
-	visor.visible = shown
+	visor.visible = shown and not is_transformed()
 	if is_instance_valid(name_label):
 		name_label.visible = shown
 	if is_instance_valid(health_label):
@@ -2135,9 +2199,30 @@ func get_respawn_position() -> Vector3:
 	return _slot_position(slot)
 
 
-func _apply_body_color() -> void:
+func _apply_body_color(alpha: float = 1.0) -> void:
 	var hue := fposmod(float(get_multiplayer_authority()) * HUE_STEP, 1.0)
 	var material := StandardMaterial3D.new()
-	material.albedo_color = Color.from_hsv(hue, 0.62, 0.95)
+	material.albedo_color = Color.from_hsv(hue, 0.62, 0.95, alpha)
 	material.roughness = 0.6
+	if alpha < 1.0:
+		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	body.material_override = material
+
+
+## Applies scale and alpha only when the transformation profile changes, so the
+## per-frame status tick does not allocate a material every frame.
+func _refresh_transformation_visual() -> void:
+	if not is_instance_valid(body):
+		return
+	var profile := transformation_profile()
+	var next_id := profile.id if profile != null else &""
+	var next_alpha := profile.visual_alpha if profile != null else 1.0
+	var next_scale := profile.scale if profile != null else 1.0
+	body.scale = Vector3.ONE * next_scale
+	if is_instance_valid(visor):
+		visor.scale = Vector3.ONE * next_scale
+	if next_id != _visual_transform_id or not is_equal_approx(next_alpha, _visual_alpha):
+		_visual_transform_id = next_id
+		_visual_alpha = next_alpha
+		_apply_body_color(next_alpha)
+	_refresh_body_visibility()
