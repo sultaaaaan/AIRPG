@@ -706,6 +706,8 @@ data/items/*.tres                     # сгенерированные опре�
 - Невидимость: `apply_invisible(duration, break_on_attack, break_on_damage)`.
   Кольцо и плащ переживают атаку/урон, зелье снимается при любом из событий.
   Невидимое существо скрывает модель и не выбирается враждебным таргетингом.
+- Полёт: `apply_flight(duration, speed_ft)`. Гравитация отключается, Space
+  поднимает, Shift опускает; окончание статуса возвращает обычное падение.
 - `damage_type` из оружия и эффектов предметов проходит в
   `PlayerCharacter.modify_incoming_damage`. `EquipmentState.has_resistance`
   собирает `magic.resistances` с надетых и настроенных предметов; сопротивление

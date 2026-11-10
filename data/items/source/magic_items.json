@@ -1307,7 +1307,7 @@
     "id": "winged_boots",
     "name": "Крылатые сапоги",
     "name_en": "Winged Boots",
-    "description": "4 заряда, восстановление 1d4 на рассвете. Действием магии дают скорость полёта 30 футов на 1 час. Требуют настройки. Механика пока не реализована.",
+    "description": "4 заряда, восстановление 1d4 на рассвете. Действием магии дают скорость полёта 30 футов на 1 час. Требуют настройки. В полёте Space — вверх, Shift — вниз.",
     "category": "magic_item",
     "subcategory": "wondrous",
     "tags": ["magical"],
@@ -1317,6 +1317,15 @@
     "max_stack": 1,
     "equip_slots": ["boots"],
     "requirements": { "proficiency": [] },
+    "use": {
+      "action": "action",
+      "target": "self",
+      "effects": [
+        { "type": "flight", "duration": 3600.0, "speed_ft": 30 }
+      ],
+      "consumes": false,
+      "charges_cost": 1
+    },
     "magic": {
       "requires_attunement": true,
       "charges_max": 4,
@@ -1328,7 +1337,7 @@
     "id": "wings_of_flying",
     "name": "Крылья полёта",
     "name_en": "Wings of Flying",
-    "description": "Действием магии превращаются в крылья на 1 час со скоростью полёта 60 футов; после исчезновения нельзя использовать 1d12 часов. Требует настройки. Механика пока не реализована.",
+    "description": "Действием магии превращаются в крылья на 1 час со скоростью полёта 60 футов; в игре — раз в день. Требует настройки. Space — вверх, Shift — вниз.",
     "category": "magic_item",
     "subcategory": "wondrous",
     "tags": ["magical"],
@@ -1338,10 +1347,19 @@
     "max_stack": 1,
     "equip_slots": ["cloak"],
     "requirements": { "proficiency": [] },
+    "use": {
+      "action": "action",
+      "target": "self",
+      "effects": [
+        { "type": "flight", "duration": 3600.0, "speed_ft": 60 }
+      ],
+      "consumes": false,
+      "charges_cost": 1
+    },
     "magic": {
       "requires_attunement": true,
-      "charges_max": 0,
-      "recharge": "none",
+      "charges_max": 1,
+      "recharge": "dawn",
       "bonuses": []
     }
   },
@@ -1349,7 +1367,7 @@
     "id": "broom_of_flying",
     "name": "Летящая метла",
     "name_en": "Broom of Flying",
-    "description": "Летящая метла со скоростью 50 футов (30 при грузе свыше 200 фунтов), несёт до 400 фунтов. Требует настройки. Механика пока не реализована.",
+    "description": "Летящая метла со скоростью 50 футов (30 при грузе свыше 200 фунтов), несёт до 400 фунтов. Требует настройки. В игре — полёт на 1 час, Space — вверх, Shift — вниз.",
     "category": "magic_item",
     "subcategory": "wondrous",
     "tags": ["magical"],
@@ -1359,6 +1377,14 @@
     "max_stack": 1,
     "equip_slots": [],
     "requirements": { "proficiency": [] },
+    "use": {
+      "action": "action",
+      "target": "self",
+      "effects": [
+        { "type": "flight", "duration": 3600.0, "speed_ft": 50 }
+      ],
+      "consumes": false
+    },
     "magic": {
       "requires_attunement": true,
       "charges_max": 0,

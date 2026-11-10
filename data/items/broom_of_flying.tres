@@ -1,28 +1,39 @@
 [gd_resource type="Resource" script_class="ItemDefinition" format=3]
 
-[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_da1vk"]
-[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_xhs30"]
-[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_v4t4q"]
-[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_pxvh2"]
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_xhs30"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_v4t4q"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_pxvh2"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_vjdph"]
+[ext_resource type="Script" path="res://scripts/items/item_use_profile.gd" id="5_xpmq0"]
 
-[sub_resource type="Resource" id="Resource_vjdph"]
-script = ExtResource("2_xhs30")
+[sub_resource type="Resource" id="Resource_jsd45"]
+script = ExtResource("2_v4t4q")
 requires_attunement = true
 
-[sub_resource type="Resource" id="Resource_xpmq0"]
-script = ExtResource("3_v4t4q")
+[sub_resource type="Resource" id="Resource_rx7ch"]
+script = ExtResource("3_pxvh2")
+
+[sub_resource type="Resource" id="Resource_3r6rm"]
+script = ExtResource("5_xpmq0")
+effects = Array[Dictionary]([{
+"duration": 3600.0,
+"speed_ft": 50.0,
+"type": "flight"
+}])
+consumes = false
 
 [resource]
-script = ExtResource("4_pxvh2")
+script = ExtResource("4_vjdph")
 id = &"broom_of_flying"
 display_name = "Летящая метла"
 display_name_en = "Broom of Flying"
-description = "Летящая метла со скоростью 50 футов (30 при грузе свыше 200 фунтов), несёт до 400 фунтов. Требует настройки. Механика пока не реализована."
+description = "Летящая метла со скоростью 50 футов (30 при грузе свыше 200 фунтов), несёт до 400 фунтов. Требует настройки. В игре — полёт на 1 час, Space — вверх, Shift — вниз."
 category = 3
 subcategory = &"wondrous"
 tags = Array[StringName]([&"magical"])
 rarity = 1
 weight_lb = 3.0
 value_cp = 40000
-requirements = SubResource("Resource_xpmq0")
-magic = SubResource("Resource_vjdph")
+requirements = SubResource("Resource_rx7ch")
+use = SubResource("Resource_3r6rm")
+magic = SubResource("Resource_jsd45")

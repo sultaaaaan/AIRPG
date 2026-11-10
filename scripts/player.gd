@@ -319,18 +319,28 @@ func _physics_process(delta: float) -> void:
 		velocity = Vector3.ZERO
 		return
 
-	if not is_on_floor():
-		velocity.y -= _gravity * delta
-
 	var can_move := can_move_in_combat()
-	if can_move and Input.is_action_just_pressed("jump") and is_on_floor():
-		velocity.y = jump_velocity
+	var flying := is_flying()
+	if flying:
+		# Flight suspends gravity. Space ascends, Shift descends, otherwise hover.
+		var vertical := 0.0
+		if can_move:
+			if Input.is_action_pressed("jump"):
+				vertical = move_speed
+			elif Input.is_key_pressed(KEY_SHIFT):
+				vertical = -move_speed
+		velocity.y = move_toward(velocity.y, vertical, ground_acceleration * delta)
+	else:
+		if not is_on_floor():
+			velocity.y -= _gravity * delta
+		if can_move and Input.is_action_just_pressed("jump") and is_on_floor():
+			velocity.y = jump_velocity
 
 	# Fixed camera: W always moves up the screen (-Z), A/D across the screen.
 	var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_back") if can_move else Vector2.ZERO
 	var direction := Vector3(input_dir.x, 0.0, input_dir.y)
 	var target := direction * move_speed
-	var acceleration := ground_acceleration if is_on_floor() else air_acceleration
+	var acceleration := ground_acceleration if (is_on_floor() or flying) else air_acceleration
 
 	velocity.x = move_toward(velocity.x, target.x, acceleration * delta)
 	velocity.z = move_toward(velocity.z, target.z, acceleration * delta)
@@ -1350,6 +1360,7 @@ func _complete_rest(kind: int) -> void:
 			heal(max_hp)
 		clear_statuses()
 		clear_invisibility()
+		clear_flight()
 		abilities.reset_uses()
 		_restore_item_charges(false)
 		_notify_attacker("Длинный отдых завершён.", true)

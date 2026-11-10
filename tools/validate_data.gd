@@ -28,6 +28,7 @@ func _initialize() -> void:
 	_smoke_equipment()
 	_smoke_damage_resistance()
 	_smoke_invisibility()
+	_smoke_flight()
 	_smoke_rest_controller()
 	_smoke_weight_and_loot()
 	_smoke_crafting()
@@ -1082,6 +1083,37 @@ func _smoke_invisibility() -> void:
 	_expect(subject.is_invisible(), true, "invisible effect sets status")
 	_expect(subject.invisible_break_on_damage, true, "invisible effect keeps flags")
 	subject.free()
+	user.free()
+
+
+## Flight status and the resolver path used by potions/boots/wings/brooms.
+func _smoke_flight() -> void:
+	var flyer := Creature.new()
+	flyer.speed_ft = 30
+	_expect(flyer.is_flying(), false, "flight starts false")
+	flyer.apply_flight(60.0, 40)
+	_expect(flyer.is_flying(), true, "flight applied")
+	_expect(flyer.fly_speed_ft, 40, "flight speed")
+	flyer.clear_flight()
+	_expect(flyer.is_flying(), false, "flight cleared")
+	flyer.free()
+
+	var user := Creature.new()
+	var target := Creature.new()
+	target.speed_ft = 30
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 11
+	var result := ItemEffectResolver.apply_effects(
+		"Тест",
+		[{ "type": "flight", "duration": 30.0, "speed_ft": 50 }],
+		user,
+		target,
+		rng
+	)
+	_expect(bool(result.get("ok", false)), true, "flight effect applies")
+	_expect(target.is_flying(), true, "flight effect sets status")
+	_expect(target.fly_speed_ft, 50, "flight effect keeps speed")
+	target.free()
 	user.free()
 
 

@@ -161,6 +161,16 @@ func _ready() -> void:
 	if not local.body.visible:
 		_fail("visible player should show the body again")
 
+	local.global_position.y = 4.0
+	local.apply_flight(5.0, 30)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if not local.is_flying():
+		_fail("flight should apply to the player")
+	if local.global_position.y < 3.5:
+		_fail("flight should suspend gravity")
+	local.clear_flight()
+
 	local.server_add_item(&"smiths_tools", "Инструменты кузнеца", 1)
 	local.server_add_item(&"iron_ingot", "Железо", 2)
 	local.server_add_item(&"longsword", "Длинный меч", 1)

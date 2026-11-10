@@ -1,17 +1,25 @@
 [gd_resource type="Resource" script_class="ItemDefinition" format=3]
 
-[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_cqom5"]
-[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_av58j"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_av58j"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_wwcgh"]
+[ext_resource type="Script" path="res://scripts/items/item_use_profile.gd" id="3_awphj"]
 
-[sub_resource type="Resource" id="Resource_wwcgh"]
-script = ExtResource("1_cqom5")
+[sub_resource type="Resource" id="Resource_4tmq1"]
+script = ExtResource("1_av58j")
+
+[sub_resource type="Resource" id="Resource_w7apn"]
+script = ExtResource("3_awphj")
+effects = Array[Dictionary]([{
+"duration": 3600.0,
+"type": "flight"
+}])
 
 [resource]
-script = ExtResource("2_av58j")
+script = ExtResource("2_wwcgh")
 id = &"potion_of_flying"
 display_name = "Зелье полёта"
 display_name_en = "Potion of Flying"
-description = "Даёт скорость полёта, равную скорости, на 1 час. Механика пока не реализована."
+description = "Даёт скорость полёта, равную скорости, на 1 час. Space — вверх, Shift — вниз. Тратится."
 category = 2
 subcategory = &"potion"
 tags = Array[StringName]([&"magical", &"consumable"])
@@ -19,4 +27,5 @@ rarity = 3
 weight_lb = 0.5
 value_cp = 135000
 max_stack = 5
-requirements = SubResource("Resource_wwcgh")
+requirements = SubResource("Resource_4tmq1")
+use = SubResource("Resource_w7apn")

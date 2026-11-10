@@ -394,7 +394,7 @@
     "id": "potion_of_flying",
     "name": "Зелье полёта",
     "name_en": "Potion of Flying",
-    "description": "Даёт скорость полёта, равную скорости, на 1 час. Механика пока не реализована.",
+    "description": "Даёт скорость полёта, равную скорости, на 1 час. Space — вверх, Shift — вниз. Тратится.",
     "category": "consumable",
     "subcategory": "potion",
     "tags": ["magical", "consumable"],
@@ -402,7 +402,15 @@
     "weight_lb": 0.5,
     "value_cp": 135000,
     "max_stack": 5,
-    "equip_slots": []
+    "equip_slots": [],
+    "use": {
+      "action": "action",
+      "target": "self",
+      "effects": [
+        { "type": "flight", "duration": 3600.0 }
+      ],
+      "consumes": true
+    }
   },
   {
     "id": "potion_of_speed",

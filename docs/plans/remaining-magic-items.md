@@ -106,7 +106,7 @@ godot --headless --path . res://tools/UiSmoke.tscn
 ```
 
 Поддерживаемые эффекты: `heal`, `damage`, `condition` (`frightened`, `turned`,
-`invisible`). `target`: `self`, `creature`, `none`. `point` пока не
+`invisible`) и `flight`. `target`: `self`, `creature`, `none`. `point` пока не
 поддерживается. Спасброски, AoE и баффы не моделируются — не обещай их в данных.
 У `damage` поле `damage_type` проходит в `modify_incoming_damage`, поэтому
 сопротивления предметов работают и для зелий/свитков.
@@ -126,6 +126,15 @@ godot --headless --path . res://tools/UiSmoke.tscn
 `break_on_attack`/`break_on_damage` описывают источник: зелье снимается при
 атаке и уроне, кольцо/плащ — нет. Невидимое существо скрывает модель и не
 выбирается враждебным ИИ/целями, пока эффект активен.
+
+Полёт задаётся эффектом:
+
+```json
+{ "type": "flight", "duration": 3600.0, "speed_ft": 30 }
+```
+
+`speed_ft` необязателен: без него используется скорость цели. В полёте Space
+поднимает, Shift опускает, гравитация не действует.
 
 ### Расходник
 
@@ -217,8 +226,8 @@ godot --headless --path . res://tools/UiSmoke.tscn
    Staff of Striking, Staff of the Magi, Staff of the Woodlands, Staff of Thunder
    and Lightning, Staff of Withering и Rod of Lordly Might бьют как посох/булава.
 5. ✅ **Potions/scrolls** — закрыто: 17 зелий/масел и 11 свитков. Свитки лечения
-   и урона, `potion_of_poison` и `spell_scroll_heal` работают через
-   `ItemEffectResolver`; невидимость, полёт, сопротивление и баффы пока data-only.
+   и урона, `potion_of_poison`, `spell_scroll_heal`, невидимость и полёт
+   работают через `ItemEffectResolver`; баффы и временные HP пока data-only.
 6. ✅ **Artifacts/high-tier** — закрыто: 30 предметов. В SRD 5.2.1 только один
    artifact — `dragon_orb`; в батч также вошли оставшиеся легендарные/очень
    редкие предметы: Vorpal Sword, Hammer of Thunderbolts, Armor of
@@ -236,7 +245,10 @@ godot --headless --path . res://tools/UiSmoke.tscn
 - ✅ **Невидимость.** `condition: invisible` с `break_on_attack`/`break_on_damage`;
   скрывает модель и исключает существо из враждебного таргетинга. Работает у
   Ring of Invisibility, Cloak of Invisibility и Potion of Invisibility.
-- Дальше: `flight` и `spell` как отдельные эффекты; затем постепенно переводить
-  data-only предметы на реальные механики.
-- Тесты: `validate_data.gd` проверяет данные сопротивлений и статус невидимости,
-  `CombatFlowSmoke` — интеграцию с игроком, настройкой и визуалом.
+- ✅ **Полёт.** `effect: flight` с `duration` и `speed_ft`; гравитация
+  отключается, Space поднимает, Shift опускает. Работает у Potion of Flying,
+  Winged Boots, Wings of Flying и Broom of Flying.
+- Дальше: `spell` как отдельный эффект; затем постепенно переводить data-only
+  предметы на реальные механики.
+- Тесты: `validate_data.gd` проверяет данные сопротивлений, невидимость и полёт,
+  `CombatFlowSmoke` — интеграцию с игроком, настройкой, визуалом и физикой.

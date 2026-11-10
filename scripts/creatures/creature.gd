@@ -69,6 +69,9 @@ var fright_source: Vector3 = Vector3.ZERO
 var invisible_time: float = 0.0
 var invisible_break_on_attack: bool = false
 var invisible_break_on_damage: bool = false
+## Flight status: gravity is suspended and the player can ascend/descend.
+var flying_time: float = 0.0
+var fly_speed_ft: int = 0
 
 ## Turn-based combat state, driven by CombatManager.
 var in_combat: bool = false
@@ -114,6 +117,9 @@ func _tick_statuses(amount: float) -> void:
 		changed = true
 	if invisible_time > 0.0:
 		invisible_time = maxf(0.0, invisible_time - amount)
+		changed = true
+	if flying_time > 0.0:
+		flying_time = maxf(0.0, flying_time - amount)
 		changed = true
 	if changed:
 		status_changed.emit()
@@ -344,6 +350,7 @@ func _kill() -> void:
 	is_alive = false
 	clear_statuses()
 	clear_invisibility()
+	clear_flight()
 	_on_alive_changed(false)
 	died.emit(self)
 	_broadcast_alive()
@@ -357,6 +364,7 @@ func revive_at(position: Vector3, hp: int) -> void:
 	is_alive = true
 	clear_statuses()
 	clear_invisibility()
+	clear_flight()
 	_on_alive_changed(true)
 	health_changed.emit(current_hp, max_hp)
 	_on_vitals_changed()
@@ -441,6 +449,24 @@ func clear_invisibility() -> void:
 	status_changed.emit()
 
 
+## Potion of Flying, Winged Boots, Wings of Flying and Broom of Flying.
+func apply_flight(duration: float, speed_ft: int = 0) -> void:
+	if not _is_server_context() or not is_alive or duration <= 0.0:
+		return
+	flying_time = maxf(flying_time, duration)
+	fly_speed_ft = maxi(0, speed_ft)
+	status_changed.emit()
+	_broadcast_status()
+
+
+func clear_flight() -> void:
+	if flying_time <= 0.0:
+		return
+	flying_time = 0.0
+	fly_speed_ft = 0
+	status_changed.emit()
+
+
 func is_turned() -> bool:
 	return turned_time > 0.0
 
@@ -451,6 +477,10 @@ func is_frightened() -> bool:
 
 func is_invisible() -> bool:
 	return invisible_time > 0.0
+
+
+func is_flying() -> bool:
+	return flying_time > 0.0
 
 
 func clear_statuses() -> void:
@@ -469,36 +499,32 @@ func _broadcast_status() -> void:
 	var peer := multiplayer
 	if peer == null or not peer.has_multiplayer_peer() or peer.get_peers().is_empty():
 		return
-	_status_sync.rpc(
-		turned_time,
-		turn_source,
-		frightened_time,
-		fright_source,
-		invisible_time,
-		invisible_break_on_attack,
-		invisible_break_on_damage
-	)
+	_status_sync.rpc({
+		"turned": turned_time,
+		"turn_source": turn_source,
+		"frightened": frightened_time,
+		"fright_source": fright_source,
+		"invisible": invisible_time,
+		"invisible_break_on_attack": invisible_break_on_attack,
+		"invisible_break_on_damage": invisible_break_on_damage,
+		"flying": flying_time,
+		"fly_speed_ft": fly_speed_ft,
+	})
 
 
 @rpc("authority", "call_local", "reliable")
-func _status_sync(
-	turned: float,
-	turn_src: Vector3,
-	frightened: float,
-	fear_src: Vector3,
-	invisible: float,
-	break_on_attack: bool,
-	break_on_damage: bool
-) -> void:
+func _status_sync(state: Dictionary) -> void:
 	if _is_server_context():
 		return
-	turned_time = maxf(0.0, turned)
-	turn_source = turn_src
-	frightened_time = maxf(0.0, frightened)
-	fright_source = fear_src
-	invisible_time = maxf(0.0, invisible)
-	invisible_break_on_attack = break_on_attack
-	invisible_break_on_damage = break_on_damage
+	turned_time = maxf(0.0, float(state.get("turned", 0.0)))
+	turn_source = state.get("turn_source", Vector3.ZERO)
+	frightened_time = maxf(0.0, float(state.get("frightened", 0.0)))
+	fright_source = state.get("fright_source", Vector3.ZERO)
+	invisible_time = maxf(0.0, float(state.get("invisible", 0.0)))
+	invisible_break_on_attack = bool(state.get("invisible_break_on_attack", false))
+	invisible_break_on_damage = bool(state.get("invisible_break_on_damage", false))
+	flying_time = maxf(0.0, float(state.get("flying", 0.0)))
+	fly_speed_ft = int(state.get("fly_speed_ft", 0))
 	status_changed.emit()
 
 

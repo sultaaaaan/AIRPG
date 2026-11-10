@@ -6,8 +6,9 @@ extends RefCounted
 ##   {"type": "heal", "dice": "2d4", "bonus": 2}
 ##   {"type": "damage", "dice": "1d4", "bonus": 0, "damage_type": "fire"}
 ##   {"type": "condition", "condition": "frightened", "duration": 6.0}
+##   {"type": "flight", "duration": 3600.0, "speed_ft": 30}
 
-const KNOWN_EFFECTS := [&"heal", &"damage", &"condition"]
+const KNOWN_EFFECTS := [&"heal", &"damage", &"condition", &"flight"]
 
 
 static func apply_effects(
@@ -71,6 +72,13 @@ static func apply_effects(
 						notes.append("невидимость на %.0f с" % duration)
 					_:
 						notes.append("неизвестный эффект")
+			&"flight":
+				if target == null:
+					return {"ok": false, "text": "Нужна цель для полёта."}
+				var flight_duration := maxf(0.0, float(effect.get("duration", 3600.0)))
+				var flight_speed := int(effect.get("speed_ft", target.speed_ft))
+				target.apply_flight(flight_duration, flight_speed)
+				notes.append("полёт на %.0f с" % flight_duration)
 
 	if not recognised:
 		return {"ok": false, "text": "У предмета нет эффекта."}
