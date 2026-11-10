@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_jpwny"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_f62ye"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_jo0s3"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_pr1yy"]
+[ext_resource type="Script" path="res://scripts/items/weapon_profile.gd" id="5_40373"]
+
+[sub_resource type="Resource" id="Resource_hifq8"]
+script = ExtResource("2_f62ye")
+requires_attunement = true
+
+[sub_resource type="Resource" id="Resource_2lbx0"]
+script = ExtResource("3_jo0s3")
+proficiency = Array[StringName]([&"martial"])
+
+[sub_resource type="Resource" id="Resource_3xrr1"]
+script = ExtResource("5_40373")
+damage = "1d8"
+damage_type = &"slashing"
+properties = Array[StringName]([&"versatile"])
+versatile_damage = "1d10"
+range_normal_ft = 5
+reach_ft = 5
+range_units = 2.2
+mastery = &"sap"
+category = &"martial"
+
+[resource]
+script = ExtResource("4_pr1yy")
+id = &"sword_of_wounding"
+display_name = "Меч ран"
+display_name_en = "Sword of Wounding (Longsword)"
+description = "+2d6 некротического урона и запрет лечения (спасбросок Телосложения СЛ 15). Требует настройки. Дополнительные кости пока не моделируются."
+category = 0
+subcategory = &"martial_melee"
+tags = Array[StringName]([&"magical"])
+rarity = 2
+weight_lb = 3.0
+value_cp = 400000
+durability_max = 100
+equip_slots = Array[int]([10, 11])
+requirements = SubResource("Resource_2lbx0")
+weapon = SubResource("Resource_3xrr1")
+magic = SubResource("Resource_hifq8")

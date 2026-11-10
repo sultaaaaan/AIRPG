@@ -1154,5 +1154,796 @@
         { "stat": "damage", "value": 3 }
       ]
     }
+  },
+  {
+    "id": "flame_tongue_longsword",
+    "name": "Пламенный язык",
+    "name_en": "Flame Tongue (Longsword)",
+    "description": "Бонусным действием клинок охватывает пламя: +2d6 урона огнём при попадании. Требует настройки. Дополнительные кости урона пока не моделируются.",
+    "category": "weapon",
+    "subcategory": "martial_melee",
+    "tags": ["magical"],
+    "rarity": "rare",
+    "weight_lb": 3.0,
+    "value_cp": 400000,
+    "max_stack": 1,
+    "equip_slots": ["main_hand", "off_hand"],
+    "requirements": { "proficiency": ["martial"] },
+    "weapon": {
+      "damage": "1d8",
+      "damage_type": "slashing",
+      "properties": ["versatile"],
+      "versatile_damage": "1d10",
+      "range_normal_ft": 5,
+      "reach_ft": 5,
+      "range_units": 2.2,
+      "ability": "strength",
+      "category": "martial",
+      "ranged": false,
+      "mastery": "sap"
+    },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "frost_brand_longsword",
+    "name": "Морозный клинок",
+    "name_en": "Frost Brand (Longsword)",
+    "description": "+1d6 урона холодом, сопротивление огню и гашение немагического пламени. Требует настройки. Дополнительные кости и сопротивление пока не моделируются.",
+    "category": "weapon",
+    "subcategory": "martial_melee",
+    "tags": ["magical"],
+    "rarity": "very_rare",
+    "weight_lb": 3.0,
+    "value_cp": 4000000,
+    "max_stack": 1,
+    "equip_slots": ["main_hand", "off_hand"],
+    "requirements": { "proficiency": ["martial"] },
+    "weapon": {
+      "damage": "1d8",
+      "damage_type": "slashing",
+      "properties": ["versatile"],
+      "versatile_damage": "1d10",
+      "range_normal_ft": 5,
+      "reach_ft": 5,
+      "range_units": 2.2,
+      "ability": "strength",
+      "category": "martial",
+      "ranged": false,
+      "mastery": "sap"
+    },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "sun_blade_longsword",
+    "name": "Солнечный клинок",
+    "name_en": "Sun Blade (Longsword)",
+    "description": "+2 к атаке и урону, урон излучением и свойство фехтования; +1d8 излучением по нежити. Требует настройки. Дополнительный урон по нежити пока не моделируется.",
+    "category": "weapon",
+    "subcategory": "martial_melee",
+    "tags": ["magical"],
+    "rarity": "rare",
+    "weight_lb": 3.0,
+    "value_cp": 400000,
+    "max_stack": 1,
+    "equip_slots": ["main_hand", "off_hand"],
+    "requirements": { "proficiency": ["martial"] },
+    "weapon": {
+      "damage": "1d8",
+      "damage_type": "radiant",
+      "properties": ["finesse", "versatile"],
+      "versatile_damage": "1d10",
+      "range_normal_ft": 5,
+      "reach_ft": 5,
+      "range_units": 2.2,
+      "ability": "strength",
+      "category": "martial",
+      "ranged": false,
+      "mastery": "sap"
+    },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": [
+        { "stat": "attack", "value": 2 },
+        { "stat": "damage", "value": 2 }
+      ]
+    }
+  },
+  {
+    "id": "dragon_slayer_longsword",
+    "name": "Убийца драконов",
+    "name_en": "Dragon Slayer (Longsword)",
+    "description": "+1 к атаке и урону; +3d6 урона по драконам. Дополнительный урон по драконам пока не моделируется.",
+    "category": "weapon",
+    "subcategory": "martial_melee",
+    "tags": ["magical"],
+    "rarity": "rare",
+    "weight_lb": 3.0,
+    "value_cp": 400000,
+    "max_stack": 1,
+    "equip_slots": ["main_hand", "off_hand"],
+    "requirements": { "proficiency": ["martial"] },
+    "weapon": {
+      "damage": "1d8",
+      "damage_type": "slashing",
+      "properties": ["versatile"],
+      "versatile_damage": "1d10",
+      "range_normal_ft": 5,
+      "reach_ft": 5,
+      "range_units": 2.2,
+      "ability": "strength",
+      "category": "martial",
+      "ranged": false,
+      "mastery": "sap"
+    },
+    "magic": {
+      "requires_attunement": false,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": [
+        { "stat": "attack", "value": 1 },
+        { "stat": "damage", "value": 1 }
+      ]
+    }
+  },
+  {
+    "id": "giant_slayer_longsword",
+    "name": "Убийца великанов",
+    "name_en": "Giant Slayer (Longsword)",
+    "description": "+1 к атаке и урону; +2d6 урона по великанам и спасбросок Силы СЛ 15 или ничком. Дополнительный урон и сбивание пока не моделируются.",
+    "category": "weapon",
+    "subcategory": "martial_melee",
+    "tags": ["magical"],
+    "rarity": "rare",
+    "weight_lb": 3.0,
+    "value_cp": 400000,
+    "max_stack": 1,
+    "equip_slots": ["main_hand", "off_hand"],
+    "requirements": { "proficiency": ["martial"] },
+    "weapon": {
+      "damage": "1d8",
+      "damage_type": "slashing",
+      "properties": ["versatile"],
+      "versatile_damage": "1d10",
+      "range_normal_ft": 5,
+      "reach_ft": 5,
+      "range_units": 2.2,
+      "ability": "strength",
+      "category": "martial",
+      "ranged": false,
+      "mastery": "sap"
+    },
+    "magic": {
+      "requires_attunement": false,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": [
+        { "stat": "attack", "value": 1 },
+        { "stat": "damage", "value": 1 }
+      ]
+    }
+  },
+  {
+    "id": "vicious_greatsword",
+    "name": "Свирепый двуручный меч",
+    "name_en": "Vicious Weapon (Greatsword)",
+    "description": "Наносит дополнительно 2d6 урона того же типа. Дополнительные кости пока не моделируются.",
+    "category": "weapon",
+    "subcategory": "martial_melee",
+    "tags": ["magical"],
+    "rarity": "rare",
+    "weight_lb": 6.0,
+    "value_cp": 400000,
+    "max_stack": 1,
+    "equip_slots": ["main_hand", "off_hand"],
+    "requirements": { "proficiency": ["martial"] },
+    "weapon": {
+      "damage": "2d6",
+      "damage_type": "slashing",
+      "properties": ["heavy", "two_handed"],
+      "range_normal_ft": 5,
+      "reach_ft": 5,
+      "range_units": 2.2,
+      "ability": "strength",
+      "category": "martial",
+      "ranged": false,
+      "mastery": "graze"
+    },
+    "magic": {
+      "requires_attunement": false,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "weapon_of_warning_longsword",
+    "name": "Оружие предупреждения",
+    "name_en": "Weapon of Warning (Longsword)",
+    "description": "Пока оружие в пределах досягаемости, вы и союзники в 30 футах получают преимущество на инициативу и пробуждаетесь при начале боя. Требует настройки. Механика пока не реализована.",
+    "category": "weapon",
+    "subcategory": "martial_melee",
+    "tags": ["magical"],
+    "rarity": "uncommon",
+    "weight_lb": 3.0,
+    "value_cp": 40000,
+    "max_stack": 1,
+    "equip_slots": ["main_hand", "off_hand"],
+    "requirements": { "proficiency": ["martial"] },
+    "weapon": {
+      "damage": "1d8",
+      "damage_type": "slashing",
+      "properties": ["versatile"],
+      "versatile_damage": "1d10",
+      "range_normal_ft": 5,
+      "reach_ft": 5,
+      "range_units": 2.2,
+      "ability": "strength",
+      "category": "martial",
+      "ranged": false,
+      "mastery": "sap"
+    },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "javelin_of_lightning",
+    "name": "Метательное копьё молний",
+    "name_en": "Javelin of Lightning",
+    "description": "При броске превращается в молнию: 4d6 урона электричеством, спасбросок Ловкости СЛ 13. 1 раз до рассвета. В игре — одна цель без спасброска.",
+    "category": "weapon",
+    "subcategory": "simple_melee",
+    "tags": ["magical"],
+    "rarity": "uncommon",
+    "weight_lb": 2.0,
+    "value_cp": 40000,
+    "max_stack": 1,
+    "equip_slots": ["main_hand", "off_hand"],
+    "requirements": { "proficiency": ["simple"] },
+    "weapon": {
+      "damage": "1d6",
+      "damage_type": "piercing",
+      "properties": ["thrown"],
+      "range_normal_ft": 30,
+      "range_long_ft": 120,
+      "reach_ft": 5,
+      "range_units": 2.2,
+      "ability": "strength",
+      "category": "simple",
+      "ranged": false,
+      "mastery": "slow"
+    },
+    "use": {
+      "action": "action",
+      "target": "creature",
+      "range_ft": 120,
+      "effects": [
+        { "type": "damage", "dice": "4d6", "damage_type": "lightning" }
+      ],
+      "consumes": false,
+      "charges_cost": 1
+    },
+    "magic": {
+      "requires_attunement": false,
+      "charges_max": 1,
+      "recharge": "dawn",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "dagger_of_venom",
+    "name": "Кинжал яда",
+    "name_en": "Dagger of Venom",
+    "description": "+1 к атаке и урону. Бонусным действием покрывается ядом: спасбросок Телосложения СЛ 15 или 2d10 яда и отравление. 1 раз до рассвета. Механика яда пока не реализована.",
+    "category": "weapon",
+    "subcategory": "simple_melee",
+    "tags": ["magical"],
+    "rarity": "rare",
+    "weight_lb": 1.0,
+    "value_cp": 400000,
+    "max_stack": 1,
+    "equip_slots": ["main_hand", "off_hand"],
+    "requirements": { "proficiency": ["simple"] },
+    "weapon": {
+      "damage": "1d4",
+      "damage_type": "piercing",
+      "properties": ["finesse", "light", "thrown"],
+      "range_normal_ft": 20,
+      "range_long_ft": 60,
+      "reach_ft": 5,
+      "range_units": 2.0,
+      "ability": "strength",
+      "category": "simple",
+      "ranged": false,
+      "mastery": "nick"
+    },
+    "magic": {
+      "requires_attunement": false,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": [
+        { "stat": "attack", "value": 1 },
+        { "stat": "damage", "value": 1 }
+      ]
+    }
+  },
+  {
+    "id": "berserker_axe",
+    "name": "Топор берсерка",
+    "name_en": "Berserker Axe",
+    "description": "+1 к атаке и урону; максимум HP +1 за уровень. Проклят: нельзя расстаться с топором, помеха другим оружием, при уроне спасбросок Мудрости СЛ 15 или ярость. Требует настройки.",
+    "category": "weapon",
+    "subcategory": "martial_melee",
+    "tags": ["magical"],
+    "rarity": "rare",
+    "weight_lb": 4.0,
+    "value_cp": 400000,
+    "max_stack": 1,
+    "equip_slots": ["main_hand", "off_hand"],
+    "requirements": { "proficiency": ["martial"] },
+    "weapon": {
+      "damage": "1d8",
+      "damage_type": "slashing",
+      "properties": ["versatile"],
+      "versatile_damage": "1d10",
+      "range_normal_ft": 5,
+      "reach_ft": 5,
+      "range_units": 2.2,
+      "ability": "strength",
+      "category": "martial",
+      "ranged": false,
+      "mastery": "topple"
+    },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 0,
+      "recharge": "none",
+      "cursed": true,
+      "bonuses": [
+        { "stat": "attack", "value": 1 },
+        { "stat": "damage", "value": 1 }
+      ]
+    }
+  },
+  {
+    "id": "mace_of_smiting",
+    "name": "Булава разящая",
+    "name_en": "Mace of Smiting",
+    "description": "+1 к атаке и урону (+3 против конструктов); при 20 на атаке +7 урона (+14 против конструктов). Дополнительный урон пока не моделируется.",
+    "category": "weapon",
+    "subcategory": "simple_melee",
+    "tags": ["magical"],
+    "rarity": "rare",
+    "weight_lb": 4.0,
+    "value_cp": 400000,
+    "max_stack": 1,
+    "equip_slots": ["main_hand", "off_hand"],
+    "requirements": { "proficiency": ["simple"] },
+    "weapon": {
+      "damage": "1d6",
+      "damage_type": "bludgeoning",
+      "properties": [],
+      "range_normal_ft": 5,
+      "reach_ft": 5,
+      "range_units": 2.2,
+      "ability": "strength",
+      "category": "simple",
+      "ranged": false,
+      "mastery": "sap"
+    },
+    "magic": {
+      "requires_attunement": false,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": [
+        { "stat": "attack", "value": 1 },
+        { "stat": "damage", "value": 1 }
+      ]
+    }
+  },
+  {
+    "id": "trident_of_fish_command",
+    "name": "Трезубец повелевания рыбами",
+    "name_en": "Trident of Fish Command",
+    "description": "3 заряда, восстановление 1d3 на рассвете. Позволяет наложить «Подчинение зверя» (СЛ 15) на зверя со скоростью плавания. Требует настройки. Механика пока не реализована.",
+    "category": "weapon",
+    "subcategory": "martial_melee",
+    "tags": ["magical"],
+    "rarity": "uncommon",
+    "weight_lb": 4.0,
+    "value_cp": 40000,
+    "max_stack": 1,
+    "equip_slots": ["main_hand", "off_hand"],
+    "requirements": { "proficiency": ["martial"] },
+    "weapon": {
+      "damage": "1d8",
+      "damage_type": "piercing",
+      "properties": ["thrown", "versatile"],
+      "versatile_damage": "1d10",
+      "range_normal_ft": 20,
+      "range_long_ft": 60,
+      "reach_ft": 5,
+      "range_units": 2.2,
+      "ability": "strength",
+      "category": "martial",
+      "ranged": false,
+      "mastery": "topple"
+    },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 3,
+      "recharge": "dawn",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "sword_of_life_stealing",
+    "name": "Меч похищения жизни",
+    "name_en": "Sword of Life Stealing (Longsword)",
+    "description": "При 20 на атаке +15 некротического урона и временные HP. Требует настройки. Механика пока не реализована.",
+    "category": "weapon",
+    "subcategory": "martial_melee",
+    "tags": ["magical"],
+    "rarity": "rare",
+    "weight_lb": 3.0,
+    "value_cp": 400000,
+    "max_stack": 1,
+    "equip_slots": ["main_hand", "off_hand"],
+    "requirements": { "proficiency": ["martial"] },
+    "weapon": {
+      "damage": "1d8",
+      "damage_type": "slashing",
+      "properties": ["versatile"],
+      "versatile_damage": "1d10",
+      "range_normal_ft": 5,
+      "reach_ft": 5,
+      "range_units": 2.2,
+      "ability": "strength",
+      "category": "martial",
+      "ranged": false,
+      "mastery": "sap"
+    },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "sword_of_wounding",
+    "name": "Меч ран",
+    "name_en": "Sword of Wounding (Longsword)",
+    "description": "+2d6 некротического урона и запрет лечения (спасбросок Телосложения СЛ 15). Требует настройки. Дополнительные кости пока не моделируются.",
+    "category": "weapon",
+    "subcategory": "martial_melee",
+    "tags": ["magical"],
+    "rarity": "rare",
+    "weight_lb": 3.0,
+    "value_cp": 400000,
+    "max_stack": 1,
+    "equip_slots": ["main_hand", "off_hand"],
+    "requirements": { "proficiency": ["martial"] },
+    "weapon": {
+      "damage": "1d8",
+      "damage_type": "slashing",
+      "properties": ["versatile"],
+      "versatile_damage": "1d10",
+      "range_normal_ft": 5,
+      "reach_ft": 5,
+      "range_units": 2.2,
+      "ability": "strength",
+      "category": "martial",
+      "ranged": false,
+      "mastery": "sap"
+    },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "sword_of_sharpness",
+    "name": "Меч остроты",
+    "name_en": "Sword of Sharpness (Longsword)",
+    "description": "При 20 на атаке +14 рубящего урона и 1 уровень истощения; по объектам максимизирует кости. Требует настройки. Механика пока не реализована.",
+    "category": "weapon",
+    "subcategory": "martial_melee",
+    "tags": ["magical"],
+    "rarity": "very_rare",
+    "weight_lb": 3.0,
+    "value_cp": 4000000,
+    "max_stack": 1,
+    "equip_slots": ["main_hand", "off_hand"],
+    "requirements": { "proficiency": ["martial"] },
+    "weapon": {
+      "damage": "1d8",
+      "damage_type": "slashing",
+      "properties": ["versatile"],
+      "versatile_damage": "1d10",
+      "range_normal_ft": 5,
+      "reach_ft": 5,
+      "range_units": 2.2,
+      "ability": "strength",
+      "category": "martial",
+      "ranged": false,
+      "mastery": "sap"
+    },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "nine_lives_stealer",
+    "name": "Похититель девяти жизней",
+    "name_en": "Nine Lives Stealer (Longsword)",
+    "description": "+2 к атаке и урону. 1d8+1 зарядов; при 20 против существа с менее 100 HP — спасбросок Телосложения СЛ 15 или мгновенная смерть. Требует настройки. Механика казни пока не реализована.",
+    "category": "weapon",
+    "subcategory": "martial_melee",
+    "tags": ["magical"],
+    "rarity": "very_rare",
+    "weight_lb": 3.0,
+    "value_cp": 4000000,
+    "max_stack": 1,
+    "equip_slots": ["main_hand", "off_hand"],
+    "requirements": { "proficiency": ["martial"] },
+    "weapon": {
+      "damage": "1d8",
+      "damage_type": "slashing",
+      "properties": ["versatile"],
+      "versatile_damage": "1d10",
+      "range_normal_ft": 5,
+      "reach_ft": 5,
+      "range_units": 2.2,
+      "ability": "strength",
+      "category": "martial",
+      "ranged": false,
+      "mastery": "sap"
+    },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 9,
+      "recharge": "none",
+      "bonuses": [
+        { "stat": "attack", "value": 2 },
+        { "stat": "damage", "value": 2 }
+      ]
+    }
+  },
+  {
+    "id": "dancing_sword",
+    "name": "Танцующий меч",
+    "name_en": "Dancing Sword (Longsword)",
+    "description": "Бонусным действием можно бросить в воздух; меч парит и атакует до четырёх раз. Требует настройки. Механика пока не реализована.",
+    "category": "weapon",
+    "subcategory": "martial_melee",
+    "tags": ["magical"],
+    "rarity": "very_rare",
+    "weight_lb": 3.0,
+    "value_cp": 4000000,
+    "max_stack": 1,
+    "equip_slots": ["main_hand", "off_hand"],
+    "requirements": { "proficiency": ["martial"] },
+    "weapon": {
+      "damage": "1d8",
+      "damage_type": "slashing",
+      "properties": ["versatile"],
+      "versatile_damage": "1d10",
+      "range_normal_ft": 5,
+      "reach_ft": 5,
+      "range_units": 2.2,
+      "ability": "strength",
+      "category": "martial",
+      "ranged": false,
+      "mastery": "sap"
+    },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "defender_longsword",
+    "name": "Защитник",
+    "name_en": "Defender (Longsword)",
+    "description": "+3 к атаке и урону; можно перенести часть бонуса в КД до начала следующего хода. Требует настройки. Перенос бонуса пока не реализован.",
+    "category": "weapon",
+    "subcategory": "martial_melee",
+    "tags": ["magical"],
+    "rarity": "legendary",
+    "weight_lb": 3.0,
+    "value_cp": 20000000,
+    "max_stack": 1,
+    "equip_slots": ["main_hand", "off_hand"],
+    "requirements": { "proficiency": ["martial"] },
+    "weapon": {
+      "damage": "1d8",
+      "damage_type": "slashing",
+      "properties": ["versatile"],
+      "versatile_damage": "1d10",
+      "range_normal_ft": 5,
+      "reach_ft": 5,
+      "range_units": 2.2,
+      "ability": "strength",
+      "category": "martial",
+      "ranged": false,
+      "mastery": "sap"
+    },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": [
+        { "stat": "attack", "value": 3 },
+        { "stat": "damage", "value": 3 }
+      ]
+    }
+  },
+  {
+    "id": "holy_avenger_longsword",
+    "name": "Святой мститель",
+    "name_en": "Holy Avenger (Longsword)",
+    "description": "+3 к атаке и урону; +2d10 излучением по исчадиям и нежити, аура 10 футов с преимуществом на спасброски от магии. Требует настройки. Дополнительный урон и аура пока не моделируются.",
+    "category": "weapon",
+    "subcategory": "martial_melee",
+    "tags": ["magical"],
+    "rarity": "legendary",
+    "weight_lb": 3.0,
+    "value_cp": 20000000,
+    "max_stack": 1,
+    "equip_slots": ["main_hand", "off_hand"],
+    "requirements": { "proficiency": ["martial"] },
+    "weapon": {
+      "damage": "1d8",
+      "damage_type": "slashing",
+      "properties": ["versatile"],
+      "versatile_damage": "1d10",
+      "range_normal_ft": 5,
+      "reach_ft": 5,
+      "range_units": 2.2,
+      "ability": "strength",
+      "category": "martial",
+      "ranged": false,
+      "mastery": "sap"
+    },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": [
+        { "stat": "attack", "value": 3 },
+        { "stat": "damage", "value": 3 }
+      ]
+    }
+  },
+  {
+    "id": "luck_blade_longsword",
+    "name": "Клинок удачи",
+    "name_en": "Luck Blade (Longsword)",
+    "description": "+1 к атаке, урону и спасброскам; можно перебросить один проваленный d20, 3 заряда «Желания». Требует настройки. Переброс и «Желание» пока не реализованы.",
+    "category": "weapon",
+    "subcategory": "martial_melee",
+    "tags": ["magical"],
+    "rarity": "legendary",
+    "weight_lb": 3.0,
+    "value_cp": 20000000,
+    "max_stack": 1,
+    "equip_slots": ["main_hand", "off_hand"],
+    "requirements": { "proficiency": ["martial"] },
+    "weapon": {
+      "damage": "1d8",
+      "damage_type": "slashing",
+      "properties": ["versatile"],
+      "versatile_damage": "1d10",
+      "range_normal_ft": 5,
+      "reach_ft": 5,
+      "range_units": 2.2,
+      "ability": "strength",
+      "category": "martial",
+      "ranged": false,
+      "mastery": "sap"
+    },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 3,
+      "recharge": "dawn",
+      "bonuses": [
+        { "stat": "attack", "value": 1 },
+        { "stat": "damage", "value": 1 },
+        { "stat": "saving_throws", "value": 1 }
+      ]
+    }
+  },
+  {
+    "id": "oathbow",
+    "name": "Клятвенный лук",
+    "name_en": "Oathbow",
+    "description": "Позволяет назвать существо заклятым врагом: преимущество на атаки по нему, +3d6 урона, игнорирует укрытие; помеха на атаки другим оружием. Требует настройки. Механика пока не реализована.",
+    "category": "weapon",
+    "subcategory": "martial_ranged",
+    "tags": ["magical"],
+    "rarity": "very_rare",
+    "weight_lb": 2.0,
+    "value_cp": 4000000,
+    "max_stack": 1,
+    "equip_slots": ["main_hand", "off_hand"],
+    "requirements": { "proficiency": ["martial"] },
+    "weapon": {
+      "damage": "1d8",
+      "damage_type": "piercing",
+      "properties": ["ammunition", "heavy", "two_handed"],
+      "range_normal_ft": 150,
+      "range_long_ft": 600,
+      "range_units": 12.0,
+      "ammunition_id": "arrow",
+      "ability": "dexterity",
+      "category": "martial",
+      "ranged": true,
+      "mastery": "slow"
+    },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "scimitar_of_speed",
+    "name": "Скимитар скорости",
+    "name_en": "Scimitar of Speed",
+    "description": "+2 к атаке и урону; бонусным действием можно совершить одну атаку. Требует настройки. Дополнительная атака пока не реализована.",
+    "category": "weapon",
+    "subcategory": "martial_melee",
+    "tags": ["magical"],
+    "rarity": "very_rare",
+    "weight_lb": 3.0,
+    "value_cp": 4000000,
+    "max_stack": 1,
+    "equip_slots": ["main_hand", "off_hand"],
+    "requirements": { "proficiency": ["martial"] },
+    "weapon": {
+      "damage": "1d6",
+      "damage_type": "slashing",
+      "properties": ["finesse", "light"],
+      "range_normal_ft": 5,
+      "reach_ft": 5,
+      "range_units": 2.2,
+      "ability": "strength",
+      "category": "martial",
+      "ranged": false,
+      "mastery": "nick"
+    },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": [
+        { "stat": "attack", "value": 2 },
+        { "stat": "damage", "value": 2 }
+      ]
+    }
   }
 ]

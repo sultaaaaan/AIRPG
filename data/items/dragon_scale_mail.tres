@@ -1,0 +1,49 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/armor_profile.gd" id="1_7vfnc"]
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="2_1jh81"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="3_kf6fp"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="4_te25i"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="5_susla"]
+
+[sub_resource type="Resource" id="Resource_4tuxn"]
+script = ExtResource("1_7vfnc")
+armor_type = &"medium"
+base_ac = 14
+dex_cap = 2
+stealth_disadvantage = true
+don_time = "5 минут"
+doff_time = "1 минута"
+
+[sub_resource type="Resource" id="Resource_hu0t7"]
+script = ExtResource("2_1jh81")
+stat = &"ac"
+value = 1
+source = &"dragon_scale_mail"
+
+[sub_resource type="Resource" id="Resource_faefa"]
+script = ExtResource("3_kf6fp")
+requires_attunement = true
+bonuses = Array[ExtResource("2_1jh81")]([SubResource("Resource_hu0t7")])
+
+[sub_resource type="Resource" id="Resource_044j3"]
+script = ExtResource("4_te25i")
+proficiency = Array[StringName]([&"medium_armor"])
+
+[resource]
+script = ExtResource("5_susla")
+id = &"dragon_scale_mail"
+display_name = "Драконья чешуйчатая броня"
+display_name_en = "Dragon Scale Mail"
+description = "+1 к КД, преимущество на спасброски от дыхания драконов и сопротивление одному типу урона по виду дракона. Требует настройки."
+category = 1
+subcategory = &"medium"
+tags = Array[StringName]([&"magical"])
+rarity = 3
+weight_lb = 45.0
+value_cp = 4000000
+durability_max = 100
+equip_slots = Array[int]([3])
+requirements = SubResource("Resource_044j3")
+armor = SubResource("Resource_4tuxn")
+magic = SubResource("Resource_faefa")

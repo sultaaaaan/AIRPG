@@ -1,0 +1,58 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_mtgoh"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_xro2r"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_kjsie"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_v4wp3"]
+[ext_resource type="Script" path="res://scripts/items/weapon_profile.gd" id="5_r3hne"]
+
+[sub_resource type="Resource" id="Resource_ryqd0"]
+script = ExtResource("1_mtgoh")
+stat = &"attack"
+value = 2
+source = &"sun_blade_longsword"
+
+[sub_resource type="Resource" id="Resource_ecpoi"]
+script = ExtResource("1_mtgoh")
+stat = &"damage"
+value = 2
+source = &"sun_blade_longsword"
+
+[sub_resource type="Resource" id="Resource_jb2y6"]
+script = ExtResource("2_xro2r")
+requires_attunement = true
+bonuses = Array[ExtResource("1_mtgoh")]([SubResource("Resource_ryqd0"), SubResource("Resource_ecpoi")])
+
+[sub_resource type="Resource" id="Resource_bekge"]
+script = ExtResource("3_kjsie")
+proficiency = Array[StringName]([&"martial"])
+
+[sub_resource type="Resource" id="Resource_wbaby"]
+script = ExtResource("5_r3hne")
+damage = "1d8"
+damage_type = &"radiant"
+properties = Array[StringName]([&"finesse", &"versatile"])
+versatile_damage = "1d10"
+range_normal_ft = 5
+reach_ft = 5
+range_units = 2.2
+mastery = &"sap"
+category = &"martial"
+
+[resource]
+script = ExtResource("4_v4wp3")
+id = &"sun_blade_longsword"
+display_name = "Солнечный клинок"
+display_name_en = "Sun Blade (Longsword)"
+description = "+2 к атаке и урону, урон излучением и свойство фехтования; +1d8 излучением по нежити. Требует настройки. Дополнительный урон по нежити пока не моделируется."
+category = 0
+subcategory = &"martial_melee"
+tags = Array[StringName]([&"magical"])
+rarity = 2
+weight_lb = 3.0
+value_cp = 400000
+durability_max = 100
+equip_slots = Array[int]([10, 11])
+requirements = SubResource("Resource_bekge")
+weapon = SubResource("Resource_wbaby")
+magic = SubResource("Resource_jb2y6")

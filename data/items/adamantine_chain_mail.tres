@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/armor_profile.gd" id="1_0j35v"]
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="2_fmfhn"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="3_5mnvs"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="4_tlqhn"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="5_igga8"]
+
+[sub_resource type="Resource" id="Resource_akwmp"]
+script = ExtResource("1_0j35v")
+armor_type = &"heavy"
+base_ac = 16
+dex_cap = 0
+strength_req = 13
+stealth_disadvantage = true
+don_time = "10 минут"
+doff_time = "5 минут"
+
+[sub_resource type="Resource" id="Resource_wve41"]
+script = ExtResource("3_5mnvs")
+
+[sub_resource type="Resource" id="Resource_sfifq"]
+script = ExtResource("4_tlqhn")
+proficiency = Array[StringName]([&"heavy_armor"])
+strength = 13
+
+[resource]
+script = ExtResource("5_igga8")
+id = &"adamantine_chain_mail"
+display_name = "Адамантиновая кольчуга"
+display_name_en = "Adamantine Chain Mail"
+description = "Кольчуга из адамантина: критическое попадание по вам становится обычным. Настройка не требуется."
+category = 1
+subcategory = &"heavy"
+tags = Array[StringName]([&"magical"])
+rarity = 1
+weight_lb = 55.0
+value_cp = 40000
+durability_max = 100
+equip_slots = Array[int]([3])
+requirements = SubResource("Resource_sfifq")
+armor = SubResource("Resource_akwmp")
+magic = SubResource("Resource_wve41")

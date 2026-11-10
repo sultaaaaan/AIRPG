@@ -448,5 +448,245 @@
       "recharge": "none",
       "bonuses": [{ "stat": "ac", "value": 1 }]
     }
+  },
+  {
+    "id": "adamantine_chain_mail",
+    "name": "Адамантиновая кольчуга",
+    "name_en": "Adamantine Chain Mail",
+    "description": "Кольчуга из адамантина: критическое попадание по вам становится обычным. Настройка не требуется.",
+    "category": "armor",
+    "subcategory": "heavy",
+    "tags": ["magical"],
+    "rarity": "uncommon",
+    "weight_lb": 55.0,
+    "value_cp": 40000,
+    "max_stack": 1,
+    "equip_slots": ["armor"],
+    "requirements": { "proficiency": ["heavy_armor"], "strength": 13 },
+    "armor": {
+      "armor_type": "heavy",
+      "base_ac": 16,
+      "dex_cap": 0,
+      "strength_req": 13,
+      "stealth_disadvantage": true,
+      "don_time": "10 минут",
+      "doff_time": "5 минут"
+    },
+    "magic": {
+      "requires_attunement": false,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "mithral_chain_mail",
+    "name": "Мифриловая кольчуга",
+    "name_en": "Mithral Chain Mail",
+    "description": "Лёгкая и гибкая мифриловая кольчуга: не даёт помеху на Скрытность и не требует Силы. Настройка не требуется.",
+    "category": "armor",
+    "subcategory": "heavy",
+    "tags": ["magical"],
+    "rarity": "uncommon",
+    "weight_lb": 55.0,
+    "value_cp": 40000,
+    "max_stack": 1,
+    "equip_slots": ["armor"],
+    "requirements": { "proficiency": ["heavy_armor"] },
+    "armor": {
+      "armor_type": "heavy",
+      "base_ac": 16,
+      "dex_cap": 0,
+      "strength_req": 0,
+      "stealth_disadvantage": false,
+      "don_time": "10 минут",
+      "doff_time": "5 минут"
+    },
+    "magic": {
+      "requires_attunement": false,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "elven_chain",
+    "name": "Эльфийская кольчуга",
+    "name_en": "Elven Chain",
+    "description": "+1 к КД. Считается, что вы обучены этой броне, даже без владения средней или тяжёлой бронёй. Настройка не требуется.",
+    "category": "armor",
+    "subcategory": "medium",
+    "tags": ["magical"],
+    "rarity": "rare",
+    "weight_lb": 20.0,
+    "value_cp": 400000,
+    "max_stack": 1,
+    "equip_slots": ["armor"],
+    "requirements": { "proficiency": [] },
+    "armor": {
+      "armor_type": "medium",
+      "base_ac": 13,
+      "dex_cap": 2,
+      "strength_req": 0,
+      "stealth_disadvantage": false,
+      "don_time": "5 минут",
+      "doff_time": "1 минута"
+    },
+    "magic": {
+      "requires_attunement": false,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": [{ "stat": "ac", "value": 1 }]
+    }
+  },
+  {
+    "id": "glamoured_studded_leather",
+    "name": "Клёпаная кожа с чарами",
+    "name_en": "Glamoured Studded Leather",
+    "description": "+1 к КД. Бонусным действием броня принимает вид обычной одежды или другой брони. Настройка не требуется.",
+    "category": "armor",
+    "subcategory": "light",
+    "tags": ["magical"],
+    "rarity": "rare",
+    "weight_lb": 13.0,
+    "value_cp": 400000,
+    "max_stack": 1,
+    "equip_slots": ["armor"],
+    "requirements": { "proficiency": ["light_armor"] },
+    "armor": {
+      "armor_type": "light",
+      "base_ac": 12,
+      "dex_cap": -1,
+      "strength_req": 0,
+      "stealth_disadvantage": false,
+      "don_time": "1 минута",
+      "doff_time": "1 минута"
+    },
+    "magic": {
+      "requires_attunement": false,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": [{ "stat": "ac", "value": 1 }]
+    }
+  },
+  {
+    "id": "dragon_scale_mail",
+    "name": "Драконья чешуйчатая броня",
+    "name_en": "Dragon Scale Mail",
+    "description": "+1 к КД, преимущество на спасброски от дыхания драконов и сопротивление одному типу урона по виду дракона. Требует настройки.",
+    "category": "armor",
+    "subcategory": "medium",
+    "tags": ["magical"],
+    "rarity": "very_rare",
+    "weight_lb": 45.0,
+    "value_cp": 4000000,
+    "max_stack": 1,
+    "equip_slots": ["armor"],
+    "requirements": { "proficiency": ["medium_armor"] },
+    "armor": {
+      "armor_type": "medium",
+      "base_ac": 14,
+      "dex_cap": 2,
+      "strength_req": 0,
+      "stealth_disadvantage": true,
+      "don_time": "5 минут",
+      "doff_time": "1 минута"
+    },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": [{ "stat": "ac", "value": 1 }]
+    }
+  },
+  {
+    "id": "dwarven_plate",
+    "name": "Дварфийские латы",
+    "name_en": "Dwarven Plate",
+    "description": "+2 к КД. Реакцией можно сократить на 10 футов вынужденное перемещение по земле. Настройка не требуется.",
+    "category": "armor",
+    "subcategory": "heavy",
+    "tags": ["magical"],
+    "rarity": "very_rare",
+    "weight_lb": 65.0,
+    "value_cp": 4000000,
+    "max_stack": 1,
+    "equip_slots": ["armor"],
+    "requirements": { "proficiency": ["heavy_armor"], "strength": 15 },
+    "armor": {
+      "armor_type": "heavy",
+      "base_ac": 18,
+      "dex_cap": 0,
+      "strength_req": 15,
+      "stealth_disadvantage": true,
+      "don_time": "10 минут",
+      "doff_time": "5 минут"
+    },
+    "magic": {
+      "requires_attunement": false,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": [{ "stat": "ac", "value": 2 }]
+    }
+  },
+  {
+    "id": "sentinel_shield",
+    "name": "Щит стража",
+    "name_en": "Sentinel Shield",
+    "description": "Даёт преимущество на броски инициативы и проверки Мудрости (Восприятие). Настройка не требуется.",
+    "category": "armor",
+    "subcategory": "shield",
+    "tags": ["magical"],
+    "rarity": "uncommon",
+    "weight_lb": 6.0,
+    "value_cp": 40000,
+    "max_stack": 1,
+    "equip_slots": ["off_hand"],
+    "requirements": { "proficiency": ["shield"] },
+    "armor": {
+      "armor_type": "shield",
+      "base_ac": 2,
+      "dex_cap": -1,
+      "strength_req": 0,
+      "stealth_disadvantage": false,
+      "don_time": "1 действие",
+      "doff_time": "1 действие"
+    },
+    "magic": {
+      "requires_attunement": false,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "spellguard_shield",
+    "name": "Щит защиты от заклинаний",
+    "name_en": "Spellguard Shield",
+    "description": "Даёт преимущество на спасброски от заклинаний и магии, а заклинательные атаки по вам совершаются с помехой. Требует настройки.",
+    "category": "armor",
+    "subcategory": "shield",
+    "tags": ["magical"],
+    "rarity": "very_rare",
+    "weight_lb": 6.0,
+    "value_cp": 4000000,
+    "max_stack": 1,
+    "equip_slots": ["off_hand"],
+    "requirements": { "proficiency": ["shield"] },
+    "armor": {
+      "armor_type": "shield",
+      "base_ac": 2,
+      "dex_cap": -1,
+      "strength_req": 0,
+      "stealth_disadvantage": false,
+      "don_time": "1 действие",
+      "doff_time": "1 действие"
+    },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": []
+    }
   }
 ]

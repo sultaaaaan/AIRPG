@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/armor_profile.gd" id="1_ijee0"]
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="2_4ke4r"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="3_x6pn7"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="4_0hbfw"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="5_q120w"]
+
+[sub_resource type="Resource" id="Resource_dwmrh"]
+script = ExtResource("1_ijee0")
+base_ac = 12
+don_time = "1 минута"
+doff_time = "1 минута"
+
+[sub_resource type="Resource" id="Resource_7ouoa"]
+script = ExtResource("2_4ke4r")
+stat = &"ac"
+value = 1
+source = &"glamoured_studded_leather"
+
+[sub_resource type="Resource" id="Resource_3vbaa"]
+script = ExtResource("3_x6pn7")
+bonuses = Array[ExtResource("2_4ke4r")]([SubResource("Resource_7ouoa")])
+
+[sub_resource type="Resource" id="Resource_epvmo"]
+script = ExtResource("4_0hbfw")
+proficiency = Array[StringName]([&"light_armor"])
+
+[resource]
+script = ExtResource("5_q120w")
+id = &"glamoured_studded_leather"
+display_name = "Клёпаная кожа с чарами"
+display_name_en = "Glamoured Studded Leather"
+description = "+1 к КД. Бонусным действием броня принимает вид обычной одежды или другой брони. Настройка не требуется."
+category = 1
+subcategory = &"light"
+tags = Array[StringName]([&"magical"])
+rarity = 2
+weight_lb = 13.0
+value_cp = 400000
+durability_max = 100
+equip_slots = Array[int]([3])
+requirements = SubResource("Resource_epvmo")
+armor = SubResource("Resource_dwmrh")
+magic = SubResource("Resource_3vbaa")

@@ -1,0 +1,59 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_nejyq"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_kpin8"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_g0kj1"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_kr1gd"]
+[ext_resource type="Script" path="res://scripts/items/item_use_profile.gd" id="5_03jwk"]
+[ext_resource type="Script" path="res://scripts/items/weapon_profile.gd" id="6_3udcf"]
+
+[sub_resource type="Resource" id="Resource_cwqxp"]
+script = ExtResource("2_kpin8")
+charges_max = 1
+recharge = 1
+
+[sub_resource type="Resource" id="Resource_0ekdy"]
+script = ExtResource("3_g0kj1")
+proficiency = Array[StringName]([&"simple"])
+
+[sub_resource type="Resource" id="Resource_1s2no"]
+script = ExtResource("5_03jwk")
+target = 1
+effects = Array[Dictionary]([{
+"damage_type": "lightning",
+"dice": "4d6",
+"type": "damage"
+}])
+consumes = false
+charges_cost = 1
+range_ft = 120
+
+[sub_resource type="Resource" id="Resource_rhh8o"]
+script = ExtResource("6_3udcf")
+damage = "1d6"
+damage_type = &"piercing"
+properties = Array[StringName]([&"thrown"])
+range_normal_ft = 30
+range_long_ft = 120
+reach_ft = 5
+range_units = 2.2
+mastery = &"slow"
+
+[resource]
+script = ExtResource("4_kr1gd")
+id = &"javelin_of_lightning"
+display_name = "Метательное копьё молний"
+display_name_en = "Javelin of Lightning"
+description = "При броске превращается в молнию: 4d6 урона электричеством, спасбросок Ловкости СЛ 13. 1 раз до рассвета. В игре — одна цель без спасброска."
+category = 0
+subcategory = &"simple_melee"
+tags = Array[StringName]([&"magical"])
+rarity = 1
+weight_lb = 2.0
+value_cp = 40000
+durability_max = 100
+equip_slots = Array[int]([10, 11])
+requirements = SubResource("Resource_0ekdy")
+weapon = SubResource("Resource_rhh8o")
+use = SubResource("Resource_1s2no")
+magic = SubResource("Resource_cwqxp")

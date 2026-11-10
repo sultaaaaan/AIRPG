@@ -1,0 +1,59 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_ar1cc"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_1a5a6"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_xc5pm"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_7q2p2"]
+[ext_resource type="Script" path="res://scripts/items/weapon_profile.gd" id="5_xmxqm"]
+
+[sub_resource type="Resource" id="Resource_4jypf"]
+script = ExtResource("1_ar1cc")
+stat = &"attack"
+value = 2
+source = &"nine_lives_stealer"
+
+[sub_resource type="Resource" id="Resource_1km04"]
+script = ExtResource("1_ar1cc")
+stat = &"damage"
+value = 2
+source = &"nine_lives_stealer"
+
+[sub_resource type="Resource" id="Resource_5boys"]
+script = ExtResource("2_1a5a6")
+requires_attunement = true
+charges_max = 9
+bonuses = Array[ExtResource("1_ar1cc")]([SubResource("Resource_4jypf"), SubResource("Resource_1km04")])
+
+[sub_resource type="Resource" id="Resource_o8ksi"]
+script = ExtResource("3_xc5pm")
+proficiency = Array[StringName]([&"martial"])
+
+[sub_resource type="Resource" id="Resource_rl2jy"]
+script = ExtResource("5_xmxqm")
+damage = "1d8"
+damage_type = &"slashing"
+properties = Array[StringName]([&"versatile"])
+versatile_damage = "1d10"
+range_normal_ft = 5
+reach_ft = 5
+range_units = 2.2
+mastery = &"sap"
+category = &"martial"
+
+[resource]
+script = ExtResource("4_7q2p2")
+id = &"nine_lives_stealer"
+display_name = "Похититель девяти жизней"
+display_name_en = "Nine Lives Stealer (Longsword)"
+description = "+2 к атаке и урону. 1d8+1 зарядов; при 20 против существа с менее 100 HP — спасбросок Телосложения СЛ 15 или мгновенная смерть. Требует настройки. Механика казни пока не реализована."
+category = 0
+subcategory = &"martial_melee"
+tags = Array[StringName]([&"magical"])
+rarity = 3
+weight_lb = 3.0
+value_cp = 4000000
+durability_max = 100
+equip_slots = Array[int]([10, 11])
+requirements = SubResource("Resource_o8ksi")
+weapon = SubResource("Resource_rl2jy")
+magic = SubResource("Resource_5boys")

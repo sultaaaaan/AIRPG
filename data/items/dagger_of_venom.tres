@@ -1,0 +1,56 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_iqknu"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_qoe8d"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_aynqf"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_3mg11"]
+[ext_resource type="Script" path="res://scripts/items/weapon_profile.gd" id="5_ymyt5"]
+
+[sub_resource type="Resource" id="Resource_4o3is"]
+script = ExtResource("1_iqknu")
+stat = &"attack"
+value = 1
+source = &"dagger_of_venom"
+
+[sub_resource type="Resource" id="Resource_e3kxy"]
+script = ExtResource("1_iqknu")
+stat = &"damage"
+value = 1
+source = &"dagger_of_venom"
+
+[sub_resource type="Resource" id="Resource_3eufp"]
+script = ExtResource("2_qoe8d")
+bonuses = Array[ExtResource("1_iqknu")]([SubResource("Resource_4o3is"), SubResource("Resource_e3kxy")])
+
+[sub_resource type="Resource" id="Resource_v8u2y"]
+script = ExtResource("3_aynqf")
+proficiency = Array[StringName]([&"simple"])
+
+[sub_resource type="Resource" id="Resource_xe2ek"]
+script = ExtResource("5_ymyt5")
+damage = "1d4"
+damage_type = &"piercing"
+properties = Array[StringName]([&"finesse", &"light", &"thrown"])
+range_normal_ft = 20
+range_long_ft = 60
+reach_ft = 5
+range_units = 2.0
+mastery = &"nick"
+
+[resource]
+script = ExtResource("4_3mg11")
+id = &"dagger_of_venom"
+display_name = "Кинжал яда"
+display_name_en = "Dagger of Venom"
+description = "+1 к атаке и урону. Бонусным действием покрывается ядом: спасбросок Телосложения СЛ 15 или 2d10 яда и отравление. 1 раз до рассвета. Механика яда пока не реализована."
+category = 0
+subcategory = &"simple_melee"
+tags = Array[StringName]([&"magical"])
+rarity = 2
+weight_lb = 1.0
+value_cp = 400000
+durability_max = 100
+equip_slots = Array[int]([10, 11])
+requirements = SubResource("Resource_v8u2y")
+weapon = SubResource("Resource_xe2ek")
+magic = SubResource("Resource_3eufp")

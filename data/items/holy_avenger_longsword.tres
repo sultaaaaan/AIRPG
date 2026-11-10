@@ -1,0 +1,58 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_6r81n"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_e60b7"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_icclu"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_xwovo"]
+[ext_resource type="Script" path="res://scripts/items/weapon_profile.gd" id="5_y184o"]
+
+[sub_resource type="Resource" id="Resource_th23y"]
+script = ExtResource("1_6r81n")
+stat = &"attack"
+value = 3
+source = &"holy_avenger_longsword"
+
+[sub_resource type="Resource" id="Resource_llln3"]
+script = ExtResource("1_6r81n")
+stat = &"damage"
+value = 3
+source = &"holy_avenger_longsword"
+
+[sub_resource type="Resource" id="Resource_rdkpd"]
+script = ExtResource("2_e60b7")
+requires_attunement = true
+bonuses = Array[ExtResource("1_6r81n")]([SubResource("Resource_th23y"), SubResource("Resource_llln3")])
+
+[sub_resource type="Resource" id="Resource_3e7gi"]
+script = ExtResource("3_icclu")
+proficiency = Array[StringName]([&"martial"])
+
+[sub_resource type="Resource" id="Resource_48yg7"]
+script = ExtResource("5_y184o")
+damage = "1d8"
+damage_type = &"slashing"
+properties = Array[StringName]([&"versatile"])
+versatile_damage = "1d10"
+range_normal_ft = 5
+reach_ft = 5
+range_units = 2.2
+mastery = &"sap"
+category = &"martial"
+
+[resource]
+script = ExtResource("4_xwovo")
+id = &"holy_avenger_longsword"
+display_name = "Святой мститель"
+display_name_en = "Holy Avenger (Longsword)"
+description = "+3 к атаке и урону; +2d10 излучением по исчадиям и нежити, аура 10 футов с преимуществом на спасброски от магии. Требует настройки. Дополнительный урон и аура пока не моделируются."
+category = 0
+subcategory = &"martial_melee"
+tags = Array[StringName]([&"magical"])
+rarity = 4
+weight_lb = 3.0
+value_cp = 20000000
+durability_max = 100
+equip_slots = Array[int]([10, 11])
+requirements = SubResource("Resource_3e7gi")
+weapon = SubResource("Resource_48yg7")
+magic = SubResource("Resource_rdkpd")

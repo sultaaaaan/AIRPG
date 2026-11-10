@@ -1,0 +1,46 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/armor_profile.gd" id="1_eo41b"]
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="2_qvey2"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="3_yhe16"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="4_0ne7u"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="5_0h0n4"]
+
+[sub_resource type="Resource" id="Resource_jve1e"]
+script = ExtResource("1_eo41b")
+armor_type = &"medium"
+base_ac = 13
+dex_cap = 2
+don_time = "5 минут"
+doff_time = "1 минута"
+
+[sub_resource type="Resource" id="Resource_qq5ki"]
+script = ExtResource("2_qvey2")
+stat = &"ac"
+value = 1
+source = &"elven_chain"
+
+[sub_resource type="Resource" id="Resource_eswhd"]
+script = ExtResource("3_yhe16")
+bonuses = Array[ExtResource("2_qvey2")]([SubResource("Resource_qq5ki")])
+
+[sub_resource type="Resource" id="Resource_vxqrv"]
+script = ExtResource("4_0ne7u")
+
+[resource]
+script = ExtResource("5_0h0n4")
+id = &"elven_chain"
+display_name = "Эльфийская кольчуга"
+display_name_en = "Elven Chain"
+description = "+1 к КД. Считается, что вы обучены этой броне, даже без владения средней или тяжёлой бронёй. Настройка не требуется."
+category = 1
+subcategory = &"medium"
+tags = Array[StringName]([&"magical"])
+rarity = 2
+weight_lb = 20.0
+value_cp = 400000
+durability_max = 100
+equip_slots = Array[int]([3])
+requirements = SubResource("Resource_vxqrv")
+armor = SubResource("Resource_jve1e")
+magic = SubResource("Resource_eswhd")

@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/armor_profile.gd" id="1_buho0"]
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="2_5141u"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="3_ouula"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="4_8s7bl"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="5_51w08"]
+
+[sub_resource type="Resource" id="Resource_32og0"]
+script = ExtResource("1_buho0")
+armor_type = &"shield"
+base_ac = 2
+don_time = "1 действие"
+doff_time = "1 действие"
+
+[sub_resource type="Resource" id="Resource_2nviw"]
+script = ExtResource("3_ouula")
+requires_attunement = true
+
+[sub_resource type="Resource" id="Resource_g7eog"]
+script = ExtResource("4_8s7bl")
+proficiency = Array[StringName]([&"shield"])
+
+[resource]
+script = ExtResource("5_51w08")
+id = &"spellguard_shield"
+display_name = "Щит защиты от заклинаний"
+display_name_en = "Spellguard Shield"
+description = "Даёт преимущество на спасброски от заклинаний и магии, а заклинательные атаки по вам совершаются с помехой. Требует настройки."
+category = 1
+subcategory = &"shield"
+tags = Array[StringName]([&"magical"])
+rarity = 3
+weight_lb = 6.0
+value_cp = 4000000
+durability_max = 100
+equip_slots = Array[int]([11])
+requirements = SubResource("Resource_g7eog")
+armor = SubResource("Resource_32og0")
+magic = SubResource("Resource_2nviw")

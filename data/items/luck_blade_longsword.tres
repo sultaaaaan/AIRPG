@@ -1,0 +1,66 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_1prg5"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_ckuk7"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_vlgtm"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_chj42"]
+[ext_resource type="Script" path="res://scripts/items/weapon_profile.gd" id="5_ldygc"]
+
+[sub_resource type="Resource" id="Resource_d0tt8"]
+script = ExtResource("1_1prg5")
+stat = &"attack"
+value = 1
+source = &"luck_blade_longsword"
+
+[sub_resource type="Resource" id="Resource_h85qy"]
+script = ExtResource("1_1prg5")
+stat = &"damage"
+value = 1
+source = &"luck_blade_longsword"
+
+[sub_resource type="Resource" id="Resource_dg0g2"]
+script = ExtResource("1_1prg5")
+stat = &"saving_throws"
+value = 1
+source = &"luck_blade_longsword"
+
+[sub_resource type="Resource" id="Resource_fibfs"]
+script = ExtResource("2_ckuk7")
+requires_attunement = true
+charges_max = 3
+recharge = 1
+bonuses = Array[ExtResource("1_1prg5")]([SubResource("Resource_d0tt8"), SubResource("Resource_h85qy"), SubResource("Resource_dg0g2")])
+
+[sub_resource type="Resource" id="Resource_8whfd"]
+script = ExtResource("3_vlgtm")
+proficiency = Array[StringName]([&"martial"])
+
+[sub_resource type="Resource" id="Resource_i6rcg"]
+script = ExtResource("5_ldygc")
+damage = "1d8"
+damage_type = &"slashing"
+properties = Array[StringName]([&"versatile"])
+versatile_damage = "1d10"
+range_normal_ft = 5
+reach_ft = 5
+range_units = 2.2
+mastery = &"sap"
+category = &"martial"
+
+[resource]
+script = ExtResource("4_chj42")
+id = &"luck_blade_longsword"
+display_name = "Клинок удачи"
+display_name_en = "Luck Blade (Longsword)"
+description = "+1 к атаке, урону и спасброскам; можно перебросить один проваленный d20, 3 заряда «Желания». Требует настройки. Переброс и «Желание» пока не реализованы."
+category = 0
+subcategory = &"martial_melee"
+tags = Array[StringName]([&"magical"])
+rarity = 4
+weight_lb = 3.0
+value_cp = 20000000
+durability_max = 100
+equip_slots = Array[int]([10, 11])
+requirements = SubResource("Resource_8whfd")
+weapon = SubResource("Resource_i6rcg")
+magic = SubResource("Resource_fibfs")

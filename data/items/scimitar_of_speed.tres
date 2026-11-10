@@ -1,0 +1,57 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_5j7l5"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_i5rdi"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_61iwc"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_lnnmv"]
+[ext_resource type="Script" path="res://scripts/items/weapon_profile.gd" id="5_sgdwt"]
+
+[sub_resource type="Resource" id="Resource_vrvl1"]
+script = ExtResource("1_5j7l5")
+stat = &"attack"
+value = 2
+source = &"scimitar_of_speed"
+
+[sub_resource type="Resource" id="Resource_coywd"]
+script = ExtResource("1_5j7l5")
+stat = &"damage"
+value = 2
+source = &"scimitar_of_speed"
+
+[sub_resource type="Resource" id="Resource_w0d2v"]
+script = ExtResource("2_i5rdi")
+requires_attunement = true
+bonuses = Array[ExtResource("1_5j7l5")]([SubResource("Resource_vrvl1"), SubResource("Resource_coywd")])
+
+[sub_resource type="Resource" id="Resource_briw3"]
+script = ExtResource("3_61iwc")
+proficiency = Array[StringName]([&"martial"])
+
+[sub_resource type="Resource" id="Resource_fwwji"]
+script = ExtResource("5_sgdwt")
+damage = "1d6"
+damage_type = &"slashing"
+properties = Array[StringName]([&"finesse", &"light"])
+range_normal_ft = 5
+reach_ft = 5
+range_units = 2.2
+mastery = &"nick"
+category = &"martial"
+
+[resource]
+script = ExtResource("4_lnnmv")
+id = &"scimitar_of_speed"
+display_name = "Скимитар скорости"
+display_name_en = "Scimitar of Speed"
+description = "+2 к атаке и урону; бонусным действием можно совершить одну атаку. Требует настройки. Дополнительная атака пока не реализована."
+category = 0
+subcategory = &"martial_melee"
+tags = Array[StringName]([&"magical"])
+rarity = 3
+weight_lb = 3.0
+value_cp = 4000000
+durability_max = 100
+equip_slots = Array[int]([10, 11])
+requirements = SubResource("Resource_briw3")
+weapon = SubResource("Resource_fwwji")
+magic = SubResource("Resource_w0d2v")

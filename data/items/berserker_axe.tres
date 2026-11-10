@@ -1,0 +1,59 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_wcjy7"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_u75tj"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_d74bx"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_43rgl"]
+[ext_resource type="Script" path="res://scripts/items/weapon_profile.gd" id="5_uh7w0"]
+
+[sub_resource type="Resource" id="Resource_twlsx"]
+script = ExtResource("1_wcjy7")
+stat = &"attack"
+value = 1
+source = &"berserker_axe"
+
+[sub_resource type="Resource" id="Resource_f0ul7"]
+script = ExtResource("1_wcjy7")
+stat = &"damage"
+value = 1
+source = &"berserker_axe"
+
+[sub_resource type="Resource" id="Resource_gqs56"]
+script = ExtResource("2_u75tj")
+requires_attunement = true
+cursed = true
+bonuses = Array[ExtResource("1_wcjy7")]([SubResource("Resource_twlsx"), SubResource("Resource_f0ul7")])
+
+[sub_resource type="Resource" id="Resource_y5wt7"]
+script = ExtResource("3_d74bx")
+proficiency = Array[StringName]([&"martial"])
+
+[sub_resource type="Resource" id="Resource_5wm6w"]
+script = ExtResource("5_uh7w0")
+damage = "1d8"
+damage_type = &"slashing"
+properties = Array[StringName]([&"versatile"])
+versatile_damage = "1d10"
+range_normal_ft = 5
+reach_ft = 5
+range_units = 2.2
+mastery = &"topple"
+category = &"martial"
+
+[resource]
+script = ExtResource("4_43rgl")
+id = &"berserker_axe"
+display_name = "Топор берсерка"
+display_name_en = "Berserker Axe"
+description = "+1 к атаке и урону; максимум HP +1 за уровень. Проклят: нельзя расстаться с топором, помеха другим оружием, при уроне спасбросок Мудрости СЛ 15 или ярость. Требует настройки."
+category = 0
+subcategory = &"martial_melee"
+tags = Array[StringName]([&"magical"])
+rarity = 2
+weight_lb = 4.0
+value_cp = 400000
+durability_max = 100
+equip_slots = Array[int]([10, 11])
+requirements = SubResource("Resource_y5wt7")
+weapon = SubResource("Resource_5wm6w")
+magic = SubResource("Resource_gqs56")

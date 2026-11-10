@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_kedrb"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_p6lo6"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_hytn4"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_eyxba"]
+[ext_resource type="Script" path="res://scripts/items/weapon_profile.gd" id="5_xivco"]
+
+[sub_resource type="Resource" id="Resource_qgbwa"]
+script = ExtResource("2_p6lo6")
+requires_attunement = true
+
+[sub_resource type="Resource" id="Resource_nx5pj"]
+script = ExtResource("3_hytn4")
+proficiency = Array[StringName]([&"martial"])
+
+[sub_resource type="Resource" id="Resource_14nfc"]
+script = ExtResource("5_xivco")
+damage = "1d8"
+damage_type = &"slashing"
+properties = Array[StringName]([&"versatile"])
+versatile_damage = "1d10"
+range_normal_ft = 5
+reach_ft = 5
+range_units = 2.2
+mastery = &"sap"
+category = &"martial"
+
+[resource]
+script = ExtResource("4_eyxba")
+id = &"frost_brand_longsword"
+display_name = "Морозный клинок"
+display_name_en = "Frost Brand (Longsword)"
+description = "+1d6 урона холодом, сопротивление огню и гашение немагического пламени. Требует настройки. Дополнительные кости и сопротивление пока не моделируются."
+category = 0
+subcategory = &"martial_melee"
+tags = Array[StringName]([&"magical"])
+rarity = 3
+weight_lb = 3.0
+value_cp = 4000000
+durability_max = 100
+equip_slots = Array[int]([10, 11])
+requirements = SubResource("Resource_nx5pj")
+weapon = SubResource("Resource_14nfc")
+magic = SubResource("Resource_qgbwa")

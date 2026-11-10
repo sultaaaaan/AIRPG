@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/armor_profile.gd" id="1_8mev4"]
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="2_icovr"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="3_1my34"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="4_dwxi0"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="5_mxg24"]
+
+[sub_resource type="Resource" id="Resource_ce8ul"]
+script = ExtResource("1_8mev4")
+armor_type = &"shield"
+base_ac = 2
+don_time = "1 действие"
+doff_time = "1 действие"
+
+[sub_resource type="Resource" id="Resource_kh2hh"]
+script = ExtResource("3_1my34")
+
+[sub_resource type="Resource" id="Resource_afee6"]
+script = ExtResource("4_dwxi0")
+proficiency = Array[StringName]([&"shield"])
+
+[resource]
+script = ExtResource("5_mxg24")
+id = &"sentinel_shield"
+display_name = "Щит стража"
+display_name_en = "Sentinel Shield"
+description = "Даёт преимущество на броски инициативы и проверки Мудрости (Восприятие). Настройка не требуется."
+category = 1
+subcategory = &"shield"
+tags = Array[StringName]([&"magical"])
+rarity = 1
+weight_lb = 6.0
+value_cp = 40000
+durability_max = 100
+equip_slots = Array[int]([11])
+requirements = SubResource("Resource_afee6")
+armor = SubResource("Resource_ce8ul")
+magic = SubResource("Resource_kh2hh")

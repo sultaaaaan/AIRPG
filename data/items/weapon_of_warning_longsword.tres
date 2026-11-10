@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_eb6xq"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_ss17x"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_fkywd"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_3vhd0"]
+[ext_resource type="Script" path="res://scripts/items/weapon_profile.gd" id="5_vdtlf"]
+
+[sub_resource type="Resource" id="Resource_kdmbe"]
+script = ExtResource("2_ss17x")
+requires_attunement = true
+
+[sub_resource type="Resource" id="Resource_iou2y"]
+script = ExtResource("3_fkywd")
+proficiency = Array[StringName]([&"martial"])
+
+[sub_resource type="Resource" id="Resource_3qdxk"]
+script = ExtResource("5_vdtlf")
+damage = "1d8"
+damage_type = &"slashing"
+properties = Array[StringName]([&"versatile"])
+versatile_damage = "1d10"
+range_normal_ft = 5
+reach_ft = 5
+range_units = 2.2
+mastery = &"sap"
+category = &"martial"
+
+[resource]
+script = ExtResource("4_3vhd0")
+id = &"weapon_of_warning_longsword"
+display_name = "Оружие предупреждения"
+display_name_en = "Weapon of Warning (Longsword)"
+description = "Пока оружие в пределах досягаемости, вы и союзники в 30 футах получают преимущество на инициативу и пробуждаетесь при начале боя. Требует настройки. Механика пока не реализована."
+category = 0
+subcategory = &"martial_melee"
+tags = Array[StringName]([&"magical"])
+rarity = 1
+weight_lb = 3.0
+value_cp = 40000
+durability_max = 100
+equip_slots = Array[int]([10, 11])
+requirements = SubResource("Resource_iou2y")
+weapon = SubResource("Resource_3qdxk")
+magic = SubResource("Resource_kdmbe")

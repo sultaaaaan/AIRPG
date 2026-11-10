@@ -1,0 +1,47 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_shypg"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_1o00r"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_f3fbk"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_1arkx"]
+[ext_resource type="Script" path="res://scripts/items/weapon_profile.gd" id="5_a5n12"]
+
+[sub_resource type="Resource" id="Resource_kvbrl"]
+script = ExtResource("2_1o00r")
+requires_attunement = true
+
+[sub_resource type="Resource" id="Resource_rx6mc"]
+script = ExtResource("3_f3fbk")
+proficiency = Array[StringName]([&"martial"])
+
+[sub_resource type="Resource" id="Resource_llw01"]
+script = ExtResource("5_a5n12")
+damage = "1d8"
+damage_type = &"piercing"
+properties = Array[StringName]([&"ammunition", &"heavy", &"two_handed"])
+range_normal_ft = 150
+range_long_ft = 600
+range_units = 12.0
+ammunition_id = &"arrow"
+mastery = &"slow"
+ability = &"dexterity"
+category = &"martial"
+ranged = true
+
+[resource]
+script = ExtResource("4_1arkx")
+id = &"oathbow"
+display_name = "Клятвенный лук"
+display_name_en = "Oathbow"
+description = "Позволяет назвать существо заклятым врагом: преимущество на атаки по нему, +3d6 урона, игнорирует укрытие; помеха на атаки другим оружием. Требует настройки. Механика пока не реализована."
+category = 0
+subcategory = &"martial_ranged"
+tags = Array[StringName]([&"magical"])
+rarity = 3
+weight_lb = 2.0
+value_cp = 4000000
+durability_max = 100
+equip_slots = Array[int]([10, 11])
+requirements = SubResource("Resource_rx6mc")
+weapon = SubResource("Resource_llw01")
+magic = SubResource("Resource_kvbrl")

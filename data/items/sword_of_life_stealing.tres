@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_0jhu4"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_rtmlv"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_vmxdg"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_e5fgo"]
+[ext_resource type="Script" path="res://scripts/items/weapon_profile.gd" id="5_cog0v"]
+
+[sub_resource type="Resource" id="Resource_hpsty"]
+script = ExtResource("2_rtmlv")
+requires_attunement = true
+
+[sub_resource type="Resource" id="Resource_8pupo"]
+script = ExtResource("3_vmxdg")
+proficiency = Array[StringName]([&"martial"])
+
+[sub_resource type="Resource" id="Resource_6bo3l"]
+script = ExtResource("5_cog0v")
+damage = "1d8"
+damage_type = &"slashing"
+properties = Array[StringName]([&"versatile"])
+versatile_damage = "1d10"
+range_normal_ft = 5
+reach_ft = 5
+range_units = 2.2
+mastery = &"sap"
+category = &"martial"
+
+[resource]
+script = ExtResource("4_e5fgo")
+id = &"sword_of_life_stealing"
+display_name = "Меч похищения жизни"
+display_name_en = "Sword of Life Stealing (Longsword)"
+description = "При 20 на атаке +15 некротического урона и временные HP. Требует настройки. Механика пока не реализована."
+category = 0
+subcategory = &"martial_melee"
+tags = Array[StringName]([&"magical"])
+rarity = 2
+weight_lb = 3.0
+value_cp = 400000
+durability_max = 100
+equip_slots = Array[int]([10, 11])
+requirements = SubResource("Resource_8pupo")
+weapon = SubResource("Resource_6bo3l")
+magic = SubResource("Resource_hpsty")

@@ -1,11 +1,11 @@
 # Handoff — remaining magic items
 
-Статус на 2026-11-10: **311 предметов**, SRD-манифест **293 covered / 4 pending
-под-батча**. Кольца и wondrous закрыты (`magic_items_rings`,
-`magic_items_wondrous`), остались weapons/armor, wands/staves/rods,
-potions/scrolls и artifacts. Крафт, отдых, экипировка, использование,
-контейнеры, прочность и ремонт уже работают. Этот файл — точка входа для новой
-сессии.
+Статус на 2026-11-10: **341 предмет**, SRD-манифест **323 covered / 3 pending
+под-батча**. Кольца, wondrous и оружие/броня закрыты (`magic_items_rings`,
+`magic_items_wondrous`, `magic_items_weapons_armor`), остались
+wands/staves/rods, potions/scrolls и artifacts. Крафт, отдых, экипировка,
+использование, контейнеры, прочность и ремонт уже работают. Этот файл — точка
+входа для новой сессии.
 
 ## Как начать новую сессию
 
@@ -19,7 +19,7 @@ godot --headless --path . res://tools/UiSmoke.tscn
 ```
 
 3. Возьми следующий pending-под-батч из `srd_manifest.json` (сейчас первым идёт
-   `magic_items_weapons_armor`) и нарежь его на 20–30 предметов.
+   `magic_items_wands_staves_rods`) и нарежь его на 20–30 предметов.
 4. Для каждого батча: JSON → генератор → валидатор → smoke-тесты → коммит.
 5. В конце закрой все pending-под-батчи.
 
@@ -117,9 +117,9 @@ godot --headless --path . res://tools/UiSmoke.tscn
 ## Порядок добавления батча
 
 1. **Манифест.** Держи в `srd_manifest.json` отдельный под-батч на каждый заход.
-   Сейчас pending-батчи: `magic_items_weapons_armor`,
-   `magic_items_wands_staves_rods`, `magic_items_potions_scrolls`,
-   `magic_items_artifacts`. Если под-батч больше 30 предметов — раздели его.
+   Сейчас pending-батчи: `magic_items_wands_staves_rods`,
+   `magic_items_potions_scrolls`, `magic_items_artifacts`. Если под-батч больше
+   30 предметов — раздели его.
 2. **JSON.** Добавь предметы в нужный source-файл. `id` — стабильный snake_case,
    `name` — русский, `name_en` — английский.
 3. **Генератор.**
@@ -174,8 +174,12 @@ godot --headless --path . res://tools/UiSmoke.tscn
    шлемы, подвески, верёвка, летающие предметы). Механику получили
    `periapt_of_health`, `circlet_of_blasting` и `pipes_of_haunting`; остальные
    data-only.
-3. **Weapons/armor** — +1/+2/+3 варианты, Flame Tongue, Frost Brand, Sun Blade,
-   Mithral/Adamantine, Dragon Scale Mail.
+3. ✅ **Weapons/armor** — закрыто: 30 предметов (Adamantine/Mithral, Elven Chain,
+   Glamoured Studded Leather, Dragon Scale Mail, Dwarven Plate, Sentinel и
+   Spellguard Shield, Flame Tongue, Frost Brand, Sun Blade, Dragon/Giant Slayer,
+   Javelin of Lightning, Dagger of Venom, Berserker Axe, Holy Avenger, Oathbow
+   и другие). Числовые +1/+2/+3 бонусы применяются; кости, сопротивления и ауры
+   пока data-only.
 4. **Wands/staves/rods** — заряжаемые, с `use` и `charges_max`.
 5. **Potions/scrolls** — лечение, невидимость, полёт, сила великанов; свитки
    заклинаний с уроном/лечением.

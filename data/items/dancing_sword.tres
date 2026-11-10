@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_f4pci"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_j3pck"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_l6wus"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_s3tbb"]
+[ext_resource type="Script" path="res://scripts/items/weapon_profile.gd" id="5_x6bo0"]
+
+[sub_resource type="Resource" id="Resource_cxhk3"]
+script = ExtResource("2_j3pck")
+requires_attunement = true
+
+[sub_resource type="Resource" id="Resource_dmsmr"]
+script = ExtResource("3_l6wus")
+proficiency = Array[StringName]([&"martial"])
+
+[sub_resource type="Resource" id="Resource_f8v6e"]
+script = ExtResource("5_x6bo0")
+damage = "1d8"
+damage_type = &"slashing"
+properties = Array[StringName]([&"versatile"])
+versatile_damage = "1d10"
+range_normal_ft = 5
+reach_ft = 5
+range_units = 2.2
+mastery = &"sap"
+category = &"martial"
+
+[resource]
+script = ExtResource("4_s3tbb")
+id = &"dancing_sword"
+display_name = "Танцующий меч"
+display_name_en = "Dancing Sword (Longsword)"
+description = "Бонусным действием можно бросить в воздух; меч парит и атакует до четырёх раз. Требует настройки. Механика пока не реализована."
+category = 0
+subcategory = &"martial_melee"
+tags = Array[StringName]([&"magical"])
+rarity = 3
+weight_lb = 3.0
+value_cp = 4000000
+durability_max = 100
+equip_slots = Array[int]([10, 11])
+requirements = SubResource("Resource_dmsmr")
+weapon = SubResource("Resource_f8v6e")
+magic = SubResource("Resource_cxhk3")

@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_e4yv5"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_sj4y3"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_sosvw"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_sdxo6"]
+[ext_resource type="Script" path="res://scripts/items/weapon_profile.gd" id="5_dkdk7"]
+
+[sub_resource type="Resource" id="Resource_t2oh0"]
+script = ExtResource("2_sj4y3")
+requires_attunement = true
+
+[sub_resource type="Resource" id="Resource_i46ci"]
+script = ExtResource("3_sosvw")
+proficiency = Array[StringName]([&"martial"])
+
+[sub_resource type="Resource" id="Resource_a7ytj"]
+script = ExtResource("5_dkdk7")
+damage = "1d8"
+damage_type = &"slashing"
+properties = Array[StringName]([&"versatile"])
+versatile_damage = "1d10"
+range_normal_ft = 5
+reach_ft = 5
+range_units = 2.2
+mastery = &"sap"
+category = &"martial"
+
+[resource]
+script = ExtResource("4_sdxo6")
+id = &"flame_tongue_longsword"
+display_name = "Пламенный язык"
+display_name_en = "Flame Tongue (Longsword)"
+description = "Бонусным действием клинок охватывает пламя: +2d6 урона огнём при попадании. Требует настройки. Дополнительные кости урона пока не моделируются."
+category = 0
+subcategory = &"martial_melee"
+tags = Array[StringName]([&"magical"])
+rarity = 2
+weight_lb = 3.0
+value_cp = 400000
+durability_max = 100
+equip_slots = Array[int]([10, 11])
+requirements = SubResource("Resource_i46ci")
+weapon = SubResource("Resource_a7ytj")
+magic = SubResource("Resource_t2oh0")

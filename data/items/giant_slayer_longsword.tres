@@ -1,0 +1,57 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_k2s15"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_80a5d"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_adhg8"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_d555h"]
+[ext_resource type="Script" path="res://scripts/items/weapon_profile.gd" id="5_v0drs"]
+
+[sub_resource type="Resource" id="Resource_3f8v6"]
+script = ExtResource("1_k2s15")
+stat = &"attack"
+value = 1
+source = &"giant_slayer_longsword"
+
+[sub_resource type="Resource" id="Resource_88t84"]
+script = ExtResource("1_k2s15")
+stat = &"damage"
+value = 1
+source = &"giant_slayer_longsword"
+
+[sub_resource type="Resource" id="Resource_4j62h"]
+script = ExtResource("2_80a5d")
+bonuses = Array[ExtResource("1_k2s15")]([SubResource("Resource_3f8v6"), SubResource("Resource_88t84")])
+
+[sub_resource type="Resource" id="Resource_53mrc"]
+script = ExtResource("3_adhg8")
+proficiency = Array[StringName]([&"martial"])
+
+[sub_resource type="Resource" id="Resource_1khb4"]
+script = ExtResource("5_v0drs")
+damage = "1d8"
+damage_type = &"slashing"
+properties = Array[StringName]([&"versatile"])
+versatile_damage = "1d10"
+range_normal_ft = 5
+reach_ft = 5
+range_units = 2.2
+mastery = &"sap"
+category = &"martial"
+
+[resource]
+script = ExtResource("4_d555h")
+id = &"giant_slayer_longsword"
+display_name = "Убийца великанов"
+display_name_en = "Giant Slayer (Longsword)"
+description = "+1 к атаке и урону; +2d6 урона по великанам и спасбросок Силы СЛ 15 или ничком. Дополнительный урон и сбивание пока не моделируются."
+category = 0
+subcategory = &"martial_melee"
+tags = Array[StringName]([&"magical"])
+rarity = 2
+weight_lb = 3.0
+value_cp = 400000
+durability_max = 100
+equip_slots = Array[int]([10, 11])
+requirements = SubResource("Resource_53mrc")
+weapon = SubResource("Resource_1khb4")
+magic = SubResource("Resource_4j62h")
