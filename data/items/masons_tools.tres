@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_v3xmh"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_4pi45"]
+
+[sub_resource type="Resource" id="Resource_71r6g"]
+script = ExtResource("1_v3xmh")
+
+[resource]
+script = ExtResource("2_4pi45")
+id = &"masons_tools"
+display_name = "Инструменты каменщика"
+display_name_en = "Mason's Tools"
+category = 4
+subcategory = &"tool"
+tags = Array[StringName]([&"tool"])
+weight_lb = 8.0
+value_cp = 1000
+requirements = SubResource("Resource_71r6g")

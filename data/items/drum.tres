@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_60ou0"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_5h7ux"]
+
+[sub_resource type="Resource" id="Resource_eoehx"]
+script = ExtResource("1_60ou0")
+
+[resource]
+script = ExtResource("2_5h7ux")
+id = &"drum"
+display_name = "Барабан"
+display_name_en = "Drum"
+category = 4
+subcategory = &"instrument"
+tags = Array[StringName]([&"instrument"])
+weight_lb = 3.0
+value_cp = 600
+requirements = SubResource("Resource_eoehx")

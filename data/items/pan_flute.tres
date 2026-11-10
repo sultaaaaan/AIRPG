@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_5rqtn"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_k83nr"]
+
+[sub_resource type="Resource" id="Resource_didh8"]
+script = ExtResource("1_5rqtn")
+
+[resource]
+script = ExtResource("2_k83nr")
+id = &"pan_flute"
+display_name = "Пан-флейта"
+display_name_en = "Pan Flute"
+category = 4
+subcategory = &"instrument"
+tags = Array[StringName]([&"instrument"])
+weight_lb = 2.0
+value_cp = 1200
+requirements = SubResource("Resource_didh8")

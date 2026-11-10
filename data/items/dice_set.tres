@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_8gqfu"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_505kx"]
+
+[sub_resource type="Resource" id="Resource_rgclr"]
+script = ExtResource("1_8gqfu")
+
+[resource]
+script = ExtResource("2_505kx")
+id = &"dice_set"
+display_name = "Набор костей"
+display_name_en = "Dice Set"
+category = 4
+subcategory = &"gaming_set"
+tags = Array[StringName]([&"gaming_set"])
+weight_lb = 0.1
+value_cp = 10
+requirements = SubResource("Resource_rgclr")

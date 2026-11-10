@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_ivcyw"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_uys3j"]
+
+[sub_resource type="Resource" id="Resource_wykng"]
+script = ExtResource("1_ivcyw")
+
+[resource]
+script = ExtResource("2_uys3j")
+id = &"poisoners_kit"
+display_name = "Набор отравителя"
+display_name_en = "Poisoner's Kit"
+category = 4
+subcategory = &"kit"
+tags = Array[StringName]([&"kit"])
+weight_lb = 2.0
+value_cp = 5000
+requirements = SubResource("Resource_wykng")

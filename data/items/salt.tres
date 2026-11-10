@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_8h67f"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_ctd54"]
+
+[sub_resource type="Resource" id="Resource_svp7i"]
+script = ExtResource("1_8h67f")
+
+[resource]
+script = ExtResource("2_ctd54")
+id = &"salt"
+display_name = "Соль"
+display_name_en = "Salt (1 lb)"
+subcategory = &"trade_good"
+tags = Array[StringName]([&"trade_good"])
+weight_lb = 1.0
+value_cp = 5
+max_stack = 100
+requirements = SubResource("Resource_svp7i")

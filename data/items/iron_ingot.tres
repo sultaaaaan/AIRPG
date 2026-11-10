@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_beyju"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_b4tt0"]
+
+[sub_resource type="Resource" id="Resource_2uuil"]
+script = ExtResource("1_beyju")
+
+[resource]
+script = ExtResource("2_b4tt0")
+id = &"iron_ingot"
+display_name = "Железо (1 lb)"
+display_name_en = "Iron (1 lb)"
+category = 6
+subcategory = &"metal"
+tags = Array[StringName]([&"trade_good"])
+weight_lb = 1.0
+value_cp = 10
+max_stack = 100
+requirements = SubResource("Resource_2uuil")

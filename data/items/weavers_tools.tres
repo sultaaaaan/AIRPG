@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_c0xe8"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_mx7x8"]
+
+[sub_resource type="Resource" id="Resource_knvw3"]
+script = ExtResource("1_c0xe8")
+
+[resource]
+script = ExtResource("2_mx7x8")
+id = &"weavers_tools"
+display_name = "Инструменты ткача"
+display_name_en = "Weaver's Tools"
+category = 4
+subcategory = &"tool"
+tags = Array[StringName]([&"tool"])
+weight_lb = 5.0
+value_cp = 100
+requirements = SubResource("Resource_knvw3")

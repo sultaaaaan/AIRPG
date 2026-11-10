@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_x3nwi"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_ebvev"]
+
+[sub_resource type="Resource" id="Resource_7tmw0"]
+script = ExtResource("1_x3nwi")
+
+[resource]
+script = ExtResource("2_ebvev")
+id = &"horn"
+display_name = "Рог"
+display_name_en = "Horn"
+category = 4
+subcategory = &"instrument"
+tags = Array[StringName]([&"instrument"])
+weight_lb = 2.0
+value_cp = 300
+requirements = SubResource("Resource_7tmw0")

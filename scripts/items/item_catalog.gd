@@ -361,7 +361,7 @@ static func _category_from_definition(definition: ItemDefinition) -> Category:
 				return Category.PACK
 			if definition.subcategory == &"focus":
 				return Category.FOCUS
-			if definition.subcategory in [&"tool", &"kit", &"gaming_set"]:
+			if definition.subcategory in [&"tool", &"kit", &"gaming_set", &"instrument"]:
 				return Category.TOOL
 			return Category.GEAR
 		ItemTypes.Category.CLOTHING:

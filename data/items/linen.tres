@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_mhh1h"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_r3t4b"]
+
+[sub_resource type="Resource" id="Resource_asoo7"]
+script = ExtResource("1_mhh1h")
+
+[resource]
+script = ExtResource("2_r3t4b")
+id = &"linen"
+display_name = "Лён (1 кв. ярд)"
+display_name_en = "Linen (1 sq yd)"
+category = 6
+subcategory = &"cloth"
+tags = Array[StringName]([&"trade_good"])
+weight_lb = 1.0
+value_cp = 10
+max_stack = 100
+requirements = SubResource("Resource_asoo7")

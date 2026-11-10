@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_7aa7g"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_1shqv"]
+
+[sub_resource type="Resource" id="Resource_8u5vb"]
+script = ExtResource("1_7aa7g")
+
+[resource]
+script = ExtResource("2_1shqv")
+id = &"silver_ingot"
+display_name = "Серебро (1 lb)"
+display_name_en = "Silver (1 lb)"
+category = 7
+subcategory = &"trade_bar"
+tags = Array[StringName]([&"trade_good"])
+weight_lb = 1.0
+value_cp = 500
+max_stack = 100
+requirements = SubResource("Resource_8u5vb")

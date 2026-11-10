@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_jtl7c"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_4eioy"]
+
+[sub_resource type="Resource" id="Resource_hf08k"]
+script = ExtResource("1_jtl7c")
+
+[resource]
+script = ExtResource("2_4eioy")
+id = &"tinkers_tools"
+display_name = "Инструменты жестянщика"
+display_name_en = "Tinker's Tools"
+category = 4
+subcategory = &"tool"
+tags = Array[StringName]([&"tool"])
+weight_lb = 10.0
+value_cp = 5000
+requirements = SubResource("Resource_hf08k")

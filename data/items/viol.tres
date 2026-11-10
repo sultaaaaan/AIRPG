@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_m50dg"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_003j4"]
+
+[sub_resource type="Resource" id="Resource_8ydld"]
+script = ExtResource("1_m50dg")
+
+[resource]
+script = ExtResource("2_003j4")
+id = &"viol"
+display_name = "Виола"
+display_name_en = "Viol"
+category = 4
+subcategory = &"instrument"
+tags = Array[StringName]([&"instrument"])
+weight_lb = 1.0
+value_cp = 3000
+requirements = SubResource("Resource_8ydld")

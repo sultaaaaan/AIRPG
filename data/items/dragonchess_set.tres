@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_aa04f"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_t6o4k"]
+
+[sub_resource type="Resource" id="Resource_4sfdy"]
+script = ExtResource("1_aa04f")
+
+[resource]
+script = ExtResource("2_t6o4k")
+id = &"dragonchess_set"
+display_name = "Набор для драконьих шахмат"
+display_name_en = "Dragonchess Set"
+category = 4
+subcategory = &"gaming_set"
+tags = Array[StringName]([&"gaming_set"])
+weight_lb = 0.5
+value_cp = 100
+requirements = SubResource("Resource_4sfdy")

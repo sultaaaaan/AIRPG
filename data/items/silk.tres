@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_m3uh1"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_gngjx"]
+
+[sub_resource type="Resource" id="Resource_injk3"]
+script = ExtResource("1_m3uh1")
+
+[resource]
+script = ExtResource("2_gngjx")
+id = &"silk"
+display_name = "Шёлк (1 кв. ярд)"
+display_name_en = "Silk (1 sq yd)"
+category = 6
+subcategory = &"cloth"
+tags = Array[StringName]([&"trade_good"])
+weight_lb = 0.1
+value_cp = 1000
+max_stack = 100
+requirements = SubResource("Resource_injk3")

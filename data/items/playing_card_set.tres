@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_mf5bh"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_juyj0"]
+
+[sub_resource type="Resource" id="Resource_1mkro"]
+script = ExtResource("1_mf5bh")
+
+[resource]
+script = ExtResource("2_juyj0")
+id = &"playing_card_set"
+display_name = "Набор игральных карт"
+display_name_en = "Playing Card Set"
+category = 4
+subcategory = &"gaming_set"
+tags = Array[StringName]([&"gaming_set"])
+weight_lb = 0.1
+value_cp = 50
+requirements = SubResource("Resource_1mkro")

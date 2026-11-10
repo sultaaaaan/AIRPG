@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_5s0hf"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_e63mx"]
+
+[sub_resource type="Resource" id="Resource_dmr01"]
+script = ExtResource("1_5s0hf")
+
+[resource]
+script = ExtResource("2_e63mx")
+id = &"lyre"
+display_name = "Лира"
+display_name_en = "Lyre"
+category = 4
+subcategory = &"instrument"
+tags = Array[StringName]([&"instrument"])
+weight_lb = 2.0
+value_cp = 3000
+requirements = SubResource("Resource_dmr01")

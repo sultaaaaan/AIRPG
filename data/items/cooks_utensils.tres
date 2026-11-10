@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_g07yk"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_bisma"]
+
+[sub_resource type="Resource" id="Resource_fywqm"]
+script = ExtResource("1_g07yk")
+
+[resource]
+script = ExtResource("2_bisma")
+id = &"cooks_utensils"
+display_name = "Поварские принадлежности"
+display_name_en = "Cook's Utensils"
+category = 4
+subcategory = &"tool"
+tags = Array[StringName]([&"tool"])
+weight_lb = 8.0
+value_cp = 100
+requirements = SubResource("Resource_fywqm")

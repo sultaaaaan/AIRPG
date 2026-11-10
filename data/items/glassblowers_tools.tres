@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_s2ebf"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_hwcuc"]
+
+[sub_resource type="Resource" id="Resource_uai77"]
+script = ExtResource("1_s2ebf")
+
+[resource]
+script = ExtResource("2_hwcuc")
+id = &"glassblowers_tools"
+display_name = "Инструменты стеклодува"
+display_name_en = "Glassblower's Tools"
+category = 4
+subcategory = &"tool"
+tags = Array[StringName]([&"tool"])
+weight_lb = 5.0
+value_cp = 3000
+requirements = SubResource("Resource_uai77")
