@@ -70,6 +70,7 @@ static func _from_definition(definition: ItemDefinition) -> Dictionary:
 		"faces": profile.dice_faces(),
 		"ability": String(profile.ability),
 		"category": String(profile.category),
+		"damage_type": String(profile.damage_type),
 		"finesse": &"finesse" in properties,
 		"light": &"light" in properties,
 		"heavy": &"heavy" in properties,

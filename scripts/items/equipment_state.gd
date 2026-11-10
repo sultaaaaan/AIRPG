@@ -234,6 +234,25 @@ func total_bonus(stat: StringName, inventory: Inventory, _context: Dictionary) -
 	return total
 
 
+## True when any equipped, attuned item grants resistance to `damage_type`.
+func has_resistance(damage_type: StringName, inventory: Inventory) -> bool:
+	if damage_type == &"":
+		return false
+	for slot in slots:
+		var uid := int(slots[slot])
+		var instance := inventory.find_uid(uid) if inventory != null else null
+		if instance == null:
+			continue
+		var definition := ItemDatabase.find(instance.def_id)
+		if definition == null or definition.magic == null:
+			continue
+		if definition.magic.requires_attunement and uid not in attuned:
+			continue
+		if damage_type in definition.magic.resistances:
+			return true
+	return false
+
+
 func armor_class(
 	dex_modifier: int,
 	unarmored_modifier: int,

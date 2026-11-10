@@ -693,7 +693,7 @@
     "id": "armor_of_invulnerability",
     "name": "Доспех неуязвимости",
     "name_en": "Armor of Invulnerability",
-    "description": "Даёт сопротивление дробящему, колющему и рубящему урону; раз в день — иммунитет к ним на 10 минут. Требует настройки. Механика пока не реализована.",
+    "description": "Даёт сопротивление дробящему, колющему и рубящему урону; иммунитет к ним на 10 минут раз в день пока не реализован. Требует настройки.",
     "category": "armor",
     "subcategory": "heavy",
     "tags": ["magical"],
@@ -716,6 +716,7 @@
       "requires_attunement": true,
       "charges_max": 1,
       "recharge": "dawn",
+      "resistances": ["bludgeoning", "piercing", "slashing"],
       "bonuses": []
     }
   },

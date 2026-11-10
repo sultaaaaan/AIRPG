@@ -26,6 +26,7 @@ func _initialize() -> void:
 	_smoke_inventory()
 	_smoke_item_instances()
 	_smoke_equipment()
+	_smoke_damage_resistance()
 	_smoke_rest_controller()
 	_smoke_weight_and_loot()
 	_smoke_crafting()
@@ -994,6 +995,49 @@ func _smoke_equipment() -> void:
 		0,
 		"equipment lost armor slot cleared"
 	)
+
+
+## Equipped, attuned items grant typed damage resistance. This is the data path
+## used by PlayerCharacter.modify_incoming_damage().
+func _smoke_damage_resistance() -> void:
+	var inventory := Inventory.new()
+	inventory.setup([], 0, 9_000_000)
+	for item_id in [
+		&"boots_of_the_winterlands", &"armor_of_invulnerability",
+		&"brooch_of_shielding",
+	]:
+		inventory.add_item(item_id, "", 1)
+
+	var equipment := EquipmentState.new()
+	var fighter := _fighter_context()
+	var boots_uid := _uid_of(inventory, &"boots_of_the_winterlands")
+	var armor_uid := _uid_of(inventory, &"armor_of_invulnerability")
+	var brooch_uid := _uid_of(inventory, &"brooch_of_shielding")
+
+	equipment.equip(inventory.find_uid(boots_uid), ItemTypes.Slot.BOOTS, inventory, fighter)
+	_expect(equipment.has_resistance(&"cold", inventory), false, "resistance needs attunement")
+	_expect(equipment.attune(inventory.find_uid(boots_uid), inventory), true, "resistance boots attuned")
+	_expect(equipment.has_resistance(&"cold", inventory), true, "resistance cold")
+	_expect(equipment.has_resistance(&"fire", inventory), false, "resistance wrong type")
+	_expect(equipment.has_resistance(&"", inventory), false, "resistance empty type")
+
+	equipment.equip(inventory.find_uid(armor_uid), ItemTypes.Slot.ARMOR, inventory, fighter)
+	_expect(equipment.attune(inventory.find_uid(armor_uid), inventory), true, "resistance armor attuned")
+	_expect(equipment.has_resistance(&"slashing", inventory), true, "resistance slashing")
+	_expect(equipment.has_resistance(&"piercing", inventory), true, "resistance piercing")
+	_expect(equipment.has_resistance(&"bludgeoning", inventory), true, "resistance bludgeoning")
+
+	equipment.equip(inventory.find_uid(brooch_uid), ItemTypes.Slot.NECKLACE, inventory, fighter)
+	_expect(equipment.attune(inventory.find_uid(brooch_uid), inventory), true, "resistance brooch attuned")
+	_expect(equipment.has_resistance(&"force", inventory), true, "resistance force")
+
+	var shoes := inventory.find_uid(boots_uid)
+	equipment.unequip(ItemTypes.Slot.BOOTS)
+	_expect(equipment.has_resistance(&"cold", inventory), false, "resistance ends when unequipped")
+	_expect(shoes != null, true, "resistance boots still owned")
+
+	var plain := EquipmentState.new()
+	_expect(plain.has_resistance(&"cold", inventory), false, "no equipment means no resistance")
 
 
 ## Rest timer and attunement queue without a full scene.

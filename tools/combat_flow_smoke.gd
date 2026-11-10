@@ -126,6 +126,20 @@ func _ready() -> void:
 	if local.damage_modifier() != base_damage + 1:
 		_fail("+1 weapon should add one to damage")
 
+	local.server_add_item(&"boots_of_the_winterlands", "Сапоги зимних земель", 1)
+	var resistance_uid := _uid_for(local, &"boots_of_the_winterlands")
+	local.request_equip_slot(resistance_uid, ItemCatalog.Slot.BOOTS)
+	await get_tree().process_frame
+	if local.modify_incoming_damage(10, &"cold") != 10:
+		_fail("unattuned boots should not resist cold")
+	if not local.equipment.attune(local.inventory.find_uid(resistance_uid), local.inventory):
+		_fail("boots of the winterlands should attune")
+	await get_tree().process_frame
+	if local.modify_incoming_damage(10, &"cold") != 5:
+		_fail("attuned boots should halve cold damage")
+	if local.modify_incoming_damage(10, &"fire") != 10:
+		_fail("boots of the winterlands should not resist fire")
+
 	local.server_add_item(&"smiths_tools", "Инструменты кузнеца", 1)
 	local.server_add_item(&"iron_ingot", "Железо", 2)
 	local.server_add_item(&"longsword", "Длинный меч", 1)

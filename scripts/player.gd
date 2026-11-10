@@ -927,11 +927,16 @@ func _turn_target_name(target: Node) -> String:
 	return str(target.get("nickname"))
 
 
-## Server helper used by request_attack(): rage halves incoming weapon damage.
-func modify_incoming_damage(amount: int) -> int:
+## Server helper used by attacks and item damage. Rage halves incoming weapon
+## damage; equipped magic items can grant resistance to a specific damage type.
+## Resistance and Rage do not stack — the stronger half is applied once.
+func modify_incoming_damage(amount: int, damage_type: StringName = &"") -> int:
 	if amount <= 0:
 		return 0
-	return maxi(1, ceili(float(amount) * abilities.incoming_damage_multiplier()))
+	var multiplier := abilities.incoming_damage_multiplier()
+	if equipment.has_resistance(damage_type, inventory):
+		multiplier = minf(multiplier, 0.5)
+	return maxi(1, ceili(float(amount) * multiplier))
 
 
 @rpc("any_peer", "call_local", "unreliable")
@@ -1746,7 +1751,8 @@ func perform_attack(target: Creature) -> void:
 	if melee:
 		damage += abilities.damage_bonus()
 	damage += smite_damage
-	damage = target.modify_incoming_damage(damage)
+	var damage_type := StringName(str(weapon.get("damage_type", "")))
+	damage = target.modify_incoming_damage(damage, damage_type)
 	target.receive_damage.rpc(damage)
 	if critical and target is PlayerCharacter:
 		(target as PlayerCharacter).server_wear_armor(1)

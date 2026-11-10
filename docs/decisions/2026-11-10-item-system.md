@@ -703,6 +703,10 @@ data/items/*.tres                     # сгенерированные опре�
 
 - `ItemEffectResolver` применяет структурированные эффекты `heal`, `damage` и
   `condition` (`frightened`/`turned`); кости бросает сервер.
+- `damage_type` из оружия и эффектов предметов проходит в
+  `PlayerCharacter.modify_incoming_damage`. `EquipmentState.has_resistance`
+  собирает `magic.resistances` с надетых и настроенных предметов; сопротивление
+  делит урон пополам и не складывается с яростью.
 - `Player.use_item` проверяет владение, идентификацию, состояние, дистанцию,
   заряды и цель, затем расходует предмет или заряд.
 - `CombatManager.request_item` проводит использование через action economy:

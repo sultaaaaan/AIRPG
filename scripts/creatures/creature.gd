@@ -299,8 +299,9 @@ func heal(amount: int) -> void:
 		set_hp_local(current_hp + amount)
 
 
-## Override when a creature reduces incoming damage (e.g. Rage).
-func modify_incoming_damage(amount: int) -> int:
+## Override when a creature reduces incoming damage (e.g. Rage or item
+## resistance). `damage_type` is empty for untyped damage.
+func modify_incoming_damage(amount: int, _damage_type: StringName = &"") -> int:
 	return maxi(0, amount)
 
 

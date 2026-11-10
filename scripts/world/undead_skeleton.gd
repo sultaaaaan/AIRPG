@@ -203,6 +203,7 @@ func _attack(target: Creature) -> void:
 	var dice := damage_dice * (2 if critical else 1)
 	for _index in dice:
 		damage += _rng.randi_range(1, damage_dice)
+	damage = target.modify_incoming_damage(damage, &"slashing")
 	target.receive_damage.rpc(damage)
 	if critical and target is PlayerCharacter:
 		(target as PlayerCharacter).server_wear_armor(1)

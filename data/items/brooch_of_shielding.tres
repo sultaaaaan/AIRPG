@@ -8,6 +8,7 @@
 [sub_resource type="Resource" id="Resource_qgaxh"]
 script = ExtResource("2_fkful")
 requires_attunement = true
+resistances = Array[StringName]([&"force"])
 
 [sub_resource type="Resource" id="Resource_wib4n"]
 script = ExtResource("3_a453h")
@@ -17,12 +18,13 @@ script = ExtResource("4_t14l8")
 id = &"brooch_of_shielding"
 display_name = "Брошь защиты"
 display_name_en = "Brooch of Shielding"
-description = "Даёт сопротивление урону силой и иммунитет к урону «Магического снаряда». Требует настройки. Механика пока не реализована."
+description = "Даёт сопротивление урону силой; иммунитет к «Магическому снаряду» пока не реализован. Требует настройки."
 category = 3
 subcategory = &"wondrous"
 tags = Array[StringName]([&"magical"])
 rarity = 1
 weight_lb = 0.2
 value_cp = 40000
+equip_slots = Array[int]([6])
 requirements = SubResource("Resource_wib4n")
 magic = SubResource("Resource_qgaxh")

@@ -214,6 +214,7 @@ func _magic(value: Dictionary, item_id: StringName) -> MagicProfile:
 	out.recharge = ItemTypes.recharge_from_key(StringName(str(value.get("recharge", "none"))))
 	out.binds_on_pickup = bool(value.get("binds_on_pickup", false))
 	out.cursed = bool(value.get("cursed", false))
+	out.resistances = _string_name_array(value.get("resistances", []))
 	out.activated_effects = _dictionary_array(value.get("activated_effects", []))
 
 	var bonuses: Array[BonusEntry] = []

@@ -45,9 +45,11 @@ static func apply_effects(
 				if target == null:
 					return {"ok": false, "text": "Нужна цель для урона."}
 				var amount := maxi(1, _roll(effect, rng))
-				_apply_damage(target, amount)
-				damage += amount
-				notes.append("%d урона" % amount)
+				var damage_type := StringName(str(effect.get("damage_type", "")))
+				var final_amount := target.modify_incoming_damage(amount, damage_type)
+				_apply_damage(target, final_amount)
+				damage += final_amount
+				notes.append("%d урона" % final_amount)
 			&"condition":
 				if target == null:
 					return {"ok": false, "text": "Нужна цель для эффекта."}

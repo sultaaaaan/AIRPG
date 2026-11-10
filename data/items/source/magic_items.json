@@ -991,7 +991,7 @@
     "id": "boots_of_the_winterlands",
     "name": "Сапоги зимних земель",
     "name_en": "Boots of the Winterlands",
-    "description": "Дают сопротивление холоду, защищают от температур 0 °F и ниже и игнорируют труднопроходимую местность из льда и снега. Требуют настройки. Механика пока не реализована.",
+    "description": "Дают сопротивление холоду; защита от температур и труднопроходимой местности пока не реализована. Требуют настройки.",
     "category": "magic_item",
     "subcategory": "wondrous",
     "tags": ["magical"],
@@ -1005,6 +1005,7 @@
       "requires_attunement": true,
       "charges_max": 0,
       "recharge": "none",
+      "resistances": ["cold"],
       "bonuses": []
     }
   },
@@ -1439,7 +1440,7 @@
     "id": "brooch_of_shielding",
     "name": "Брошь защиты",
     "name_en": "Brooch of Shielding",
-    "description": "Даёт сопротивление урону силой и иммунитет к урону «Магического снаряда». Требует настройки. Механика пока не реализована.",
+    "description": "Даёт сопротивление урону силой; иммунитет к «Магическому снаряду» пока не реализован. Требует настройки.",
     "category": "magic_item",
     "subcategory": "wondrous",
     "tags": ["magical"],
@@ -1447,12 +1448,13 @@
     "weight_lb": 0.2,
     "value_cp": 40000,
     "max_stack": 1,
-    "equip_slots": [],
+    "equip_slots": ["necklace"],
     "requirements": { "proficiency": [] },
     "magic": {
       "requires_attunement": true,
       "charges_max": 0,
       "recharge": "none",
+      "resistances": ["force"],
       "bonuses": []
     }
   },

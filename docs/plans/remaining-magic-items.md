@@ -68,6 +68,24 @@ godot --headless --path . res://tools/UiSmoke.tscn
 `set` — установка характеристики (например, Сила 19); `total_bonus` его не
 складывает, этим занимается `EquipmentState.ability_score_override`.
 
+Сопротивления задаются отдельным массивом:
+
+```json
+"magic": {
+  "requires_attunement": true,
+  "charges_max": 0,
+  "recharge": "none",
+  "resistances": ["cold"],
+  "bonuses": []
+}
+```
+
+Поддерживаемые типы: `acid`, `bludgeoning`, `cold`, `fire`, `force`,
+`lightning`, `necrotic`, `piercing`, `poison`, `psychic`, `radiant`,
+`slashing`, `thunder`. Сопротивление работает только на надетом и настроенном
+предмете; `PlayerCharacter.modify_incoming_damage` делит урон пополам, не
+складываясь с яростью.
+
 ### Используемый предмет с зарядами
 
 ```json
@@ -90,6 +108,8 @@ godot --headless --path . res://tools/UiSmoke.tscn
 Поддерживаемые эффекты: `heal`, `damage`, `condition` (`frightened`, `turned`).
 `target`: `self`, `creature`, `none`. `point` пока не поддерживается.
 Спасброски, AoE и баффы не моделируются — не обещай их в данных.
+У `damage` поле `damage_type` проходит в `modify_incoming_damage`, поэтому
+сопротивления предметов работают и для зелий/свитков.
 
 ### Расходник
 
@@ -173,8 +193,9 @@ godot --headless --path . res://tools/UiSmoke.tscn
    Glamoured Studded Leather, Dragon Scale Mail, Dwarven Plate, Sentinel и
    Spellguard Shield, Flame Tongue, Frost Brand, Sun Blade, Dragon/Giant Slayer,
    Javelin of Lightning, Dagger of Venom, Berserker Axe, Holy Avenger, Oathbow
-   и другие). Числовые +1/+2/+3 бонусы применяются; кости, сопротивления и ауры
-   пока data-only.
+   и другие). Числовые +1/+2/+3 бонусы применяются; сопротивления работают у
+   `boots_of_the_winterlands`, `brooch_of_shielding` и
+   `armor_of_invulnerability`, остальные кости и ауры пока data-only.
 4. ✅ **Wands/staves/rods** — закрыто: 28 предметов (7 стержней, 9 посохов,
    12 жезлов). Числовые бонусы, лечение/урон/испуг работают; Staff of Power,
    Staff of Striking, Staff of the Magi, Staff of the Woodlands, Staff of Thunder
@@ -190,3 +211,13 @@ godot --headless --path . res://tools/UiSmoke.tscn
 
 Не пытайся закрыть весь список за один заход: 20–30 предметов на батч
 проверяются быстрее и не ломают существующие числа.
+
+## После SRD
+
+- ✅ **Сопротивления.** `magic.resistances` + `EquipmentState.has_resistance`;
+  `damage_type` проходит от оружия и эффектов предметов в
+  `PlayerCharacter.modify_incoming_damage`.
+- Дальше: `invisibility`, `flight` и `spell` как отдельные эффекты; затем
+  постепенно переводить data-only предметы на реальные механики.
+- Тесты: `validate_data.gd` проверяет данные сопротивлений, `CombatFlowSmoke`
+  — интеграцию с игроком и настройкой.
