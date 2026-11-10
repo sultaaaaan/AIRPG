@@ -563,6 +563,83 @@ func _find_creature_by_name(creature_name: String) -> Creature:
 	return null
 
 
+# --- crafting ---------------------------------------------------------------
+
+func request_craft(recipe_id: StringName) -> void:
+	if not _is_authority() or not is_alive:
+		return
+	if multiplayer.is_server():
+		_request_craft(recipe_id)
+	else:
+		_request_craft.rpc_id(1, recipe_id)
+
+
+@rpc("any_peer", "reliable")
+func _request_craft(recipe_id: StringName) -> void:
+	if not multiplayer.is_server() or not is_alive:
+		return
+	var sender := multiplayer.get_remote_sender_id()
+	if sender != 0 and sender != get_multiplayer_authority():
+		return
+	var recipe := CraftingCatalog.find(recipe_id)
+	if recipe.is_empty():
+		return
+	var check := can_craft(recipe)
+	if not bool(check.get("ok", false)):
+		_notify_attacker(CraftingCatalog.reason_text(StringName(str(check["reason"]))), false)
+		return
+
+	for raw in recipe.get("inputs", []):
+		if raw is Dictionary:
+			inventory.remove_item(
+				StringName(str(raw.get("id", ""))),
+				maxi(1, int(raw.get("qty", 1)))
+			)
+
+	var definition := ItemDatabase.find(StringName(str(recipe.get("output", ""))))
+	if definition == null:
+		return
+	var quantity := maxi(1, int(recipe.get("output_qty", 1)))
+	var leftover := inventory.add_instance(ItemInstance.create(definition, quantity))
+	_recalculate_capacity()
+	_broadcast_inventory()
+	if leftover > 0:
+		_notify_attacker("Не хватило места, часть материалов потеряна.", false)
+	else:
+		_notify_attacker("Создано: «%s» ×%d." % [definition.display_name, quantity], true)
+
+
+func can_craft(recipe: Dictionary) -> Dictionary:
+	if not is_alive:
+		return _craft_result(false, &"dead")
+	if in_combat:
+		return _craft_result(false, &"in_combat")
+	var tool := StringName(str(recipe.get("tool", "")))
+	if tool != &"" and not inventory.has_item(tool):
+		return _craft_result(false, &"no_tool")
+	for raw in recipe.get("inputs", []):
+		if not (raw is Dictionary):
+			continue
+		var input_id := StringName(str(raw.get("id", "")))
+		var quantity := maxi(1, int(raw.get("qty", 1)))
+		if input_id == &"" or not inventory.has_item(input_id, quantity):
+			return _craft_result(false, &"no_inputs")
+	var definition := ItemDatabase.find(StringName(str(recipe.get("output", ""))))
+	if definition == null:
+		return _craft_result(false, &"no_output")
+	var output_quantity := maxi(1, int(recipe.get("output_qty", 1)))
+	if inventory.total_weight() + definition.weight_lb * output_quantity \
+			> carrying_capacity() + 0.001:
+		return _craft_result(false, &"overweight")
+	if not inventory.can_add_item(definition.id, output_quantity):
+		return _craft_result(false, &"no_space")
+	return _craft_result(true, &"")
+
+
+func _craft_result(ok: bool, reason: StringName) -> Dictionary:
+	return {"ok": ok, "reason": reason}
+
+
 func request_combat_attack(target: Creature) -> void:
 	if not _is_authority() or not is_alive or target == null:
 		return

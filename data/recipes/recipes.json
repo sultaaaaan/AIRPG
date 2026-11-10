@@ -1,0 +1,32 @@
+[
+  {
+    "id": "potion_of_healing",
+    "name": "Зелье лечения",
+    "tool": "herbalism_kit",
+    "output": "potion_of_healing",
+    "output_qty": 1,
+    "inputs": [{ "id": "healing_herb", "qty": 2 }]
+  },
+  {
+    "id": "antitoxin",
+    "name": "Антитоксин",
+    "tool": "herbalism_kit",
+    "output": "antitoxin",
+    "output_qty": 1,
+    "inputs": [
+      { "id": "healing_herb", "qty": 1 },
+      { "id": "vial", "qty": 1 }
+    ]
+  },
+  {
+    "id": "alchemists_fire",
+    "name": "Алхимический огонь",
+    "tool": "alchemists_supplies",
+    "output": "alchemists_fire",
+    "output_qty": 1,
+    "inputs": [
+      { "id": "oil", "qty": 1 },
+      { "id": "vial", "qty": 1 }
+    ]
+  }
+]

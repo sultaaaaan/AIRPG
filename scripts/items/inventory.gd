@@ -174,6 +174,23 @@ func set_capacity(value: int) -> void:
 	capacity = maxi(MAX_SLOTS, value)
 
 
+## True when `quantity` of `item_id` fits into existing stacks or free slots.
+func can_add_item(item_id: StringName, quantity: int) -> bool:
+	if quantity <= 0:
+		return true
+	var max_stack := ItemCatalog.stack_size(item_id)
+	var remaining := quantity
+	for slot in slots:
+		if slot.def_id != item_id or slot.quantity >= max_stack:
+			continue
+		var space := max_stack - slot.quantity
+		remaining -= mini(space, remaining)
+		if remaining <= 0:
+			return true
+	var needed := int(ceil(float(remaining) / float(max_stack)))
+	return slots.size() + needed <= capacity
+
+
 func find_slot(item_id: StringName) -> int:
 	for index in slots.size():
 		if slots[index].def_id == item_id:

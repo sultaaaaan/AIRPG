@@ -48,6 +48,7 @@ var _long_rest_button: Button
 var _rest_cancel_button: Button
 var _rest_bar: ProgressBar
 var _rest_label: Label
+var _craft_box: VBoxContainer
 
 
 func _ready() -> void:
@@ -252,6 +253,50 @@ func _on_cancel_rest_pressed() -> void:
 		_player.request_cancel_rest()
 
 
+func _refresh_crafting() -> void:
+	if _craft_box == null:
+		return
+	for child in _craft_box.get_children():
+		_craft_box.remove_child(child)
+		child.queue_free()
+	if _player == null:
+		return
+
+	for recipe in CraftingCatalog.load_all():
+		var button := Button.new()
+		var check := _player.can_craft(recipe)
+		button.text = str(recipe.get("name", recipe.get("id", "")))
+		button.disabled = not bool(check.get("ok", false))
+		var parts := PackedStringArray()
+		for raw in recipe.get("inputs", []):
+			if not (raw is Dictionary):
+				continue
+			var definition := ItemDatabase.find(StringName(str(raw.get("id", ""))))
+			var item_name := definition.display_name if definition != null \
+				else str(raw.get("id", ""))
+			parts.append("%d× %s" % [maxi(1, int(raw.get("qty", 1))), item_name])
+		var tool_id := StringName(str(recipe.get("tool", "")))
+		if tool_id != &"":
+			var tool_definition := ItemDatabase.find(tool_id)
+			var tool_name := tool_definition.display_name if tool_definition != null \
+				else str(tool_id)
+			parts.append("инструмент: %s" % tool_name)
+		button.tooltip_text = ", ".join(parts)
+		if not bool(check.get("ok", false)):
+			button.tooltip_text += "\n" + CraftingCatalog.reason_text(
+				StringName(str(check.get("reason", &"")))
+			)
+		button.pressed.connect(_on_craft_pressed.bind(
+			StringName(str(recipe.get("id", "")))
+		))
+		_craft_box.add_child(button)
+
+
+func _on_craft_pressed(recipe_id: StringName) -> void:
+	if _player != null:
+		_player.request_craft(recipe_id)
+
+
 func _on_container_changed() -> void:
 	if visible:
 		_refresh()
@@ -394,6 +439,11 @@ func _build_ui() -> void:
 	_rest_cancel_button.text = "Отменить отдых"
 	_rest_cancel_button.pressed.connect(_on_cancel_rest_pressed)
 	character_box.add_child(_rest_cancel_button)
+
+	character_box.add_child(_section_label("КРАФТ"))
+	_craft_box = VBoxContainer.new()
+	_craft_box.add_theme_constant_override("separation", 4)
+	character_box.add_child(_craft_box)
 
 	# Centre: equipment slots
 	var equipment_panel := PanelContainer.new()
@@ -544,6 +594,7 @@ func _refresh() -> void:
 		_add_empty_slots(_backpack_grid, Inventory.MAX_SLOTS)
 		_clear_details()
 		_refresh_rest()
+		_refresh_crafting()
 		return
 
 	var weight := _player.current_weight()
@@ -563,6 +614,7 @@ func _refresh() -> void:
 	_refresh_external()
 	_clear_details()
 	_refresh_rest()
+	_refresh_crafting()
 
 
 func _build_character_text() -> String:

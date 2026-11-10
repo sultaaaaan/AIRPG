@@ -24,9 +24,10 @@ const GRAVITY: float = 20.0
 
 ## One weighted roll when the skeleton dies.
 const LOOT_TABLE := [
-	{"id": "potion_of_healing", "weight": 45, "min": 1, "max": 1},
-	{"id": "alchemists_fire", "weight": 25, "min": 1, "max": 1},
-	{"id": "arrow", "weight": 30, "min": 5, "max": 10},
+	{"id": "potion_of_healing", "weight": 35, "min": 1, "max": 1},
+	{"id": "alchemists_fire", "weight": 20, "min": 1, "max": 1},
+	{"id": "arrow", "weight": 25, "min": 5, "max": 10},
+	{"id": "healing_herb", "weight": 20, "min": 1, "max": 2},
 ]
 
 @export var move_speed: float = 2.6

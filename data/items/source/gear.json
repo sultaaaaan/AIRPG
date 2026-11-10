@@ -1060,5 +1060,18 @@
     "value_cp": 1,
     "max_stack": 1,
     "equip_slots": []
+  },
+  {
+    "id": "healing_herb",
+    "name": "Лечебная трава",
+    "name_en": "Healing Herb",
+    "category": "material",
+    "subcategory": "herb",
+    "tags": ["material", "alchemy"],
+    "rarity": "common",
+    "weight_lb": 0.1,
+    "value_cp": 500,
+    "max_stack": 20,
+    "equip_slots": []
   }
 ]

@@ -66,6 +66,9 @@ func _ready() -> void:
 		_fail("Inventory should show 12 equipment slots")
 	if game.inventory_panel._level_button == null:
 		_fail("Inventory should expose the level-up button")
+	if game.inventory_panel._craft_box == null \
+			or game.inventory_panel._craft_box.get_child_count() != 3:
+		_fail("Inventory should show three crafting recipes")
 	if not game.inventory_panel._level_button.disabled:
 		_fail("Level-up should be disabled during combat")
 
@@ -169,6 +172,20 @@ func _ready() -> void:
 		_fail("acid should deal damage to the target")
 	if local.inventory.get_item_count(&"acid") != 0:
 		_fail("acid should be consumed")
+
+	local.server_add_item(&"healing_herb", "Лечебная трава", 2)
+	local.server_add_item(&"herbalism_kit", "Набор травника", 1)
+	if not bool(local.can_craft(CraftingCatalog.find(&"potion_of_healing"))["ok"]):
+		_fail("potion recipe should be craftable")
+	local.request_craft(&"potion_of_healing")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if local.inventory.get_item_count(&"potion_of_healing") != 1:
+		_fail("crafting should create a potion")
+	if local.inventory.get_item_count(&"healing_herb") != 0:
+		_fail("crafting should consume herbs")
+	if not local.inventory.has_item(&"herbalism_kit"):
+		_fail("crafting should keep the tool")
 
 	local.server_add_item(&"wand_of_healing", "Жезл лечения", 1)
 	var wand_uid := _uid_for(local, &"wand_of_healing")

@@ -28,6 +28,7 @@ func _initialize() -> void:
 	_smoke_equipment()
 	_smoke_rest_controller()
 	_smoke_weight_and_loot()
+	_smoke_crafting()
 	_smoke_payload()
 	_smoke_abilities()
 
@@ -1041,6 +1042,29 @@ func _smoke_weight_and_loot() -> void:
 		LootTable.roll([], rng).is_empty(),
 		true,
 		"loot table empty entries"
+	)
+
+
+## Crafting recipes reference real items and tools.
+func _smoke_crafting() -> void:
+	var recipes := CraftingCatalog.load_all()
+	print("recipes: %d" % recipes.size())
+	if recipes.is_empty():
+		_fail("crafting catalog is empty")
+	for recipe in recipes:
+		var output := StringName(str(recipe.get("output", "")))
+		_expect(ItemDatabase.has(output), true, "recipe output %s" % output)
+		var tool := StringName(str(recipe.get("tool", "")))
+		if tool != &"":
+			_expect(ItemDatabase.has(tool), true, "recipe tool %s" % tool)
+		for raw in recipe.get("inputs", []):
+			if raw is Dictionary:
+				var input_id := StringName(str(raw.get("id", "")))
+				_expect(ItemDatabase.has(input_id), true, "recipe input %s" % input_id)
+	_expect(
+		Inventory.new().can_add_item(&"arrow", 1),
+		true,
+		"inventory can_add empty"
 	)
 
 
