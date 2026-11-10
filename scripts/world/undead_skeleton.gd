@@ -57,6 +57,8 @@ var _normal_material: StandardMaterial3D
 var _turned_material: StandardMaterial3D
 var _frightened_material: StandardMaterial3D
 var _charmed_material: StandardMaterial3D
+var _poisoned_material: StandardMaterial3D
+var _restrained_material: StandardMaterial3D
 
 @onready var body: MeshInstance3D = $Body
 @onready var name_label: Label3D = $NameLabel
@@ -89,6 +91,16 @@ func _ready() -> void:
 	_charmed_material.emission_enabled = true
 	_charmed_material.emission = Color(0.8, 0.55, 0.12)
 	_charmed_material.emission_energy_multiplier = 0.7
+	_poisoned_material = StandardMaterial3D.new()
+	_poisoned_material.albedo_color = Color(0.52, 0.78, 0.4)
+	_poisoned_material.emission_enabled = true
+	_poisoned_material.emission = Color(0.18, 0.55, 0.12)
+	_poisoned_material.emission_energy_multiplier = 0.6
+	_restrained_material = StandardMaterial3D.new()
+	_restrained_material.albedo_color = Color(0.55, 0.62, 0.7)
+	_restrained_material.emission_enabled = true
+	_restrained_material.emission = Color(0.2, 0.3, 0.45)
+	_restrained_material.emission_energy_multiplier = 0.5
 	body.material_override = _normal_material
 	name_label.text = display_name
 	_remote_position = global_position
@@ -201,6 +213,11 @@ func _attack(target: Creature) -> void:
 	if is_invisible() and invisible_break_on_attack:
 		break_invisibility()
 	var natural := _rng.randi_range(1, 20)
+	var advantage := target.is_restrained()
+	var disadvantage := is_poisoned()
+	if advantage != disadvantage:
+		var second := _rng.randi_range(1, 20)
+		natural = maxi(natural, second) if advantage else mini(natural, second)
 	var total := natural + attack_bonus
 	var hit := natural != 1 and (natural == 20 or total >= target.armor_class)
 	if not hit:
@@ -430,6 +447,10 @@ func _apply_visuals() -> void:
 		body.material_override = _frightened_material
 	elif is_charmed():
 		body.material_override = _charmed_material
+	elif is_poisoned():
+		body.material_override = _poisoned_material
+	elif is_restrained():
+		body.material_override = _restrained_material
 	else:
 		body.material_override = _normal_material
 

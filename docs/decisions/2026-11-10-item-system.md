@@ -714,6 +714,9 @@ data/items/*.tres                     # сгенерированные опре�
 - Очарование: `apply_charmed(duration, source)`; очарованное существо не
   выбирает источник враждебной целью. Работает у Staff of Charming, Rod of
   Rulership и Potion of Animal Friendship.
+- Отравление и опутанность: `apply_poisoned`/`apply_restrained`. Отравление
+  даёт помеху на атаки; опутанность обнуляет движение в бою и даёт преимущество
+  атакующим. Работает у Potion of Poison и Wand of Web.
 - `damage_type` из оружия и эффектов предметов проходит в
   `PlayerCharacter.modify_incoming_damage`. `EquipmentState.has_resistance`
   собирает `magic.resistances` с надетых и настроенных предметов; сопротивление

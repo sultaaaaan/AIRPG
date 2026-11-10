@@ -30,6 +30,7 @@ func _initialize() -> void:
 	_smoke_invisibility()
 	_smoke_flight()
 	_smoke_spells_and_charm()
+	_smoke_poisoned_and_restrained()
 	_smoke_rest_controller()
 	_smoke_weight_and_loot()
 	_smoke_crafting()
@@ -1164,6 +1165,58 @@ func _smoke_spells_and_charm() -> void:
 	_expect(bool(flight.get("ok", false)), true, "spell fly resolves")
 	_expect(subject.is_flying(), true, "spell fly applies")
 	_expect(subject.fly_speed_ft, 60, "spell fly override speed")
+
+	subject.free()
+	user.free()
+
+
+## Poisoned (attack disadvantage) and restrained (no movement, attackers have
+## advantage) status timers used by traps, webs and poisons.
+func _smoke_poisoned_and_restrained() -> void:
+	var target := Creature.new()
+	target.speed_ft = 30
+	target.apply_poisoned(60.0)
+	_expect(target.is_poisoned(), true, "poisoned applied")
+	target.clear_poisoned()
+	_expect(target.is_poisoned(), false, "poisoned cleared")
+
+	target.apply_restrained(60.0)
+	_expect(target.is_restrained(), true, "restrained applied")
+	target.in_combat = true
+	target.is_current_turn = true
+	target.movement_left = target.movement_budget_units()
+	_expect(target.can_move_in_combat(), false, "restrained blocks combat movement")
+	target.clear_restrained()
+	_expect(target.can_move_in_combat(), true, "movement restored after restrained")
+	target.in_combat = false
+	target.is_current_turn = false
+	target.free()
+
+	var user := Creature.new()
+	var subject := Creature.new()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 17
+	var poisoned := ItemEffectResolver.apply_effects(
+		"Тест", [{ "type": "condition", "condition": "poisoned", "duration": 60.0 }],
+		user, subject, rng
+	)
+	_expect(bool(poisoned.get("ok", false)), true, "poisoned effect resolves")
+	_expect(subject.is_poisoned(), true, "poisoned effect applies")
+	subject.clear_poisoned()
+
+	var web := ItemEffectResolver.apply_effects(
+		"Тест", [{ "type": "spell", "spell": "web" }], user, subject, rng
+	)
+	_expect(bool(web.get("ok", false)), true, "web spell resolves")
+	_expect(subject.is_restrained(), true, "web spell restrains")
+	subject.clear_restrained()
+
+	var restrained := ItemEffectResolver.apply_effects(
+		"Тест", [{ "type": "condition", "condition": "restrained", "duration": 60.0 }],
+		user, subject, rng
+	)
+	_expect(bool(restrained.get("ok", false)), true, "restrained effect resolves")
+	_expect(subject.is_restrained(), true, "restrained effect applies")
 
 	subject.free()
 	user.free()

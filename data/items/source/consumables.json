@@ -299,7 +299,7 @@
     "id": "potion_of_poison",
     "name": "Зелье яда",
     "name_en": "Potion of Poison",
-    "description": "Выглядит как целебное зелье. При употреблении 4d6 урона ядом и спасбросок Телосложения СЛ 13 или отравление на 1 час. В игре — только урон.",
+    "description": "Выглядит как целебное зелье. При употреблении 4d6 урона ядом и отравление на 1 час. Спасбросок не моделируется.",
     "category": "consumable",
     "subcategory": "potion",
     "tags": ["magical", "consumable", "poison"],
@@ -311,7 +311,10 @@
     "use": {
       "action": "action",
       "target": "self",
-      "effects": [{ "type": "damage", "dice": "4d6", "damage_type": "poison" }],
+      "effects": [
+        { "type": "damage", "dice": "4d6", "damage_type": "poison" },
+        { "type": "condition", "condition": "poisoned", "duration": 3600.0 }
+      ],
       "consumes": true
     }
   },

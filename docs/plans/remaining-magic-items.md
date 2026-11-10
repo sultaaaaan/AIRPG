@@ -106,8 +106,9 @@ godot --headless --path . res://tools/UiSmoke.tscn
 ```
 
 Поддерживаемые эффекты: `heal`, `damage`, `condition` (`frightened`, `turned`,
-`invisible`, `charmed`) и `flight`. Плюс `spell` — именованный алиас, который
-разворачивается в эти же эффекты через `SpellEffectCatalog`. `target`: `self`,
+`invisible`, `charmed`, `poisoned`, `restrained`) и `flight`. Плюс `spell` —
+именованный алиас, который разворачивается в эти же эффекты через
+`SpellEffectCatalog`. `target`: `self`,
 `creature`, `none`. `point` пока не поддерживается. Спасброски, AoE и баффы не
 моделируются — не обещай их в данных. У `damage` поле `damage_type` проходит в
 `modify_incoming_damage`, поэтому сопротивления предметов работают и для
@@ -265,6 +266,9 @@ godot --headless --path . res://tools/UiSmoke.tscn
 - ✅ **Заклинания и очарование.** `effect: spell` + `SpellEffectCatalog`;
   `condition: charmed` не даёт очарованному выбирать очаровавшего целью.
   Работает у Staff of Charming, Rod of Rulership и Potion of Animal Friendship.
+- ✅ **Отравление и опутанность.** `poisoned` даёт помеху на атаки, `restrained`
+  обнуляет движение и даёт преимущество атакующим. Работает у Potion of Poison
+  и Wand of Web (`spell: web`).
 - Дальше: добивать data-only предметы по мере надобности, добавлять новые
   заклинания в каталог и балансировать существующие эффекты.
 - Тесты: `validate_data.gd` проверяет данные сопротивлений, невидимость, полёт,

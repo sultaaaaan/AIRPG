@@ -75,6 +75,10 @@ var fly_speed_ft: int = 0
 ## Charmed status. The source is only used server-side for targeting.
 var charmed_time: float = 0.0
 var charm_source: Creature = null
+## Poisoned imposes disadvantage on attack rolls.
+var poisoned_time: float = 0.0
+## Restrained blocks movement; attackers gain advantage against the target.
+var restrained_time: float = 0.0
 
 ## Turn-based combat state, driven by CombatManager.
 var in_combat: bool = false
@@ -126,6 +130,12 @@ func _tick_statuses(amount: float) -> void:
 		changed = true
 	if charmed_time > 0.0:
 		charmed_time = maxf(0.0, charmed_time - amount)
+		changed = true
+	if poisoned_time > 0.0:
+		poisoned_time = maxf(0.0, poisoned_time - amount)
+		changed = true
+	if restrained_time > 0.0:
+		restrained_time = maxf(0.0, restrained_time - amount)
 		changed = true
 	if changed:
 		status_changed.emit()
@@ -199,7 +209,7 @@ func begin_combat_turn() -> void:
 	is_current_turn = true
 	action_available = true
 	bonus_available = true
-	movement_left = movement_budget_units()
+	movement_left = 0.0 if is_restrained() else movement_budget_units()
 	turn_start_position = global_position
 
 
@@ -226,7 +236,7 @@ func leave_combat() -> void:
 
 
 func can_move_in_combat() -> bool:
-	return not in_combat or (is_current_turn and movement_left > 0.001)
+	return not is_restrained() and (not in_combat or (is_current_turn and movement_left > 0.001))
 
 
 func spend_action() -> bool:
@@ -359,6 +369,8 @@ func _kill() -> void:
 	clear_statuses()
 	clear_invisibility()
 	clear_flight()
+	clear_poisoned()
+	clear_restrained()
 	_on_alive_changed(false)
 	died.emit(self)
 	_broadcast_alive()
@@ -373,6 +385,8 @@ func revive_at(position: Vector3, hp: int) -> void:
 	clear_statuses()
 	clear_invisibility()
 	clear_flight()
+	clear_poisoned()
+	clear_restrained()
 	_on_alive_changed(true)
 	health_changed.emit(current_hp, max_hp)
 	_on_vitals_changed()
@@ -512,6 +526,46 @@ func is_charmed_by(source: Creature) -> bool:
 		and charm_source.is_alive
 
 
+## Poisoned: disadvantage on attack rolls.
+func apply_poisoned(duration: float) -> void:
+	if not _is_server_context() or not is_alive or duration <= 0.0:
+		return
+	poisoned_time = maxf(poisoned_time, duration)
+	status_changed.emit()
+	_broadcast_status()
+
+
+func clear_poisoned() -> void:
+	if poisoned_time <= 0.0:
+		return
+	poisoned_time = 0.0
+	status_changed.emit()
+
+
+## Restrained: speed 0; attacks against the creature have advantage.
+func apply_restrained(duration: float) -> void:
+	if not _is_server_context() or not is_alive or duration <= 0.0:
+		return
+	restrained_time = maxf(restrained_time, duration)
+	status_changed.emit()
+	_broadcast_status()
+
+
+func clear_restrained() -> void:
+	if restrained_time <= 0.0:
+		return
+	restrained_time = 0.0
+	status_changed.emit()
+
+
+func is_poisoned() -> bool:
+	return poisoned_time > 0.0
+
+
+func is_restrained() -> bool:
+	return restrained_time > 0.0
+
+
 func clear_statuses() -> void:
 	if turned_time <= 0.0 and frightened_time <= 0.0 and charmed_time <= 0.0:
 		return
@@ -541,6 +595,8 @@ func _broadcast_status() -> void:
 		"flying": flying_time,
 		"fly_speed_ft": fly_speed_ft,
 		"charmed": charmed_time,
+		"poisoned": poisoned_time,
+		"restrained": restrained_time,
 	})
 
 
@@ -558,6 +614,8 @@ func _status_sync(state: Dictionary) -> void:
 	flying_time = maxf(0.0, float(state.get("flying", 0.0)))
 	fly_speed_ft = int(state.get("fly_speed_ft", 0))
 	charmed_time = maxf(0.0, float(state.get("charmed", 0.0)))
+	poisoned_time = maxf(0.0, float(state.get("poisoned", 0.0)))
+	restrained_time = maxf(0.0, float(state.get("restrained", 0.0)))
 	status_changed.emit()
 
 

@@ -1361,6 +1361,8 @@ func _complete_rest(kind: int) -> void:
 		clear_statuses()
 		clear_invisibility()
 		clear_flight()
+		clear_poisoned()
+		clear_restrained()
 		abilities.reset_uses()
 		_restore_item_charges(false)
 		_notify_attacker("Длинный отдых завершён.", true)
@@ -1741,7 +1743,7 @@ func perform_attack(target: Creature) -> void:
 		_broadcast_ability_state()
 	var prefix := "Всплеск действий · " if free_attack else ""
 
-	var natural := _rng.randi_range(1, 20)
+	var natural := _roll_attack_d20(target)
 	if natural == 1:
 		_wear_equipped_weapon(1)
 	var total := natural + attack_bonus()
@@ -1779,6 +1781,17 @@ func perform_attack(target: Creature) -> void:
 		damage,
 		smite_note,
 	], true)
+
+
+## Advantage from a restrained target and disadvantage from poison cancel out.
+func _roll_attack_d20(target: Creature) -> int:
+	var first := _rng.randi_range(1, 20)
+	var advantage := target != null and target.is_restrained()
+	var disadvantage := is_poisoned()
+	if advantage == disadvantage:
+		return first
+	var second := _rng.randi_range(1, 20)
+	return maxi(first, second) if advantage else mini(first, second)
 
 
 ## Server-side entry point for other combatants (e.g. the undead skeleton).

@@ -32,6 +32,9 @@ const SPELLS := {
 	&"animal_friendship": [
 		{ "type": "condition", "condition": "charmed", "duration": 86400.0 },
 	],
+	&"web": [
+		{ "type": "condition", "condition": "restrained", "duration": 60.0 },
+	],
 	&"cure_wounds": [
 		{ "type": "heal", "dice": "1d8", "bonus": 2 },
 	],

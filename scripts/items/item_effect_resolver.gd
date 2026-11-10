@@ -75,6 +75,12 @@ static func apply_effects(
 					&"charmed":
 						target.apply_charmed(duration, user)
 						notes.append("очарование на %.0f с" % duration)
+					&"poisoned":
+						target.apply_poisoned(duration)
+						notes.append("отравление на %.0f с" % duration)
+					&"restrained":
+						target.apply_restrained(duration)
+						notes.append("опутанность на %.0f с" % duration)
 					_:
 						notes.append("неизвестный эффект")
 			&"flight":

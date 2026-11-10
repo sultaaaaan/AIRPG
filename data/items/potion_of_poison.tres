@@ -13,6 +13,10 @@ effects = Array[Dictionary]([{
 "damage_type": "poison",
 "dice": "4d6",
 "type": "damage"
+}, {
+"condition": "poisoned",
+"duration": 3600.0,
+"type": "condition"
 }])
 
 [resource]
@@ -20,7 +24,7 @@ script = ExtResource("2_u5irj")
 id = &"potion_of_poison"
 display_name = "Зелье яда"
 display_name_en = "Potion of Poison"
-description = "Выглядит как целебное зелье. При употреблении 4d6 урона ядом и спасбросок Телосложения СЛ 13 или отравление на 1 час. В игре — только урон."
+description = "Выглядит как целебное зелье. При употреблении 4d6 урона ядом и отравление на 1 час. Спасбросок не моделируется."
 category = 2
 subcategory = &"potion"
 tags = Array[StringName]([&"magical", &"consumable", &"poison"])

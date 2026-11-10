@@ -1,25 +1,37 @@
 [gd_resource type="Resource" script_class="ItemDefinition" format=3]
 
-[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_3rqrc"]
-[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_seh1c"]
-[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_p3kg7"]
-[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_1cieh"]
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_seh1c"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_p3kg7"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_1cieh"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_ks3t1"]
+[ext_resource type="Script" path="res://scripts/items/item_use_profile.gd" id="5_6ceor"]
 
-[sub_resource type="Resource" id="Resource_ks3t1"]
-script = ExtResource("2_seh1c")
+[sub_resource type="Resource" id="Resource_jqxnk"]
+script = ExtResource("2_p3kg7")
 requires_attunement = true
 charges_max = 7
 recharge = 1
 
-[sub_resource type="Resource" id="Resource_6ceor"]
-script = ExtResource("3_p3kg7")
+[sub_resource type="Resource" id="Resource_kto8c"]
+script = ExtResource("3_1cieh")
+
+[sub_resource type="Resource" id="Resource_656ag"]
+script = ExtResource("5_6ceor")
+target = 1
+effects = Array[Dictionary]([{
+"spell": "web",
+"type": "spell"
+}])
+consumes = false
+charges_cost = 1
+range_ft = 60
 
 [resource]
-script = ExtResource("4_1cieh")
+script = ExtResource("4_ks3t1")
 id = &"wand_of_web"
 display_name = "Жезл паутины"
 display_name_en = "Wand of Web"
-description = "7 зарядов, восстановление 1d6+1 на рассвете. Позволяет наложить «Паутину» (СЛ 13). Требует настройки. Механика пока не реализована."
+description = "7 зарядов, восстановление 1d6+1 на рассвете. Опутывает цель на 1 минуту (СЛ 13); спасбросок не моделируется. Требует настройки."
 category = 3
 subcategory = &"wand"
 tags = Array[StringName]([&"magical"])
@@ -27,5 +39,6 @@ rarity = 1
 weight_lb = 1.0
 value_cp = 40000
 equip_slots = Array[int]([10, 11])
-requirements = SubResource("Resource_6ceor")
-magic = SubResource("Resource_ks3t1")
+requirements = SubResource("Resource_kto8c")
+use = SubResource("Resource_656ag")
+magic = SubResource("Resource_jqxnk")

@@ -2278,7 +2278,7 @@
     "id": "wand_of_web",
     "name": "Жезл паутины",
     "name_en": "Wand of Web",
-    "description": "7 зарядов, восстановление 1d6+1 на рассвете. Позволяет наложить «Паутину» (СЛ 13). Требует настройки. Механика пока не реализована.",
+    "description": "7 зарядов, восстановление 1d6+1 на рассвете. Опутывает цель на 1 минуту (СЛ 13); спасбросок не моделируется. Требует настройки.",
     "category": "magic_item",
     "subcategory": "wand",
     "tags": ["magical"],
@@ -2288,6 +2288,16 @@
     "max_stack": 1,
     "equip_slots": ["main_hand", "off_hand"],
     "requirements": { "proficiency": [] },
+    "use": {
+      "action": "action",
+      "target": "creature",
+      "range_ft": 60,
+      "effects": [
+        { "type": "spell", "spell": "web" }
+      ],
+      "consumes": false,
+      "charges_cost": 1
+    },
     "magic": {
       "requires_attunement": true,
       "charges_max": 7,
