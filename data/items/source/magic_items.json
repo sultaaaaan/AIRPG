@@ -1536,5 +1536,723 @@
       "recharge": "none",
       "bonuses": []
     }
+  },
+  {
+    "id": "immovable_rod",
+    "name": "Неподвижный стержень",
+    "name_en": "Immovable Rod",
+    "description": "Действием «Использовать» фиксируется в пространстве и держит до 8000 фунтов. Настройка не требуется. Механика пока не реализована.",
+    "category": "magic_item",
+    "subcategory": "rod",
+    "tags": ["magical"],
+    "rarity": "uncommon",
+    "weight_lb": 2.0,
+    "value_cp": 40000,
+    "max_stack": 1,
+    "equip_slots": [],
+    "requirements": { "proficiency": [] },
+    "magic": {
+      "requires_attunement": false,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "rod_of_absorption",
+    "name": "Стержень поглощения",
+    "name_en": "Rod of Absorption",
+    "description": "Реакцией поглощает заклинание, нацеленное только на вас, и запасает его уровни (до 50). Запас можно тратить на ячейки заклинаний. Требует настройки. Механика пока не реализована.",
+    "category": "magic_item",
+    "subcategory": "rod",
+    "tags": ["magical"],
+    "rarity": "very_rare",
+    "weight_lb": 2.0,
+    "value_cp": 4000000,
+    "max_stack": 1,
+    "equip_slots": [],
+    "requirements": { "proficiency": [] },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "rod_of_alertness",
+    "name": "Стержень бдительности",
+    "name_en": "Rod of Alertness",
+    "description": "Даёт преимущество на Восприятие и инициативу; позволяет накладывать обнаружение и видеть невидимое. Раз в день создаёт ауру с +1 к КД и спасброскам. Требует настройки. Механика пока не реализована.",
+    "category": "magic_item",
+    "subcategory": "rod",
+    "tags": ["magical"],
+    "rarity": "very_rare",
+    "weight_lb": 2.0,
+    "value_cp": 4000000,
+    "max_stack": 1,
+    "equip_slots": [],
+    "requirements": { "proficiency": [] },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 1,
+      "recharge": "dawn",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "rod_of_lordly_might",
+    "name": "Стержень владычества",
+    "name_en": "Rod of Lordly Might",
+    "description": "Функционирует как магическая булава +3; кнопки превращают его в меч, топор, копьё или лестницу и дают эффекты. Числовой бонус применяется, остальное пока не моделируется.",
+    "category": "magic_item",
+    "subcategory": "rod",
+    "tags": ["magical"],
+    "rarity": "legendary",
+    "weight_lb": 5.0,
+    "value_cp": 20000000,
+    "max_stack": 1,
+    "equip_slots": ["main_hand", "off_hand"],
+    "requirements": { "proficiency": ["simple"] },
+    "weapon": {
+      "damage": "1d6",
+      "damage_type": "bludgeoning",
+      "properties": [],
+      "range_normal_ft": 5,
+      "reach_ft": 5,
+      "range_units": 2.2,
+      "ability": "strength",
+      "category": "simple",
+      "ranged": false,
+      "mastery": "sap"
+    },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": [
+        { "stat": "attack", "value": 3 },
+        { "stat": "damage", "value": 3 }
+      ]
+    }
+  },
+  {
+    "id": "rod_of_resurrection",
+    "name": "Стержень воскрешения",
+    "name_en": "Rod of Resurrection",
+    "description": "5 зарядов, 1 восстанавливается на рассвете. Позволяет наложить «Лечение» (1 заряд) или «Воскрешение» (5 зарядов). Требует настройки. Механика пока не реализована.",
+    "category": "magic_item",
+    "subcategory": "rod",
+    "tags": ["magical"],
+    "rarity": "legendary",
+    "weight_lb": 2.0,
+    "value_cp": 20000000,
+    "max_stack": 1,
+    "equip_slots": [],
+    "requirements": { "proficiency": [] },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 5,
+      "recharge": "dawn",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "rod_of_rulership",
+    "name": "Стержень правления",
+    "name_en": "Rod of Rulership",
+    "description": "Раз в день действием магии заставляет выбранных существ в 120 футах пройти спасбросок Мудрости СЛ 15 или стать очарованными на 8 часов. Требует настройки. Механика пока не реализована.",
+    "category": "magic_item",
+    "subcategory": "rod",
+    "tags": ["magical"],
+    "rarity": "rare",
+    "weight_lb": 2.0,
+    "value_cp": 400000,
+    "max_stack": 1,
+    "equip_slots": [],
+    "requirements": { "proficiency": [] },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 1,
+      "recharge": "dawn",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "rod_of_security",
+    "name": "Стержень безопасности",
+    "name_en": "Rod of Security",
+    "description": "Действием магии переносит вас и до 199 существ в безопасный демиплан до 200 дней, где отдых восстанавливает HP. Раз в 10 дней. Настройка не требуется. Механика пока не реализована.",
+    "category": "magic_item",
+    "subcategory": "rod",
+    "tags": ["magical"],
+    "rarity": "very_rare",
+    "weight_lb": 2.0,
+    "value_cp": 4000000,
+    "max_stack": 1,
+    "equip_slots": [],
+    "requirements": { "proficiency": [] },
+    "magic": {
+      "requires_attunement": false,
+      "charges_max": 1,
+      "recharge": "none",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "staff_of_charming",
+    "name": "Посох очарования",
+    "name_en": "Staff of Charming",
+    "description": "10 зарядов, восстановление 1d8+2 на рассвете. Позволяет накладывать «Очарование личности», «Приказ» и «Понимание языков», отражать и resist очарование. Требует настройки. Механика пока не реализована.",
+    "category": "magic_item",
+    "subcategory": "staff",
+    "tags": ["magical"],
+    "rarity": "rare",
+    "weight_lb": 4.0,
+    "value_cp": 400000,
+    "max_stack": 1,
+    "equip_slots": [],
+    "requirements": { "proficiency": [] },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 10,
+      "recharge": "dawn",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "staff_of_power",
+    "name": "Посох силы",
+    "name_en": "Staff of Power",
+    "description": "+2 к атаке и урону как боевой посох, +2 к КД и спасброскам; 20 зарядов, заклинания не моделируются. Требует настройки.",
+    "category": "magic_item",
+    "subcategory": "staff",
+    "tags": ["magical"],
+    "rarity": "very_rare",
+    "weight_lb": 4.0,
+    "value_cp": 4000000,
+    "max_stack": 1,
+    "equip_slots": ["main_hand", "off_hand"],
+    "requirements": { "proficiency": ["simple"] },
+    "weapon": {
+      "damage": "1d6",
+      "damage_type": "bludgeoning",
+      "properties": ["versatile"],
+      "versatile_damage": "1d8",
+      "range_normal_ft": 5,
+      "reach_ft": 5,
+      "range_units": 2.2,
+      "ability": "strength",
+      "category": "simple",
+      "ranged": false,
+      "mastery": "topple"
+    },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 20,
+      "recharge": "dawn",
+      "bonuses": [
+        { "stat": "attack", "value": 2 },
+        { "stat": "damage", "value": 2 },
+        { "stat": "ac", "value": 2 },
+        { "stat": "saving_throws", "value": 2 }
+      ]
+    }
+  },
+  {
+    "id": "staff_of_striking",
+    "name": "Посох удара",
+    "name_en": "Staff of Striking",
+    "description": "+3 к атаке и урону как боевой посох; 10 зарядов, можно тратить до 3 на +1d6 силой за заряд. Дополнительный урон пока не моделируется. Требует настройки.",
+    "category": "magic_item",
+    "subcategory": "staff",
+    "tags": ["magical"],
+    "rarity": "very_rare",
+    "weight_lb": 4.0,
+    "value_cp": 4000000,
+    "max_stack": 1,
+    "equip_slots": ["main_hand", "off_hand"],
+    "requirements": { "proficiency": ["simple"] },
+    "weapon": {
+      "damage": "1d6",
+      "damage_type": "bludgeoning",
+      "properties": ["versatile"],
+      "versatile_damage": "1d8",
+      "range_normal_ft": 5,
+      "reach_ft": 5,
+      "range_units": 2.2,
+      "ability": "strength",
+      "category": "simple",
+      "ranged": false,
+      "mastery": "topple"
+    },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 10,
+      "recharge": "dawn",
+      "bonuses": [
+        { "stat": "attack", "value": 3 },
+        { "stat": "damage", "value": 3 }
+      ]
+    }
+  },
+  {
+    "id": "staff_of_swarming_insects",
+    "name": "Посох роя насекомых",
+    "name_en": "Staff of Swarming Insects",
+    "description": "10 зарядов, восстановление 1d6+4 на рассвете. Создаёт облако насекомых и позволяет накладывать «Гигантское насекомое» и «Чумной рой». Требует настройки. Механика пока не реализована.",
+    "category": "magic_item",
+    "subcategory": "staff",
+    "tags": ["magical"],
+    "rarity": "rare",
+    "weight_lb": 4.0,
+    "value_cp": 400000,
+    "max_stack": 1,
+    "equip_slots": [],
+    "requirements": { "proficiency": [] },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 10,
+      "recharge": "dawn",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "staff_of_the_magi",
+    "name": "Посох магов",
+    "name_en": "Staff of the Magi",
+    "description": "+2 к атаке и урону как боевой посох; 50 зарядов, поглощение заклинаний, преимущество на спасброски от магии и набор заклинаний. Заклинания пока не моделируются. Требует настройки.",
+    "category": "magic_item",
+    "subcategory": "staff",
+    "tags": ["magical"],
+    "rarity": "legendary",
+    "weight_lb": 4.0,
+    "value_cp": 20000000,
+    "max_stack": 1,
+    "equip_slots": ["main_hand", "off_hand"],
+    "requirements": { "proficiency": ["simple"] },
+    "weapon": {
+      "damage": "1d6",
+      "damage_type": "bludgeoning",
+      "properties": ["versatile"],
+      "versatile_damage": "1d8",
+      "range_normal_ft": 5,
+      "reach_ft": 5,
+      "range_units": 2.2,
+      "ability": "strength",
+      "category": "simple",
+      "ranged": false,
+      "mastery": "topple"
+    },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 50,
+      "recharge": "dawn",
+      "bonuses": [
+        { "stat": "attack", "value": 2 },
+        { "stat": "damage", "value": 2 }
+      ]
+    }
+  },
+  {
+    "id": "staff_of_the_python",
+    "name": "Посох питона",
+    "name_en": "Staff of the Python",
+    "description": "Действием магии превращается в гигантского удава под вашим контролем. Бонусным действием возвращается в форму посоха. Требует настройки. Механика пока не реализована.",
+    "category": "magic_item",
+    "subcategory": "staff",
+    "tags": ["magical"],
+    "rarity": "uncommon",
+    "weight_lb": 4.0,
+    "value_cp": 40000,
+    "max_stack": 1,
+    "equip_slots": [],
+    "requirements": { "proficiency": [] },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "staff_of_the_woodlands",
+    "name": "Посох лесных земель",
+    "name_en": "Staff of the Woodlands",
+    "description": "+2 к атаке и урону как боевой посох; 6 зарядов, заклинания природы и превращение в дерево не моделируются. Требует настройки.",
+    "category": "magic_item",
+    "subcategory": "staff",
+    "tags": ["magical"],
+    "rarity": "rare",
+    "weight_lb": 4.0,
+    "value_cp": 400000,
+    "max_stack": 1,
+    "equip_slots": ["main_hand", "off_hand"],
+    "requirements": { "proficiency": ["simple"] },
+    "weapon": {
+      "damage": "1d6",
+      "damage_type": "bludgeoning",
+      "properties": ["versatile"],
+      "versatile_damage": "1d8",
+      "range_normal_ft": 5,
+      "reach_ft": 5,
+      "range_units": 2.2,
+      "ability": "strength",
+      "category": "simple",
+      "ranged": false,
+      "mastery": "topple"
+    },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 6,
+      "recharge": "dawn",
+      "bonuses": [
+        { "stat": "attack", "value": 2 },
+        { "stat": "damage", "value": 2 }
+      ]
+    }
+  },
+  {
+    "id": "staff_of_thunder_and_lightning",
+    "name": "Посох грома и молний",
+    "name_en": "Staff of Thunder and Lightning",
+    "description": "+2 к атаке и урону как боевой посох. Раз в день — молния 9d6 (СЛ 17 Ловкости, линия 120 футов); в игре одна цель без спасброска. Остальные свойства не моделируются. Требует настройки.",
+    "category": "magic_item",
+    "subcategory": "staff",
+    "tags": ["magical"],
+    "rarity": "very_rare",
+    "weight_lb": 4.0,
+    "value_cp": 4000000,
+    "max_stack": 1,
+    "equip_slots": ["main_hand", "off_hand"],
+    "requirements": { "proficiency": ["simple"] },
+    "weapon": {
+      "damage": "1d6",
+      "damage_type": "bludgeoning",
+      "properties": ["versatile"],
+      "versatile_damage": "1d8",
+      "range_normal_ft": 5,
+      "reach_ft": 5,
+      "range_units": 2.2,
+      "ability": "strength",
+      "category": "simple",
+      "ranged": false,
+      "mastery": "topple"
+    },
+    "use": {
+      "action": "action",
+      "target": "creature",
+      "range_ft": 120,
+      "effects": [
+        { "type": "damage", "dice": "9d6", "damage_type": "lightning" }
+      ],
+      "consumes": false,
+      "charges_cost": 1
+    },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 1,
+      "recharge": "dawn",
+      "bonuses": [
+        { "stat": "attack", "value": 2 },
+        { "stat": "damage", "value": 2 }
+      ]
+    }
+  },
+  {
+    "id": "staff_of_withering",
+    "name": "Посох увядания",
+    "name_en": "Staff of Withering",
+    "description": "Можно бить как боевой посох; 3 заряда, при попадании +2d10 некротического урона и помеха на проверки Силы и Телосложения. Дополнительный урон пока не моделируется. Требует настройки.",
+    "category": "magic_item",
+    "subcategory": "staff",
+    "tags": ["magical"],
+    "rarity": "rare",
+    "weight_lb": 4.0,
+    "value_cp": 400000,
+    "max_stack": 1,
+    "equip_slots": ["main_hand", "off_hand"],
+    "requirements": { "proficiency": ["simple"] },
+    "weapon": {
+      "damage": "1d6",
+      "damage_type": "bludgeoning",
+      "properties": ["versatile"],
+      "versatile_damage": "1d8",
+      "range_normal_ft": 5,
+      "reach_ft": 5,
+      "range_units": 2.2,
+      "ability": "strength",
+      "category": "simple",
+      "ranged": false,
+      "mastery": "topple"
+    },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 3,
+      "recharge": "dawn",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "wand_of_binding",
+    "name": "Жезл сковывания",
+    "name_en": "Wand of Binding",
+    "description": "7 зарядов, восстановление 1d6+1 на рассвете. Позволяет накладывать «Подчинение зверя» (2 заряда) и «Подчинение монстра» (5 зарядов), СЛ 17. Требует настройки. Механика пока не реализована.",
+    "category": "magic_item",
+    "subcategory": "wand",
+    "tags": ["magical"],
+    "rarity": "rare",
+    "weight_lb": 1.0,
+    "value_cp": 400000,
+    "max_stack": 1,
+    "equip_slots": ["main_hand", "off_hand"],
+    "requirements": { "proficiency": [] },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 7,
+      "recharge": "dawn",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "wand_of_enemy_detection",
+    "name": "Жезл обнаружения врагов",
+    "name_en": "Wand of Enemy Detection",
+    "description": "7 зарядов, восстановление 1d6+1 на рассвете. Действием магии на 1 минуту указывает направление к ближайшему враждебному существу в 60 футах. Требует настройки. Механика пока не реализована.",
+    "category": "magic_item",
+    "subcategory": "wand",
+    "tags": ["magical"],
+    "rarity": "rare",
+    "weight_lb": 1.0,
+    "value_cp": 400000,
+    "max_stack": 1,
+    "equip_slots": ["main_hand", "off_hand"],
+    "requirements": { "proficiency": [] },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 7,
+      "recharge": "dawn",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "wand_of_fear",
+    "name": "Жезл страха",
+    "name_en": "Wand of Fear",
+    "description": "7 зарядов, восстановление 1d6+1 на рассвете. «Приказ» (1 заряд) или «Страх» (3 заряда, конус 60 футов, СЛ 15). В игре — 3 заряда, одна цель, испуг на 1 минуту без спасброска.",
+    "category": "magic_item",
+    "subcategory": "wand",
+    "tags": ["magical"],
+    "rarity": "rare",
+    "weight_lb": 1.0,
+    "value_cp": 400000,
+    "max_stack": 1,
+    "equip_slots": ["main_hand", "off_hand"],
+    "requirements": { "proficiency": [] },
+    "use": {
+      "action": "action",
+      "target": "creature",
+      "range_ft": 60,
+      "effects": [
+        { "type": "condition", "condition": "frightened", "duration": 60.0 }
+      ],
+      "consumes": false,
+      "charges_cost": 3
+    },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 7,
+      "recharge": "dawn",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "wand_of_magic_detection",
+    "name": "Жезл обнаружения магии",
+    "name_en": "Wand of Magic Detection",
+    "description": "3 заряда, восстановление 1d3 на рассвете. Позволяет накладывать «Обнаружение магии». Настройка не требуется. Механика пока не реализована.",
+    "category": "magic_item",
+    "subcategory": "wand",
+    "tags": ["magical"],
+    "rarity": "uncommon",
+    "weight_lb": 1.0,
+    "value_cp": 40000,
+    "max_stack": 1,
+    "equip_slots": ["main_hand", "off_hand"],
+    "requirements": { "proficiency": [] },
+    "magic": {
+      "requires_attunement": false,
+      "charges_max": 3,
+      "recharge": "dawn",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "wand_of_paralysis",
+    "name": "Жезл паралича",
+    "name_en": "Wand of Paralysis",
+    "description": "7 зарядов, восстановление 1d6+1 на рассвете. Луч в 60 футах: спасбросок Телосложения СЛ 15 или паралич на 1 минуту. Требует настройки. Механика пока не реализована.",
+    "category": "magic_item",
+    "subcategory": "wand",
+    "tags": ["magical"],
+    "rarity": "rare",
+    "weight_lb": 1.0,
+    "value_cp": 400000,
+    "max_stack": 1,
+    "equip_slots": ["main_hand", "off_hand"],
+    "requirements": { "proficiency": [] },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 7,
+      "recharge": "dawn",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "wand_of_polymorph",
+    "name": "Жезл превращения",
+    "name_en": "Wand of Polymorph",
+    "description": "7 зарядов, восстановление 1d6+1 на рассвете. Позволяет наложить «Превращение» (СЛ 15). Требует настройки. Механика пока не реализована.",
+    "category": "magic_item",
+    "subcategory": "wand",
+    "tags": ["magical"],
+    "rarity": "very_rare",
+    "weight_lb": 1.0,
+    "value_cp": 4000000,
+    "max_stack": 1,
+    "equip_slots": ["main_hand", "off_hand"],
+    "requirements": { "proficiency": [] },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 7,
+      "recharge": "dawn",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "wand_of_secrets",
+    "name": "Жезл секретов",
+    "name_en": "Wand of Secrets",
+    "description": "3 заряда, восстановление 1d3 на рассвете. Указывает ближайшую секретную дверь или ловушку в 60 футах. Настройка не требуется. Механика пока не реализована.",
+    "category": "magic_item",
+    "subcategory": "wand",
+    "tags": ["magical"],
+    "rarity": "uncommon",
+    "weight_lb": 1.0,
+    "value_cp": 40000,
+    "max_stack": 1,
+    "equip_slots": ["main_hand", "off_hand"],
+    "requirements": { "proficiency": [] },
+    "magic": {
+      "requires_attunement": false,
+      "charges_max": 3,
+      "recharge": "dawn",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "wand_of_the_war_mage_plus_1",
+    "name": "Жезл боевого мага +1",
+    "name_en": "Wand of the War Mage, +1",
+    "description": "Даёт +1 к атакам заклинаниями и игнорирует укрытие на половину. Требует настройки. Атаки заклинаниями пока не учитывают бонус предмета.",
+    "category": "magic_item",
+    "subcategory": "wand",
+    "tags": ["magical"],
+    "rarity": "uncommon",
+    "weight_lb": 1.0,
+    "value_cp": 40000,
+    "max_stack": 1,
+    "equip_slots": ["main_hand", "off_hand"],
+    "requirements": { "proficiency": [] },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "wand_of_the_war_mage_plus_2",
+    "name": "Жезл боевого мага +2",
+    "name_en": "Wand of the War Mage, +2",
+    "description": "Даёт +2 к атакам заклинаниями и игнорирует укрытие на половину. Требует настройки. Атаки заклинаниями пока не учитывают бонус предмета.",
+    "category": "magic_item",
+    "subcategory": "wand",
+    "tags": ["magical"],
+    "rarity": "rare",
+    "weight_lb": 1.0,
+    "value_cp": 400000,
+    "max_stack": 1,
+    "equip_slots": ["main_hand", "off_hand"],
+    "requirements": { "proficiency": [] },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "wand_of_the_war_mage_plus_3",
+    "name": "Жезл боевого мага +3",
+    "name_en": "Wand of the War Mage, +3",
+    "description": "Даёт +3 к атакам заклинаниями и игнорирует укрытие на половину. Требует настройки. Атаки заклинаниями пока не учитывают бонус предмета.",
+    "category": "magic_item",
+    "subcategory": "wand",
+    "tags": ["magical"],
+    "rarity": "very_rare",
+    "weight_lb": 1.0,
+    "value_cp": 4000000,
+    "max_stack": 1,
+    "equip_slots": ["main_hand", "off_hand"],
+    "requirements": { "proficiency": [] },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "wand_of_web",
+    "name": "Жезл паутины",
+    "name_en": "Wand of Web",
+    "description": "7 зарядов, восстановление 1d6+1 на рассвете. Позволяет наложить «Паутину» (СЛ 13). Требует настройки. Механика пока не реализована.",
+    "category": "magic_item",
+    "subcategory": "wand",
+    "tags": ["magical"],
+    "rarity": "uncommon",
+    "weight_lb": 1.0,
+    "value_cp": 40000,
+    "max_stack": 1,
+    "equip_slots": ["main_hand", "off_hand"],
+    "requirements": { "proficiency": [] },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 7,
+      "recharge": "dawn",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "wand_of_wonder",
+    "name": "Жезл чудес",
+    "name_en": "Wand of Wonder",
+    "description": "7 зарядов, восстановление 1d6+1 на рассвете. Действием магии вызывает случайный эффект по таблице (урон, свет, превращение и другое). Требует настройки. Механика пока не реализована.",
+    "category": "magic_item",
+    "subcategory": "wand",
+    "tags": ["magical"],
+    "rarity": "rare",
+    "weight_lb": 1.0,
+    "value_cp": 400000,
+    "max_stack": 1,
+    "equip_slots": ["main_hand", "off_hand"],
+    "requirements": { "proficiency": [] },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 7,
+      "recharge": "dawn",
+      "bonuses": []
+    }
   }
 ]

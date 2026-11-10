@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_pf8bt"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_jdeaj"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_hvtjm"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_mdeef"]
+
+[sub_resource type="Resource" id="Resource_clo7o"]
+script = ExtResource("2_jdeaj")
+charges_max = 1
+
+[sub_resource type="Resource" id="Resource_p750e"]
+script = ExtResource("3_hvtjm")
+
+[resource]
+script = ExtResource("4_mdeef")
+id = &"rod_of_security"
+display_name = "Стержень безопасности"
+display_name_en = "Rod of Security"
+description = "Действием магии переносит вас и до 199 существ в безопасный демиплан до 200 дней, где отдых восстанавливает HP. Раз в 10 дней. Настройка не требуется. Механика пока не реализована."
+category = 3
+subcategory = &"rod"
+tags = Array[StringName]([&"magical"])
+rarity = 3
+weight_lb = 2.0
+value_cp = 4000000
+requirements = SubResource("Resource_p750e")
+magic = SubResource("Resource_clo7o")

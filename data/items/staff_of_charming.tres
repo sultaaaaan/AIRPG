@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_wveqr"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_eeufi"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_sbndv"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_me7oa"]
+
+[sub_resource type="Resource" id="Resource_ptvqd"]
+script = ExtResource("2_eeufi")
+requires_attunement = true
+charges_max = 10
+recharge = 1
+
+[sub_resource type="Resource" id="Resource_rrs2o"]
+script = ExtResource("3_sbndv")
+
+[resource]
+script = ExtResource("4_me7oa")
+id = &"staff_of_charming"
+display_name = "Посох очарования"
+display_name_en = "Staff of Charming"
+description = "10 зарядов, восстановление 1d8+2 на рассвете. Позволяет накладывать «Очарование личности», «Приказ» и «Понимание языков», отражать и resist очарование. Требует настройки. Механика пока не реализована."
+category = 3
+subcategory = &"staff"
+tags = Array[StringName]([&"magical"])
+rarity = 2
+weight_lb = 4.0
+value_cp = 400000
+requirements = SubResource("Resource_rrs2o")
+magic = SubResource("Resource_ptvqd")

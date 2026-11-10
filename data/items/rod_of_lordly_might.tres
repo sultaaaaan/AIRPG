@@ -1,0 +1,54 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_076nk"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_6ivd4"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_23j1v"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_oxysl"]
+[ext_resource type="Script" path="res://scripts/items/weapon_profile.gd" id="5_qrmux"]
+
+[sub_resource type="Resource" id="Resource_6o5ay"]
+script = ExtResource("1_076nk")
+stat = &"attack"
+value = 3
+source = &"rod_of_lordly_might"
+
+[sub_resource type="Resource" id="Resource_nx0xb"]
+script = ExtResource("1_076nk")
+stat = &"damage"
+value = 3
+source = &"rod_of_lordly_might"
+
+[sub_resource type="Resource" id="Resource_sm7h5"]
+script = ExtResource("2_6ivd4")
+requires_attunement = true
+bonuses = Array[ExtResource("1_076nk")]([SubResource("Resource_6o5ay"), SubResource("Resource_nx0xb")])
+
+[sub_resource type="Resource" id="Resource_hggvw"]
+script = ExtResource("3_23j1v")
+proficiency = Array[StringName]([&"simple"])
+
+[sub_resource type="Resource" id="Resource_tllmg"]
+script = ExtResource("5_qrmux")
+damage = "1d6"
+damage_type = &"bludgeoning"
+range_normal_ft = 5
+reach_ft = 5
+range_units = 2.2
+mastery = &"sap"
+
+[resource]
+script = ExtResource("4_oxysl")
+id = &"rod_of_lordly_might"
+display_name = "Стержень владычества"
+display_name_en = "Rod of Lordly Might"
+description = "Функционирует как магическая булава +3; кнопки превращают его в меч, топор, копьё или лестницу и дают эффекты. Числовой бонус применяется, остальное пока не моделируется."
+category = 3
+subcategory = &"rod"
+tags = Array[StringName]([&"magical"])
+rarity = 4
+weight_lb = 5.0
+value_cp = 20000000
+equip_slots = Array[int]([10, 11])
+requirements = SubResource("Resource_hggvw")
+weapon = SubResource("Resource_tllmg")
+magic = SubResource("Resource_sm7h5")

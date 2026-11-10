@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_wmw4j"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_bap0o"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_tywtc"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_hbo77"]
+
+[sub_resource type="Resource" id="Resource_syuyr"]
+script = ExtResource("2_bap0o")
+requires_attunement = true
+
+[sub_resource type="Resource" id="Resource_w8aln"]
+script = ExtResource("3_tywtc")
+
+[resource]
+script = ExtResource("4_hbo77")
+id = &"staff_of_the_python"
+display_name = "Посох питона"
+display_name_en = "Staff of the Python"
+description = "Действием магии превращается в гигантского удава под вашим контролем. Бонусным действием возвращается в форму посоха. Требует настройки. Механика пока не реализована."
+category = 3
+subcategory = &"staff"
+tags = Array[StringName]([&"magical"])
+rarity = 1
+weight_lb = 4.0
+value_cp = 40000
+requirements = SubResource("Resource_w8aln")
+magic = SubResource("Resource_syuyr")

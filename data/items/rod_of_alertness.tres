@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_mdvtm"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_me7la"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_vo2jj"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_iwskc"]
+
+[sub_resource type="Resource" id="Resource_uskpw"]
+script = ExtResource("2_me7la")
+requires_attunement = true
+charges_max = 1
+recharge = 1
+
+[sub_resource type="Resource" id="Resource_ty88x"]
+script = ExtResource("3_vo2jj")
+
+[resource]
+script = ExtResource("4_iwskc")
+id = &"rod_of_alertness"
+display_name = "Стержень бдительности"
+display_name_en = "Rod of Alertness"
+description = "Даёт преимущество на Восприятие и инициативу; позволяет накладывать обнаружение и видеть невидимое. Раз в день создаёт ауру с +1 к КД и спасброскам. Требует настройки. Механика пока не реализована."
+category = 3
+subcategory = &"rod"
+tags = Array[StringName]([&"magical"])
+rarity = 3
+weight_lb = 2.0
+value_cp = 4000000
+requirements = SubResource("Resource_ty88x")
+magic = SubResource("Resource_uskpw")

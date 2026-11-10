@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_jcbdw"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_3rjxd"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_x44lv"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_0dpnm"]
+
+[sub_resource type="Resource" id="Resource_4bt5k"]
+script = ExtResource("2_3rjxd")
+requires_attunement = true
+charges_max = 7
+recharge = 1
+
+[sub_resource type="Resource" id="Resource_wa7sj"]
+script = ExtResource("3_x44lv")
+
+[resource]
+script = ExtResource("4_0dpnm")
+id = &"wand_of_polymorph"
+display_name = "Жезл превращения"
+display_name_en = "Wand of Polymorph"
+description = "7 зарядов, восстановление 1d6+1 на рассвете. Позволяет наложить «Превращение» (СЛ 15). Требует настройки. Механика пока не реализована."
+category = 3
+subcategory = &"wand"
+tags = Array[StringName]([&"magical"])
+rarity = 3
+weight_lb = 1.0
+value_cp = 4000000
+equip_slots = Array[int]([10, 11])
+requirements = SubResource("Resource_wa7sj")
+magic = SubResource("Resource_4bt5k")

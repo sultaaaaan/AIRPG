@@ -1,0 +1,72 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_s3b6h"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_aun66"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_80a73"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_llcrb"]
+[ext_resource type="Script" path="res://scripts/items/item_use_profile.gd" id="5_x8aay"]
+[ext_resource type="Script" path="res://scripts/items/weapon_profile.gd" id="6_e7bow"]
+
+[sub_resource type="Resource" id="Resource_qwwsh"]
+script = ExtResource("1_s3b6h")
+stat = &"attack"
+value = 2
+source = &"staff_of_thunder_and_lightning"
+
+[sub_resource type="Resource" id="Resource_jdyrh"]
+script = ExtResource("1_s3b6h")
+stat = &"damage"
+value = 2
+source = &"staff_of_thunder_and_lightning"
+
+[sub_resource type="Resource" id="Resource_hsbce"]
+script = ExtResource("2_aun66")
+requires_attunement = true
+charges_max = 1
+recharge = 1
+bonuses = Array[ExtResource("1_s3b6h")]([SubResource("Resource_qwwsh"), SubResource("Resource_jdyrh")])
+
+[sub_resource type="Resource" id="Resource_771it"]
+script = ExtResource("3_80a73")
+proficiency = Array[StringName]([&"simple"])
+
+[sub_resource type="Resource" id="Resource_a4no8"]
+script = ExtResource("5_x8aay")
+target = 1
+effects = Array[Dictionary]([{
+"damage_type": "lightning",
+"dice": "9d6",
+"type": "damage"
+}])
+consumes = false
+charges_cost = 1
+range_ft = 120
+
+[sub_resource type="Resource" id="Resource_y5ik3"]
+script = ExtResource("6_e7bow")
+damage = "1d6"
+damage_type = &"bludgeoning"
+properties = Array[StringName]([&"versatile"])
+versatile_damage = "1d8"
+range_normal_ft = 5
+reach_ft = 5
+range_units = 2.2
+mastery = &"topple"
+
+[resource]
+script = ExtResource("4_llcrb")
+id = &"staff_of_thunder_and_lightning"
+display_name = "Посох грома и молний"
+display_name_en = "Staff of Thunder and Lightning"
+description = "+2 к атаке и урону как боевой посох. Раз в день — молния 9d6 (СЛ 17 Ловкости, линия 120 футов); в игре одна цель без спасброска. Остальные свойства не моделируются. Требует настройки."
+category = 3
+subcategory = &"staff"
+tags = Array[StringName]([&"magical"])
+rarity = 3
+weight_lb = 4.0
+value_cp = 4000000
+equip_slots = Array[int]([10, 11])
+requirements = SubResource("Resource_771it")
+weapon = SubResource("Resource_y5ik3")
+use = SubResource("Resource_a4no8")
+magic = SubResource("Resource_hsbce")

@@ -1,11 +1,11 @@
 # Handoff — remaining magic items
 
-Статус на 2026-11-10: **341 предмет**, SRD-манифест **323 covered / 3 pending
-под-батча**. Кольца, wondrous и оружие/броня закрыты (`magic_items_rings`,
-`magic_items_wondrous`, `magic_items_weapons_armor`), остались
-wands/staves/rods, potions/scrolls и artifacts. Крафт, отдых, экипировка,
-использование, контейнеры, прочность и ремонт уже работают. Этот файл — точка
-входа для новой сессии.
+Статус на 2026-11-10: **369 предметов**, SRD-манифест **351 covered / 2 pending
+под-батча**. Кольца, wondrous, оружие/броня и жезлы/посохи/стержни закрыты
+(`magic_items_rings`, `magic_items_wondrous`, `magic_items_weapons_armor`,
+`magic_items_wands_staves_rods`), остались potions/scrolls и artifacts. Крафт,
+отдых, экипировка, использование, контейнеры, прочность и ремонт уже работают.
+Этот файл — точка входа для новой сессии.
 
 ## Как начать новую сессию
 
@@ -19,7 +19,7 @@ godot --headless --path . res://tools/UiSmoke.tscn
 ```
 
 3. Возьми следующий pending-под-батч из `srd_manifest.json` (сейчас первым идёт
-   `magic_items_wands_staves_rods`) и нарежь его на 20–30 предметов.
+   `magic_items_potions_scrolls`) и нарежь его на 20–30 предметов.
 4. Для каждого батча: JSON → генератор → валидатор → smoke-тесты → коммит.
 5. В конце закрой все pending-под-батчи.
 
@@ -117,9 +117,8 @@ godot --headless --path . res://tools/UiSmoke.tscn
 ## Порядок добавления батча
 
 1. **Манифест.** Держи в `srd_manifest.json` отдельный под-батч на каждый заход.
-   Сейчас pending-батчи: `magic_items_wands_staves_rods`,
-   `magic_items_potions_scrolls`, `magic_items_artifacts`. Если под-батч больше
-   30 предметов — раздели его.
+   Сейчас pending-батчи: `magic_items_potions_scrolls`,
+   `magic_items_artifacts`. Если под-батч больше 30 предметов — раздели его.
 2. **JSON.** Добавь предметы в нужный source-файл. `id` — стабильный snake_case,
    `name` — русский, `name_en` — английский.
 3. **Генератор.**
@@ -180,7 +179,10 @@ godot --headless --path . res://tools/UiSmoke.tscn
    Javelin of Lightning, Dagger of Venom, Berserker Axe, Holy Avenger, Oathbow
    и другие). Числовые +1/+2/+3 бонусы применяются; кости, сопротивления и ауры
    пока data-only.
-4. **Wands/staves/rods** — заряжаемые, с `use` и `charges_max`.
+4. ✅ **Wands/staves/rods** — закрыто: 28 предметов (7 стержней, 9 посохов,
+   12 жезлов). Числовые бонусы, лечение/урон/испуг работают; Staff of Power,
+   Staff of Striking, Staff of the Magi, Staff of the Woodlands, Staff of Thunder
+   and Lightning, Staff of Withering и Rod of Lordly Might бьют как посох/булава.
 5. **Potions/scrolls** — лечение, невидимость, полёт, сила великанов; свитки
    заклинаний с уроном/лечением.
 6. **Artifacts** — легендарные предметы; чаще data-only, `rarity: "artifact"`.

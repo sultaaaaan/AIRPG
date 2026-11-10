@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_lbt8x"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_cefbf"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_jpcdt"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_o54rm"]
+
+[sub_resource type="Resource" id="Resource_ynota"]
+script = ExtResource("2_cefbf")
+requires_attunement = true
+charges_max = 1
+recharge = 1
+
+[sub_resource type="Resource" id="Resource_eu5f2"]
+script = ExtResource("3_jpcdt")
+
+[resource]
+script = ExtResource("4_o54rm")
+id = &"rod_of_rulership"
+display_name = "Стержень правления"
+display_name_en = "Rod of Rulership"
+description = "Раз в день действием магии заставляет выбранных существ в 120 футах пройти спасбросок Мудрости СЛ 15 или стать очарованными на 8 часов. Требует настройки. Механика пока не реализована."
+category = 3
+subcategory = &"rod"
+tags = Array[StringName]([&"magical"])
+rarity = 2
+weight_lb = 2.0
+value_cp = 400000
+requirements = SubResource("Resource_eu5f2")
+magic = SubResource("Resource_ynota")

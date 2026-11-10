@@ -1,0 +1,58 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_3ow1w"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_hyefv"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_u7jp7"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_iio5t"]
+[ext_resource type="Script" path="res://scripts/items/weapon_profile.gd" id="5_u0uun"]
+
+[sub_resource type="Resource" id="Resource_mc7q7"]
+script = ExtResource("1_3ow1w")
+stat = &"attack"
+value = 2
+source = &"staff_of_the_woodlands"
+
+[sub_resource type="Resource" id="Resource_dcy3p"]
+script = ExtResource("1_3ow1w")
+stat = &"damage"
+value = 2
+source = &"staff_of_the_woodlands"
+
+[sub_resource type="Resource" id="Resource_l5ye5"]
+script = ExtResource("2_hyefv")
+requires_attunement = true
+charges_max = 6
+recharge = 1
+bonuses = Array[ExtResource("1_3ow1w")]([SubResource("Resource_mc7q7"), SubResource("Resource_dcy3p")])
+
+[sub_resource type="Resource" id="Resource_e05in"]
+script = ExtResource("3_u7jp7")
+proficiency = Array[StringName]([&"simple"])
+
+[sub_resource type="Resource" id="Resource_6aw8l"]
+script = ExtResource("5_u0uun")
+damage = "1d6"
+damage_type = &"bludgeoning"
+properties = Array[StringName]([&"versatile"])
+versatile_damage = "1d8"
+range_normal_ft = 5
+reach_ft = 5
+range_units = 2.2
+mastery = &"topple"
+
+[resource]
+script = ExtResource("4_iio5t")
+id = &"staff_of_the_woodlands"
+display_name = "Посох лесных земель"
+display_name_en = "Staff of the Woodlands"
+description = "+2 к атаке и урону как боевой посох; 6 зарядов, заклинания природы и превращение в дерево не моделируются. Требует настройки."
+category = 3
+subcategory = &"staff"
+tags = Array[StringName]([&"magical"])
+rarity = 2
+weight_lb = 4.0
+value_cp = 400000
+equip_slots = Array[int]([10, 11])
+requirements = SubResource("Resource_e05in")
+weapon = SubResource("Resource_6aw8l")
+magic = SubResource("Resource_l5ye5")

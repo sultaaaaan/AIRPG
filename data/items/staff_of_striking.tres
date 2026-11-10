@@ -1,0 +1,58 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_pfoy1"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_irhjm"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_ukco8"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_ih3a0"]
+[ext_resource type="Script" path="res://scripts/items/weapon_profile.gd" id="5_kclqf"]
+
+[sub_resource type="Resource" id="Resource_7xvnv"]
+script = ExtResource("1_pfoy1")
+stat = &"attack"
+value = 3
+source = &"staff_of_striking"
+
+[sub_resource type="Resource" id="Resource_pe2oq"]
+script = ExtResource("1_pfoy1")
+stat = &"damage"
+value = 3
+source = &"staff_of_striking"
+
+[sub_resource type="Resource" id="Resource_4uxu5"]
+script = ExtResource("2_irhjm")
+requires_attunement = true
+charges_max = 10
+recharge = 1
+bonuses = Array[ExtResource("1_pfoy1")]([SubResource("Resource_7xvnv"), SubResource("Resource_pe2oq")])
+
+[sub_resource type="Resource" id="Resource_gp0iw"]
+script = ExtResource("3_ukco8")
+proficiency = Array[StringName]([&"simple"])
+
+[sub_resource type="Resource" id="Resource_urp8y"]
+script = ExtResource("5_kclqf")
+damage = "1d6"
+damage_type = &"bludgeoning"
+properties = Array[StringName]([&"versatile"])
+versatile_damage = "1d8"
+range_normal_ft = 5
+reach_ft = 5
+range_units = 2.2
+mastery = &"topple"
+
+[resource]
+script = ExtResource("4_ih3a0")
+id = &"staff_of_striking"
+display_name = "Посох удара"
+display_name_en = "Staff of Striking"
+description = "+3 к атаке и урону как боевой посох; 10 зарядов, можно тратить до 3 на +1d6 силой за заряд. Дополнительный урон пока не моделируется. Требует настройки."
+category = 3
+subcategory = &"staff"
+tags = Array[StringName]([&"magical"])
+rarity = 3
+weight_lb = 4.0
+value_cp = 4000000
+equip_slots = Array[int]([10, 11])
+requirements = SubResource("Resource_gp0iw")
+weapon = SubResource("Resource_urp8y")
+magic = SubResource("Resource_4uxu5")

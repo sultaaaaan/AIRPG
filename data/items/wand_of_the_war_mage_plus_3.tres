@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_j00ne"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_ac7id"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_upvns"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_g15k5"]
+
+[sub_resource type="Resource" id="Resource_1ss1y"]
+script = ExtResource("2_ac7id")
+requires_attunement = true
+
+[sub_resource type="Resource" id="Resource_kd18o"]
+script = ExtResource("3_upvns")
+
+[resource]
+script = ExtResource("4_g15k5")
+id = &"wand_of_the_war_mage_plus_3"
+display_name = "Жезл боевого мага +3"
+display_name_en = "Wand of the War Mage, +3"
+description = "Даёт +3 к атакам заклинаниями и игнорирует укрытие на половину. Требует настройки. Атаки заклинаниями пока не учитывают бонус предмета."
+category = 3
+subcategory = &"wand"
+tags = Array[StringName]([&"magical"])
+rarity = 3
+weight_lb = 1.0
+value_cp = 4000000
+equip_slots = Array[int]([10, 11])
+requirements = SubResource("Resource_kd18o")
+magic = SubResource("Resource_1ss1y")

@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_3rqrc"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_seh1c"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_p3kg7"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_1cieh"]
+
+[sub_resource type="Resource" id="Resource_ks3t1"]
+script = ExtResource("2_seh1c")
+requires_attunement = true
+charges_max = 7
+recharge = 1
+
+[sub_resource type="Resource" id="Resource_6ceor"]
+script = ExtResource("3_p3kg7")
+
+[resource]
+script = ExtResource("4_1cieh")
+id = &"wand_of_web"
+display_name = "Жезл паутины"
+display_name_en = "Wand of Web"
+description = "7 зарядов, восстановление 1d6+1 на рассвете. Позволяет наложить «Паутину» (СЛ 13). Требует настройки. Механика пока не реализована."
+category = 3
+subcategory = &"wand"
+tags = Array[StringName]([&"magical"])
+rarity = 1
+weight_lb = 1.0
+value_cp = 40000
+equip_slots = Array[int]([10, 11])
+requirements = SubResource("Resource_6ceor")
+magic = SubResource("Resource_ks3t1")

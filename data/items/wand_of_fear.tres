@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_atqk8"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_rtfre"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_ykl03"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_tqtj8"]
+[ext_resource type="Script" path="res://scripts/items/item_use_profile.gd" id="5_o5hlm"]
+
+[sub_resource type="Resource" id="Resource_15388"]
+script = ExtResource("2_rtfre")
+requires_attunement = true
+charges_max = 7
+recharge = 1
+
+[sub_resource type="Resource" id="Resource_1gkfm"]
+script = ExtResource("3_ykl03")
+
+[sub_resource type="Resource" id="Resource_v3mn8"]
+script = ExtResource("5_o5hlm")
+target = 1
+effects = Array[Dictionary]([{
+"condition": "frightened",
+"duration": 60.0,
+"type": "condition"
+}])
+consumes = false
+charges_cost = 3
+range_ft = 60
+
+[resource]
+script = ExtResource("4_tqtj8")
+id = &"wand_of_fear"
+display_name = "Жезл страха"
+display_name_en = "Wand of Fear"
+description = "7 зарядов, восстановление 1d6+1 на рассвете. «Приказ» (1 заряд) или «Страх» (3 заряда, конус 60 футов, СЛ 15). В игре — 3 заряда, одна цель, испуг на 1 минуту без спасброска."
+category = 3
+subcategory = &"wand"
+tags = Array[StringName]([&"magical"])
+rarity = 2
+weight_lb = 1.0
+value_cp = 400000
+equip_slots = Array[int]([10, 11])
+requirements = SubResource("Resource_1gkfm")
+use = SubResource("Resource_v3mn8")
+magic = SubResource("Resource_15388")

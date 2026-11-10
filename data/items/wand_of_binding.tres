@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_xcu7h"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_6t2ir"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_72fu5"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_nod2b"]
+
+[sub_resource type="Resource" id="Resource_2e6vi"]
+script = ExtResource("2_6t2ir")
+requires_attunement = true
+charges_max = 7
+recharge = 1
+
+[sub_resource type="Resource" id="Resource_i0unk"]
+script = ExtResource("3_72fu5")
+
+[resource]
+script = ExtResource("4_nod2b")
+id = &"wand_of_binding"
+display_name = "Жезл сковывания"
+display_name_en = "Wand of Binding"
+description = "7 зарядов, восстановление 1d6+1 на рассвете. Позволяет накладывать «Подчинение зверя» (2 заряда) и «Подчинение монстра» (5 зарядов), СЛ 17. Требует настройки. Механика пока не реализована."
+category = 3
+subcategory = &"wand"
+tags = Array[StringName]([&"magical"])
+rarity = 2
+weight_lb = 1.0
+value_cp = 400000
+equip_slots = Array[int]([10, 11])
+requirements = SubResource("Resource_i0unk")
+magic = SubResource("Resource_2e6vi")

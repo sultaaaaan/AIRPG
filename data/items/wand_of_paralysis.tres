@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_clvqx"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_dgvkb"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_hn0bo"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_1dxs3"]
+
+[sub_resource type="Resource" id="Resource_e34x2"]
+script = ExtResource("2_dgvkb")
+requires_attunement = true
+charges_max = 7
+recharge = 1
+
+[sub_resource type="Resource" id="Resource_t7ao7"]
+script = ExtResource("3_hn0bo")
+
+[resource]
+script = ExtResource("4_1dxs3")
+id = &"wand_of_paralysis"
+display_name = "Жезл паралича"
+display_name_en = "Wand of Paralysis"
+description = "7 зарядов, восстановление 1d6+1 на рассвете. Луч в 60 футах: спасбросок Телосложения СЛ 15 или паралич на 1 минуту. Требует настройки. Механика пока не реализована."
+category = 3
+subcategory = &"wand"
+tags = Array[StringName]([&"magical"])
+rarity = 2
+weight_lb = 1.0
+value_cp = 400000
+equip_slots = Array[int]([10, 11])
+requirements = SubResource("Resource_t7ao7")
+magic = SubResource("Resource_e34x2")

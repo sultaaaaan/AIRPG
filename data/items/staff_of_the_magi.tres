@@ -1,0 +1,58 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_iu218"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_g3b11"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_rnmno"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_upj44"]
+[ext_resource type="Script" path="res://scripts/items/weapon_profile.gd" id="5_2n4d3"]
+
+[sub_resource type="Resource" id="Resource_qeoc7"]
+script = ExtResource("1_iu218")
+stat = &"attack"
+value = 2
+source = &"staff_of_the_magi"
+
+[sub_resource type="Resource" id="Resource_lra4a"]
+script = ExtResource("1_iu218")
+stat = &"damage"
+value = 2
+source = &"staff_of_the_magi"
+
+[sub_resource type="Resource" id="Resource_lof0m"]
+script = ExtResource("2_g3b11")
+requires_attunement = true
+charges_max = 50
+recharge = 1
+bonuses = Array[ExtResource("1_iu218")]([SubResource("Resource_qeoc7"), SubResource("Resource_lra4a")])
+
+[sub_resource type="Resource" id="Resource_6bwyk"]
+script = ExtResource("3_rnmno")
+proficiency = Array[StringName]([&"simple"])
+
+[sub_resource type="Resource" id="Resource_t6u1t"]
+script = ExtResource("5_2n4d3")
+damage = "1d6"
+damage_type = &"bludgeoning"
+properties = Array[StringName]([&"versatile"])
+versatile_damage = "1d8"
+range_normal_ft = 5
+reach_ft = 5
+range_units = 2.2
+mastery = &"topple"
+
+[resource]
+script = ExtResource("4_upj44")
+id = &"staff_of_the_magi"
+display_name = "Посох магов"
+display_name_en = "Staff of the Magi"
+description = "+2 к атаке и урону как боевой посох; 50 зарядов, поглощение заклинаний, преимущество на спасброски от магии и набор заклинаний. Заклинания пока не моделируются. Требует настройки."
+category = 3
+subcategory = &"staff"
+tags = Array[StringName]([&"magical"])
+rarity = 4
+weight_lb = 4.0
+value_cp = 20000000
+equip_slots = Array[int]([10, 11])
+requirements = SubResource("Resource_6bwyk")
+weapon = SubResource("Resource_t6u1t")
+magic = SubResource("Resource_lof0m")

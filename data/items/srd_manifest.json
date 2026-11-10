@@ -393,7 +393,37 @@
     },
     {
       "id": "magic_items_wands_staves_rods",
-      "status": "pending"
+      "status": "covered",
+      "items": [
+        "immovable_rod",
+        "rod_of_absorption",
+        "rod_of_alertness",
+        "rod_of_lordly_might",
+        "rod_of_resurrection",
+        "rod_of_rulership",
+        "rod_of_security",
+        "staff_of_charming",
+        "staff_of_power",
+        "staff_of_striking",
+        "staff_of_swarming_insects",
+        "staff_of_the_magi",
+        "staff_of_the_python",
+        "staff_of_the_woodlands",
+        "staff_of_thunder_and_lightning",
+        "staff_of_withering",
+        "wand_of_binding",
+        "wand_of_enemy_detection",
+        "wand_of_fear",
+        "wand_of_magic_detection",
+        "wand_of_paralysis",
+        "wand_of_polymorph",
+        "wand_of_secrets",
+        "wand_of_the_war_mage_plus_1",
+        "wand_of_the_war_mage_plus_2",
+        "wand_of_the_war_mage_plus_3",
+        "wand_of_web",
+        "wand_of_wonder"
+      ]
     },
     {
       "id": "magic_items_potions_scrolls",

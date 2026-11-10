@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_vgtv8"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_3cfcl"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_oppof"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_3weuw"]
+
+[sub_resource type="Resource" id="Resource_ff8nh"]
+script = ExtResource("2_3cfcl")
+requires_attunement = true
+charges_max = 7
+recharge = 1
+
+[sub_resource type="Resource" id="Resource_ng6pg"]
+script = ExtResource("3_oppof")
+
+[resource]
+script = ExtResource("4_3weuw")
+id = &"wand_of_enemy_detection"
+display_name = "Жезл обнаружения врагов"
+display_name_en = "Wand of Enemy Detection"
+description = "7 зарядов, восстановление 1d6+1 на рассвете. Действием магии на 1 минуту указывает направление к ближайшему враждебному существу в 60 футах. Требует настройки. Механика пока не реализована."
+category = 3
+subcategory = &"wand"
+tags = Array[StringName]([&"magical"])
+rarity = 2
+weight_lb = 1.0
+value_cp = 400000
+equip_slots = Array[int]([10, 11])
+requirements = SubResource("Resource_ng6pg")
+magic = SubResource("Resource_ff8nh")

@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_ye1ok"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_xqdib"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_4a606"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_qd8si"]
+
+[sub_resource type="Resource" id="Resource_ms1nl"]
+script = ExtResource("2_xqdib")
+requires_attunement = true
+charges_max = 10
+recharge = 1
+
+[sub_resource type="Resource" id="Resource_frph8"]
+script = ExtResource("3_4a606")
+
+[resource]
+script = ExtResource("4_qd8si")
+id = &"staff_of_swarming_insects"
+display_name = "Посох роя насекомых"
+display_name_en = "Staff of Swarming Insects"
+description = "10 зарядов, восстановление 1d6+4 на рассвете. Создаёт облако насекомых и позволяет накладывать «Гигантское насекомое» и «Чумной рой». Требует настройки. Механика пока не реализована."
+category = 3
+subcategory = &"staff"
+tags = Array[StringName]([&"magical"])
+rarity = 2
+weight_lb = 4.0
+value_cp = 400000
+requirements = SubResource("Resource_frph8")
+magic = SubResource("Resource_ms1nl")

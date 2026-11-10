@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_2gayj"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_l8w8a"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_2rodf"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_a35rs"]
+
+[sub_resource type="Resource" id="Resource_ff7ji"]
+script = ExtResource("2_l8w8a")
+requires_attunement = true
+charges_max = 7
+recharge = 1
+
+[sub_resource type="Resource" id="Resource_onf4f"]
+script = ExtResource("3_2rodf")
+
+[resource]
+script = ExtResource("4_a35rs")
+id = &"wand_of_wonder"
+display_name = "Жезл чудес"
+display_name_en = "Wand of Wonder"
+description = "7 зарядов, восстановление 1d6+1 на рассвете. Действием магии вызывает случайный эффект по таблице (урон, свет, превращение и другое). Требует настройки. Механика пока не реализована."
+category = 3
+subcategory = &"wand"
+tags = Array[StringName]([&"magical"])
+rarity = 2
+weight_lb = 1.0
+value_cp = 400000
+equip_slots = Array[int]([10, 11])
+requirements = SubResource("Resource_onf4f")
+magic = SubResource("Resource_ff7ji")
