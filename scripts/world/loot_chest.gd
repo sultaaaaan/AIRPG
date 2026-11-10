@@ -69,18 +69,18 @@ func request_open() -> void:
 		_request_open.rpc_id(1)
 
 
-func request_take(item_id: StringName, quantity: int = 1) -> void:
+func request_take(uid: int, quantity: int = 1) -> void:
 	if not multiplayer.has_multiplayer_peer() or multiplayer.is_server():
-		_request_take(item_id, quantity)
+		_request_take(uid, quantity)
 	else:
-		_request_take.rpc_id(1, item_id, quantity)
+		_request_take.rpc_id(1, uid, quantity)
 
 
-func request_put(item_id: StringName, quantity: int = 1) -> void:
+func request_put(uid: int, quantity: int = 1) -> void:
 	if not multiplayer.has_multiplayer_peer() or multiplayer.is_server():
-		_request_put(item_id, quantity)
+		_request_put(uid, quantity)
 	else:
-		_request_put.rpc_id(1, item_id, quantity)
+		_request_put.rpc_id(1, uid, quantity)
 
 
 @rpc("any_peer", "reliable")
@@ -94,44 +94,38 @@ func _request_open() -> void:
 
 
 @rpc("any_peer", "reliable")
-func _request_take(item_id: StringName, quantity: int) -> void:
+func _request_take(uid: int, quantity: int) -> void:
 	if not multiplayer.is_server():
 		return
 	var player := _requesting_player()
 	if player == null or not _in_reach(player):
 		return
 
-	var available := inventory.get_item_count(item_id)
-	var take := mini(maxi(1, quantity), available)
-	if take <= 0:
+	var taken := inventory.take_uid(uid, maxi(1, quantity))
+	if taken == null:
 		return
 
-	var item_name := inventory.get_display_name(item_id)
-	var removed := inventory.remove_item(item_id, take)
-	var leftover := player.server_add_item(item_id, item_name, removed)
+	var leftover := player.server_add_instance(taken)
 	if leftover > 0:
-		inventory.add_item(item_id, item_name, leftover)
+		inventory.add_instance(taken)
 	_broadcast()
 
 
 @rpc("any_peer", "reliable")
-func _request_put(item_id: StringName, quantity: int) -> void:
+func _request_put(uid: int, quantity: int) -> void:
 	if not multiplayer.is_server():
 		return
 	var player := _requesting_player()
 	if player == null or not _in_reach(player):
 		return
 
-	var available := player.inventory.get_item_count(item_id)
-	var take := mini(maxi(1, quantity), available)
-	if take <= 0:
+	var taken := player.server_take_uid(uid, maxi(1, quantity))
+	if taken == null:
 		return
 
-	var item_name := player.inventory.get_display_name(item_id)
-	var removed := player.server_remove_item(item_id, take)
-	var leftover := inventory.add_item(item_id, item_name, removed)
+	var leftover := inventory.add_instance(taken)
 	if leftover > 0:
-		player.server_add_item(item_id, item_name, leftover)
+		player.server_add_instance(taken)
 	_broadcast()
 
 

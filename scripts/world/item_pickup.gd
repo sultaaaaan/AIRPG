@@ -12,15 +12,33 @@ extends Node3D
 @onready var label: Label3D = $Label
 
 var taken: bool = false
+## Server-owned state for dropped items. Pre-placed pickups may leave this null
+## and get an instance only when someone picks them up.
+var instance: ItemInstance = null
 
 
 func _ready() -> void:
 	add_to_group("interactables")
+	if instance != null:
+		_apply_instance_fields()
 	if display_name.is_empty():
 		display_name = String(item_id)
 	if quantity < 1:
 		quantity = 1
 	_update_label()
+
+
+func setup_instance(value: ItemInstance) -> void:
+	instance = value
+	if instance != null:
+		_apply_instance_fields()
+	_update_label()
+
+
+func _apply_instance_fields() -> void:
+	item_id = instance.def_id
+	display_name = instance.display_name()
+	quantity = instance.quantity
 
 
 func is_available() -> bool:
@@ -50,12 +68,30 @@ func _request_pickup() -> void:
 	if player.global_position.distance_to(global_position) > 3.0:
 		return
 
-	var leftover := player.server_add_item(item_id, display_name, quantity)
-	if leftover == 0:
+	if instance == null:
+		var definition := ItemDatabase.find(item_id)
+		if definition != null:
+			instance = ItemInstance.create(definition, quantity)
+		else:
+			instance = ItemInstance.from_legacy(item_id, display_name, quantity)
+
+	var original := instance.quantity
+	var leftover := player.server_add_instance(instance)
+	if leftover <= 0:
 		_set_taken.rpc(true)
-	elif leftover < quantity:
-		# Roll back the part that fitted; the item stays on the ground.
-		player.server_remove_item(item_id, quantity - leftover)
+	elif leftover < original:
+		# The inventory took part of the stack; keep the rest on the ground.
+		quantity = leftover
+		instance.quantity = leftover
+		_set_remaining.rpc(leftover)
+
+
+@rpc("authority", "call_local", "reliable")
+func _set_remaining(value: int) -> void:
+	quantity = maxi(0, value)
+	if instance != null:
+		instance.quantity = quantity
+	_update_label()
 
 
 @rpc("authority", "call_local", "reliable")

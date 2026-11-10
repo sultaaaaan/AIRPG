@@ -91,7 +91,7 @@ func _on_level_up_completed() -> void:
 func set_nearby(pickups: Array) -> void:
 	var ids: Array = []
 	for pickup in pickups:
-		ids.append(pickup.get_instance_id())
+		ids.append([pickup.get_instance_id(), pickup.quantity])
 	if ids == _nearby_ids:
 		return
 	_nearby_ids = ids
@@ -511,7 +511,7 @@ func _build_equipment_grid() -> void:
 func _fill_backpack() -> void:
 	for slot in _player.inventory.slots:
 		_backpack_grid.add_child(_make_item_slot(
-			slot["id"], str(slot["display_name"]), int(slot["quantity"]), "player"
+			slot.uid, slot.def_id, slot.display_name(), slot.quantity, "player"
 		))
 	_add_empty_slots(_backpack_grid, maxi(0, Inventory.MAX_SLOTS - _player.inventory.slots.size()))
 
@@ -524,7 +524,7 @@ func _refresh_external() -> void:
 		_external_title.text = "СУНДУК: %s" % _container.display_name
 		for slot in _container.inventory.slots:
 			_external_grid.add_child(_make_item_slot(
-				slot["id"], str(slot["display_name"]), int(slot["quantity"]), "chest"
+				slot.uid, slot.def_id, slot.display_name(), slot.quantity, "chest"
 			))
 		return
 	_external_title.text = "ПРЕДМЕТЫ РЯДОМ"
@@ -533,7 +533,7 @@ func _refresh_external() -> void:
 			_external_grid.add_child(_make_pickup_slot(pickup))
 
 
-func _make_item_slot(item_id: StringName, display_name: String, quantity: int, source: String) -> Button:
+func _make_item_slot(uid: int, item_id: StringName, display_name: String, quantity: int, source: String) -> Button:
 	var button := Button.new()
 	button.custom_minimum_size = SLOT_SIZE
 	button.clip_text = true
@@ -548,9 +548,9 @@ func _make_item_slot(item_id: StringName, display_name: String, quantity: int, s
 	button.tooltip_text = "%s\n%s\nКоличество: %d" % [
 		display_name, ItemCatalog.describe(item_id), quantity,
 	]
-	button.pressed.connect(_on_item_slot_pressed.bind(source, item_id, display_name, quantity))
+	button.pressed.connect(_on_item_slot_pressed.bind(source, uid, item_id, display_name, quantity))
 	button.set_drag_forwarding(
-		_slot_drag_data.bind(button, source, item_id, display_name, quantity, null),
+		_slot_drag_data.bind(button, source, uid, item_id, display_name, quantity, null),
 		_can_drop_backpack,
 		_drop_backpack
 	)
@@ -570,7 +570,11 @@ func _make_pickup_slot(pickup: ItemPickup) -> Button:
 	]
 	button.pressed.connect(_on_pickup_slot_pressed.bind(pickup))
 	button.set_drag_forwarding(
-		_slot_drag_data.bind(button, "pickup", pickup.item_id, pickup.display_name, pickup.quantity, pickup),
+		_slot_drag_data.bind(
+			button, "pickup",
+			pickup.instance.uid if pickup.instance != null else 0,
+			pickup.item_id, pickup.display_name, pickup.quantity, pickup
+		),
 		_can_drop_backpack,
 		_drop_backpack
 	)
@@ -620,6 +624,7 @@ func _on_equipment_slot_pressed(slot: int) -> void:
 	_selection = {
 		"source": "equipment",
 		"slot": slot,
+		"uid": 0,
 		"item_id": item_id,
 		"display_name": _item_name(item_id),
 		"quantity": 1,
@@ -627,9 +632,10 @@ func _on_equipment_slot_pressed(slot: int) -> void:
 	_update_details()
 
 
-func _on_item_slot_pressed(source: String, item_id: StringName, display_name: String, quantity: int) -> void:
+func _on_item_slot_pressed(source: String, uid: int, item_id: StringName, display_name: String, quantity: int) -> void:
 	_selection = {
 		"source": source,
+		"uid": uid,
 		"item_id": item_id,
 		"display_name": display_name,
 		"quantity": quantity,
@@ -640,6 +646,7 @@ func _on_item_slot_pressed(source: String, item_id: StringName, display_name: St
 func _on_pickup_slot_pressed(pickup: ItemPickup) -> void:
 	_selection = {
 		"source": "pickup",
+		"uid": pickup.instance.uid if pickup.instance != null else 0,
 		"item_id": pickup.item_id,
 		"display_name": pickup.display_name,
 		"quantity": pickup.quantity,
@@ -710,7 +717,7 @@ func _on_primary_pressed() -> void:
 			_player.request_unequip(int(_selection["slot"]))
 		"chest":
 			if _container != null:
-				_container.request_take(StringName(str(_selection["item_id"])), int(_selection["quantity"]))
+				_container.request_take(int(_selection.get("uid", 0)), int(_selection["quantity"]))
 		"pickup":
 			var pickup: ItemPickup = _selection.get("pickup")
 			if is_instance_valid(pickup):
@@ -720,7 +727,7 @@ func _on_primary_pressed() -> void:
 func _on_secondary_pressed() -> void:
 	if _selection.is_empty() or _container == null:
 		return
-	_container.request_put(StringName(str(_selection["item_id"])), int(_selection["quantity"]))
+	_container.request_put(int(_selection.get("uid", 0)), int(_selection["quantity"]))
 
 
 func _on_drop_pressed() -> void:
@@ -728,7 +735,7 @@ func _on_drop_pressed() -> void:
 		return
 	if str(_selection.get("source", "")) != "player":
 		return
-	_player.request_drop(StringName(str(_selection["item_id"])), int(_selection["quantity"]))
+	_player.request_drop(int(_selection.get("uid", 0)), int(_selection["quantity"]))
 
 
 # --- level up ---------------------------------------------------------------
@@ -769,6 +776,7 @@ func _slot_drag_data(
 	_at_position: Vector2,
 	button: Button,
 	source: String,
+	uid: int,
 	item_id: StringName,
 	display_name: String,
 	quantity: int,
@@ -785,6 +793,7 @@ func _slot_drag_data(
 		button.set_drag_preview(preview)
 	return {
 		"source": source,
+		"uid": uid,
 		"item_id": String(item_id),
 		"display_name": display_name,
 		"quantity": quantity,
@@ -823,10 +832,10 @@ func _drop_backpack(_at_position: Vector2, data: Variant) -> void:
 	if not _can_drop_backpack(_at_position, data):
 		return
 	var source := str(data.get("source", ""))
-	var item_id := StringName(str(data.get("item_id", "")))
+	var uid := int(data.get("uid", 0))
 	var quantity := int(data.get("quantity", 1))
 	if source == "chest" and _container != null:
-		_container.request_take(item_id, quantity)
+		_container.request_take(uid, quantity)
 	elif source == "pickup":
 		var pickup: ItemPickup = data.get("pickup")
 		if is_instance_valid(pickup):

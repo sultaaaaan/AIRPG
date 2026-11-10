@@ -229,7 +229,12 @@ func _character_sync(payload: Dictionary) -> void:
 func _build_inventory(derived: Dictionary) -> void:
 	var equipment: Variant = derived.get("equipment", [])
 	var entries: Array = equipment if equipment is Array else []
-	inventory.setup(entries, int(derived.get("gold", 0)))
+	inventory.setup(
+		entries,
+		int(derived.get("gold", 0)),
+		ItemInstance.PLAYER_UID_BASE
+			+ get_multiplayer_authority() * ItemInstance.PLAYER_UID_STRIDE
+	)
 
 
 func _recalculate_armor_class() -> void:
@@ -249,17 +254,17 @@ func _recalculate_armor_class() -> void:
 
 
 ## Client -> server: drop a stack on the ground in front of the character.
-func request_drop(item_id: StringName, quantity: int) -> void:
+func request_drop(uid: int, quantity: int) -> void:
 	if not _is_authority() or not is_alive:
 		return
 	if multiplayer.is_server():
-		_request_drop(item_id, quantity)
+		_request_drop(uid, quantity)
 	else:
-		_request_drop.rpc_id(1, item_id, quantity)
+		_request_drop.rpc_id(1, uid, quantity)
 
 
 @rpc("any_peer", "reliable")
-func _request_drop(item_id: StringName, quantity: int) -> void:
+func _request_drop(uid: int, quantity: int) -> void:
 	if not multiplayer.is_server() or not is_alive:
 		return
 	var sender := multiplayer.get_remote_sender_id()
@@ -272,14 +277,8 @@ func _request_drop(item_id: StringName, quantity: int) -> void:
 	if game == null or not game.has_method("spawn_dropped_item"):
 		return
 
-	var available := inventory.get_item_count(item_id)
-	var amount := mini(maxi(1, quantity), available)
-	if amount <= 0:
-		return
-
-	var item_name := inventory.get_display_name(item_id)
-	var removed := server_remove_item(item_id, amount)
-	if removed <= 0:
+	var taken := server_take_uid(uid, quantity)
+	if taken == null:
 		return
 
 	var forward := -global_transform.basis.z
@@ -289,7 +288,7 @@ func _request_drop(item_id: StringName, quantity: int) -> void:
 	forward = forward.normalized()
 	var drop_position := global_position + forward * 1.4
 	drop_position.y = 0.05
-	game.spawn_dropped_item(item_id, item_name, removed, drop_position)
+	game.spawn_dropped_item(taken, drop_position)
 
 
 func _physics_process(delta: float) -> void:
@@ -907,13 +906,40 @@ func _inventory_sync(data: Dictionary) -> void:
 
 
 ## Server-only helpers used by pickups and containers.
+func server_add_instance(instance: ItemInstance) -> int:
+	if not _is_server_context() or instance == null:
+		return instance.quantity if instance != null else 0
+	var original := instance.quantity
+	var leftover := inventory.add_instance(instance)
+	if leftover < original:
+		_broadcast_inventory()
+	return leftover
+
+
+func server_take_uid(uid: int, quantity: int) -> ItemInstance:
+	if not _is_server_context():
+		return null
+	var taken := inventory.take_uid(uid, quantity)
+	if taken != null:
+		_broadcast_inventory()
+	return taken
+
+
+func server_remove_uid(uid: int, quantity: int) -> int:
+	var taken := server_take_uid(uid, quantity)
+	return taken.quantity if taken != null else 0
+
+
 func server_add_item(item_id: StringName, display_name: String, quantity: int) -> int:
 	if not _is_server_context():
 		return quantity
-	var leftover := inventory.add_item(item_id, display_name, quantity)
-	if leftover < quantity:
-		_broadcast_inventory()
-	return leftover
+	var definition := ItemDatabase.find(item_id)
+	var instance: ItemInstance
+	if definition != null:
+		instance = ItemInstance.create(definition, quantity)
+	else:
+		instance = ItemInstance.from_legacy(item_id, display_name, quantity)
+	return server_add_instance(instance)
 
 
 func server_remove_item(item_id: StringName, quantity: int) -> int:

@@ -1,44 +1,78 @@
 class_name Inventory
 extends RefCounted
-## Runtime inventory for one player during a match.
+## Runtime inventory for one player, chest or container.
 ##
-## Scope right now: a flat list of stacks built from the character's starting
-## equipment (plus gold). The API already follows the usual contract —
-## `add_item` returns the leftover that did not fit, stacks merge before new
-## slots are used, and one `changed` signal is emitted per operation — so loot,
-## pickups or trading can be layered on later.
-##
-## The contents are currently derived from `CharacterDraft.to_payload()` on
-## every peer, so they survive reconnects and save/load automatically. Runtime
-## changes (future pickups) would need to be replicated by the server.
+## Slots hold ItemInstance objects: the definition id alone is no longer enough
+## because two copies can differ by charges, durability or identification.
+## `add_item` keeps the old string-id contract and returns the leftover.
 
 signal changed
 
 const MAX_SLOTS: int = 40
 
-## Each slot: { id: StringName, display_name: String, quantity: int }.
-var slots: Array[Dictionary] = []
+var slots: Array[ItemInstance] = []
 var gold: int = 0
 
 
 ## Replaces the contents with the starting equipment from the spawn payload.
-func setup(entries: Array, starting_gold: int) -> void:
+## `uid_base` makes starting-inventory UIDs deterministic on every peer.
+func setup(entries: Array, starting_gold: int, uid_base: int = 0) -> void:
 	slots.clear()
 	gold = maxi(0, starting_gold)
+	var next_uid := uid_base
 	for entry in entries:
 		if not (entry is Dictionary):
 			continue
 		var item_id := StringName(str(entry.get("item_id", "")))
 		if item_id == &"":
 			continue
-		_add_silent(item_id, str(entry.get("display_name", item_id)), int(entry.get("quantity", 1)))
+		var instance := ItemInstance.from_legacy(
+			item_id,
+			str(entry.get("display_name", item_id)),
+			int(entry.get("quantity", 1)),
+			next_uid
+		)
+		if uid_base > 0:
+			next_uid += 1
+		_add_instance_silent(instance)
 	changed.emit()
 
 
 ## Adds up to `quantity`; returns how many did NOT fit.
 func add_item(item_id: StringName, display_name: String, quantity: int) -> int:
-	var leftover := _add_silent(item_id, display_name, quantity)
-	if leftover < quantity:
+	if item_id == &"" or quantity <= 0:
+		return quantity
+
+	var remaining := quantity
+	var max_stack := ItemCatalog.stack_size(item_id)
+	var definition := ItemDatabase.find(item_id)
+	while remaining > 0 and slots.size() < MAX_SLOTS:
+		var take := mini(max_stack, remaining)
+		var instance: ItemInstance
+		if definition != null:
+			instance = ItemInstance.create(definition, take)
+		else:
+			instance = ItemInstance.from_legacy(item_id, display_name, take)
+		var leftover := _add_instance_silent(instance)
+		var added := take - leftover
+		remaining -= added
+		if added <= 0:
+			break
+
+	if remaining < quantity:
+		changed.emit()
+	return remaining
+
+
+## Adds a concrete instance, merging only with stacks in an identical state.
+## Returns the quantity that did not fit; `instance.quantity` becomes that
+## leftover so the caller can return it to a chest or the ground.
+func add_instance(instance: ItemInstance) -> int:
+	if instance == null or instance.quantity <= 0:
+		return 0
+	var original := instance.quantity
+	var leftover := _add_instance_silent(instance)
+	if leftover < original:
 		changed.emit()
 	return leftover
 
@@ -50,12 +84,12 @@ func remove_item(item_id: StringName, quantity: int) -> int:
 	var removed := 0
 	for index in range(slots.size() - 1, -1, -1):
 		var slot := slots[index]
-		if slot["id"] != item_id:
+		if slot.def_id != item_id:
 			continue
-		var take := mini(quantity - removed, int(slot["quantity"]))
-		slot["quantity"] = int(slot["quantity"]) - take
+		var take := mini(quantity - removed, slot.quantity)
+		slot.quantity -= take
 		removed += take
-		if int(slot["quantity"]) <= 0:
+		if slot.quantity <= 0:
 			slots.remove_at(index)
 		if removed >= quantity:
 			break
@@ -64,11 +98,39 @@ func remove_item(item_id: StringName, quantity: int) -> int:
 	return removed
 
 
+## Removes a specific instance (or part of it) and returns it. Splitting a stack
+## gives the removed part a new uid; removing the whole stack keeps its uid.
+func take_uid(uid: int, quantity: int) -> ItemInstance:
+	if quantity <= 0:
+		return null
+	for index in slots.size():
+		var slot := slots[index]
+		if slot.uid != uid:
+			continue
+		var take := mini(quantity, slot.quantity)
+		if take <= 0:
+			return null
+		if take == slot.quantity:
+			slots.remove_at(index)
+			slot.quantity = take
+			changed.emit()
+			return slot
+		slot.quantity -= take
+		changed.emit()
+		return slot.duplicate_with_new_uid(take)
+	return null
+
+
+func remove_uid(uid: int, quantity: int) -> int:
+	var taken := take_uid(uid, quantity)
+	return taken.quantity if taken != null else 0
+
+
 func get_item_count(item_id: StringName) -> int:
 	var total := 0
 	for slot in slots:
-		if slot["id"] == item_id:
-			total += int(slot["quantity"])
+		if slot.def_id == item_id:
+			total += slot.quantity
 	return total
 
 
@@ -82,77 +144,99 @@ func is_empty() -> bool:
 
 func find_slot(item_id: StringName) -> int:
 	for index in slots.size():
-		if slots[index]["id"] == item_id:
+		if slots[index].def_id == item_id:
 			return index
 	return -1
 
 
+func find_uid(uid: int) -> ItemInstance:
+	for slot in slots:
+		if slot.uid == uid:
+			return slot
+	return null
+
+
 func get_display_name(item_id: StringName) -> String:
+	var definition := ItemDatabase.find(item_id)
+	if definition != null:
+		return definition.display_name
 	var index := find_slot(item_id)
-	return str(slots[index]["display_name"]) if index >= 0 else String(item_id)
+	if index >= 0 and not slots[index].custom_name.is_empty():
+		return slots[index].custom_name
+	return String(item_id)
 
 
-## Plain-data snapshot for RPC and saves: strings and ints only.
+## Plain-data snapshot for RPC and saves.
 func to_payload() -> Dictionary:
 	var out_slots: Array = []
 	for slot in slots:
-		out_slots.append({
-			"id": String(slot["id"]),
-			"display_name": str(slot["display_name"]),
-			"quantity": int(slot["quantity"]),
-		})
-	return {"slots": out_slots, "gold": gold}
+		out_slots.append(slot.to_dict())
+	return {
+		"version": 2,
+		"balance_cp": gold,
+		"slots": out_slots,
+	}
 
 
-## Replaces the contents from a to_payload() snapshot. Server payloads are
-## trusted; no capacity checks are applied here.
+## Replaces the contents from a payload. Version 1 (id/display_name/quantity)
+## is still accepted and converted into instances.
 func apply_payload(data: Dictionary) -> void:
 	slots.clear()
-	gold = maxi(0, int(data.get("gold", 0)))
+	gold = maxi(0, int(data.get("balance_cp", data.get("gold", 0))))
+	var version := int(data.get("version", 1))
 	var raw: Variant = data.get("slots", [])
 	if raw is Array:
 		for entry in raw:
 			if not (entry is Dictionary):
 				continue
-			var item_id := StringName(str(entry.get("id", "")))
-			if item_id == &"":
-				continue
-			slots.append({
-				"id": item_id,
-				"display_name": str(entry.get("display_name", item_id)),
-				"quantity": maxi(1, int(entry.get("quantity", 1))),
-			})
+			if version >= 2:
+				var instance := ItemInstance.from_dict(entry)
+				if instance.def_id == &"":
+					continue
+				slots.append(instance)
+			else:
+				var item_id := StringName(str(entry.get("id", "")))
+				if item_id == &"":
+					continue
+				var legacy := ItemInstance.from_legacy(
+					item_id,
+					str(entry.get("display_name", item_id)),
+					int(entry.get("quantity", 1))
+				)
+				_add_instance_silent(legacy)
 	changed.emit()
 
 
-## Adds without emitting; returns the leftover.
-func _add_silent(item_id: StringName, display_name: String, quantity: int) -> int:
-	if item_id == &"" or quantity <= 0:
-		return quantity
-	var remaining := quantity
-	var max_stack := ItemCatalog.stack_size(item_id)
+## Adds without emitting; returns the leftover and leaves it on `instance`.
+func _add_instance_silent(instance: ItemInstance) -> int:
+	if instance == null or instance.quantity <= 0:
+		return 0
 
-	# Fill existing stacks first.
+	var remaining := instance.quantity
+	var max_stack := instance.stack_limit()
+
+	# Fill compatible stacks first.
 	for slot in slots:
-		if slot["id"] != item_id:
+		if remaining <= 0:
+			break
+		if not slot.can_stack_with(instance):
 			continue
-		var space := max_stack - int(slot["quantity"])
+		var space := max_stack - slot.quantity
 		if space <= 0:
 			continue
 		var take := mini(space, remaining)
-		slot["quantity"] = int(slot["quantity"]) + take
+		slot.quantity += take
 		remaining -= take
-		if remaining == 0:
-			return 0
 
 	# Then open new slots.
-	while remaining > 0 and slots.size() < MAX_SLOTS:
+	if remaining > 0 and slots.size() < MAX_SLOTS:
 		var take := mini(max_stack, remaining)
-		slots.append({
-			"id": item_id,
-			"display_name": display_name,
-			"quantity": take,
-		})
+		if take == remaining:
+			instance.quantity = remaining
+			slots.append(instance)
+			return 0
+		slots.append(instance.duplicate_with_new_uid(take))
 		remaining -= take
 
+	instance.quantity = remaining
 	return remaining

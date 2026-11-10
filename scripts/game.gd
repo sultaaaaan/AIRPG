@@ -30,6 +30,13 @@ var _stats_player: PlayerCharacter = null
 var _nearest_interactable: Node = null
 
 
+func _enter_tree() -> void:
+	# Runs before children _ready(), so server-owned chests and pickups allocate
+	# runtime UIDs from a clean counter.
+	if not NetworkManager.is_online() or NetworkManager.is_host():
+		ItemInstance.reset_uid_counter()
+
+
 func _ready() -> void:
 	get_tree().paused = false
 	spawner.spawn_function = _spawn_player_node
@@ -220,27 +227,25 @@ func _spawn_player_node(data: Dictionary) -> Node:
 
 
 ## Server-only: creates a ground item from a player's drop request.
-func spawn_dropped_item(item_id: StringName, display_name: String, quantity: int, position: Vector3) -> void:
-	if quantity <= 0:
+func spawn_dropped_item(instance: ItemInstance, position: Vector3) -> void:
+	if instance == null or instance.quantity <= 0:
 		return
 	if NetworkManager.is_online() and not multiplayer.is_server():
 		return
 	var drop_id := _next_drop_id
 	_next_drop_id += 1
-	_spawn_dropped_item.rpc(drop_id, item_id, display_name, quantity, position)
+	_spawn_dropped_item.rpc(drop_id, instance.to_dict(), position)
 
 
 @rpc("authority", "call_local", "reliable")
-func _spawn_dropped_item(drop_id: int, item_id: StringName, display_name: String, quantity: int, position: Vector3) -> void:
+func _spawn_dropped_item(drop_id: int, data: Dictionary, position: Vector3) -> void:
 	_next_drop_id = maxi(_next_drop_id, drop_id + 1)
 	var node_name := "Dropped%d" % drop_id
 	if dropped_items.get_node_or_null(node_name) != null:
 		return
 	var pickup := PICKUP_SCENE.instantiate()
 	pickup.name = node_name
-	pickup.item_id = item_id
-	pickup.display_name = display_name
-	pickup.quantity = quantity
+	pickup.setup_instance(ItemInstance.from_dict(data))
 	dropped_items.add_child(pickup)
 	pickup.global_position = position
 

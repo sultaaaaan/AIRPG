@@ -21,7 +21,7 @@ func _ready() -> void:
 func set_pickups(pickups: Array) -> void:
 	var ids: Array = []
 	for pickup in pickups:
-		ids.append(pickup.get_instance_id())
+		ids.append([pickup.get_instance_id(), pickup.quantity])
 	if ids == _ids:
 		return
 	_ids = ids

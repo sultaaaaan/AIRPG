@@ -1,0 +1,142 @@
+class_name ItemInstance
+extends RefCounted
+## One concrete item in an inventory, chest or on the ground.
+##
+## The definition (ItemDefinition) describes the type; this object carries the
+## state that can differ between two copies: quantity, charges, durability,
+## condition, identification and binding. On the wire it is a flat Dictionary.
+
+## Starting inventories get a deterministic per-peer range; runtime items
+## allocated by the server live in a separate, higher range. The high bits keep
+## peer IDs (which ENet can make large) from colliding with runtime counters.
+const PLAYER_UID_BASE: int = 1 << 40
+const PLAYER_UID_STRIDE: int = 100
+const RUNTIME_UID_BASE: int = 1 << 41
+
+static var _next_uid: int = RUNTIME_UID_BASE
+
+var uid: int = 0
+var def_id: StringName = &""
+var quantity: int = 1
+var charges: int = -1
+var durability: int = -1
+var condition: int = ItemTypes.Condition.NORMAL
+var identified: bool = true
+var bound_to: int = 0
+var custom_name: String = ""
+
+
+static func allocate_uid() -> int:
+	if _next_uid < RUNTIME_UID_BASE:
+		_next_uid = RUNTIME_UID_BASE
+	var value := _next_uid
+	_next_uid += 1
+	return value
+
+
+static func reset_uid_counter() -> void:
+	_next_uid = RUNTIME_UID_BASE
+
+
+static func create(definition: ItemDefinition, count: int = 1) -> ItemInstance:
+	var instance := ItemInstance.new()
+	instance.uid = allocate_uid()
+	instance.def_id = definition.id
+	instance.quantity = maxi(1, count)
+	if definition.magic != null and definition.magic.charges_max > 0:
+		instance.charges = definition.magic.charges_max
+	return instance
+
+
+## Builds an instance from the old string-id payload. Used for starting gear
+## and for importing version-1 inventory snapshots.
+static func from_legacy(
+	item_id: StringName,
+	display_name: String,
+	count: int,
+	uid_hint: int = 0
+) -> ItemInstance:
+	var instance := ItemInstance.new()
+	instance.uid = uid_hint if uid_hint > 0 else allocate_uid()
+	instance.def_id = item_id
+	instance.quantity = maxi(1, count)
+	var definition := ItemDatabase.find(item_id)
+	if definition == null:
+		if not display_name.is_empty():
+			instance.custom_name = display_name
+	elif definition.magic != null and definition.magic.charges_max > 0:
+		instance.charges = definition.magic.charges_max
+	return instance
+
+
+static func from_dict(data: Dictionary) -> ItemInstance:
+	var instance := ItemInstance.new()
+	instance.uid = int(data.get("uid", 0))
+	if instance.uid <= 0:
+		instance.uid = allocate_uid()
+	instance.def_id = StringName(str(data.get("def", data.get("id", ""))))
+	instance.quantity = maxi(1, int(data.get("qty", data.get("quantity", 1))))
+	instance.charges = int(data.get("charges", -1))
+	instance.durability = int(data.get("dur", data.get("durability", -1)))
+	instance.condition = int(data.get("cond", data.get("condition", ItemTypes.Condition.NORMAL)))
+	instance.identified = bool(data.get("ident", data.get("identified", true)))
+	instance.bound_to = int(data.get("bind", data.get("bound_to", 0)))
+	instance.custom_name = str(data.get("name", data.get("custom_name", "")))
+	return instance
+
+
+func to_dict() -> Dictionary:
+	return {
+		"uid": uid,
+		"def": String(def_id),
+		"qty": quantity,
+		"charges": charges,
+		"dur": durability,
+		"cond": condition,
+		"ident": identified,
+		"bind": bound_to,
+		"name": custom_name,
+	}
+
+
+func display_name() -> String:
+	if not custom_name.is_empty():
+		return custom_name
+	var definition := ItemDatabase.find(def_id)
+	if definition != null:
+		return definition.display_name
+	return String(def_id)
+
+
+func stack_limit() -> int:
+	var definition := ItemDatabase.find(def_id)
+	return maxi(1, definition.max_stack) if definition != null else 1
+
+
+func can_stack_with(other: ItemInstance) -> bool:
+	if other == null or def_id != other.def_id:
+		return false
+	return condition == other.condition \
+		and charges == other.charges \
+		and durability == other.durability \
+		and identified == other.identified \
+		and bound_to == other.bound_to \
+		and custom_name == other.custom_name
+
+
+func duplicate_with_new_uid(count: int) -> ItemInstance:
+	var copy := ItemInstance.new()
+	copy.uid = allocate_uid()
+	copy.def_id = def_id
+	copy.quantity = maxi(1, count)
+	copy.charges = charges
+	copy.durability = durability
+	copy.condition = condition
+	copy.identified = identified
+	copy.bound_to = bound_to
+	copy.custom_name = custom_name
+	return copy
+
+
+func is_empty() -> bool:
+	return quantity <= 0

@@ -23,6 +23,7 @@ func _initialize() -> void:
 	_smoke_paladin()
 	_smoke_option_proficiencies()
 	_smoke_inventory()
+	_smoke_item_instances()
 	_smoke_payload()
 	_smoke_abilities()
 
@@ -520,6 +521,100 @@ func _smoke_inventory() -> void:
 	_expect(restored.get_item_count(&"greatsword"), 1, "inventory payload greatsword")
 	_expect(restored.get_item_count(&"chain_mail"), 1, "inventory payload chain mail")
 	_expect(restored.gold, inventory.gold, "inventory payload gold")
+
+
+## Instances carry state that stacks must not silently merge away.
+func _smoke_item_instances() -> void:
+	ItemInstance.reset_uid_counter()
+	var first := ItemInstance.allocate_uid()
+	var second := ItemInstance.allocate_uid()
+	_expect(second > first, true, "uid allocation is monotonic")
+
+	var inventory := Inventory.new()
+	inventory.setup([], 0, 5_000_000)
+	_expect(inventory.add_item(&"arrow", "Стрела", 5), 0, "instance add arrows")
+	_expect(inventory.slots.size(), 1, "instance arrow slot")
+	var arrow_uid := inventory.slots[0].uid
+	_expect(arrow_uid > 0, true, "instance arrow uid")
+	_expect(inventory.add_item(&"arrow", "Стрела", 3), 0, "instance merge arrows")
+	_expect(inventory.slots.size(), 1, "instance merged into one slot")
+	_expect(inventory.slots[0].quantity, 8, "instance merged quantity")
+	_expect(inventory.slots[0].uid, arrow_uid, "instance merge keeps uid")
+
+	var identified := ItemInstance.from_legacy(&"oil", "Масло", 2)
+	var unknown := ItemInstance.from_legacy(&"oil", "Масло", 3)
+	unknown.identified = false
+	_expect(identified.can_stack_with(unknown), false, "instance state blocks stacking")
+	_expect(
+		identified.can_stack_with(identified.duplicate_with_new_uid(1)),
+		true,
+		"instance identical state stacks"
+	)
+
+	var oils := Inventory.new()
+	oils.setup([], 0, 7_000_000)
+	_expect(oils.add_instance(identified), 0, "instance add identified oil")
+	_expect(oils.add_instance(unknown), 0, "instance add unknown oil")
+	_expect(oils.slots.size(), 2, "instance different state keeps two slots")
+	_expect(oils.get_item_count(&"oil"), 5, "instance oil total")
+
+	var split := oils.take_uid(identified.uid, 1)
+	_expect(split != null, true, "instance split returns a stack")
+	_expect(split.quantity, 1, "instance split quantity")
+	_expect(split.uid != identified.uid, true, "instance split gets a new uid")
+	_expect(oils.find_uid(identified.uid).quantity, 1, "instance split keeps original uid")
+	_expect(oils.get_item_count(&"oil"), 4, "instance split total")
+
+	var whole := oils.take_uid(unknown.uid, 99)
+	_expect(whole != null, true, "instance whole take returns a stack")
+	_expect(whole.quantity, 3, "instance whole take quantity")
+	_expect(whole.uid, unknown.uid, "instance whole take keeps uid")
+
+	var restored := Inventory.new()
+	restored.apply_payload(oils.to_payload())
+	_expect(restored.slots.size(), oils.slots.size(), "instance payload slot count")
+	for index in oils.slots.size():
+		_expect(restored.slots[index].uid, oils.slots[index].uid, "instance payload uid %d" % index)
+		_expect(restored.slots[index].def_id, oils.slots[index].def_id, "instance payload def %d" % index)
+		_expect(restored.slots[index].quantity, oils.slots[index].quantity, "instance payload qty %d" % index)
+
+	var stateful := ItemInstance.create(ItemDatabase.find(&"ring_of_protection"), 1)
+	stateful.charges = 2
+	stateful.durability = 7
+	stateful.condition = ItemTypes.Condition.DAMAGED
+	stateful.identified = false
+	stateful.bound_to = 42
+	stateful.custom_name = "Неизвестное кольцо"
+	var decoded := ItemInstance.from_dict(stateful.to_dict())
+	_expect(decoded.uid, stateful.uid, "instance dict uid")
+	_expect(decoded.def_id, stateful.def_id, "instance dict def")
+	_expect(decoded.quantity, stateful.quantity, "instance dict qty")
+	_expect(decoded.charges, stateful.charges, "instance dict charges")
+	_expect(decoded.durability, stateful.durability, "instance dict durability")
+	_expect(decoded.condition, stateful.condition, "instance dict condition")
+	_expect(decoded.identified, stateful.identified, "instance dict identified")
+	_expect(decoded.bound_to, stateful.bound_to, "instance dict bound")
+	_expect(decoded.custom_name, stateful.custom_name, "instance dict name")
+
+	var legacy := Inventory.new()
+	legacy.apply_payload({
+		"slots": [{"id": "arrow", "display_name": "Стрела", "quantity": 7}],
+		"gold": 3,
+	})
+	_expect(legacy.get_item_count(&"arrow"), 7, "instance v1 import count")
+	_expect(legacy.gold, 3, "instance v1 import gold")
+	_expect(legacy.slots[0].uid > 0, true, "instance v1 import allocates uid")
+
+	var entries := [{"item_id": "arrow", "display_name": "Стрела", "quantity": 20}]
+	var deterministic_a := Inventory.new()
+	deterministic_a.setup(entries, 0, 5_000_000)
+	var deterministic_b := Inventory.new()
+	deterministic_b.setup(entries, 0, 5_000_000)
+	_expect(
+		deterministic_a.slots[0].uid,
+		deterministic_b.slots[0].uid,
+		"instance starting uid is deterministic"
+	)
 
 
 ## Ability resources, the runtime component and the character -> ability filter.
