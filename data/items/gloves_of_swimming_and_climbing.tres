@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_hgpqc"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_eqbok"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_76qvi"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_18la2"]
+
+[sub_resource type="Resource" id="Resource_ft3d1"]
+script = ExtResource("2_eqbok")
+requires_attunement = true
+
+[sub_resource type="Resource" id="Resource_0ol8b"]
+script = ExtResource("3_76qvi")
+
+[resource]
+script = ExtResource("4_18la2")
+id = &"gloves_of_swimming_and_climbing"
+display_name = "Перчатки плавания и лазания"
+display_name_en = "Gloves of Swimming and Climbing"
+description = "Дают скорость лазания и плавания, равные скорости, и +5 к проверкам Силы (Атлетика) для лазания и плавания. Требуют настройки. Механика пока не реализована."
+category = 3
+subcategory = &"wondrous"
+tags = Array[StringName]([&"magical"])
+rarity = 1
+weight_lb = 0.5
+value_cp = 40000
+equip_slots = Array[int]([4])
+requirements = SubResource("Resource_0ol8b")
+magic = SubResource("Resource_ft3d1")

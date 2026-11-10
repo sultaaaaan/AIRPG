@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_y8nat"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_f0ulx"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_snn64"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_i4ukv"]
+
+[sub_resource type="Resource" id="Resource_q508d"]
+script = ExtResource("2_f0ulx")
+
+[sub_resource type="Resource" id="Resource_4d6rb"]
+script = ExtResource("3_snn64")
+
+[resource]
+script = ExtResource("4_i4ukv")
+id = &"decanter_of_endless_water"
+display_name = "Графин бесконечной воды"
+display_name_en = "Decanter of Endless Water"
+description = "Действием магии изливает 1, 5 или 30 галлонов воды; гейзер бьёт по линии 30 футов и может сбить существо с ног. Настройка не требуется. Механика пока не реализована."
+category = 3
+subcategory = &"wondrous"
+tags = Array[StringName]([&"magical"])
+rarity = 1
+weight_lb = 2.0
+value_cp = 40000
+requirements = SubResource("Resource_4d6rb")
+magic = SubResource("Resource_q508d")

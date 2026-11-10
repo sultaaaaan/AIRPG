@@ -1,10 +1,11 @@
 # Handoff — remaining magic items
 
-Статус на 2026-11-10: **281 предмет**, SRD-манифест **263 covered / 5 pending
-под-батчей**. Кольца закрыты (`magic_items_rings`), остались wondrous,
-weapons/armor, wands/staves/rods, potions/scrolls и artifacts. Крафт, отдых,
-экипировка, использование, контейнеры, прочность и ремонт уже работают. Этот
-файл — точка входа для новой сессии.
+Статус на 2026-11-10: **311 предметов**, SRD-манифест **293 covered / 4 pending
+под-батча**. Кольца и wondrous закрыты (`magic_items_rings`,
+`magic_items_wondrous`), остались weapons/armor, wands/staves/rods,
+potions/scrolls и artifacts. Крафт, отдых, экипировка, использование,
+контейнеры, прочность и ремонт уже работают. Этот файл — точка входа для новой
+сессии.
 
 ## Как начать новую сессию
 
@@ -18,7 +19,7 @@ godot --headless --path . res://tools/UiSmoke.tscn
 ```
 
 3. Возьми следующий pending-под-батч из `srd_manifest.json` (сейчас первым идёт
-   `magic_items_wondrous`) и нарежь его на 20–30 предметов.
+   `magic_items_weapons_armor`) и нарежь его на 20–30 предметов.
 4. Для каждого батча: JSON → генератор → валидатор → smoke-тесты → коммит.
 5. В конце закрой все pending-под-батчи.
 
@@ -116,7 +117,7 @@ godot --headless --path . res://tools/UiSmoke.tscn
 ## Порядок добавления батча
 
 1. **Манифест.** Держи в `srd_manifest.json` отдельный под-батч на каждый заход.
-   Сейчас pending-батчи: `magic_items_wondrous`, `magic_items_weapons_armor`,
+   Сейчас pending-батчи: `magic_items_weapons_armor`,
    `magic_items_wands_staves_rods`, `magic_items_potions_scrolls`,
    `magic_items_artifacts`. Если под-батч больше 30 предметов — раздели его.
 2. **JSON.** Добавь предметы в нужный source-файл. `id` — стабильный snake_case,
@@ -169,8 +170,10 @@ godot --headless --path . res://tools/UiSmoke.tscn
 
 1. ✅ **Rings** — закрыто: 22 кольца SRD (21 добавлено, `ring_of_protection` был
    в ядре). Почти все data-only; `ring_of_the_ram` использует `damage` за 1 заряд.
-2. **Wondrous** — плащи, сапоги, перчатки, очки, верёвки, летающие предметы
-   (много data-only).
+2. ✅ **Wondrous** — закрыто: 30 предметов (плащи, сапоги, перчатки, очки,
+   шлемы, подвески, верёвка, летающие предметы). Механику получили
+   `periapt_of_health`, `circlet_of_blasting` и `pipes_of_haunting`; остальные
+   data-only.
 3. **Weapons/armor** — +1/+2/+3 варианты, Flame Tongue, Frost Brand, Sun Blade,
    Mithral/Adamantine, Dragon Scale Mail.
 4. **Wands/staves/rods** — заряжаемые, с `use` и `charges_max`.

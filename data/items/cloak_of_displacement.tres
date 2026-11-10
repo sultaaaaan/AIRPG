@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_urdeq"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_gbkad"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_r186j"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_l6d34"]
+
+[sub_resource type="Resource" id="Resource_3gn32"]
+script = ExtResource("2_gbkad")
+requires_attunement = true
+
+[sub_resource type="Resource" id="Resource_tp3km"]
+script = ExtResource("3_r186j")
+
+[resource]
+script = ExtResource("4_l6d34")
+id = &"cloak_of_displacement"
+display_name = "Плащ смещения"
+display_name_en = "Cloak of Displacement"
+description = "Создаёт иллюзию, из-за которой атаки по вам совершаются с помехой; свойство отключается после получения урона до начала вашего следующего хода и при скорости 0. Требует настройки. Механика пока не реализована."
+category = 3
+subcategory = &"wondrous"
+tags = Array[StringName]([&"magical"])
+rarity = 2
+weight_lb = 1.0
+value_cp = 400000
+equip_slots = Array[int]([2])
+requirements = SubResource("Resource_tp3km")
+magic = SubResource("Resource_3gn32")

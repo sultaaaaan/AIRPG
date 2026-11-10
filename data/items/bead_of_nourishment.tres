@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_v82nk"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_sexaq"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_iagc2"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_b7pmr"]
+
+[sub_resource type="Resource" id="Resource_unhfv"]
+script = ExtResource("2_sexaq")
+
+[sub_resource type="Resource" id="Resource_0nb0w"]
+script = ExtResource("3_iagc2")
+
+[resource]
+script = ExtResource("4_b7pmr")
+id = &"bead_of_nourishment"
+display_name = "Бусина питания"
+display_name_en = "Bead of Nourishment"
+description = "Растворяется во рту и заменяет дневной паёк. Настройка не требуется. Механика пока не реализована."
+category = 3
+subcategory = &"wondrous"
+tags = Array[StringName]([&"magical"])
+weight_lb = 0.1
+value_cp = 10000
+requirements = SubResource("Resource_0nb0w")
+magic = SubResource("Resource_unhfv")

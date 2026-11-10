@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_12e4m"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_7qrxk"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_421wq"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_ouflc"]
+
+[sub_resource type="Resource" id="Resource_xk68p"]
+script = ExtResource("2_7qrxk")
+
+[sub_resource type="Resource" id="Resource_fq3j0"]
+script = ExtResource("3_421wq")
+
+[resource]
+script = ExtResource("4_ouflc")
+id = &"rope_of_climbing"
+display_name = "Верёвка лазания"
+display_name_en = "Rope of Climbing"
+description = "60-футовая верёвка, которая по команде ползёт, закрепляется, завязывается и развязывается; выдерживает 3000 фунтов. Настройка не требуется. Механика пока не реализована."
+category = 3
+subcategory = &"wondrous"
+tags = Array[StringName]([&"magical"])
+rarity = 1
+weight_lb = 5.0
+value_cp = 40000
+requirements = SubResource("Resource_fq3j0")
+magic = SubResource("Resource_xk68p")

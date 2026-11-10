@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_da1vk"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_xhs30"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_v4t4q"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_pxvh2"]
+
+[sub_resource type="Resource" id="Resource_vjdph"]
+script = ExtResource("2_xhs30")
+requires_attunement = true
+
+[sub_resource type="Resource" id="Resource_xpmq0"]
+script = ExtResource("3_v4t4q")
+
+[resource]
+script = ExtResource("4_pxvh2")
+id = &"broom_of_flying"
+display_name = "Летящая метла"
+display_name_en = "Broom of Flying"
+description = "Летящая метла со скоростью 50 футов (30 при грузе свыше 200 фунтов), несёт до 400 фунтов. Требует настройки. Механика пока не реализована."
+category = 3
+subcategory = &"wondrous"
+tags = Array[StringName]([&"magical"])
+rarity = 1
+weight_lb = 3.0
+value_cp = 40000
+requirements = SubResource("Resource_xpmq0")
+magic = SubResource("Resource_vjdph")

@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_m1gcm"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_d5e32"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_udwv2"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_5hcmx"]
+[ext_resource type="Script" path="res://scripts/items/item_use_profile.gd" id="5_o0sir"]
+
+[sub_resource type="Resource" id="Resource_xiedb"]
+script = ExtResource("2_d5e32")
+charges_max = 1
+recharge = 1
+
+[sub_resource type="Resource" id="Resource_fogmp"]
+script = ExtResource("3_udwv2")
+
+[sub_resource type="Resource" id="Resource_eaerb"]
+script = ExtResource("5_o0sir")
+target = 1
+effects = Array[Dictionary]([{
+"damage_type": "fire",
+"dice": "6d6",
+"type": "damage"
+}])
+consumes = false
+charges_cost = 1
+range_ft = 120
+
+[resource]
+script = ExtResource("4_5hcmx")
+id = &"circlet_of_blasting"
+display_name = "Обруч палящих лучей"
+display_name_en = "Circlet of Blasting"
+description = "Позволяет наложить «Палящий луч» (+5 к попаданию, 3 луча по 2d6 огня) раз в день на рассвете. В игре — 6d6 огня по одной цели."
+category = 3
+subcategory = &"wondrous"
+tags = Array[StringName]([&"magical"])
+rarity = 1
+weight_lb = 0.5
+value_cp = 40000
+equip_slots = Array[int]([1])
+requirements = SubResource("Resource_fogmp")
+use = SubResource("Resource_eaerb")
+magic = SubResource("Resource_xiedb")

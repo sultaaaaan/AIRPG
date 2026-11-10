@@ -881,5 +881,660 @@
       "recharge": "dawn",
       "bonuses": []
     }
+  },
+  {
+    "id": "stone_of_good_luck",
+    "name": "Камень удачи",
+    "name_en": "Stone of Good Luck (Luckstone)",
+    "description": "Пока камень при вас, вы получаете +1 к проверкам характеристик и спасброскам. Механика пока не реализована.",
+    "category": "magic_item",
+    "subcategory": "wondrous",
+    "tags": ["magical"],
+    "rarity": "uncommon",
+    "weight_lb": 0.1,
+    "value_cp": 40000,
+    "max_stack": 1,
+    "equip_slots": [],
+    "requirements": { "proficiency": [] },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "cloak_of_displacement",
+    "name": "Плащ смещения",
+    "name_en": "Cloak of Displacement",
+    "description": "Создаёт иллюзию, из-за которой атаки по вам совершаются с помехой; свойство отключается после получения урона до начала вашего следующего хода и при скорости 0. Требует настройки. Механика пока не реализована.",
+    "category": "magic_item",
+    "subcategory": "wondrous",
+    "tags": ["magical"],
+    "rarity": "rare",
+    "weight_lb": 1.0,
+    "value_cp": 400000,
+    "max_stack": 1,
+    "equip_slots": ["cloak"],
+    "requirements": { "proficiency": [] },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "boots_of_elvenkind",
+    "name": "Эльфийские сапоги",
+    "name_en": "Boots of Elvenkind",
+    "description": "Шаги не издают звука, дают преимущество на проверки Ловкости (Скрытность). Настройка не требуется. Механика пока не реализована.",
+    "category": "magic_item",
+    "subcategory": "wondrous",
+    "tags": ["magical"],
+    "rarity": "uncommon",
+    "weight_lb": 1.0,
+    "value_cp": 40000,
+    "max_stack": 1,
+    "equip_slots": ["boots"],
+    "requirements": { "proficiency": [] },
+    "magic": {
+      "requires_attunement": false,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "boots_of_speed",
+    "name": "Сапоги скорости",
+    "name_en": "Boots of Speed",
+    "description": "Бонусным действием удваивают скорость, а атаки по возможности по вам совершаются с помехой. Суммарно 10 минут, затем до длинного отдыха не работают. Требует настройки. Механика пока не реализована.",
+    "category": "magic_item",
+    "subcategory": "wondrous",
+    "tags": ["magical"],
+    "rarity": "rare",
+    "weight_lb": 1.0,
+    "value_cp": 400000,
+    "max_stack": 1,
+    "equip_slots": ["boots"],
+    "requirements": { "proficiency": [] },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "boots_of_striding_and_springing",
+    "name": "Сапоги шага и прыжка",
+    "name_en": "Boots of Striding and Springing",
+    "description": "Скорость становится 30 футов, если она ниже, и не снижается от перегруза или тяжёлой брони; раз в ход можно прыгнуть на 30 футов за 10 футов движения. Требует настройки. Механика пока не реализована.",
+    "category": "magic_item",
+    "subcategory": "wondrous",
+    "tags": ["magical"],
+    "rarity": "uncommon",
+    "weight_lb": 1.0,
+    "value_cp": 40000,
+    "max_stack": 1,
+    "equip_slots": ["boots"],
+    "requirements": { "proficiency": [] },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "boots_of_the_winterlands",
+    "name": "Сапоги зимних земель",
+    "name_en": "Boots of the Winterlands",
+    "description": "Дают сопротивление холоду, защищают от температур 0 °F и ниже и игнорируют труднопроходимую местность из льда и снега. Требуют настройки. Механика пока не реализована.",
+    "category": "magic_item",
+    "subcategory": "wondrous",
+    "tags": ["magical"],
+    "rarity": "uncommon",
+    "weight_lb": 1.0,
+    "value_cp": 40000,
+    "max_stack": 1,
+    "equip_slots": ["boots"],
+    "requirements": { "proficiency": [] },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "boots_of_levitation",
+    "name": "Сапоги левитации",
+    "name_en": "Boots of Levitation",
+    "description": "Позволяют накладывать «Левитацию» на себя. Требуют настройки. Механика пока не реализована.",
+    "category": "magic_item",
+    "subcategory": "wondrous",
+    "tags": ["magical"],
+    "rarity": "rare",
+    "weight_lb": 1.0,
+    "value_cp": 400000,
+    "max_stack": 1,
+    "equip_slots": ["boots"],
+    "requirements": { "proficiency": [] },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "slippers_of_spider_climbing",
+    "name": "Туфли паучьего лазания",
+    "name_en": "Slippers of Spider Climbing",
+    "description": "Дают скорость лазания, равную скорости, позволяя двигаться по стенам и потолкам без рук, кроме скользких поверхностей. Требуют настройки. Механика пока не реализована.",
+    "category": "magic_item",
+    "subcategory": "wondrous",
+    "tags": ["magical"],
+    "rarity": "uncommon",
+    "weight_lb": 0.5,
+    "value_cp": 40000,
+    "max_stack": 1,
+    "equip_slots": ["boots"],
+    "requirements": { "proficiency": [] },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "gloves_of_swimming_and_climbing",
+    "name": "Перчатки плавания и лазания",
+    "name_en": "Gloves of Swimming and Climbing",
+    "description": "Дают скорость лазания и плавания, равные скорости, и +5 к проверкам Силы (Атлетика) для лазания и плавания. Требуют настройки. Механика пока не реализована.",
+    "category": "magic_item",
+    "subcategory": "wondrous",
+    "tags": ["magical"],
+    "rarity": "uncommon",
+    "weight_lb": 0.5,
+    "value_cp": 40000,
+    "max_stack": 1,
+    "equip_slots": ["gloves"],
+    "requirements": { "proficiency": [] },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "gloves_of_thievery",
+    "name": "Перчатки воровства",
+    "name_en": "Gloves of Thievery",
+    "description": "Незаметны на руках и дают +5 к проверкам Ловкости (Ловкость рук). Настройка не требуется. Механика пока не реализована.",
+    "category": "magic_item",
+    "subcategory": "wondrous",
+    "tags": ["magical"],
+    "rarity": "uncommon",
+    "weight_lb": 0.5,
+    "value_cp": 40000,
+    "max_stack": 1,
+    "equip_slots": ["gloves"],
+    "requirements": { "proficiency": [] },
+    "magic": {
+      "requires_attunement": false,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "goggles_of_night",
+    "name": "Очки ночного зрения",
+    "name_en": "Goggles of Night",
+    "description": "Дают тёмное зрение на 60 футов или увеличивают существующее на 60 футов. Настройка не требуется. Механика пока не реализована.",
+    "category": "magic_item",
+    "subcategory": "wondrous",
+    "tags": ["magical"],
+    "rarity": "uncommon",
+    "weight_lb": 0.2,
+    "value_cp": 40000,
+    "max_stack": 1,
+    "equip_slots": ["head"],
+    "requirements": { "proficiency": [] },
+    "magic": {
+      "requires_attunement": false,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "eyes_of_the_eagle",
+    "name": "Глаза орла",
+    "name_en": "Eyes of the Eagle",
+    "description": "Дают преимущество на проверки Мудрости (Восприятие), основанные на зрении, и позволяют различать мелкие детали на расстоянии. Настройка не требуется. Механика пока не реализована.",
+    "category": "magic_item",
+    "subcategory": "wondrous",
+    "tags": ["magical"],
+    "rarity": "uncommon",
+    "weight_lb": 0.2,
+    "value_cp": 40000,
+    "max_stack": 1,
+    "equip_slots": ["head"],
+    "requirements": { "proficiency": [] },
+    "magic": {
+      "requires_attunement": false,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "helm_of_comprehending_languages",
+    "name": "Шлем понимания языков",
+    "name_en": "Helm of Comprehending Languages",
+    "description": "Позволяет накладывать «Понимание языков». Настройка не требуется. Механика пока не реализована.",
+    "category": "magic_item",
+    "subcategory": "wondrous",
+    "tags": ["magical"],
+    "rarity": "uncommon",
+    "weight_lb": 2.0,
+    "value_cp": 40000,
+    "max_stack": 1,
+    "equip_slots": ["head"],
+    "requirements": { "proficiency": [] },
+    "magic": {
+      "requires_attunement": false,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "hat_of_disguise",
+    "name": "Шляпа маскировки",
+    "name_en": "Hat of Disguise",
+    "description": "Позволяет накладывать «Маскировку»; заклинание заканчивается при снятии шляпы. Требует настройки. Механика пока не реализована.",
+    "category": "magic_item",
+    "subcategory": "wondrous",
+    "tags": ["magical"],
+    "rarity": "uncommon",
+    "weight_lb": 0.5,
+    "value_cp": 40000,
+    "max_stack": 1,
+    "equip_slots": ["head"],
+    "requirements": { "proficiency": [] },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "periapt_of_health",
+    "name": "Подвеска здоровья",
+    "name_en": "Periapt of Health",
+    "description": "Действием магии восстанавливает 2d4+2 HP; свойство восстанавливается на рассвете. Даёт преимущество на спасброски против отравления. Требует настройки.",
+    "category": "magic_item",
+    "subcategory": "wondrous",
+    "tags": ["magical"],
+    "rarity": "uncommon",
+    "weight_lb": 0.1,
+    "value_cp": 40000,
+    "max_stack": 1,
+    "equip_slots": ["necklace"],
+    "requirements": { "proficiency": [] },
+    "use": {
+      "action": "action",
+      "target": "self",
+      "effects": [{ "type": "heal", "dice": "2d4", "bonus": 2 }],
+      "consumes": false,
+      "charges_cost": 1
+    },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 1,
+      "recharge": "dawn",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "periapt_of_wound_closure",
+    "name": "Подвеска заживления ран",
+    "name_en": "Periapt of Wound Closure",
+    "description": "Стабилизирует при смерти (бросок 9 и ниже считается 10) и удваивает лечение от костей хитов. Требует настройки. Механика пока не реализована.",
+    "category": "magic_item",
+    "subcategory": "wondrous",
+    "tags": ["magical"],
+    "rarity": "uncommon",
+    "weight_lb": 0.1,
+    "value_cp": 40000,
+    "max_stack": 1,
+    "equip_slots": ["necklace"],
+    "requirements": { "proficiency": [] },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "necklace_of_adaptation",
+    "name": "Ожерелье адаптации",
+    "name_en": "Necklace of Adaptation",
+    "description": "Позволяет дышать в любой среде и даёт преимущество на спасброски против отравления. Требует настройки. Механика пока не реализована.",
+    "category": "magic_item",
+    "subcategory": "wondrous",
+    "tags": ["magical"],
+    "rarity": "uncommon",
+    "weight_lb": 0.1,
+    "value_cp": 40000,
+    "max_stack": 1,
+    "equip_slots": ["necklace"],
+    "requirements": { "proficiency": [] },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "amulet_of_proof_against_detection_and_location",
+    "name": "Амулет защиты от обнаружения и поиска",
+    "name_en": "Amulet of Proof against Detection and Location",
+    "description": "Защищает от заклинаний прорицания и магического наблюдения, если вы не разрешаете обратное. Требует настройки. Механика пока не реализована.",
+    "category": "magic_item",
+    "subcategory": "wondrous",
+    "tags": ["magical"],
+    "rarity": "uncommon",
+    "weight_lb": 0.1,
+    "value_cp": 40000,
+    "max_stack": 1,
+    "equip_slots": ["necklace"],
+    "requirements": { "proficiency": [] },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "rope_of_climbing",
+    "name": "Верёвка лазания",
+    "name_en": "Rope of Climbing",
+    "description": "60-футовая верёвка, которая по команде ползёт, закрепляется, завязывается и развязывается; выдерживает 3000 фунтов. Настройка не требуется. Механика пока не реализована.",
+    "category": "magic_item",
+    "subcategory": "wondrous",
+    "tags": ["magical"],
+    "rarity": "uncommon",
+    "weight_lb": 5.0,
+    "value_cp": 40000,
+    "max_stack": 1,
+    "equip_slots": [],
+    "requirements": { "proficiency": [] },
+    "magic": {
+      "requires_attunement": false,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "winged_boots",
+    "name": "Крылатые сапоги",
+    "name_en": "Winged Boots",
+    "description": "4 заряда, восстановление 1d4 на рассвете. Действием магии дают скорость полёта 30 футов на 1 час. Требуют настройки. Механика пока не реализована.",
+    "category": "magic_item",
+    "subcategory": "wondrous",
+    "tags": ["magical"],
+    "rarity": "uncommon",
+    "weight_lb": 1.0,
+    "value_cp": 40000,
+    "max_stack": 1,
+    "equip_slots": ["boots"],
+    "requirements": { "proficiency": [] },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 4,
+      "recharge": "dawn",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "wings_of_flying",
+    "name": "Крылья полёта",
+    "name_en": "Wings of Flying",
+    "description": "Действием магии превращаются в крылья на 1 час со скоростью полёта 60 футов; после исчезновения нельзя использовать 1d12 часов. Требует настройки. Механика пока не реализована.",
+    "category": "magic_item",
+    "subcategory": "wondrous",
+    "tags": ["magical"],
+    "rarity": "rare",
+    "weight_lb": 3.0,
+    "value_cp": 400000,
+    "max_stack": 1,
+    "equip_slots": ["cloak"],
+    "requirements": { "proficiency": [] },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "broom_of_flying",
+    "name": "Летящая метла",
+    "name_en": "Broom of Flying",
+    "description": "Летящая метла со скоростью 50 футов (30 при грузе свыше 200 фунтов), несёт до 400 фунтов. Требует настройки. Механика пока не реализована.",
+    "category": "magic_item",
+    "subcategory": "wondrous",
+    "tags": ["magical"],
+    "rarity": "uncommon",
+    "weight_lb": 3.0,
+    "value_cp": 40000,
+    "max_stack": 1,
+    "equip_slots": [],
+    "requirements": { "proficiency": [] },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "decanter_of_endless_water",
+    "name": "Графин бесконечной воды",
+    "name_en": "Decanter of Endless Water",
+    "description": "Действием магии изливает 1, 5 или 30 галлонов воды; гейзер бьёт по линии 30 футов и может сбить существо с ног. Настройка не требуется. Механика пока не реализована.",
+    "category": "magic_item",
+    "subcategory": "wondrous",
+    "tags": ["magical"],
+    "rarity": "uncommon",
+    "weight_lb": 2.0,
+    "value_cp": 40000,
+    "max_stack": 1,
+    "equip_slots": [],
+    "requirements": { "proficiency": [] },
+    "magic": {
+      "requires_attunement": false,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "lantern_of_revealing",
+    "name": "Фонарь проявления",
+    "name_en": "Lantern of Revealing",
+    "description": "Горящий фонарь светит 6 часов на пинте масла и делает невидимых существ и предметы видимыми в ярком свете. Настройка не требуется. Механика пока не реализована.",
+    "category": "magic_item",
+    "subcategory": "wondrous",
+    "tags": ["magical"],
+    "rarity": "uncommon",
+    "weight_lb": 2.0,
+    "value_cp": 40000,
+    "max_stack": 1,
+    "equip_slots": [],
+    "requirements": { "proficiency": [] },
+    "magic": {
+      "requires_attunement": false,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "bag_of_tricks",
+    "name": "Сумка фокусов",
+    "name_en": "Bag of Tricks",
+    "description": "Действием магии вытаскивает пушистый комок, который превращается в дружественное существо; до трёх использований в день. Настройка не требуется. Механика пока не реализована.",
+    "category": "magic_item",
+    "subcategory": "wondrous",
+    "tags": ["magical"],
+    "rarity": "uncommon",
+    "weight_lb": 1.0,
+    "value_cp": 40000,
+    "max_stack": 1,
+    "equip_slots": [],
+    "requirements": { "proficiency": [] },
+    "magic": {
+      "requires_attunement": false,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "bead_of_nourishment",
+    "name": "Бусина питания",
+    "name_en": "Bead of Nourishment",
+    "description": "Растворяется во рту и заменяет дневной паёк. Настройка не требуется. Механика пока не реализована.",
+    "category": "magic_item",
+    "subcategory": "wondrous",
+    "tags": ["magical"],
+    "rarity": "common",
+    "weight_lb": 0.1,
+    "value_cp": 10000,
+    "max_stack": 1,
+    "equip_slots": [],
+    "requirements": { "proficiency": [] },
+    "magic": {
+      "requires_attunement": false,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "brooch_of_shielding",
+    "name": "Брошь защиты",
+    "name_en": "Brooch of Shielding",
+    "description": "Даёт сопротивление урону силой и иммунитет к урону «Магического снаряда». Требует настройки. Механика пока не реализована.",
+    "category": "magic_item",
+    "subcategory": "wondrous",
+    "tags": ["magical"],
+    "rarity": "uncommon",
+    "weight_lb": 0.2,
+    "value_cp": 40000,
+    "max_stack": 1,
+    "equip_slots": [],
+    "requirements": { "proficiency": [] },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "circlet_of_blasting",
+    "name": "Обруч палящих лучей",
+    "name_en": "Circlet of Blasting",
+    "description": "Позволяет наложить «Палящий луч» (+5 к попаданию, 3 луча по 2d6 огня) раз в день на рассвете. В игре — 6d6 огня по одной цели.",
+    "category": "magic_item",
+    "subcategory": "wondrous",
+    "tags": ["magical"],
+    "rarity": "uncommon",
+    "weight_lb": 0.5,
+    "value_cp": 40000,
+    "max_stack": 1,
+    "equip_slots": ["head"],
+    "requirements": { "proficiency": [] },
+    "use": {
+      "action": "action",
+      "target": "creature",
+      "range_ft": 120,
+      "effects": [{ "type": "damage", "dice": "6d6", "damage_type": "fire" }],
+      "consumes": false,
+      "charges_cost": 1
+    },
+    "magic": {
+      "requires_attunement": false,
+      "charges_max": 1,
+      "recharge": "dawn",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "pipes_of_haunting",
+    "name": "Дудки наваждения",
+    "name_en": "Pipes of Haunting",
+    "description": "3 заряда, восстановление 1d3 на рассвете. Игра на дудках пугает существ в 30 футах (спасбросок Мудрости СЛ 15, 1 минута). В игре — одна цель без спасброска.",
+    "category": "magic_item",
+    "subcategory": "wondrous",
+    "tags": ["magical"],
+    "rarity": "uncommon",
+    "weight_lb": 1.0,
+    "value_cp": 40000,
+    "max_stack": 1,
+    "equip_slots": [],
+    "requirements": { "proficiency": [] },
+    "use": {
+      "action": "action",
+      "target": "creature",
+      "range_ft": 30,
+      "effects": [
+        { "type": "condition", "condition": "frightened", "duration": 60.0 }
+      ],
+      "consumes": false,
+      "charges_cost": 1
+    },
+    "magic": {
+      "requires_attunement": false,
+      "charges_max": 3,
+      "recharge": "dawn",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "sending_stones",
+    "name": "Камни посланий",
+    "name_en": "Sending Stones",
+    "description": "Пара камней позволяет наложить «Послание» на носителя второго камня; раз в день до рассвета. Настройка не требуется. Механика пока не реализована.",
+    "category": "magic_item",
+    "subcategory": "wondrous",
+    "tags": ["magical"],
+    "rarity": "uncommon",
+    "weight_lb": 0.5,
+    "value_cp": 40000,
+    "max_stack": 1,
+    "equip_slots": [],
+    "requirements": { "proficiency": [] },
+    "magic": {
+      "requires_attunement": false,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": []
+    }
   }
 ]

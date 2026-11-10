@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_f7q7v"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_3tgs6"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_06xln"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_vojl8"]
+
+[sub_resource type="Resource" id="Resource_oeaox"]
+script = ExtResource("2_3tgs6")
+
+[sub_resource type="Resource" id="Resource_xo5us"]
+script = ExtResource("3_06xln")
+
+[resource]
+script = ExtResource("4_vojl8")
+id = &"lantern_of_revealing"
+display_name = "Фонарь проявления"
+display_name_en = "Lantern of Revealing"
+description = "Горящий фонарь светит 6 часов на пинте масла и делает невидимых существ и предметы видимыми в ярком свете. Настройка не требуется. Механика пока не реализована."
+category = 3
+subcategory = &"wondrous"
+tags = Array[StringName]([&"magical"])
+rarity = 1
+weight_lb = 2.0
+value_cp = 40000
+requirements = SubResource("Resource_xo5us")
+magic = SubResource("Resource_oeaox")

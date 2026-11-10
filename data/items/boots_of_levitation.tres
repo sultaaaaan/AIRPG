@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_eop2u"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_kyut4"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_vixcj"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_ba2jf"]
+
+[sub_resource type="Resource" id="Resource_jkkre"]
+script = ExtResource("2_kyut4")
+requires_attunement = true
+
+[sub_resource type="Resource" id="Resource_ofkn5"]
+script = ExtResource("3_vixcj")
+
+[resource]
+script = ExtResource("4_ba2jf")
+id = &"boots_of_levitation"
+display_name = "Сапоги левитации"
+display_name_en = "Boots of Levitation"
+description = "Позволяют накладывать «Левитацию» на себя. Требуют настройки. Механика пока не реализована."
+category = 3
+subcategory = &"wondrous"
+tags = Array[StringName]([&"magical"])
+rarity = 2
+weight_lb = 1.0
+value_cp = 400000
+equip_slots = Array[int]([5])
+requirements = SubResource("Resource_ofkn5")
+magic = SubResource("Resource_jkkre")

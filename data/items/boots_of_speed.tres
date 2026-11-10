@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_l7dxm"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_dpvio"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_8mhu1"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_mea6y"]
+
+[sub_resource type="Resource" id="Resource_7qdxs"]
+script = ExtResource("2_dpvio")
+requires_attunement = true
+
+[sub_resource type="Resource" id="Resource_6wpun"]
+script = ExtResource("3_8mhu1")
+
+[resource]
+script = ExtResource("4_mea6y")
+id = &"boots_of_speed"
+display_name = "Сапоги скорости"
+display_name_en = "Boots of Speed"
+description = "Бонусным действием удваивают скорость, а атаки по возможности по вам совершаются с помехой. Суммарно 10 минут, затем до длинного отдыха не работают. Требует настройки. Механика пока не реализована."
+category = 3
+subcategory = &"wondrous"
+tags = Array[StringName]([&"magical"])
+rarity = 2
+weight_lb = 1.0
+value_cp = 400000
+equip_slots = Array[int]([5])
+requirements = SubResource("Resource_6wpun")
+magic = SubResource("Resource_7qdxs")

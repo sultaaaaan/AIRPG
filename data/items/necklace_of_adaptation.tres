@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_e0cul"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_3ntfe"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_2b0gu"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_jlya0"]
+
+[sub_resource type="Resource" id="Resource_qsthf"]
+script = ExtResource("2_3ntfe")
+requires_attunement = true
+
+[sub_resource type="Resource" id="Resource_driso"]
+script = ExtResource("3_2b0gu")
+
+[resource]
+script = ExtResource("4_jlya0")
+id = &"necklace_of_adaptation"
+display_name = "Ожерелье адаптации"
+display_name_en = "Necklace of Adaptation"
+description = "Позволяет дышать в любой среде и даёт преимущество на спасброски против отравления. Требует настройки. Механика пока не реализована."
+category = 3
+subcategory = &"wondrous"
+tags = Array[StringName]([&"magical"])
+rarity = 1
+weight_lb = 0.1
+value_cp = 40000
+equip_slots = Array[int]([6])
+requirements = SubResource("Resource_driso")
+magic = SubResource("Resource_qsthf")

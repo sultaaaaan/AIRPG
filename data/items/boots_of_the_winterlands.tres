@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_1h6ut"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_lensr"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_h8lm5"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_eu3tx"]
+
+[sub_resource type="Resource" id="Resource_4nae1"]
+script = ExtResource("2_lensr")
+requires_attunement = true
+
+[sub_resource type="Resource" id="Resource_avehk"]
+script = ExtResource("3_h8lm5")
+
+[resource]
+script = ExtResource("4_eu3tx")
+id = &"boots_of_the_winterlands"
+display_name = "Сапоги зимних земель"
+display_name_en = "Boots of the Winterlands"
+description = "Дают сопротивление холоду, защищают от температур 0 °F и ниже и игнорируют труднопроходимую местность из льда и снега. Требуют настройки. Механика пока не реализована."
+category = 3
+subcategory = &"wondrous"
+tags = Array[StringName]([&"magical"])
+rarity = 1
+weight_lb = 1.0
+value_cp = 40000
+equip_slots = Array[int]([5])
+requirements = SubResource("Resource_avehk")
+magic = SubResource("Resource_4nae1")

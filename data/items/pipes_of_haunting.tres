@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_gdvtn"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_d20y1"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_wryg8"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_5n54t"]
+[ext_resource type="Script" path="res://scripts/items/item_use_profile.gd" id="5_scqig"]
+
+[sub_resource type="Resource" id="Resource_6dyws"]
+script = ExtResource("2_d20y1")
+charges_max = 3
+recharge = 1
+
+[sub_resource type="Resource" id="Resource_txwtb"]
+script = ExtResource("3_wryg8")
+
+[sub_resource type="Resource" id="Resource_uhit1"]
+script = ExtResource("5_scqig")
+target = 1
+effects = Array[Dictionary]([{
+"condition": "frightened",
+"duration": 60.0,
+"type": "condition"
+}])
+consumes = false
+charges_cost = 1
+range_ft = 30
+
+[resource]
+script = ExtResource("4_5n54t")
+id = &"pipes_of_haunting"
+display_name = "Дудки наваждения"
+display_name_en = "Pipes of Haunting"
+description = "3 заряда, восстановление 1d3 на рассвете. Игра на дудках пугает существ в 30 футах (спасбросок Мудрости СЛ 15, 1 минута). В игре — одна цель без спасброска."
+category = 3
+subcategory = &"wondrous"
+tags = Array[StringName]([&"magical"])
+rarity = 1
+weight_lb = 1.0
+value_cp = 40000
+requirements = SubResource("Resource_txwtb")
+use = SubResource("Resource_uhit1")
+magic = SubResource("Resource_6dyws")

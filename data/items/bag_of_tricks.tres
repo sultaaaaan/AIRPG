@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_cc5w2"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_lwwph"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_6sf3s"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_s5e6d"]
+
+[sub_resource type="Resource" id="Resource_dnscm"]
+script = ExtResource("2_lwwph")
+
+[sub_resource type="Resource" id="Resource_kh43j"]
+script = ExtResource("3_6sf3s")
+
+[resource]
+script = ExtResource("4_s5e6d")
+id = &"bag_of_tricks"
+display_name = "Сумка фокусов"
+display_name_en = "Bag of Tricks"
+description = "Действием магии вытаскивает пушистый комок, который превращается в дружественное существо; до трёх использований в день. Настройка не требуется. Механика пока не реализована."
+category = 3
+subcategory = &"wondrous"
+tags = Array[StringName]([&"magical"])
+rarity = 1
+weight_lb = 1.0
+value_cp = 40000
+requirements = SubResource("Resource_kh43j")
+magic = SubResource("Resource_dnscm")

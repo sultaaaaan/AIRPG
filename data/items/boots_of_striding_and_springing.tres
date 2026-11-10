@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_rmp3w"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_6mter"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_uhc06"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_vl03x"]
+
+[sub_resource type="Resource" id="Resource_wjmw3"]
+script = ExtResource("2_6mter")
+requires_attunement = true
+
+[sub_resource type="Resource" id="Resource_b1v1a"]
+script = ExtResource("3_uhc06")
+
+[resource]
+script = ExtResource("4_vl03x")
+id = &"boots_of_striding_and_springing"
+display_name = "Сапоги шага и прыжка"
+display_name_en = "Boots of Striding and Springing"
+description = "Скорость становится 30 футов, если она ниже, и не снижается от перегруза или тяжёлой брони; раз в ход можно прыгнуть на 30 футов за 10 футов движения. Требует настройки. Механика пока не реализована."
+category = 3
+subcategory = &"wondrous"
+tags = Array[StringName]([&"magical"])
+rarity = 1
+weight_lb = 1.0
+value_cp = 40000
+equip_slots = Array[int]([5])
+requirements = SubResource("Resource_b1v1a")
+magic = SubResource("Resource_wjmw3")

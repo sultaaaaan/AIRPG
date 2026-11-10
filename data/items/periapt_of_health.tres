@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_p2ld8"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_euhhk"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_cgxhd"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_76mqh"]
+[ext_resource type="Script" path="res://scripts/items/item_use_profile.gd" id="5_aaiwe"]
+
+[sub_resource type="Resource" id="Resource_nfjd1"]
+script = ExtResource("2_euhhk")
+requires_attunement = true
+charges_max = 1
+recharge = 1
+
+[sub_resource type="Resource" id="Resource_avc0d"]
+script = ExtResource("3_cgxhd")
+
+[sub_resource type="Resource" id="Resource_on4ck"]
+script = ExtResource("5_aaiwe")
+effects = Array[Dictionary]([{
+"bonus": 2.0,
+"dice": "2d4",
+"type": "heal"
+}])
+consumes = false
+charges_cost = 1
+
+[resource]
+script = ExtResource("4_76mqh")
+id = &"periapt_of_health"
+display_name = "Подвеска здоровья"
+display_name_en = "Periapt of Health"
+description = "Действием магии восстанавливает 2d4+2 HP; свойство восстанавливается на рассвете. Даёт преимущество на спасброски против отравления. Требует настройки."
+category = 3
+subcategory = &"wondrous"
+tags = Array[StringName]([&"magical"])
+rarity = 1
+weight_lb = 0.1
+value_cp = 40000
+equip_slots = Array[int]([6])
+requirements = SubResource("Resource_avc0d")
+use = SubResource("Resource_on4ck")
+magic = SubResource("Resource_nfjd1")

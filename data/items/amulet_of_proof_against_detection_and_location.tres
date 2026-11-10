@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_d7x5j"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_6gh15"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_qk7a6"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_op16x"]
+
+[sub_resource type="Resource" id="Resource_wm8vl"]
+script = ExtResource("2_6gh15")
+requires_attunement = true
+
+[sub_resource type="Resource" id="Resource_ejdgr"]
+script = ExtResource("3_qk7a6")
+
+[resource]
+script = ExtResource("4_op16x")
+id = &"amulet_of_proof_against_detection_and_location"
+display_name = "Амулет защиты от обнаружения и поиска"
+display_name_en = "Amulet of Proof against Detection and Location"
+description = "Защищает от заклинаний прорицания и магического наблюдения, если вы не разрешаете обратное. Требует настройки. Механика пока не реализована."
+category = 3
+subcategory = &"wondrous"
+tags = Array[StringName]([&"magical"])
+rarity = 1
+weight_lb = 0.1
+value_cp = 40000
+equip_slots = Array[int]([6])
+requirements = SubResource("Resource_ejdgr")
+magic = SubResource("Resource_wm8vl")

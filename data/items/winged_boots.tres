@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_t7uw7"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_ljppu"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_de1tx"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_db27s"]
+
+[sub_resource type="Resource" id="Resource_sies4"]
+script = ExtResource("2_ljppu")
+requires_attunement = true
+charges_max = 4
+recharge = 1
+
+[sub_resource type="Resource" id="Resource_1hasu"]
+script = ExtResource("3_de1tx")
+
+[resource]
+script = ExtResource("4_db27s")
+id = &"winged_boots"
+display_name = "Крылатые сапоги"
+display_name_en = "Winged Boots"
+description = "4 заряда, восстановление 1d4 на рассвете. Действием магии дают скорость полёта 30 футов на 1 час. Требуют настройки. Механика пока не реализована."
+category = 3
+subcategory = &"wondrous"
+tags = Array[StringName]([&"magical"])
+rarity = 1
+weight_lb = 1.0
+value_cp = 40000
+equip_slots = Array[int]([5])
+requirements = SubResource("Resource_1hasu")
+magic = SubResource("Resource_sies4")

@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_4v3gr"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_6gyj3"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_tfpia"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_7h3ki"]
+
+[sub_resource type="Resource" id="Resource_yhwi7"]
+script = ExtResource("2_6gyj3")
+
+[sub_resource type="Resource" id="Resource_2k71n"]
+script = ExtResource("3_tfpia")
+
+[resource]
+script = ExtResource("4_7h3ki")
+id = &"boots_of_elvenkind"
+display_name = "Эльфийские сапоги"
+display_name_en = "Boots of Elvenkind"
+description = "Шаги не издают звука, дают преимущество на проверки Ловкости (Скрытность). Настройка не требуется. Механика пока не реализована."
+category = 3
+subcategory = &"wondrous"
+tags = Array[StringName]([&"magical"])
+rarity = 1
+weight_lb = 1.0
+value_cp = 40000
+equip_slots = Array[int]([5])
+requirements = SubResource("Resource_2k71n")
+magic = SubResource("Resource_yhwi7")

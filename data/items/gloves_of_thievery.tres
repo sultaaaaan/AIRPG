@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_hea4a"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_aix42"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_1ax4d"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_celr4"]
+
+[sub_resource type="Resource" id="Resource_72x5m"]
+script = ExtResource("2_aix42")
+
+[sub_resource type="Resource" id="Resource_krrts"]
+script = ExtResource("3_1ax4d")
+
+[resource]
+script = ExtResource("4_celr4")
+id = &"gloves_of_thievery"
+display_name = "Перчатки воровства"
+display_name_en = "Gloves of Thievery"
+description = "Незаметны на руках и дают +5 к проверкам Ловкости (Ловкость рук). Настройка не требуется. Механика пока не реализована."
+category = 3
+subcategory = &"wondrous"
+tags = Array[StringName]([&"magical"])
+rarity = 1
+weight_lb = 0.5
+value_cp = 40000
+equip_slots = Array[int]([4])
+requirements = SubResource("Resource_krrts")
+magic = SubResource("Resource_72x5m")

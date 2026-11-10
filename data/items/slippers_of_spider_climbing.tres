@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_g5myl"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_ybket"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_puiu6"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_rvxrr"]
+
+[sub_resource type="Resource" id="Resource_247u3"]
+script = ExtResource("2_ybket")
+requires_attunement = true
+
+[sub_resource type="Resource" id="Resource_a3f3r"]
+script = ExtResource("3_puiu6")
+
+[resource]
+script = ExtResource("4_rvxrr")
+id = &"slippers_of_spider_climbing"
+display_name = "Туфли паучьего лазания"
+display_name_en = "Slippers of Spider Climbing"
+description = "Дают скорость лазания, равную скорости, позволяя двигаться по стенам и потолкам без рук, кроме скользких поверхностей. Требуют настройки. Механика пока не реализована."
+category = 3
+subcategory = &"wondrous"
+tags = Array[StringName]([&"magical"])
+rarity = 1
+weight_lb = 0.5
+value_cp = 40000
+equip_slots = Array[int]([5])
+requirements = SubResource("Resource_a3f3r")
+magic = SubResource("Resource_247u3")
