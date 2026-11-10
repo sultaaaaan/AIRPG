@@ -1,4 +1,4 @@
-[gd_scene load_steps=23 format=3 uid="uid://c1u0tejjkrari"]
+[gd_scene load_steps=22 format=3 uid="uid://c1u0tejjkrari"]
 
 [ext_resource type="Script" uid="uid://cqppray4js083" path="res://scripts/game.gd" id="1_game"]
 [ext_resource type="Script" path="res://scripts/pause_menu.gd" id="2_pause"]
@@ -7,7 +7,6 @@
 [ext_resource type="PackedScene" path="res://scenes/ItemPickup.tscn" id="5_pickup"]
 [ext_resource type="Script" path="res://scripts/ui/nearby_panel.gd" id="6_nearby"]
 [ext_resource type="Script" path="res://scripts/ui/ability_bar.gd" id="7_abilitybar"]
-[ext_resource type="PackedScene" path="res://scenes/UndeadSkeleton.tscn" id="8_undead"]
 [ext_resource type="Script" path="res://scripts/combat/combat_manager.gd" id="9_combat"]
 [ext_resource type="Script" path="res://scripts/ui/combat_hud.gd" id="10_combathud"]
 [ext_resource type="Script" path="res://scripts/ui/combat_log_panel.gd" id="11_combatlog"]
@@ -172,9 +171,6 @@ quantity = 20
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, 4)
 item_id = &"healers_kit"
 display_name = "Набор целителя"
-
-[node name="UndeadSkeleton" parent="." instance=ExtResource("8_undead") unique_id=1700000060]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
 
 [node name="Players" type="Node3D" parent="." unique_id=683225094]
 

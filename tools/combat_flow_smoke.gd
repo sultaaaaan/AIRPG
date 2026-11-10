@@ -3,7 +3,7 @@ extends Node
 ##
 ##   godot --headless --path . res://tools/CombatFlowSmoke.tscn
 ##
-## Spawns one player into Game.tscn, lets the skeleton start the encounter,
+## Spawns one player into Game.tscn, spawns a skeleton for the encounter,
 ## checks the queue/HUD and ends combat.
 
 var _failures := 0
@@ -32,6 +32,13 @@ func _ready() -> void:
 		_fail("Game has no CombatManager")
 		_finish()
 		return
+
+	# The test scene no longer bakes a skeleton into Game.tscn.
+	var skeleton_scene: PackedScene = load("res://scenes/UndeadSkeleton.tscn")
+	var skeleton: UndeadSkeleton = skeleton_scene.instantiate()
+	game.add_child(skeleton)
+	skeleton.global_position = local.global_position + Vector3(2.0, 0.0, 0.0)
+	await get_tree().physics_frame
 
 	for _index in 180:
 		await get_tree().physics_frame
@@ -88,9 +95,8 @@ func _ready() -> void:
 		_fail("Esc priority should close the inventory first")
 
 	# Killing the last enemy must close combat without pressing End Turn.
-	var skeleton: UndeadSkeleton = game.get_node_or_null("UndeadSkeleton")
 	if skeleton == null:
-		_fail("Game has no UndeadSkeleton")
+		_fail("CombatFlowSmoke failed to spawn a skeleton")
 	else:
 		local.apply_invisible(60.0, false, false)
 		await get_tree().process_frame
