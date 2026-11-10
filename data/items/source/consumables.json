@@ -61,5 +61,85 @@
       "effects": [{ "type": "damage", "dice": "1d4", "damage_type": "fire" }],
       "consumes": true
     }
+  },
+  {
+    "id": "potion_of_healing_greater",
+    "name": "Зелье лечения (большое)",
+    "name_en": "Potion of Healing (Greater)",
+    "description": "Восстанавливает 4d4+4 HP. Бонусное действие.",
+    "category": "consumable",
+    "subcategory": "potion",
+    "tags": ["magical", "consumable"],
+    "rarity": "uncommon",
+    "weight_lb": 0.5,
+    "value_cp": 15000,
+    "max_stack": 20,
+    "equip_slots": [],
+    "use": {
+      "action": "bonus",
+      "target": "self",
+      "effects": [{ "type": "heal", "dice": "4d4", "bonus": 4 }],
+      "consumes": true
+    }
+  },
+  {
+    "id": "potion_of_healing_superior",
+    "name": "Зелье лечения (очень большое)",
+    "name_en": "Potion of Healing (Superior)",
+    "description": "Восстанавливает 8d4+8 HP. Бонусное действие.",
+    "category": "consumable",
+    "subcategory": "potion",
+    "tags": ["magical", "consumable"],
+    "rarity": "rare",
+    "weight_lb": 0.5,
+    "value_cp": 45000,
+    "max_stack": 20,
+    "equip_slots": [],
+    "use": {
+      "action": "bonus",
+      "target": "self",
+      "effects": [{ "type": "heal", "dice": "8d4", "bonus": 8 }],
+      "consumes": true
+    }
+  },
+  {
+    "id": "potion_of_healing_supreme",
+    "name": "Зелье лечения (огромное)",
+    "name_en": "Potion of Healing (Supreme)",
+    "description": "Восстанавливает 10d4+20 HP. Бонусное действие.",
+    "category": "consumable",
+    "subcategory": "potion",
+    "tags": ["magical", "consumable"],
+    "rarity": "very_rare",
+    "weight_lb": 0.5,
+    "value_cp": 135000,
+    "max_stack": 20,
+    "equip_slots": [],
+    "use": {
+      "action": "bonus",
+      "target": "self",
+      "effects": [{ "type": "heal", "dice": "10d4", "bonus": 20 }],
+      "consumes": true
+    }
+  },
+  {
+    "id": "elixir_of_health",
+    "name": "Эликсир здоровья",
+    "name_en": "Elixir of Health",
+    "description": "Восстанавливает 10 HP. Тратится.",
+    "category": "consumable",
+    "subcategory": "elixir",
+    "tags": ["magical", "consumable"],
+    "rarity": "rare",
+    "weight_lb": 0.5,
+    "value_cp": 25000,
+    "max_stack": 5,
+    "equip_slots": [],
+    "use": {
+      "action": "action",
+      "target": "self",
+      "effects": [{ "type": "heal", "bonus": 10 }],
+      "consumes": true
+    }
   }
 ]

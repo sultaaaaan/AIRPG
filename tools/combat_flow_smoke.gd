@@ -112,6 +112,16 @@ func _ready() -> void:
 	if local.inventory.capacity != base_capacity:
 		_fail("removing a backpack should restore inventory slots")
 
+	var base_attack := local.attack_bonus()
+	var base_damage := local.damage_modifier()
+	local.server_add_item(&"longsword_plus_1", "Длинный меч +1", 1)
+	local.request_equip_slot(_uid_for(local, &"longsword_plus_1"), ItemCatalog.Slot.MAIN_HAND)
+	await get_tree().process_frame
+	if local.attack_bonus() != base_attack + 1:
+		_fail("+1 weapon should add one to attack")
+	if local.damage_modifier() != base_damage + 1:
+		_fail("+1 weapon should add one to damage")
+
 	# After combat, the level-up button becomes usable and opens the editor.
 	game.inventory_panel.open_nearby()
 	await get_tree().process_frame

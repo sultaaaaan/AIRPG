@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/container_profile.gd" id="1_pr006"]
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="2_f0kcc"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="3_i4aes"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="4_q0rjl"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="5_kk8qb"]
+
+[sub_resource type="Resource" id="Resource_0xqcx"]
+script = ExtResource("1_pr006")
+slots_bonus = 20
+
+[sub_resource type="Resource" id="Resource_ktntv"]
+script = ExtResource("3_i4aes")
+
+[sub_resource type="Resource" id="Resource_bnb5x"]
+script = ExtResource("4_q0rjl")
+
+[resource]
+script = ExtResource("5_kk8qb")
+id = &"bag_of_holding"
+display_name = "Сумка хранения"
+display_name_en = "Bag of Holding"
+description = "Внепространственный контейнер: +20 слотов."
+category = 3
+subcategory = &"magic_container"
+tags = Array[StringName]([&"magical", &"container"])
+rarity = 1
+weight_lb = 15.0
+value_cp = 400000
+requirements = SubResource("Resource_bnb5x")
+magic = SubResource("Resource_ktntv")
+container = SubResource("Resource_0xqcx")

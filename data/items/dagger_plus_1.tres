@@ -1,0 +1,54 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_1m76i"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_3ij11"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_nyp5q"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_6w41m"]
+[ext_resource type="Script" path="res://scripts/items/weapon_profile.gd" id="5_yc7f2"]
+
+[sub_resource type="Resource" id="Resource_n7o8j"]
+script = ExtResource("1_1m76i")
+stat = &"attack"
+value = 1
+source = &"dagger_plus_1"
+
+[sub_resource type="Resource" id="Resource_tl1o6"]
+script = ExtResource("1_1m76i")
+stat = &"damage"
+value = 1
+source = &"dagger_plus_1"
+
+[sub_resource type="Resource" id="Resource_rxsg0"]
+script = ExtResource("2_3ij11")
+bonuses = Array[ExtResource("1_1m76i")]([SubResource("Resource_n7o8j"), SubResource("Resource_tl1o6")])
+
+[sub_resource type="Resource" id="Resource_qtrbg"]
+script = ExtResource("3_nyp5q")
+proficiency = Array[StringName]([&"simple"])
+
+[sub_resource type="Resource" id="Resource_ps47e"]
+script = ExtResource("5_yc7f2")
+damage = "1d4"
+damage_type = &"piercing"
+properties = Array[StringName]([&"finesse", &"light", &"thrown"])
+range_normal_ft = 20
+range_long_ft = 60
+reach_ft = 5
+range_units = 2.0
+mastery = &"nick"
+
+[resource]
+script = ExtResource("4_6w41m")
+id = &"dagger_plus_1"
+display_name = "Кинжал +1"
+display_name_en = "Dagger, +1"
+category = 0
+subcategory = &"simple_melee"
+tags = Array[StringName]([&"magical"])
+rarity = 1
+weight_lb = 1.0
+value_cp = 30000
+equip_slots = Array[int]([10, 11])
+requirements = SubResource("Resource_qtrbg")
+weapon = SubResource("Resource_ps47e")
+magic = SubResource("Resource_rxsg0")

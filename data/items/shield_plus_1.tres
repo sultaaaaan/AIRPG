@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/armor_profile.gd" id="1_8bdfp"]
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="2_t7hhk"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="3_mbx2b"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="4_80waa"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="5_kof34"]
+
+[sub_resource type="Resource" id="Resource_pk8ek"]
+script = ExtResource("1_8bdfp")
+armor_type = &"shield"
+base_ac = 2
+don_time = "1 действие"
+doff_time = "1 действие"
+
+[sub_resource type="Resource" id="Resource_b1w5l"]
+script = ExtResource("2_t7hhk")
+stat = &"ac"
+value = 1
+source = &"shield_plus_1"
+
+[sub_resource type="Resource" id="Resource_4xdvs"]
+script = ExtResource("3_mbx2b")
+bonuses = Array[ExtResource("2_t7hhk")]([SubResource("Resource_b1w5l")])
+
+[sub_resource type="Resource" id="Resource_g18fd"]
+script = ExtResource("4_80waa")
+proficiency = Array[StringName]([&"shield"])
+
+[resource]
+script = ExtResource("5_kof34")
+id = &"shield_plus_1"
+display_name = "Щит +1"
+display_name_en = "Shield, +1"
+category = 1
+subcategory = &"shield"
+tags = Array[StringName]([&"magical"])
+rarity = 1
+weight_lb = 6.0
+value_cp = 50000
+equip_slots = Array[int]([11])
+requirements = SubResource("Resource_g18fd")
+armor = SubResource("Resource_pk8ek")
+magic = SubResource("Resource_4xdvs")

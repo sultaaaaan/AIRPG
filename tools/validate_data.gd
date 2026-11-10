@@ -661,7 +661,8 @@ func _smoke_equipment() -> void:
 	for item_id in [
 		&"chain_mail", &"greatsword", &"shield", &"longsword", &"dagger",
 		&"ring", &"ring_of_protection", &"cloak_of_protection",
-		&"amulet_of_health", &"plate_armor",
+		&"amulet_of_health", &"plate_armor", &"longsword_plus_1",
+		&"leather_armor_plus_1", &"shield_plus_1",
 	]:
 		inventory.add_item(item_id, "", 1)
 	inventory.add_item(&"ring_of_protection", "", 1)
@@ -701,6 +702,41 @@ func _smoke_equipment() -> void:
 		plate.armor_class(2, 0, true, inventory, fighter),
 		18,
 		"equipment plate ac"
+	)
+
+	var magic_weapon := EquipmentState.new()
+	var magic_sword := inventory.find_uid(_uid_of(inventory, &"longsword_plus_1"))
+	_expect(
+		bool(magic_weapon.equip(
+			magic_sword, ItemTypes.Slot.MAIN_HAND, inventory, fighter
+		)["ok"]),
+		true,
+		"equipment magic weapon accepted"
+	)
+	_expect(
+		magic_weapon.total_bonus(&"attack", inventory, fighter),
+		1,
+		"equipment magic attack bonus"
+	)
+	_expect(
+		magic_weapon.total_bonus(&"damage", inventory, fighter),
+		1,
+		"equipment magic damage bonus"
+	)
+
+	var magic_armor := EquipmentState.new()
+	magic_armor.equip(
+		inventory.find_uid(_uid_of(inventory, &"leather_armor_plus_1")),
+		ItemTypes.Slot.ARMOR, inventory, fighter
+	)
+	magic_armor.equip(
+		inventory.find_uid(_uid_of(inventory, &"shield_plus_1")),
+		ItemTypes.Slot.OFF_HAND, inventory, fighter
+	)
+	_expect(
+		magic_armor.armor_class(2, 0, true, inventory, fighter),
+		17,
+		"equipment magic armor ac"
 	)
 
 	result = equipment.equip(

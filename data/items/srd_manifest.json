@@ -246,7 +246,32 @@
       ]
     },
     {
-      "id": "magic_items",
+      "id": "magic_items_core",
+      "status": "covered",
+      "items": [
+        "ring_of_protection",
+        "cloak_of_protection",
+        "amulet_of_health",
+        "wand_of_healing",
+        "bracers_of_defense",
+        "bag_of_holding",
+        "handy_haversack",
+        "wand_of_magic_missiles",
+        "staff_of_healing",
+        "longsword_plus_1",
+        "dagger_plus_1",
+        "leather_armor_plus_1",
+        "shield_plus_1",
+        "potion_of_healing",
+        "potion_of_healing_greater",
+        "potion_of_healing_superior",
+        "potion_of_healing_supreme",
+        "elixir_of_health",
+        "spell_scroll_cure_wounds"
+      ]
+    },
+    {
+      "id": "magic_items_extended",
       "status": "pending"
     }
   ]

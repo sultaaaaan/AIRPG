@@ -1010,5 +1010,77 @@
     "max_stack": 999,
     "equip_slots": [],
     "requirements": { "proficiency": [] }
+  },
+  {
+    "id": "longsword_plus_1",
+    "name": "Длинный меч +1",
+    "name_en": "Longsword, +1",
+    "category": "weapon",
+    "subcategory": "martial_melee",
+    "tags": ["magical"],
+    "rarity": "uncommon",
+    "weight_lb": 3.0,
+    "value_cp": 50000,
+    "max_stack": 1,
+    "equip_slots": ["main_hand", "off_hand"],
+    "requirements": { "proficiency": ["martial"] },
+    "weapon": {
+      "damage": "1d8",
+      "damage_type": "slashing",
+      "properties": ["versatile"],
+      "versatile_damage": "1d10",
+      "range_normal_ft": 5,
+      "reach_ft": 5,
+      "range_units": 2.2,
+      "ability": "strength",
+      "category": "martial",
+      "ranged": false,
+      "mastery": "sap"
+    },
+    "magic": {
+      "requires_attunement": false,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": [
+        { "stat": "attack", "value": 1 },
+        { "stat": "damage", "value": 1 }
+      ]
+    }
+  },
+  {
+    "id": "dagger_plus_1",
+    "name": "Кинжал +1",
+    "name_en": "Dagger, +1",
+    "category": "weapon",
+    "subcategory": "simple_melee",
+    "tags": ["magical"],
+    "rarity": "uncommon",
+    "weight_lb": 1.0,
+    "value_cp": 30000,
+    "max_stack": 1,
+    "equip_slots": ["main_hand", "off_hand"],
+    "requirements": { "proficiency": ["simple"] },
+    "weapon": {
+      "damage": "1d4",
+      "damage_type": "piercing",
+      "properties": ["finesse", "light", "thrown"],
+      "range_normal_ft": 20,
+      "range_long_ft": 60,
+      "reach_ft": 5,
+      "range_units": 2.0,
+      "ability": "strength",
+      "category": "simple",
+      "ranged": false,
+      "mastery": "nick"
+    },
+    "magic": {
+      "requires_attunement": false,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": [
+        { "stat": "attack", "value": 1 },
+        { "stat": "damage", "value": 1 }
+      ]
+    }
   }
 ]

@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_26amo"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_1vlcw"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_2sc88"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_18hpf"]
+[ext_resource type="Script" path="res://scripts/items/item_use_profile.gd" id="5_bap6t"]
+
+[sub_resource type="Resource" id="Resource_5qrko"]
+script = ExtResource("2_1vlcw")
+charges_max = 7
+recharge = 1
+
+[sub_resource type="Resource" id="Resource_2po1d"]
+script = ExtResource("3_2sc88")
+
+[sub_resource type="Resource" id="Resource_5dtok"]
+script = ExtResource("5_bap6t")
+target = 1
+effects = Array[Dictionary]([{
+"bonus": 3.0,
+"damage_type": "force",
+"dice": "3d4",
+"type": "damage"
+}])
+consumes = false
+charges_cost = 1
+range_ft = 120
+
+[resource]
+script = ExtResource("4_18hpf")
+id = &"wand_of_magic_missiles"
+display_name = "Жезл магических снарядов"
+display_name_en = "Wand of Magic Missiles"
+description = "3d4+3 урона силовым полем. 7 зарядов, восстановление на рассвете."
+category = 3
+subcategory = &"wand"
+tags = Array[StringName]([&"magical"])
+rarity = 1
+weight_lb = 1.0
+value_cp = 50000
+equip_slots = Array[int]([10, 11])
+requirements = SubResource("Resource_2po1d")
+use = SubResource("Resource_5dtok")
+magic = SubResource("Resource_5qrko")

@@ -274,5 +274,63 @@
       "don_time": "1 действие",
       "doff_time": "1 действие"
     }
+  },
+  {
+    "id": "leather_armor_plus_1",
+    "name": "Кожаный доспех +1",
+    "name_en": "Leather Armor, +1",
+    "category": "armor",
+    "subcategory": "light",
+    "tags": ["magical"],
+    "rarity": "rare",
+    "weight_lb": 10.0,
+    "value_cp": 150000,
+    "max_stack": 1,
+    "equip_slots": ["armor"],
+    "requirements": { "proficiency": ["light_armor"] },
+    "armor": {
+      "armor_type": "light",
+      "base_ac": 11,
+      "dex_cap": -1,
+      "strength_req": 0,
+      "stealth_disadvantage": false,
+      "don_time": "1 минута",
+      "doff_time": "1 минута"
+    },
+    "magic": {
+      "requires_attunement": false,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": [{ "stat": "ac", "value": 1 }]
+    }
+  },
+  {
+    "id": "shield_plus_1",
+    "name": "Щит +1",
+    "name_en": "Shield, +1",
+    "category": "armor",
+    "subcategory": "shield",
+    "tags": ["magical"],
+    "rarity": "uncommon",
+    "weight_lb": 6.0,
+    "value_cp": 50000,
+    "max_stack": 1,
+    "equip_slots": ["off_hand"],
+    "requirements": { "proficiency": ["shield"] },
+    "armor": {
+      "armor_type": "shield",
+      "base_ac": 2,
+      "dex_cap": -1,
+      "strength_req": 0,
+      "stealth_disadvantage": false,
+      "don_time": "1 действие",
+      "doff_time": "1 действие"
+    },
+    "magic": {
+      "requires_attunement": false,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": [{ "stat": "ac", "value": 1 }]
+    }
   }
 ]

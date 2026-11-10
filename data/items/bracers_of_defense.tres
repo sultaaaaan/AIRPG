@@ -1,0 +1,37 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_2s3qk"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_m4fsx"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_3jl1d"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_4uvro"]
+
+[sub_resource type="Resource" id="Resource_2a5ni"]
+script = ExtResource("1_2s3qk")
+stat = &"ac"
+value = 2
+condition = &"unarmored"
+source = &"bracers_of_defense"
+
+[sub_resource type="Resource" id="Resource_jc8x5"]
+script = ExtResource("2_m4fsx")
+requires_attunement = true
+bonuses = Array[ExtResource("1_2s3qk")]([SubResource("Resource_2a5ni")])
+
+[sub_resource type="Resource" id="Resource_gbibx"]
+script = ExtResource("3_3jl1d")
+
+[resource]
+script = ExtResource("4_4uvro")
+id = &"bracers_of_defense"
+display_name = "Наручи защиты"
+display_name_en = "Bracers of Defense"
+description = "+2 к КД без доспеха и щита. Требуют настройки."
+category = 3
+subcategory = &"wondrous"
+tags = Array[StringName]([&"magical"])
+rarity = 2
+weight_lb = 1.0
+value_cp = 600000
+equip_slots = Array[int]([4])
+requirements = SubResource("Resource_gbibx")
+magic = SubResource("Resource_jc8x5")

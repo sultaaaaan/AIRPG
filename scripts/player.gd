@@ -496,6 +496,10 @@ func use_item(uid: int, target: Creature) -> bool:
 	if not instance.identified:
 		_notify_attacker("Сначала опознайте предмет.", false)
 		return false
+	if definition.magic != null and definition.magic.requires_attunement \
+			and instance.uid not in equipment.attuned:
+		_notify_attacker("Сначала настройтесь на предмет.", false)
+		return false
 	if instance.condition == ItemTypes.Condition.BROKEN:
 		_notify_attacker("Предмет сломан.", false)
 		return false
@@ -1606,13 +1610,15 @@ func attack_bonus() -> int:
 	var bonus := ability_modifier_for(attack_ability())
 	if WeaponTable.is_proficient(weapon, weapon_training):
 		bonus += proficiency_bonus_value
+	bonus += equipment.total_bonus(&"attack", inventory, _equipment_context())
 	if frightened_time > 0.0:
 		bonus -= FRIGHTENED_ATTACK_PENALTY
 	return bonus
 
 
 func damage_modifier() -> int:
-	return ability_modifier_for(attack_ability())
+	return ability_modifier_for(attack_ability()) \
+		+ equipment.total_bonus(&"damage", inventory, _equipment_context())
 
 
 ## Rolls the weapon dice. A critical doubles the dice, not the ability modifier.

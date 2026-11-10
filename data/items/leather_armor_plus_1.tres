@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/armor_profile.gd" id="1_g7c58"]
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="2_os5f7"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="3_j3ca0"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="4_jt3b4"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="5_xhk4o"]
+
+[sub_resource type="Resource" id="Resource_a5gqi"]
+script = ExtResource("1_g7c58")
+base_ac = 11
+don_time = "1 минута"
+doff_time = "1 минута"
+
+[sub_resource type="Resource" id="Resource_6yff3"]
+script = ExtResource("2_os5f7")
+stat = &"ac"
+value = 1
+source = &"leather_armor_plus_1"
+
+[sub_resource type="Resource" id="Resource_7k40p"]
+script = ExtResource("3_j3ca0")
+bonuses = Array[ExtResource("2_os5f7")]([SubResource("Resource_6yff3")])
+
+[sub_resource type="Resource" id="Resource_fo641"]
+script = ExtResource("4_jt3b4")
+proficiency = Array[StringName]([&"light_armor"])
+
+[resource]
+script = ExtResource("5_xhk4o")
+id = &"leather_armor_plus_1"
+display_name = "Кожаный доспех +1"
+display_name_en = "Leather Armor, +1"
+category = 1
+subcategory = &"light"
+tags = Array[StringName]([&"magical"])
+rarity = 2
+weight_lb = 10.0
+value_cp = 150000
+equip_slots = Array[int]([3])
+requirements = SubResource("Resource_fo641")
+armor = SubResource("Resource_a5gqi")
+magic = SubResource("Resource_7k40p")

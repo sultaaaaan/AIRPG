@@ -192,13 +192,13 @@ func total_bonus(stat: StringName, inventory: Inventory, _context: Dictionary) -
 	var total := 0
 	for slot in slots:
 		var uid := int(slots[slot])
-		if uid not in attuned:
-			continue
 		var instance := inventory.find_uid(uid) if inventory != null else null
 		if instance == null:
 			continue
 		var definition := ItemDatabase.find(instance.def_id)
 		if definition == null or definition.magic == null:
+			continue
+		if definition.magic.requires_attunement and uid not in attuned:
 			continue
 		for bonus in definition.magic.bonuses:
 			if bonus == null or bonus.stat != stat:

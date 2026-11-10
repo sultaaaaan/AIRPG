@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/container_profile.gd" id="1_2kcve"]
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="2_rkml4"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="3_tmlcd"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="4_ysj52"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="5_2o43i"]
+
+[sub_resource type="Resource" id="Resource_u66y5"]
+script = ExtResource("1_2kcve")
+slots_bonus = 10
+
+[sub_resource type="Resource" id="Resource_tdg1p"]
+script = ExtResource("3_tmlcd")
+
+[sub_resource type="Resource" id="Resource_kp0sc"]
+script = ExtResource("4_ysj52")
+
+[resource]
+script = ExtResource("5_2o43i")
+id = &"handy_haversack"
+display_name = "Удобный рюкзак"
+display_name_en = "Handy Haversack"
+description = "Магический рюкзак: +10 слотов."
+category = 3
+subcategory = &"magic_container"
+tags = Array[StringName]([&"magical", &"container"])
+rarity = 2
+weight_lb = 5.0
+value_cp = 200000
+requirements = SubResource("Resource_kp0sc")
+magic = SubResource("Resource_tdg1p")
+container = SubResource("Resource_u66y5")

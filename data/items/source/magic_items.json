@@ -97,5 +97,131 @@
       "recharge": "dawn",
       "bonuses": []
     }
+  },
+  {
+    "id": "bracers_of_defense",
+    "name": "Наручи защиты",
+    "name_en": "Bracers of Defense",
+    "description": "+2 к КД без доспеха и щита. Требуют настройки.",
+    "category": "magic_item",
+    "subcategory": "wondrous",
+    "tags": ["magical"],
+    "rarity": "rare",
+    "weight_lb": 1.0,
+    "value_cp": 600000,
+    "max_stack": 1,
+    "equip_slots": ["gloves"],
+    "requirements": { "proficiency": [] },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": [
+        { "stat": "ac", "value": 2, "condition": "unarmored" }
+      ]
+    }
+  },
+  {
+    "id": "bag_of_holding",
+    "name": "Сумка хранения",
+    "name_en": "Bag of Holding",
+    "description": "Внепространственный контейнер: +20 слотов.",
+    "category": "magic_item",
+    "subcategory": "magic_container",
+    "tags": ["magical", "container"],
+    "rarity": "uncommon",
+    "weight_lb": 15.0,
+    "value_cp": 400000,
+    "max_stack": 1,
+    "equip_slots": [],
+    "requirements": { "proficiency": [] },
+    "container": { "slots_bonus": 20 },
+    "magic": {
+      "requires_attunement": false,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "handy_haversack",
+    "name": "Удобный рюкзак",
+    "name_en": "Handy Haversack",
+    "description": "Магический рюкзак: +10 слотов.",
+    "category": "magic_item",
+    "subcategory": "magic_container",
+    "tags": ["magical", "container"],
+    "rarity": "rare",
+    "weight_lb": 5.0,
+    "value_cp": 200000,
+    "max_stack": 1,
+    "equip_slots": [],
+    "requirements": { "proficiency": [] },
+    "container": { "slots_bonus": 10 },
+    "magic": {
+      "requires_attunement": false,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "wand_of_magic_missiles",
+    "name": "Жезл магических снарядов",
+    "name_en": "Wand of Magic Missiles",
+    "description": "3d4+3 урона силовым полем. 7 зарядов, восстановление на рассвете.",
+    "category": "magic_item",
+    "subcategory": "wand",
+    "tags": ["magical"],
+    "rarity": "uncommon",
+    "weight_lb": 1.0,
+    "value_cp": 50000,
+    "max_stack": 1,
+    "equip_slots": ["main_hand", "off_hand"],
+    "requirements": { "proficiency": [] },
+    "use": {
+      "action": "action",
+      "target": "creature",
+      "range_ft": 120,
+      "effects": [
+        { "type": "damage", "dice": "3d4", "bonus": 3, "damage_type": "force" }
+      ],
+      "consumes": false,
+      "charges_cost": 1
+    },
+    "magic": {
+      "requires_attunement": false,
+      "charges_max": 7,
+      "recharge": "dawn",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "staff_of_healing",
+    "name": "Посох лечения",
+    "name_en": "Staff of Healing",
+    "description": "Восстанавливает 2d8+2 HP. 10 зарядов, восстановление на рассвете.",
+    "category": "magic_item",
+    "subcategory": "staff",
+    "tags": ["magical"],
+    "rarity": "rare",
+    "weight_lb": 4.0,
+    "value_cp": 500000,
+    "max_stack": 1,
+    "equip_slots": ["main_hand", "off_hand"],
+    "requirements": { "proficiency": [] },
+    "use": {
+      "action": "action",
+      "target": "self",
+      "effects": [{ "type": "heal", "dice": "2d8", "bonus": 2 }],
+      "consumes": false,
+      "charges_cost": 1
+    },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 10,
+      "recharge": "dawn",
+      "bonuses": []
+    }
   }
 ]

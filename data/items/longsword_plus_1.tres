@@ -1,0 +1,55 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_4sbkm"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_18skh"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_6udpj"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_vet8a"]
+[ext_resource type="Script" path="res://scripts/items/weapon_profile.gd" id="5_fuoec"]
+
+[sub_resource type="Resource" id="Resource_n3tla"]
+script = ExtResource("1_4sbkm")
+stat = &"attack"
+value = 1
+source = &"longsword_plus_1"
+
+[sub_resource type="Resource" id="Resource_o26y5"]
+script = ExtResource("1_4sbkm")
+stat = &"damage"
+value = 1
+source = &"longsword_plus_1"
+
+[sub_resource type="Resource" id="Resource_nbg55"]
+script = ExtResource("2_18skh")
+bonuses = Array[ExtResource("1_4sbkm")]([SubResource("Resource_n3tla"), SubResource("Resource_o26y5")])
+
+[sub_resource type="Resource" id="Resource_l33dc"]
+script = ExtResource("3_6udpj")
+proficiency = Array[StringName]([&"martial"])
+
+[sub_resource type="Resource" id="Resource_diina"]
+script = ExtResource("5_fuoec")
+damage = "1d8"
+damage_type = &"slashing"
+properties = Array[StringName]([&"versatile"])
+versatile_damage = "1d10"
+range_normal_ft = 5
+reach_ft = 5
+range_units = 2.2
+mastery = &"sap"
+category = &"martial"
+
+[resource]
+script = ExtResource("4_vet8a")
+id = &"longsword_plus_1"
+display_name = "Длинный меч +1"
+display_name_en = "Longsword, +1"
+category = 0
+subcategory = &"martial_melee"
+tags = Array[StringName]([&"magical"])
+rarity = 1
+weight_lb = 3.0
+value_cp = 50000
+equip_slots = Array[int]([10, 11])
+requirements = SubResource("Resource_l33dc")
+weapon = SubResource("Resource_diina")
+magic = SubResource("Resource_nbg55")

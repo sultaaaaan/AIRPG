@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_n07b4"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_qbb4b"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_0mqtq"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_3jsof"]
+[ext_resource type="Script" path="res://scripts/items/item_use_profile.gd" id="5_vc51x"]
+
+[sub_resource type="Resource" id="Resource_tlyar"]
+script = ExtResource("2_qbb4b")
+requires_attunement = true
+charges_max = 10
+recharge = 1
+
+[sub_resource type="Resource" id="Resource_kdybr"]
+script = ExtResource("3_0mqtq")
+
+[sub_resource type="Resource" id="Resource_qugbo"]
+script = ExtResource("5_vc51x")
+effects = Array[Dictionary]([{
+"bonus": 2.0,
+"dice": "2d8",
+"type": "heal"
+}])
+consumes = false
+charges_cost = 1
+
+[resource]
+script = ExtResource("4_3jsof")
+id = &"staff_of_healing"
+display_name = "Посох лечения"
+display_name_en = "Staff of Healing"
+description = "Восстанавливает 2d8+2 HP. 10 зарядов, восстановление на рассвете."
+category = 3
+subcategory = &"staff"
+tags = Array[StringName]([&"magical"])
+rarity = 2
+weight_lb = 4.0
+value_cp = 500000
+equip_slots = Array[int]([10, 11])
+requirements = SubResource("Resource_kdybr")
+use = SubResource("Resource_qugbo")
+magic = SubResource("Resource_tlyar")
