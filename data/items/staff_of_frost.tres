@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_e6psp"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_tsysq"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_ytyj3"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_adyaa"]
+[ext_resource type="Script" path="res://scripts/items/item_use_profile.gd" id="5_t8ywa"]
+
+[sub_resource type="Resource" id="Resource_fpp0j"]
+script = ExtResource("2_tsysq")
+requires_attunement = true
+charges_max = 10
+recharge = 1
+
+[sub_resource type="Resource" id="Resource_ghbpn"]
+script = ExtResource("3_ytyj3")
+
+[sub_resource type="Resource" id="Resource_0d6eb"]
+script = ExtResource("5_t8ywa")
+target = 1
+effects = Array[Dictionary]([{
+"damage_type": "cold",
+"dice": "8d6",
+"type": "damage"
+}])
+consumes = false
+charges_cost = 1
+range_ft = 60
+
+[resource]
+script = ExtResource("4_adyaa")
+id = &"staff_of_frost"
+display_name = "Посох холода"
+display_name_en = "Staff of Frost"
+description = "8d6 урона холодом. 10 зарядов, восстановление на рассвете."
+category = 3
+subcategory = &"staff"
+tags = Array[StringName]([&"magical"])
+rarity = 3
+weight_lb = 4.0
+value_cp = 5000000
+equip_slots = Array[int]([10, 11])
+requirements = SubResource("Resource_ghbpn")
+use = SubResource("Resource_0d6eb")
+magic = SubResource("Resource_fpp0j")

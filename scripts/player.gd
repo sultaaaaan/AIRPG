@@ -1593,7 +1593,9 @@ func _find_nearest_in_group(group: StringName, max_distance: float) -> Node3D:
 
 
 func ability_modifier_for(ability: StringName) -> int:
-	return floori(float(int(ability_scores.get(String(ability), 10)) - 10) / 2.0)
+	var score := int(ability_scores.get(String(ability), 10))
+	score = equipment.ability_score_override(ability, score, inventory)
+	return floori(float(score - 10) / 2.0)
 
 
 func attack_ability() -> StringName:

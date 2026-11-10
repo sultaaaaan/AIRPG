@@ -1,0 +1,48 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/armor_profile.gd" id="1_cc63q"]
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="2_6x5w4"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="3_735rs"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="4_h08wj"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="5_5d0ld"]
+
+[sub_resource type="Resource" id="Resource_875cw"]
+script = ExtResource("1_cc63q")
+armor_type = &"heavy"
+base_ac = 18
+dex_cap = 0
+strength_req = 15
+stealth_disadvantage = true
+don_time = "10 минут"
+doff_time = "5 минут"
+
+[sub_resource type="Resource" id="Resource_oe1ul"]
+script = ExtResource("2_6x5w4")
+stat = &"ac"
+value = 1
+source = &"plate_armor_plus_1"
+
+[sub_resource type="Resource" id="Resource_fmbsp"]
+script = ExtResource("3_735rs")
+bonuses = Array[ExtResource("2_6x5w4")]([SubResource("Resource_oe1ul")])
+
+[sub_resource type="Resource" id="Resource_nmimc"]
+script = ExtResource("4_h08wj")
+proficiency = Array[StringName]([&"heavy_armor"])
+strength = 15
+
+[resource]
+script = ExtResource("5_5d0ld")
+id = &"plate_armor_plus_1"
+display_name = "Латный доспех +1"
+display_name_en = "Plate Armor, +1"
+category = 1
+subcategory = &"heavy"
+tags = Array[StringName]([&"magical"])
+rarity = 2
+weight_lb = 65.0
+value_cp = 1500000
+equip_slots = Array[int]([3])
+requirements = SubResource("Resource_nmimc")
+armor = SubResource("Resource_875cw")
+magic = SubResource("Resource_fmbsp")

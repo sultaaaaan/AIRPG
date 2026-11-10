@@ -1082,5 +1082,77 @@
         { "stat": "damage", "value": 1 }
       ]
     }
+  },
+  {
+    "id": "longsword_plus_2",
+    "name": "Длинный меч +2",
+    "name_en": "Longsword, +2",
+    "category": "weapon",
+    "subcategory": "martial_melee",
+    "tags": ["magical"],
+    "rarity": "rare",
+    "weight_lb": 3.0,
+    "value_cp": 150000,
+    "max_stack": 1,
+    "equip_slots": ["main_hand", "off_hand"],
+    "requirements": { "proficiency": ["martial"] },
+    "weapon": {
+      "damage": "1d8",
+      "damage_type": "slashing",
+      "properties": ["versatile"],
+      "versatile_damage": "1d10",
+      "range_normal_ft": 5,
+      "reach_ft": 5,
+      "range_units": 2.2,
+      "ability": "strength",
+      "category": "martial",
+      "ranged": false,
+      "mastery": "sap"
+    },
+    "magic": {
+      "requires_attunement": false,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": [
+        { "stat": "attack", "value": 2 },
+        { "stat": "damage", "value": 2 }
+      ]
+    }
+  },
+  {
+    "id": "longsword_plus_3",
+    "name": "Длинный меч +3",
+    "name_en": "Longsword, +3",
+    "category": "weapon",
+    "subcategory": "martial_melee",
+    "tags": ["magical"],
+    "rarity": "very_rare",
+    "weight_lb": 3.0,
+    "value_cp": 500000,
+    "max_stack": 1,
+    "equip_slots": ["main_hand", "off_hand"],
+    "requirements": { "proficiency": ["martial"] },
+    "weapon": {
+      "damage": "1d8",
+      "damage_type": "slashing",
+      "properties": ["versatile"],
+      "versatile_damage": "1d10",
+      "range_normal_ft": 5,
+      "reach_ft": 5,
+      "range_units": 2.2,
+      "ability": "strength",
+      "category": "martial",
+      "ranged": false,
+      "mastery": "sap"
+    },
+    "magic": {
+      "requires_attunement": false,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": [
+        { "stat": "attack", "value": 3 },
+        { "stat": "damage", "value": 3 }
+      ]
+    }
   }
 ]

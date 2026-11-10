@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/container_profile.gd" id="1_vjcs8"]
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="2_8hhpu"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="3_i3lrk"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="4_rnbww"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="5_osasf"]
+
+[sub_resource type="Resource" id="Resource_ndb2l"]
+script = ExtResource("1_vjcs8")
+slots_bonus = 10
+
+[sub_resource type="Resource" id="Resource_otty3"]
+script = ExtResource("3_i3lrk")
+
+[sub_resource type="Resource" id="Resource_0ix67"]
+script = ExtResource("4_rnbww")
+
+[resource]
+script = ExtResource("5_osasf")
+id = &"efficient_quiver"
+display_name = "Эффективный колчан"
+display_name_en = "Efficient Quiver"
+description = "Магический колчан: +10 слотов."
+category = 3
+subcategory = &"magic_container"
+tags = Array[StringName]([&"magical", &"container"])
+rarity = 1
+weight_lb = 2.0
+value_cp = 40000
+requirements = SubResource("Resource_0ix67")
+magic = SubResource("Resource_otty3")
+container = SubResource("Resource_ndb2l")

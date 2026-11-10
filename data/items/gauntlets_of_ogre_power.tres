@@ -1,0 +1,37 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_rwmf4"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_fr41p"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_73er8"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_xvg1w"]
+
+[sub_resource type="Resource" id="Resource_kcrko"]
+script = ExtResource("1_rwmf4")
+stat = &"strength"
+value = 19
+condition = &"set"
+source = &"gauntlets_of_ogre_power"
+
+[sub_resource type="Resource" id="Resource_rvnpp"]
+script = ExtResource("2_fr41p")
+requires_attunement = true
+bonuses = Array[ExtResource("1_rwmf4")]([SubResource("Resource_kcrko")])
+
+[sub_resource type="Resource" id="Resource_t8mmd"]
+script = ExtResource("3_73er8")
+
+[resource]
+script = ExtResource("4_xvg1w")
+id = &"gauntlets_of_ogre_power"
+display_name = "Рукавицы силы огра"
+display_name_en = "Gauntlets of Ogre Power"
+description = "Устанавливают Силу 19. Требуют настройки."
+category = 3
+subcategory = &"wondrous"
+tags = Array[StringName]([&"magical"])
+rarity = 1
+weight_lb = 2.0
+value_cp = 50000
+equip_slots = Array[int]([4])
+requirements = SubResource("Resource_t8mmd")
+magic = SubResource("Resource_rvnpp")

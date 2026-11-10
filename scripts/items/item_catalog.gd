@@ -71,6 +71,7 @@ const EQUIPMENT_SLOT_ORDER := [
 	Slot.RING_1,
 	Slot.RING_2,
 	Slot.CLOTHING,
+	Slot.BELT,
 	Slot.MAIN_HAND,
 	Slot.OFF_HAND,
 ]

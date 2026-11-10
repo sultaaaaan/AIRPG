@@ -272,6 +272,28 @@
     },
     {
       "id": "magic_items_extended",
+      "status": "covered",
+      "items": [
+        "longsword_plus_2",
+        "longsword_plus_3",
+        "shield_plus_2",
+        "shield_plus_3",
+        "leather_armor_plus_2",
+        "plate_armor_plus_1",
+        "headband_of_intellect",
+        "gauntlets_of_ogre_power",
+        "belt_of_giant_strength_hill",
+        "efficient_quiver",
+        "wand_of_fireballs",
+        "wand_of_lightning_bolts",
+        "staff_of_fire",
+        "staff_of_frost",
+        "spell_scroll_fireball",
+        "spell_scroll_lightning_bolt"
+      ]
+    },
+    {
+      "id": "magic_items_remaining",
       "status": "pending"
     }
   ]

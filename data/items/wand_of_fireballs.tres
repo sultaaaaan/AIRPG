@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_avg1t"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_sohm6"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_3to8r"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_twhea"]
+[ext_resource type="Script" path="res://scripts/items/item_use_profile.gd" id="5_5mtjm"]
+
+[sub_resource type="Resource" id="Resource_n48p0"]
+script = ExtResource("2_sohm6")
+requires_attunement = true
+charges_max = 7
+recharge = 1
+
+[sub_resource type="Resource" id="Resource_j2rjm"]
+script = ExtResource("3_3to8r")
+
+[sub_resource type="Resource" id="Resource_l623q"]
+script = ExtResource("5_5mtjm")
+target = 1
+effects = Array[Dictionary]([{
+"damage_type": "fire",
+"dice": "8d6",
+"type": "damage"
+}])
+consumes = false
+charges_cost = 1
+range_ft = 150
+
+[resource]
+script = ExtResource("4_twhea")
+id = &"wand_of_fireballs"
+display_name = "Жезл огненных шаров"
+display_name_en = "Wand of Fireballs"
+description = "8d6 урона огнём. 7 зарядов, восстановление на рассвете."
+category = 3
+subcategory = &"wand"
+tags = Array[StringName]([&"magical"])
+rarity = 2
+weight_lb = 1.0
+value_cp = 500000
+equip_slots = Array[int]([10, 11])
+requirements = SubResource("Resource_j2rjm")
+use = SubResource("Resource_l623q")
+magic = SubResource("Resource_n48p0")

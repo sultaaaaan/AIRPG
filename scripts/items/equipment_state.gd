@@ -76,6 +76,30 @@ func is_attuned(uid: int) -> bool:
 	return uid in attuned
 
 
+## Set-style bonuses (Amulet of Health, Belt of Giant Strength, etc.) override
+## an ability score rather than adding to it. The best value wins.
+func ability_score_override(
+	ability: StringName,
+	current: int,
+	inventory: Inventory
+) -> int:
+	var best := current
+	for slot in slots:
+		var uid := int(slots[slot])
+		var instance := inventory.find_uid(uid) if inventory != null else null
+		if instance == null:
+			continue
+		var definition := ItemDatabase.find(instance.def_id)
+		if definition == null or definition.magic == null:
+			continue
+		if definition.magic.requires_attunement and uid not in attuned:
+			continue
+		for bonus in definition.magic.bonuses:
+			if bonus != null and bonus.stat == ability and bonus.condition == &"set":
+				best = maxi(best, bonus.value)
+	return best
+
+
 func first_free_slot(allowed: Array[int]) -> int:
 	for slot in allowed:
 		if equipped_uid(slot) == 0:

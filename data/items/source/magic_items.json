@@ -223,5 +223,214 @@
       "recharge": "dawn",
       "bonuses": []
     }
+  },
+  {
+    "id": "headband_of_intellect",
+    "name": "Обруч интеллекта",
+    "name_en": "Headband of Intellect",
+    "description": "Устанавливает Интеллект 19. Требует настройки.",
+    "category": "magic_item",
+    "subcategory": "wondrous",
+    "tags": ["magical"],
+    "rarity": "uncommon",
+    "weight_lb": 1.0,
+    "value_cp": 40000,
+    "max_stack": 1,
+    "equip_slots": ["head"],
+    "requirements": { "proficiency": [] },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": [
+        { "stat": "intelligence", "value": 19, "condition": "set" }
+      ]
+    }
+  },
+  {
+    "id": "gauntlets_of_ogre_power",
+    "name": "Рукавицы силы огра",
+    "name_en": "Gauntlets of Ogre Power",
+    "description": "Устанавливают Силу 19. Требуют настройки.",
+    "category": "magic_item",
+    "subcategory": "wondrous",
+    "tags": ["magical"],
+    "rarity": "uncommon",
+    "weight_lb": 2.0,
+    "value_cp": 50000,
+    "max_stack": 1,
+    "equip_slots": ["gloves"],
+    "requirements": { "proficiency": [] },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": [
+        { "stat": "strength", "value": 19, "condition": "set" }
+      ]
+    }
+  },
+  {
+    "id": "belt_of_giant_strength_hill",
+    "name": "Пояс силы холмового великана",
+    "name_en": "Belt of Hill Giant Strength",
+    "description": "Устанавливает Силу 21. Требует настройки.",
+    "category": "magic_item",
+    "subcategory": "wondrous",
+    "tags": ["magical"],
+    "rarity": "rare",
+    "weight_lb": 1.0,
+    "value_cp": 600000,
+    "max_stack": 1,
+    "equip_slots": ["belt"],
+    "requirements": { "proficiency": [] },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": [
+        { "stat": "strength", "value": 21, "condition": "set" }
+      ]
+    }
+  },
+  {
+    "id": "efficient_quiver",
+    "name": "Эффективный колчан",
+    "name_en": "Efficient Quiver",
+    "description": "Магический колчан: +10 слотов.",
+    "category": "magic_item",
+    "subcategory": "magic_container",
+    "tags": ["magical", "container"],
+    "rarity": "uncommon",
+    "weight_lb": 2.0,
+    "value_cp": 40000,
+    "max_stack": 1,
+    "equip_slots": [],
+    "requirements": { "proficiency": [] },
+    "container": { "slots_bonus": 10 },
+    "magic": {
+      "requires_attunement": false,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "wand_of_fireballs",
+    "name": "Жезл огненных шаров",
+    "name_en": "Wand of Fireballs",
+    "description": "8d6 урона огнём. 7 зарядов, восстановление на рассвете.",
+    "category": "magic_item",
+    "subcategory": "wand",
+    "tags": ["magical"],
+    "rarity": "rare",
+    "weight_lb": 1.0,
+    "value_cp": 500000,
+    "max_stack": 1,
+    "equip_slots": ["main_hand", "off_hand"],
+    "requirements": { "proficiency": [] },
+    "use": {
+      "action": "action",
+      "target": "creature",
+      "range_ft": 150,
+      "effects": [{ "type": "damage", "dice": "8d6", "damage_type": "fire" }],
+      "consumes": false,
+      "charges_cost": 1
+    },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 7,
+      "recharge": "dawn",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "wand_of_lightning_bolts",
+    "name": "Жезл молний",
+    "name_en": "Wand of Lightning Bolts",
+    "description": "8d6 урона электричеством. 7 зарядов, восстановление на рассвете.",
+    "category": "magic_item",
+    "subcategory": "wand",
+    "tags": ["magical"],
+    "rarity": "rare",
+    "weight_lb": 1.0,
+    "value_cp": 500000,
+    "max_stack": 1,
+    "equip_slots": ["main_hand", "off_hand"],
+    "requirements": { "proficiency": [] },
+    "use": {
+      "action": "action",
+      "target": "creature",
+      "range_ft": 100,
+      "effects": [
+        { "type": "damage", "dice": "8d6", "damage_type": "lightning" }
+      ],
+      "consumes": false,
+      "charges_cost": 1
+    },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 7,
+      "recharge": "dawn",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "staff_of_fire",
+    "name": "Посох огня",
+    "name_en": "Staff of Fire",
+    "description": "8d6 урона огнём. 10 зарядов, восстановление на рассвете.",
+    "category": "magic_item",
+    "subcategory": "staff",
+    "tags": ["magical"],
+    "rarity": "very_rare",
+    "weight_lb": 4.0,
+    "value_cp": 5000000,
+    "max_stack": 1,
+    "equip_slots": ["main_hand", "off_hand"],
+    "requirements": { "proficiency": [] },
+    "use": {
+      "action": "action",
+      "target": "creature",
+      "range_ft": 60,
+      "effects": [{ "type": "damage", "dice": "8d6", "damage_type": "fire" }],
+      "consumes": false,
+      "charges_cost": 1
+    },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 10,
+      "recharge": "dawn",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "staff_of_frost",
+    "name": "Посох холода",
+    "name_en": "Staff of Frost",
+    "description": "8d6 урона холодом. 10 зарядов, восстановление на рассвете.",
+    "category": "magic_item",
+    "subcategory": "staff",
+    "tags": ["magical"],
+    "rarity": "very_rare",
+    "weight_lb": 4.0,
+    "value_cp": 5000000,
+    "max_stack": 1,
+    "equip_slots": ["main_hand", "off_hand"],
+    "requirements": { "proficiency": [] },
+    "use": {
+      "action": "action",
+      "target": "creature",
+      "range_ft": 60,
+      "effects": [{ "type": "damage", "dice": "8d6", "damage_type": "cold" }],
+      "consumes": false,
+      "charges_cost": 1
+    },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 10,
+      "recharge": "dawn",
+      "bonuses": []
+    }
   }
 ]

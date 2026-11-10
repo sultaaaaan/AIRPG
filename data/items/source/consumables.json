@@ -141,5 +141,51 @@
       "effects": [{ "type": "heal", "bonus": 10 }],
       "consumes": true
     }
+  },
+  {
+    "id": "spell_scroll_fireball",
+    "name": "Свиток огненного шара",
+    "name_en": "Spell Scroll of Fireball",
+    "description": "8d6 урона огнём по цели в радиусе 150 фт. Тратится.",
+    "category": "consumable",
+    "subcategory": "spell_scroll",
+    "tags": ["magical", "consumable", "spell_scroll"],
+    "rarity": "rare",
+    "weight_lb": 0.1,
+    "value_cp": 30000,
+    "max_stack": 1,
+    "equip_slots": [],
+    "use": {
+      "action": "action",
+      "target": "creature",
+      "range_ft": 150,
+      "spell_level": 3,
+      "effects": [{ "type": "damage", "dice": "8d6", "damage_type": "fire" }],
+      "consumes": true
+    }
+  },
+  {
+    "id": "spell_scroll_lightning_bolt",
+    "name": "Свиток молнии",
+    "name_en": "Spell Scroll of Lightning Bolt",
+    "description": "8d6 урона электричеством по цели в радиусе 100 фт. Тратится.",
+    "category": "consumable",
+    "subcategory": "spell_scroll",
+    "tags": ["magical", "consumable", "spell_scroll"],
+    "rarity": "rare",
+    "weight_lb": 0.1,
+    "value_cp": 30000,
+    "max_stack": 1,
+    "equip_slots": [],
+    "use": {
+      "action": "action",
+      "target": "creature",
+      "range_ft": 100,
+      "spell_level": 3,
+      "effects": [
+        { "type": "damage", "dice": "8d6", "damage_type": "lightning" }
+      ],
+      "consumes": true
+    }
   }
 ]

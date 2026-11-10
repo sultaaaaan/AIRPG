@@ -62,8 +62,8 @@ func _ready() -> void:
 	game.inventory_panel.open_nearby()
 	if not game.inventory_panel.visible:
 		_fail("Inventory should open")
-	if game.inventory_panel._equipment_grid.get_child_count() != 11:
-		_fail("Inventory should show 11 equipment slots")
+	if game.inventory_panel._equipment_grid.get_child_count() != 12:
+		_fail("Inventory should show 12 equipment slots")
 	if game.inventory_panel._level_button == null:
 		_fail("Inventory should expose the level-up button")
 	if not game.inventory_panel._level_button.disabled:

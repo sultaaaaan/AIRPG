@@ -332,5 +332,121 @@
       "recharge": "none",
       "bonuses": [{ "stat": "ac", "value": 1 }]
     }
+  },
+  {
+    "id": "shield_plus_2",
+    "name": "Щит +2",
+    "name_en": "Shield, +2",
+    "category": "armor",
+    "subcategory": "shield",
+    "tags": ["magical"],
+    "rarity": "rare",
+    "weight_lb": 6.0,
+    "value_cp": 500000,
+    "max_stack": 1,
+    "equip_slots": ["off_hand"],
+    "requirements": { "proficiency": ["shield"] },
+    "armor": {
+      "armor_type": "shield",
+      "base_ac": 2,
+      "dex_cap": -1,
+      "strength_req": 0,
+      "stealth_disadvantage": false,
+      "don_time": "1 действие",
+      "doff_time": "1 действие"
+    },
+    "magic": {
+      "requires_attunement": false,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": [{ "stat": "ac", "value": 2 }]
+    }
+  },
+  {
+    "id": "shield_plus_3",
+    "name": "Щит +3",
+    "name_en": "Shield, +3",
+    "category": "armor",
+    "subcategory": "shield",
+    "tags": ["magical"],
+    "rarity": "very_rare",
+    "weight_lb": 6.0,
+    "value_cp": 5000000,
+    "max_stack": 1,
+    "equip_slots": ["off_hand"],
+    "requirements": { "proficiency": ["shield"] },
+    "armor": {
+      "armor_type": "shield",
+      "base_ac": 2,
+      "dex_cap": -1,
+      "strength_req": 0,
+      "stealth_disadvantage": false,
+      "don_time": "1 действие",
+      "doff_time": "1 действие"
+    },
+    "magic": {
+      "requires_attunement": false,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": [{ "stat": "ac", "value": 3 }]
+    }
+  },
+  {
+    "id": "leather_armor_plus_2",
+    "name": "Кожаный доспех +2",
+    "name_en": "Leather Armor, +2",
+    "category": "armor",
+    "subcategory": "light",
+    "tags": ["magical"],
+    "rarity": "rare",
+    "weight_lb": 10.0,
+    "value_cp": 300000,
+    "max_stack": 1,
+    "equip_slots": ["armor"],
+    "requirements": { "proficiency": ["light_armor"] },
+    "armor": {
+      "armor_type": "light",
+      "base_ac": 11,
+      "dex_cap": -1,
+      "strength_req": 0,
+      "stealth_disadvantage": false,
+      "don_time": "1 минута",
+      "doff_time": "1 минута"
+    },
+    "magic": {
+      "requires_attunement": false,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": [{ "stat": "ac", "value": 2 }]
+    }
+  },
+  {
+    "id": "plate_armor_plus_1",
+    "name": "Латный доспех +1",
+    "name_en": "Plate Armor, +1",
+    "category": "armor",
+    "subcategory": "heavy",
+    "tags": ["magical"],
+    "rarity": "rare",
+    "weight_lb": 65.0,
+    "value_cp": 1500000,
+    "max_stack": 1,
+    "equip_slots": ["armor"],
+    "requirements": { "proficiency": ["heavy_armor"], "strength": 15 },
+    "armor": {
+      "armor_type": "heavy",
+      "base_ac": 18,
+      "dex_cap": 0,
+      "strength_req": 15,
+      "stealth_disadvantage": true,
+      "don_time": "10 минут",
+      "doff_time": "5 минут"
+    },
+    "magic": {
+      "requires_attunement": false,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": [{ "stat": "ac", "value": 1 }]
+    }
   }
 ]

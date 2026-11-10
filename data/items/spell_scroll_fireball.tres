@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_rswl3"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_dvpui"]
+[ext_resource type="Script" path="res://scripts/items/item_use_profile.gd" id="3_v1sq0"]
+
+[sub_resource type="Resource" id="Resource_ag176"]
+script = ExtResource("1_rswl3")
+
+[sub_resource type="Resource" id="Resource_6ao6u"]
+script = ExtResource("3_v1sq0")
+target = 1
+effects = Array[Dictionary]([{
+"damage_type": "fire",
+"dice": "8d6",
+"type": "damage"
+}])
+range_ft = 150
+spell_level = 3
+
+[resource]
+script = ExtResource("2_dvpui")
+id = &"spell_scroll_fireball"
+display_name = "Свиток огненного шара"
+display_name_en = "Spell Scroll of Fireball"
+description = "8d6 урона огнём по цели в радиусе 150 фт. Тратится."
+category = 2
+subcategory = &"spell_scroll"
+tags = Array[StringName]([&"magical", &"consumable", &"spell_scroll"])
+rarity = 2
+weight_lb = 0.1
+value_cp = 30000
+requirements = SubResource("Resource_ag176")
+use = SubResource("Resource_6ao6u")

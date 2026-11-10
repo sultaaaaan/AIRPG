@@ -663,6 +663,7 @@ func _smoke_equipment() -> void:
 		&"ring", &"ring_of_protection", &"cloak_of_protection",
 		&"amulet_of_health", &"plate_armor", &"longsword_plus_1",
 		&"leather_armor_plus_1", &"shield_plus_1",
+		&"gauntlets_of_ogre_power", &"belt_of_giant_strength_hill",
 	]:
 		inventory.add_item(item_id, "", 1)
 	inventory.add_item(&"ring_of_protection", "", 1)
@@ -737,6 +738,46 @@ func _smoke_equipment() -> void:
 		magic_armor.armor_class(2, 0, true, inventory, fighter),
 		17,
 		"equipment magic armor ac"
+	)
+
+	var gauntlets := EquipmentState.new()
+	var gauntlets_uid := _uid_of(inventory, &"gauntlets_of_ogre_power")
+	_expect(
+		bool(gauntlets.equip(
+			inventory.find_uid(gauntlets_uid), ItemTypes.Slot.GLOVES, inventory, fighter
+		)["ok"]),
+		true,
+		"equipment gauntlets accepted"
+	)
+	_expect(
+		gauntlets.attune(inventory.find_uid(gauntlets_uid), inventory),
+		true,
+		"equipment gauntlets attuned"
+	)
+	_expect(
+		gauntlets.ability_score_override(&"strength", 8, inventory),
+		19,
+		"equipment gauntlets set strength"
+	)
+
+	var belt := EquipmentState.new()
+	var belt_uid := _uid_of(inventory, &"belt_of_giant_strength_hill")
+	_expect(
+		bool(belt.equip(
+			inventory.find_uid(belt_uid), ItemTypes.Slot.BELT, inventory, fighter
+		)["ok"]),
+		true,
+		"equipment belt accepted"
+	)
+	_expect(
+		belt.attune(inventory.find_uid(belt_uid), inventory),
+		true,
+		"equipment belt attuned"
+	)
+	_expect(
+		belt.ability_score_override(&"strength", 8, inventory),
+		21,
+		"equipment belt set strength"
 	)
 
 	result = equipment.equip(

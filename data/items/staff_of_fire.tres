@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_7mr8h"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_jbcng"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_nn7mc"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_6n01o"]
+[ext_resource type="Script" path="res://scripts/items/item_use_profile.gd" id="5_goao8"]
+
+[sub_resource type="Resource" id="Resource_28rkc"]
+script = ExtResource("2_jbcng")
+requires_attunement = true
+charges_max = 10
+recharge = 1
+
+[sub_resource type="Resource" id="Resource_mqab7"]
+script = ExtResource("3_nn7mc")
+
+[sub_resource type="Resource" id="Resource_jt4hp"]
+script = ExtResource("5_goao8")
+target = 1
+effects = Array[Dictionary]([{
+"damage_type": "fire",
+"dice": "8d6",
+"type": "damage"
+}])
+consumes = false
+charges_cost = 1
+range_ft = 60
+
+[resource]
+script = ExtResource("4_6n01o")
+id = &"staff_of_fire"
+display_name = "Посох огня"
+display_name_en = "Staff of Fire"
+description = "8d6 урона огнём. 10 зарядов, восстановление на рассвете."
+category = 3
+subcategory = &"staff"
+tags = Array[StringName]([&"magical"])
+rarity = 3
+weight_lb = 4.0
+value_cp = 5000000
+equip_slots = Array[int]([10, 11])
+requirements = SubResource("Resource_mqab7")
+use = SubResource("Resource_jt4hp")
+magic = SubResource("Resource_28rkc")
