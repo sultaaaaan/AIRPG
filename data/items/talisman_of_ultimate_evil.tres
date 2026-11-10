@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_xwk1v"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_jfwgl"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_0x52v"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_kohvc"]
+
+[sub_resource type="Resource" id="Resource_kjl71"]
+script = ExtResource("2_jfwgl")
+requires_attunement = true
+charges_max = 6
+
+[sub_resource type="Resource" id="Resource_xl4q3"]
+script = ExtResource("3_0x52v")
+
+[resource]
+script = ExtResource("4_kohvc")
+id = &"talisman_of_ultimate_evil"
+display_name = "Талисман абсолютного зла"
+display_name_en = "Talisman of Ultimate Evil"
+description = "Символ зла: +2 к атакам заклинаниями; 6 зарядов, действие — уничтожить существо разломом (СЛ 20 Ловкости, небожители с помехой). Требует настройки. Механика пока не реализована."
+category = 3
+subcategory = &"wondrous"
+tags = Array[StringName]([&"magical"])
+rarity = 4
+weight_lb = 0.1
+value_cp = 20000000
+equip_slots = Array[int]([6])
+requirements = SubResource("Resource_xl4q3")
+magic = SubResource("Resource_kjl71")

@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/armor_profile.gd" id="1_cljtt"]
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="2_clsy8"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="3_cdld0"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="4_e3rm6"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="5_h7mjw"]
+
+[sub_resource type="Resource" id="Resource_2dppn"]
+script = ExtResource("1_cljtt")
+armor_type = &"medium"
+base_ac = 14
+dex_cap = 2
+don_time = "5 минут"
+doff_time = "1 минута"
+
+[sub_resource type="Resource" id="Resource_4un7m"]
+script = ExtResource("3_cdld0")
+requires_attunement = true
+
+[sub_resource type="Resource" id="Resource_mhw7r"]
+script = ExtResource("4_e3rm6")
+proficiency = Array[StringName]([&"medium_armor"])
+
+[resource]
+script = ExtResource("5_h7mjw")
+id = &"armor_of_resistance"
+display_name = "Доспех сопротивления"
+display_name_en = "Armor of Resistance"
+description = "Даёт сопротивление одному типу урона, пока вы носите доспех. Требует настройки. Механика пока не реализована."
+category = 1
+subcategory = &"medium"
+tags = Array[StringName]([&"magical"])
+rarity = 2
+weight_lb = 20.0
+value_cp = 400000
+durability_max = 100
+equip_slots = Array[int]([3])
+requirements = SubResource("Resource_mhw7r")
+armor = SubResource("Resource_2dppn")
+magic = SubResource("Resource_4un7m")

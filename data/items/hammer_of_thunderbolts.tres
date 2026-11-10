@@ -1,0 +1,59 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_ly4cb"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_8h4d8"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_7owxl"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_vgc2x"]
+[ext_resource type="Script" path="res://scripts/items/weapon_profile.gd" id="5_noicy"]
+
+[sub_resource type="Resource" id="Resource_nwjjc"]
+script = ExtResource("1_ly4cb")
+stat = &"attack"
+value = 1
+source = &"hammer_of_thunderbolts"
+
+[sub_resource type="Resource" id="Resource_cx1db"]
+script = ExtResource("1_ly4cb")
+stat = &"damage"
+value = 1
+source = &"hammer_of_thunderbolts"
+
+[sub_resource type="Resource" id="Resource_ojker"]
+script = ExtResource("2_8h4d8")
+requires_attunement = true
+charges_max = 5
+recharge = 1
+bonuses = Array[ExtResource("1_ly4cb")]([SubResource("Resource_nwjjc"), SubResource("Resource_cx1db")])
+
+[sub_resource type="Resource" id="Resource_v55ys"]
+script = ExtResource("3_7owxl")
+proficiency = Array[StringName]([&"martial"])
+
+[sub_resource type="Resource" id="Resource_gsnhi"]
+script = ExtResource("5_noicy")
+damage = "2d6"
+damage_type = &"bludgeoning"
+properties = Array[StringName]([&"heavy", &"two_handed"])
+range_normal_ft = 5
+reach_ft = 5
+range_units = 2.2
+mastery = &"topple"
+category = &"martial"
+
+[resource]
+script = ExtResource("4_vgc2x")
+id = &"hammer_of_thunderbolts"
+display_name = "Молот грома"
+display_name_en = "Hammer of Thunderbolts"
+description = "+1 к атаке и урону; 5 зарядов, метание с оглушением в радиусе 30 футов (СЛ 17 Телосложения), возвращается в руку. Требует настройки. Метание и оглушение пока не реализованы."
+category = 0
+subcategory = &"martial_melee"
+tags = Array[StringName]([&"magical"])
+rarity = 4
+weight_lb = 10.0
+value_cp = 20000000
+durability_max = 100
+equip_slots = Array[int]([10, 11])
+requirements = SubResource("Resource_v55ys")
+weapon = SubResource("Resource_gsnhi")
+magic = SubResource("Resource_ojker")

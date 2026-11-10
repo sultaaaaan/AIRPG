@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_ywubk"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_nx7hl"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_cfnu0"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_rk8q3"]
+
+[sub_resource type="Resource" id="Resource_kk3sd"]
+script = ExtResource("2_nx7hl")
+
+[sub_resource type="Resource" id="Resource_0sgny"]
+script = ExtResource("3_cfnu0")
+
+[resource]
+script = ExtResource("4_rk8q3")
+id = &"sphere_of_annihilation"
+display_name = "Сфера аннигиляции"
+display_name_en = "Sphere of Annihilation"
+description = "Двухфутовая сфера уничтожает материю; касание наносит 8d10 урона силой. Управляется проверкой Интеллекта (Магия) СЛ 25. Настройка не требуется. Механика пока не реализована."
+category = 3
+subcategory = &"wondrous"
+tags = Array[StringName]([&"magical"])
+rarity = 4
+weight_lb = 1.0
+value_cp = 20000000
+requirements = SubResource("Resource_0sgny")
+magic = SubResource("Resource_kk3sd")

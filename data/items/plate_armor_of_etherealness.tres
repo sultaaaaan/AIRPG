@@ -1,0 +1,46 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/armor_profile.gd" id="1_wamvg"]
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="2_0l374"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="3_y0ybc"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="4_e5x7s"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="5_4ybcf"]
+
+[sub_resource type="Resource" id="Resource_3mnyr"]
+script = ExtResource("1_wamvg")
+armor_type = &"heavy"
+base_ac = 18
+dex_cap = 0
+strength_req = 15
+stealth_disadvantage = true
+don_time = "10 минут"
+doff_time = "5 минут"
+
+[sub_resource type="Resource" id="Resource_2to1k"]
+script = ExtResource("3_y0ybc")
+requires_attunement = true
+charges_max = 1
+recharge = 1
+
+[sub_resource type="Resource" id="Resource_h4alr"]
+script = ExtResource("4_e5x7s")
+proficiency = Array[StringName]([&"heavy_armor"])
+strength = 15
+
+[resource]
+script = ExtResource("5_4ybcf")
+id = &"plate_armor_of_etherealness"
+display_name = "Латный доспех эфирности"
+display_name_en = "Plate Armor of Etherealness"
+description = "Раз в день позволяет наложить «Эфирность» действием магии. Требует настройки. Механика пока не реализована."
+category = 1
+subcategory = &"heavy"
+tags = Array[StringName]([&"magical"])
+rarity = 4
+weight_lb = 65.0
+value_cp = 20000000
+durability_max = 100
+equip_slots = Array[int]([3])
+requirements = SubResource("Resource_h4alr")
+armor = SubResource("Resource_3mnyr")
+magic = SubResource("Resource_2to1k")

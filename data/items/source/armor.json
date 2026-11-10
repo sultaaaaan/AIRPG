@@ -688,5 +688,278 @@
       "recharge": "none",
       "bonuses": []
     }
+  },
+  {
+    "id": "armor_of_invulnerability",
+    "name": "Доспех неуязвимости",
+    "name_en": "Armor of Invulnerability",
+    "description": "Даёт сопротивление дробящему, колющему и рубящему урону; раз в день — иммунитет к ним на 10 минут. Требует настройки. Механика пока не реализована.",
+    "category": "armor",
+    "subcategory": "heavy",
+    "tags": ["magical"],
+    "rarity": "legendary",
+    "weight_lb": 65.0,
+    "value_cp": 20000000,
+    "max_stack": 1,
+    "equip_slots": ["armor"],
+    "requirements": { "proficiency": ["heavy_armor"], "strength": 15 },
+    "armor": {
+      "armor_type": "heavy",
+      "base_ac": 18,
+      "dex_cap": 0,
+      "strength_req": 15,
+      "stealth_disadvantage": true,
+      "don_time": "10 минут",
+      "doff_time": "5 минут"
+    },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 1,
+      "recharge": "dawn",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "plate_armor_of_etherealness",
+    "name": "Латный доспех эфирности",
+    "name_en": "Plate Armor of Etherealness",
+    "description": "Раз в день позволяет наложить «Эфирность» действием магии. Требует настройки. Механика пока не реализована.",
+    "category": "armor",
+    "subcategory": "heavy",
+    "tags": ["magical"],
+    "rarity": "legendary",
+    "weight_lb": 65.0,
+    "value_cp": 20000000,
+    "max_stack": 1,
+    "equip_slots": ["armor"],
+    "requirements": { "proficiency": ["heavy_armor"], "strength": 15 },
+    "armor": {
+      "armor_type": "heavy",
+      "base_ac": 18,
+      "dex_cap": 0,
+      "strength_req": 15,
+      "stealth_disadvantage": true,
+      "don_time": "10 минут",
+      "doff_time": "5 минут"
+    },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 1,
+      "recharge": "dawn",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "animated_shield",
+    "name": "Одушевлённый щит",
+    "name_en": "Animated Shield",
+    "description": "Бонусным действием парит рядом и защищает, оставляя руки свободными, до 1 минуты. Требует настройки. Механика пока не реализована.",
+    "category": "armor",
+    "subcategory": "shield",
+    "tags": ["magical"],
+    "rarity": "very_rare",
+    "weight_lb": 6.0,
+    "value_cp": 4000000,
+    "max_stack": 1,
+    "equip_slots": ["off_hand"],
+    "requirements": { "proficiency": ["shield"] },
+    "armor": {
+      "armor_type": "shield",
+      "base_ac": 2,
+      "dex_cap": -1,
+      "strength_req": 0,
+      "stealth_disadvantage": false,
+      "don_time": "1 действие",
+      "doff_time": "1 действие"
+    },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "shield_of_the_cavalier",
+    "name": "Щит кавалера",
+    "name_en": "Shield of the Cavalier",
+    "description": "+2 к КД сверх обычного бонуса щита; позволяет бить щитом и создавать защитное поле. Требует настройки.",
+    "category": "armor",
+    "subcategory": "shield",
+    "tags": ["magical"],
+    "rarity": "very_rare",
+    "weight_lb": 6.0,
+    "value_cp": 4000000,
+    "max_stack": 1,
+    "equip_slots": ["off_hand"],
+    "requirements": { "proficiency": ["shield"] },
+    "armor": {
+      "armor_type": "shield",
+      "base_ac": 2,
+      "dex_cap": -1,
+      "strength_req": 0,
+      "stealth_disadvantage": false,
+      "don_time": "1 действие",
+      "doff_time": "1 действие"
+    },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 1,
+      "recharge": "dawn",
+      "bonuses": [{ "stat": "ac", "value": 2 }]
+    }
+  },
+  {
+    "id": "demon_armor",
+    "name": "Демонический доспех",
+    "name_en": "Demon Armor",
+    "description": "+1 к КД, знание языка бездны, когтистые рукавицы усиливают безоружные атаки. Проклят: доспех нельзя снять без снятия проклятия. Требует настройки.",
+    "category": "armor",
+    "subcategory": "heavy",
+    "tags": ["magical"],
+    "rarity": "very_rare",
+    "weight_lb": 65.0,
+    "value_cp": 4000000,
+    "max_stack": 1,
+    "equip_slots": ["armor"],
+    "requirements": { "proficiency": ["heavy_armor"], "strength": 15 },
+    "armor": {
+      "armor_type": "heavy",
+      "base_ac": 18,
+      "dex_cap": 0,
+      "strength_req": 15,
+      "stealth_disadvantage": true,
+      "don_time": "10 минут",
+      "doff_time": "5 минут"
+    },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 0,
+      "recharge": "none",
+      "cursed": true,
+      "bonuses": [{ "stat": "ac", "value": 1 }]
+    }
+  },
+  {
+    "id": "arrow_catching_shield",
+    "name": "Щит ловли стрел",
+    "name_en": "Arrow-Catching Shield",
+    "description": "+2 к КД против дальнобойных атак; реакцией можно перехватить атаку по союзнику в 5 футах. Требует настройки. Механика пока не реализована.",
+    "category": "armor",
+    "subcategory": "shield",
+    "tags": ["magical"],
+    "rarity": "rare",
+    "weight_lb": 6.0,
+    "value_cp": 400000,
+    "max_stack": 1,
+    "equip_slots": ["off_hand"],
+    "requirements": { "proficiency": ["shield"] },
+    "armor": {
+      "armor_type": "shield",
+      "base_ac": 2,
+      "dex_cap": -1,
+      "strength_req": 0,
+      "stealth_disadvantage": false,
+      "don_time": "1 действие",
+      "doff_time": "1 действие"
+    },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "shield_of_missile_attraction",
+    "name": "Щит притяжения снарядов",
+    "name_en": "Shield of Missile Attraction",
+    "description": "Даёт сопротивление урону от дальнобойного оружия. Проклят: притягивает атаки по союзникам в 10 футах. Требует настройки. Механика пока не реализована.",
+    "category": "armor",
+    "subcategory": "shield",
+    "tags": ["magical"],
+    "rarity": "rare",
+    "weight_lb": 6.0,
+    "value_cp": 400000,
+    "max_stack": 1,
+    "equip_slots": ["off_hand"],
+    "requirements": { "proficiency": ["shield"] },
+    "armor": {
+      "armor_type": "shield",
+      "base_ac": 2,
+      "dex_cap": -1,
+      "strength_req": 0,
+      "stealth_disadvantage": false,
+      "don_time": "1 действие",
+      "doff_time": "1 действие"
+    },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 0,
+      "recharge": "none",
+      "cursed": true,
+      "bonuses": []
+    }
+  },
+  {
+    "id": "armor_of_resistance",
+    "name": "Доспех сопротивления",
+    "name_en": "Armor of Resistance",
+    "description": "Даёт сопротивление одному типу урона, пока вы носите доспех. Требует настройки. Механика пока не реализована.",
+    "category": "armor",
+    "subcategory": "medium",
+    "tags": ["magical"],
+    "rarity": "rare",
+    "weight_lb": 20.0,
+    "value_cp": 400000,
+    "max_stack": 1,
+    "equip_slots": ["armor"],
+    "requirements": { "proficiency": ["medium_armor"] },
+    "armor": {
+      "armor_type": "medium",
+      "base_ac": 14,
+      "dex_cap": 2,
+      "strength_req": 0,
+      "stealth_disadvantage": false,
+      "don_time": "5 минут",
+      "doff_time": "1 минута"
+    },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "armor_of_vulnerability",
+    "name": "Доспех уязвимости",
+    "name_en": "Armor of Vulnerability",
+    "description": "Даёт сопротивление одному из дробящего, колющего или рубящего урона, но накладывает уязвимость к двум другим. Проклят. Требует настройки. Механика пока не реализована.",
+    "category": "armor",
+    "subcategory": "heavy",
+    "tags": ["magical"],
+    "rarity": "rare",
+    "weight_lb": 65.0,
+    "value_cp": 400000,
+    "max_stack": 1,
+    "equip_slots": ["armor"],
+    "requirements": { "proficiency": ["heavy_armor"], "strength": 15 },
+    "armor": {
+      "armor_type": "heavy",
+      "base_ac": 18,
+      "dex_cap": 0,
+      "strength_req": 15,
+      "stealth_disadvantage": true,
+      "don_time": "10 минут",
+      "doff_time": "5 минут"
+    },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 0,
+      "recharge": "none",
+      "cursed": true,
+      "bonuses": []
+    }
   }
 ]

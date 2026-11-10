@@ -461,7 +461,39 @@
     },
     {
       "id": "magic_items_artifacts",
-      "status": "pending"
+      "status": "covered",
+      "items": [
+        "dragon_orb",
+        "vorpal_sword",
+        "hammer_of_thunderbolts",
+        "armor_of_invulnerability",
+        "plate_armor_of_etherealness",
+        "cloak_of_invisibility",
+        "robe_of_the_archmagi",
+        "scarab_of_protection",
+        "talisman_of_pure_good",
+        "talisman_of_ultimate_evil",
+        "sphere_of_annihilation",
+        "talisman_of_the_sphere",
+        "mysterious_deck",
+        "animated_shield",
+        "shield_of_the_cavalier",
+        "demon_armor",
+        "dwarven_thrower",
+        "energy_bow",
+        "thunderous_greatclub",
+        "quarterstaff_of_the_acrobat",
+        "arrow_catching_shield",
+        "shield_of_missile_attraction",
+        "armor_of_resistance",
+        "armor_of_vulnerability",
+        "mace_of_disruption",
+        "mace_of_terror",
+        "ammunition_plus_1",
+        "ammunition_plus_2",
+        "ammunition_plus_3",
+        "ammunition_of_slaying"
+      ]
     }
   ]
 }

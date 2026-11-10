@@ -1,0 +1,51 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_72eid"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_s6qil"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_akifd"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_uq8nm"]
+[ext_resource type="Script" path="res://scripts/items/weapon_profile.gd" id="5_prpo0"]
+
+[sub_resource type="Resource" id="Resource_fynb5"]
+script = ExtResource("1_72eid")
+stat = &"strength"
+value = 20
+condition = &"set"
+source = &"thunderous_greatclub"
+
+[sub_resource type="Resource" id="Resource_hqokn"]
+script = ExtResource("2_s6qil")
+requires_attunement = true
+bonuses = Array[ExtResource("1_72eid")]([SubResource("Resource_fynb5")])
+
+[sub_resource type="Resource" id="Resource_vy34g"]
+script = ExtResource("3_akifd")
+proficiency = Array[StringName]([&"simple"])
+
+[sub_resource type="Resource" id="Resource_clml3"]
+script = ExtResource("5_prpo0")
+damage = "1d8"
+damage_type = &"bludgeoning"
+properties = Array[StringName]([&"two_handed"])
+range_normal_ft = 5
+reach_ft = 5
+range_units = 2.2
+mastery = &"push"
+
+[resource]
+script = ExtResource("4_uq8nm")
+id = &"thunderous_greatclub"
+display_name = "Громовая дубина"
+display_name_en = "Thunderous Greatclub"
+description = "Устанавливает Силу 20, если она ниже; наносит +1d8 урона звуком (+3d8 по объектам). Требует настройки. Дополнительный урон и свойства пока не реализованы."
+category = 0
+subcategory = &"simple_melee"
+tags = Array[StringName]([&"magical"])
+rarity = 3
+weight_lb = 10.0
+value_cp = 4000000
+durability_max = 100
+equip_slots = Array[int]([10, 11])
+requirements = SubResource("Resource_vy34g")
+weapon = SubResource("Resource_clml3")
+magic = SubResource("Resource_hqokn")

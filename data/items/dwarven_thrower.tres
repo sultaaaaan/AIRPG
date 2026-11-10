@@ -1,0 +1,58 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_peuoq"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_ayy5s"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_1wr7i"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_eyq02"]
+[ext_resource type="Script" path="res://scripts/items/weapon_profile.gd" id="5_26nls"]
+
+[sub_resource type="Resource" id="Resource_cssdf"]
+script = ExtResource("1_peuoq")
+stat = &"attack"
+value = 3
+source = &"dwarven_thrower"
+
+[sub_resource type="Resource" id="Resource_83eer"]
+script = ExtResource("1_peuoq")
+stat = &"damage"
+value = 3
+source = &"dwarven_thrower"
+
+[sub_resource type="Resource" id="Resource_swshm"]
+script = ExtResource("2_ayy5s")
+requires_attunement = true
+bonuses = Array[ExtResource("1_peuoq")]([SubResource("Resource_cssdf"), SubResource("Resource_83eer")])
+
+[sub_resource type="Resource" id="Resource_55b6n"]
+script = ExtResource("3_1wr7i")
+proficiency = Array[StringName]([&"martial"])
+
+[sub_resource type="Resource" id="Resource_mis64"]
+script = ExtResource("5_26nls")
+damage = "1d8"
+damage_type = &"bludgeoning"
+properties = Array[StringName]([&"thrown", &"versatile"])
+versatile_damage = "1d10"
+range_normal_ft = 20
+range_long_ft = 60
+range_units = 2.2
+mastery = &"push"
+category = &"martial"
+
+[resource]
+script = ExtResource("4_eyq02")
+id = &"dwarven_thrower"
+display_name = "Дварфийский метатель"
+display_name_en = "Dwarven Thrower"
+description = "+3 к атаке и урону; имеет свойство метания (20/60 фт) и возвращается в руку, нанося +1d8 силой (+2d8 по великанам). Требует настройки. Дополнительный урон пока не моделируется."
+category = 0
+subcategory = &"martial_melee"
+tags = Array[StringName]([&"magical"])
+rarity = 3
+weight_lb = 5.0
+value_cp = 4000000
+durability_max = 100
+equip_slots = Array[int]([10, 11])
+requirements = SubResource("Resource_55b6n")
+weapon = SubResource("Resource_mis64")
+magic = SubResource("Resource_swshm")

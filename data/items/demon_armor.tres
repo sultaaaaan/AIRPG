@@ -1,0 +1,52 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/armor_profile.gd" id="1_yklra"]
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="2_wnu2i"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="3_wdaa4"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="4_2bfta"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="5_0gnue"]
+
+[sub_resource type="Resource" id="Resource_q3ijw"]
+script = ExtResource("1_yklra")
+armor_type = &"heavy"
+base_ac = 18
+dex_cap = 0
+strength_req = 15
+stealth_disadvantage = true
+don_time = "10 минут"
+doff_time = "5 минут"
+
+[sub_resource type="Resource" id="Resource_vxvpp"]
+script = ExtResource("2_wnu2i")
+stat = &"ac"
+value = 1
+source = &"demon_armor"
+
+[sub_resource type="Resource" id="Resource_cl4uk"]
+script = ExtResource("3_wdaa4")
+requires_attunement = true
+cursed = true
+bonuses = Array[ExtResource("2_wnu2i")]([SubResource("Resource_vxvpp")])
+
+[sub_resource type="Resource" id="Resource_pnmcg"]
+script = ExtResource("4_2bfta")
+proficiency = Array[StringName]([&"heavy_armor"])
+strength = 15
+
+[resource]
+script = ExtResource("5_0gnue")
+id = &"demon_armor"
+display_name = "Демонический доспех"
+display_name_en = "Demon Armor"
+description = "+1 к КД, знание языка бездны, когтистые рукавицы усиливают безоружные атаки. Проклят: доспех нельзя снять без снятия проклятия. Требует настройки."
+category = 1
+subcategory = &"heavy"
+tags = Array[StringName]([&"magical"])
+rarity = 3
+weight_lb = 65.0
+value_cp = 4000000
+durability_max = 100
+equip_slots = Array[int]([3])
+requirements = SubResource("Resource_pnmcg")
+armor = SubResource("Resource_q3ijw")
+magic = SubResource("Resource_cl4uk")

@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_ynexb"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_5jwqg"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_fufr3"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_qmb7p"]
+
+[sub_resource type="Resource" id="Resource_gv3va"]
+script = ExtResource("2_5jwqg")
+
+[sub_resource type="Resource" id="Resource_hq074"]
+script = ExtResource("3_fufr3")
+
+[resource]
+script = ExtResource("4_qmb7p")
+id = &"mysterious_deck"
+display_name = "Таинственная колода"
+display_name_en = "Mysterious Deck"
+description = "Колода из 13 или 22 карт; каждая карта даёт эффект — изменение характеристик, богатство, проклятие, пленение и другое. Настройка не требуется. Механика пока не реализована."
+category = 3
+subcategory = &"wondrous"
+tags = Array[StringName]([&"magical"])
+rarity = 4
+weight_lb = 1.0
+value_cp = 20000000
+requirements = SubResource("Resource_hq074")
+magic = SubResource("Resource_gv3va")

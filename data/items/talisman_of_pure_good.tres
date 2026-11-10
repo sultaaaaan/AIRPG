@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_q7rpu"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_qjba4"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_83yw8"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_2gyqx"]
+
+[sub_resource type="Resource" id="Resource_rj0lx"]
+script = ExtResource("2_qjba4")
+requires_attunement = true
+charges_max = 7
+
+[sub_resource type="Resource" id="Resource_jew66"]
+script = ExtResource("3_83yw8")
+
+[resource]
+script = ExtResource("4_2gyqx")
+id = &"talisman_of_pure_good"
+display_name = "Талисман чистого добра"
+display_name_en = "Talisman of Pure Good"
+description = "Святыня добра: +2 к атакам заклинаниями; 7 зарядов, действие — уничтожить существо разломом (СЛ 20 Ловкости, исчадия и нежить с помехой). Требует настройки. Механика пока не реализована."
+category = 3
+subcategory = &"wondrous"
+tags = Array[StringName]([&"magical"])
+rarity = 4
+weight_lb = 0.1
+value_cp = 20000000
+equip_slots = Array[int]([6])
+requirements = SubResource("Resource_jew66")
+magic = SubResource("Resource_rj0lx")

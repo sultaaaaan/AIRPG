@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_h11x0"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_t81xx"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_d47hr"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_kkupa"]
+
+[sub_resource type="Resource" id="Resource_njgl3"]
+script = ExtResource("2_t81xx")
+requires_attunement = true
+charges_max = 7
+recharge = 1
+
+[sub_resource type="Resource" id="Resource_udv1s"]
+script = ExtResource("3_d47hr")
+
+[resource]
+script = ExtResource("4_kkupa")
+id = &"dragon_orb"
+display_name = "Драконий шар"
+display_name_en = "Dragon Orb"
+description = "Артефакт: 7 зарядов, позволяет смотреть в шар, управлять им (СЛ 15 Харизмы), накладывать «Лечение» 9 уровня, «Дневной свет», «Защиту от смерти», «Обнаружение магии», «Ясновидение» и звать драконов. Требует настройки. Механика пока не реализована."
+category = 3
+subcategory = &"artifact"
+tags = Array[StringName]([&"magical", &"artifact"])
+rarity = 5
+weight_lb = 3.0
+requirements = SubResource("Resource_udv1s")
+magic = SubResource("Resource_njgl3")

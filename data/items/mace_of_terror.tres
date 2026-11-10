@@ -1,0 +1,58 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_up4jc"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_indsq"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_2d0hr"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_x4xau"]
+[ext_resource type="Script" path="res://scripts/items/item_use_profile.gd" id="5_ppa6g"]
+[ext_resource type="Script" path="res://scripts/items/weapon_profile.gd" id="6_r7lyh"]
+
+[sub_resource type="Resource" id="Resource_uqn1w"]
+script = ExtResource("2_indsq")
+requires_attunement = true
+charges_max = 3
+recharge = 1
+
+[sub_resource type="Resource" id="Resource_7xo1i"]
+script = ExtResource("3_2d0hr")
+proficiency = Array[StringName]([&"simple"])
+
+[sub_resource type="Resource" id="Resource_lavad"]
+script = ExtResource("5_ppa6g")
+target = 1
+effects = Array[Dictionary]([{
+"condition": "frightened",
+"duration": 60.0,
+"type": "condition"
+}])
+consumes = false
+charges_cost = 1
+range_ft = 30
+
+[sub_resource type="Resource" id="Resource_xllhp"]
+script = ExtResource("6_r7lyh")
+damage = "1d6"
+damage_type = &"bludgeoning"
+range_normal_ft = 5
+reach_ft = 5
+range_units = 2.2
+mastery = &"sap"
+
+[resource]
+script = ExtResource("4_x4xau")
+id = &"mace_of_terror"
+display_name = "Булава ужаса"
+display_name_en = "Mace of Terror"
+description = "3 заряда, восстановление 1d3 на рассвете. Действием магии пугает существ в 30 футах (СЛ 15 Мудрости, 1 минута). В игре — одна цель без спасброска. Требует настройки."
+category = 0
+subcategory = &"simple_melee"
+tags = Array[StringName]([&"magical"])
+rarity = 2
+weight_lb = 4.0
+value_cp = 400000
+durability_max = 100
+equip_slots = Array[int]([10, 11])
+requirements = SubResource("Resource_7xo1i")
+weapon = SubResource("Resource_xllhp")
+use = SubResource("Resource_lavad")
+magic = SubResource("Resource_uqn1w")

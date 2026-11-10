@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_0v30r"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_dmp2d"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_v2d0m"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_hrdr5"]
+
+[sub_resource type="Resource" id="Resource_5id0d"]
+script = ExtResource("1_0v30r")
+stat = &"attack"
+value = 1
+source = &"ammunition_plus_1"
+
+[sub_resource type="Resource" id="Resource_qddfm"]
+script = ExtResource("1_0v30r")
+stat = &"damage"
+value = 1
+source = &"ammunition_plus_1"
+
+[sub_resource type="Resource" id="Resource_ytbub"]
+script = ExtResource("2_dmp2d")
+bonuses = Array[ExtResource("1_0v30r")]([SubResource("Resource_5id0d"), SubResource("Resource_qddfm")])
+
+[sub_resource type="Resource" id="Resource_7vdkr"]
+script = ExtResource("3_v2d0m")
+
+[resource]
+script = ExtResource("4_hrdr5")
+id = &"ammunition_plus_1"
+display_name = "Боеприпас +1"
+display_name_en = "Ammunition, +1"
+description = "+1 к атаке и урону при попадании, после чего боеприпас перестаёт быть магическим. Боеприпасы пока не дают бонус в игре."
+category = 0
+subcategory = &"ammunition"
+tags = Array[StringName]([&"magical", &"ammunition"])
+rarity = 1
+weight_lb = 0.05
+value_cp = 4000
+max_stack = 20
+durability_max = 100
+requirements = SubResource("Resource_7vdkr")
+magic = SubResource("Resource_ytbub")

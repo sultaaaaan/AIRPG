@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_vlqkr"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_75byp"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_fnphb"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_nxwhr"]
+[ext_resource type="Script" path="res://scripts/items/weapon_profile.gd" id="5_dweuj"]
+
+[sub_resource type="Resource" id="Resource_uqfx6"]
+script = ExtResource("2_75byp")
+requires_attunement = true
+
+[sub_resource type="Resource" id="Resource_7axv1"]
+script = ExtResource("3_fnphb")
+proficiency = Array[StringName]([&"simple"])
+
+[sub_resource type="Resource" id="Resource_jkdpg"]
+script = ExtResource("5_dweuj")
+damage = "1d6"
+damage_type = &"bludgeoning"
+range_normal_ft = 5
+reach_ft = 5
+range_units = 2.2
+mastery = &"sap"
+
+[resource]
+script = ExtResource("4_nxwhr")
+id = &"mace_of_disruption"
+display_name = "Булава изгнания"
+display_name_en = "Mace of Disruption"
+description = "Наносит +2d6 урона излучением исчадиям и нежити; существо с 25 HP или меньше может быть уничтожено (СЛ 15 Мудрости). Требует настройки. Механика пока не реализована."
+category = 0
+subcategory = &"simple_melee"
+tags = Array[StringName]([&"magical"])
+rarity = 2
+weight_lb = 4.0
+value_cp = 400000
+durability_max = 100
+equip_slots = Array[int]([10, 11])
+requirements = SubResource("Resource_7axv1")
+weapon = SubResource("Resource_jkdpg")
+magic = SubResource("Resource_uqfx6")

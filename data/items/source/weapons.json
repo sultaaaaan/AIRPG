@@ -1945,5 +1945,393 @@
         { "stat": "damage", "value": 2 }
       ]
     }
+  },
+  {
+    "id": "vorpal_sword",
+    "name": "Меч обезглавливания",
+    "name_en": "Vorpal Sword",
+    "description": "+3 к атаке и урону, игнорирует сопротивление рубящему урону; при 20 на атаке может отсечь голову. Требует настройки. Эффект обезглавливания пока не реализован.",
+    "category": "weapon",
+    "subcategory": "martial_melee",
+    "tags": ["magical"],
+    "rarity": "legendary",
+    "weight_lb": 3.0,
+    "value_cp": 20000000,
+    "max_stack": 1,
+    "equip_slots": ["main_hand", "off_hand"],
+    "requirements": { "proficiency": ["martial"] },
+    "weapon": {
+      "damage": "1d8",
+      "damage_type": "slashing",
+      "properties": ["versatile"],
+      "versatile_damage": "1d10",
+      "range_normal_ft": 5,
+      "reach_ft": 5,
+      "range_units": 2.2,
+      "ability": "strength",
+      "category": "martial",
+      "ranged": false,
+      "mastery": "sap"
+    },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": [
+        { "stat": "attack", "value": 3 },
+        { "stat": "damage", "value": 3 }
+      ]
+    }
+  },
+  {
+    "id": "hammer_of_thunderbolts",
+    "name": "Молот грома",
+    "name_en": "Hammer of Thunderbolts",
+    "description": "+1 к атаке и урону; 5 зарядов, метание с оглушением в радиусе 30 футов (СЛ 17 Телосложения), возвращается в руку. Требует настройки. Метание и оглушение пока не реализованы.",
+    "category": "weapon",
+    "subcategory": "martial_melee",
+    "tags": ["magical"],
+    "rarity": "legendary",
+    "weight_lb": 10.0,
+    "value_cp": 20000000,
+    "max_stack": 1,
+    "equip_slots": ["main_hand", "off_hand"],
+    "requirements": { "proficiency": ["martial"] },
+    "weapon": {
+      "damage": "2d6",
+      "damage_type": "bludgeoning",
+      "properties": ["heavy", "two_handed"],
+      "range_normal_ft": 5,
+      "reach_ft": 5,
+      "range_units": 2.2,
+      "ability": "strength",
+      "category": "martial",
+      "ranged": false,
+      "mastery": "topple"
+    },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 5,
+      "recharge": "dawn",
+      "bonuses": [
+        { "stat": "attack", "value": 1 },
+        { "stat": "damage", "value": 1 }
+      ]
+    }
+  },
+  {
+    "id": "dwarven_thrower",
+    "name": "Дварфийский метатель",
+    "name_en": "Dwarven Thrower",
+    "description": "+3 к атаке и урону; имеет свойство метания (20/60 фт) и возвращается в руку, нанося +1d8 силой (+2d8 по великанам). Требует настройки. Дополнительный урон пока не моделируется.",
+    "category": "weapon",
+    "subcategory": "martial_melee",
+    "tags": ["magical"],
+    "rarity": "very_rare",
+    "weight_lb": 5.0,
+    "value_cp": 4000000,
+    "max_stack": 1,
+    "equip_slots": ["main_hand", "off_hand"],
+    "requirements": { "proficiency": ["martial"] },
+    "weapon": {
+      "damage": "1d8",
+      "damage_type": "bludgeoning",
+      "properties": ["thrown", "versatile"],
+      "versatile_damage": "1d10",
+      "range_normal_ft": 20,
+      "range_long_ft": 60,
+      "range_units": 2.2,
+      "ability": "strength",
+      "category": "martial",
+      "ranged": false,
+      "mastery": "push"
+    },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": [
+        { "stat": "attack", "value": 3 },
+        { "stat": "damage", "value": 3 }
+      ]
+    }
+  },
+  {
+    "id": "energy_bow",
+    "name": "Энергетический лук",
+    "name_en": "Energy Bow",
+    "description": "+1 к атаке и урону; стреляет стрелами из золотой энергии, наносящими урон силой. Требует настройки. Особые стрелы пока не реализованы.",
+    "category": "weapon",
+    "subcategory": "martial_ranged",
+    "tags": ["magical"],
+    "rarity": "very_rare",
+    "weight_lb": 2.0,
+    "value_cp": 4000000,
+    "max_stack": 1,
+    "equip_slots": ["main_hand", "off_hand"],
+    "requirements": { "proficiency": ["martial"] },
+    "weapon": {
+      "damage": "1d8",
+      "damage_type": "force",
+      "properties": ["ammunition", "heavy", "two_handed"],
+      "range_normal_ft": 150,
+      "range_long_ft": 600,
+      "range_units": 12.0,
+      "ammunition_id": "arrow",
+      "ability": "dexterity",
+      "category": "martial",
+      "ranged": true,
+      "mastery": "slow"
+    },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": [
+        { "stat": "attack", "value": 1 },
+        { "stat": "damage", "value": 1 }
+      ]
+    }
+  },
+  {
+    "id": "thunderous_greatclub",
+    "name": "Громовая дубина",
+    "name_en": "Thunderous Greatclub",
+    "description": "Устанавливает Силу 20, если она ниже; наносит +1d8 урона звуком (+3d8 по объектам). Требует настройки. Дополнительный урон и свойства пока не реализованы.",
+    "category": "weapon",
+    "subcategory": "simple_melee",
+    "tags": ["magical"],
+    "rarity": "very_rare",
+    "weight_lb": 10.0,
+    "value_cp": 4000000,
+    "max_stack": 1,
+    "equip_slots": ["main_hand", "off_hand"],
+    "requirements": { "proficiency": ["simple"] },
+    "weapon": {
+      "damage": "1d8",
+      "damage_type": "bludgeoning",
+      "properties": ["two_handed"],
+      "range_normal_ft": 5,
+      "reach_ft": 5,
+      "range_units": 2.2,
+      "ability": "strength",
+      "category": "simple",
+      "ranged": false,
+      "mastery": "push"
+    },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": [
+        { "stat": "strength", "value": 20, "condition": "set" }
+      ]
+    }
+  },
+  {
+    "id": "quarterstaff_of_the_acrobat",
+    "name": "Посох акробата",
+    "name_en": "Quarterstaff of the Acrobat",
+    "description": "+2 к атаке и урону; может менять длину, даёт преимущество на Акробатику и позволяет отражать атаки. Требует настройки. Остальные свойства пока не реализованы.",
+    "category": "weapon",
+    "subcategory": "simple_melee",
+    "tags": ["magical"],
+    "rarity": "very_rare",
+    "weight_lb": 4.0,
+    "value_cp": 4000000,
+    "max_stack": 1,
+    "equip_slots": ["main_hand", "off_hand"],
+    "requirements": { "proficiency": ["simple"] },
+    "weapon": {
+      "damage": "1d6",
+      "damage_type": "bludgeoning",
+      "properties": ["versatile", "thrown"],
+      "versatile_damage": "1d8",
+      "range_normal_ft": 30,
+      "range_long_ft": 120,
+      "range_units": 2.2,
+      "ability": "strength",
+      "category": "simple",
+      "ranged": false,
+      "mastery": "topple"
+    },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": [
+        { "stat": "attack", "value": 2 },
+        { "stat": "damage", "value": 2 }
+      ]
+    }
+  },
+  {
+    "id": "mace_of_disruption",
+    "name": "Булава изгнания",
+    "name_en": "Mace of Disruption",
+    "description": "Наносит +2d6 урона излучением исчадиям и нежити; существо с 25 HP или меньше может быть уничтожено (СЛ 15 Мудрости). Требует настройки. Механика пока не реализована.",
+    "category": "weapon",
+    "subcategory": "simple_melee",
+    "tags": ["magical"],
+    "rarity": "rare",
+    "weight_lb": 4.0,
+    "value_cp": 400000,
+    "max_stack": 1,
+    "equip_slots": ["main_hand", "off_hand"],
+    "requirements": { "proficiency": ["simple"] },
+    "weapon": {
+      "damage": "1d6",
+      "damage_type": "bludgeoning",
+      "properties": [],
+      "range_normal_ft": 5,
+      "reach_ft": 5,
+      "range_units": 2.2,
+      "ability": "strength",
+      "category": "simple",
+      "ranged": false,
+      "mastery": "sap"
+    },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "mace_of_terror",
+    "name": "Булава ужаса",
+    "name_en": "Mace of Terror",
+    "description": "3 заряда, восстановление 1d3 на рассвете. Действием магии пугает существ в 30 футах (СЛ 15 Мудрости, 1 минута). В игре — одна цель без спасброска. Требует настройки.",
+    "category": "weapon",
+    "subcategory": "simple_melee",
+    "tags": ["magical"],
+    "rarity": "rare",
+    "weight_lb": 4.0,
+    "value_cp": 400000,
+    "max_stack": 1,
+    "equip_slots": ["main_hand", "off_hand"],
+    "requirements": { "proficiency": ["simple"] },
+    "weapon": {
+      "damage": "1d6",
+      "damage_type": "bludgeoning",
+      "properties": [],
+      "range_normal_ft": 5,
+      "reach_ft": 5,
+      "range_units": 2.2,
+      "ability": "strength",
+      "category": "simple",
+      "ranged": false,
+      "mastery": "sap"
+    },
+    "use": {
+      "action": "action",
+      "target": "creature",
+      "range_ft": 30,
+      "effects": [
+        { "type": "condition", "condition": "frightened", "duration": 60.0 }
+      ],
+      "consumes": false,
+      "charges_cost": 1
+    },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 3,
+      "recharge": "dawn",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "ammunition_plus_1",
+    "name": "Боеприпас +1",
+    "name_en": "Ammunition, +1",
+    "description": "+1 к атаке и урону при попадании, после чего боеприпас перестаёт быть магическим. Боеприпасы пока не дают бонус в игре.",
+    "category": "weapon",
+    "subcategory": "ammunition",
+    "tags": ["magical", "ammunition"],
+    "rarity": "uncommon",
+    "weight_lb": 0.05,
+    "value_cp": 4000,
+    "max_stack": 20,
+    "equip_slots": [],
+    "requirements": { "proficiency": [] },
+    "magic": {
+      "requires_attunement": false,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": [
+        { "stat": "attack", "value": 1 },
+        { "stat": "damage", "value": 1 }
+      ]
+    }
+  },
+  {
+    "id": "ammunition_plus_2",
+    "name": "Боеприпас +2",
+    "name_en": "Ammunition, +2",
+    "description": "+2 к атаке и урону при попадании, после чего боеприпас перестаёт быть магическим. Боеприпасы пока не дают бонус в игре.",
+    "category": "weapon",
+    "subcategory": "ammunition",
+    "tags": ["magical", "ammunition"],
+    "rarity": "rare",
+    "weight_lb": 0.05,
+    "value_cp": 40000,
+    "max_stack": 20,
+    "equip_slots": [],
+    "requirements": { "proficiency": [] },
+    "magic": {
+      "requires_attunement": false,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": [
+        { "stat": "attack", "value": 2 },
+        { "stat": "damage", "value": 2 }
+      ]
+    }
+  },
+  {
+    "id": "ammunition_plus_3",
+    "name": "Боеприпас +3",
+    "name_en": "Ammunition, +3",
+    "description": "+3 к атаке и урону при попадании, после чего боеприпас перестаёт быть магическим. Боеприпасы пока не дают бонус в игре.",
+    "category": "weapon",
+    "subcategory": "ammunition",
+    "tags": ["magical", "ammunition"],
+    "rarity": "very_rare",
+    "weight_lb": 0.05,
+    "value_cp": 400000,
+    "max_stack": 20,
+    "equip_slots": [],
+    "requirements": { "proficiency": [] },
+    "magic": {
+      "requires_attunement": false,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": [
+        { "stat": "attack", "value": 3 },
+        { "stat": "damage", "value": 3 }
+      ]
+    }
+  },
+  {
+    "id": "ammunition_of_slaying",
+    "name": "Боеприпас убийства",
+    "name_en": "Ammunition of Slaying",
+    "description": "Против существа выбранного типа наносит +6d10 урона силой (СЛ 17 Телосложения, половина при успехе). После этого становится немагическим. Механика пока не реализована.",
+    "category": "weapon",
+    "subcategory": "ammunition",
+    "tags": ["magical", "ammunition"],
+    "rarity": "very_rare",
+    "weight_lb": 0.05,
+    "value_cp": 400000,
+    "max_stack": 20,
+    "equip_slots": [],
+    "requirements": { "proficiency": [] },
+    "magic": {
+      "requires_attunement": false,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": []
+    }
   }
 ]

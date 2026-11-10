@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/armor_profile.gd" id="1_127wv"]
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="2_80nh6"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="3_a78f2"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="4_n734d"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="5_des2n"]
+
+[sub_resource type="Resource" id="Resource_6prg8"]
+script = ExtResource("1_127wv")
+armor_type = &"shield"
+base_ac = 2
+don_time = "1 действие"
+doff_time = "1 действие"
+
+[sub_resource type="Resource" id="Resource_yil7q"]
+script = ExtResource("3_a78f2")
+requires_attunement = true
+
+[sub_resource type="Resource" id="Resource_p007k"]
+script = ExtResource("4_n734d")
+proficiency = Array[StringName]([&"shield"])
+
+[resource]
+script = ExtResource("5_des2n")
+id = &"arrow_catching_shield"
+display_name = "Щит ловли стрел"
+display_name_en = "Arrow-Catching Shield"
+description = "+2 к КД против дальнобойных атак; реакцией можно перехватить атаку по союзнику в 5 футах. Требует настройки. Механика пока не реализована."
+category = 1
+subcategory = &"shield"
+tags = Array[StringName]([&"magical"])
+rarity = 2
+weight_lb = 6.0
+value_cp = 400000
+durability_max = 100
+equip_slots = Array[int]([11])
+requirements = SubResource("Resource_p007k")
+armor = SubResource("Resource_6prg8")
+magic = SubResource("Resource_yil7q")

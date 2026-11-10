@@ -1,0 +1,58 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_rigv8"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_inw1c"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_tgaqd"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_gfpm3"]
+[ext_resource type="Script" path="res://scripts/items/weapon_profile.gd" id="5_vr05u"]
+
+[sub_resource type="Resource" id="Resource_cyjes"]
+script = ExtResource("1_rigv8")
+stat = &"attack"
+value = 3
+source = &"vorpal_sword"
+
+[sub_resource type="Resource" id="Resource_j1n1h"]
+script = ExtResource("1_rigv8")
+stat = &"damage"
+value = 3
+source = &"vorpal_sword"
+
+[sub_resource type="Resource" id="Resource_bo2xm"]
+script = ExtResource("2_inw1c")
+requires_attunement = true
+bonuses = Array[ExtResource("1_rigv8")]([SubResource("Resource_cyjes"), SubResource("Resource_j1n1h")])
+
+[sub_resource type="Resource" id="Resource_nip5n"]
+script = ExtResource("3_tgaqd")
+proficiency = Array[StringName]([&"martial"])
+
+[sub_resource type="Resource" id="Resource_bcsvb"]
+script = ExtResource("5_vr05u")
+damage = "1d8"
+damage_type = &"slashing"
+properties = Array[StringName]([&"versatile"])
+versatile_damage = "1d10"
+range_normal_ft = 5
+reach_ft = 5
+range_units = 2.2
+mastery = &"sap"
+category = &"martial"
+
+[resource]
+script = ExtResource("4_gfpm3")
+id = &"vorpal_sword"
+display_name = "Меч обезглавливания"
+display_name_en = "Vorpal Sword"
+description = "+3 к атаке и урону, игнорирует сопротивление рубящему урону; при 20 на атаке может отсечь голову. Требует настройки. Эффект обезглавливания пока не реализован."
+category = 0
+subcategory = &"martial_melee"
+tags = Array[StringName]([&"magical"])
+rarity = 4
+weight_lb = 3.0
+value_cp = 20000000
+durability_max = 100
+equip_slots = Array[int]([10, 11])
+requirements = SubResource("Resource_nip5n")
+weapon = SubResource("Resource_bcsvb")
+magic = SubResource("Resource_bo2xm")

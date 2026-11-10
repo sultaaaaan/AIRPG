@@ -2254,5 +2254,194 @@
       "recharge": "dawn",
       "bonuses": []
     }
+  },
+  {
+    "id": "dragon_orb",
+    "name": "Драконий шар",
+    "name_en": "Dragon Orb",
+    "description": "Артефакт: 7 зарядов, позволяет смотреть в шар, управлять им (СЛ 15 Харизмы), накладывать «Лечение» 9 уровня, «Дневной свет», «Защиту от смерти», «Обнаружение магии», «Ясновидение» и звать драконов. Требует настройки. Механика пока не реализована.",
+    "category": "magic_item",
+    "subcategory": "artifact",
+    "tags": ["magical", "artifact"],
+    "rarity": "artifact",
+    "weight_lb": 3.0,
+    "value_cp": 0,
+    "max_stack": 1,
+    "equip_slots": [],
+    "requirements": { "proficiency": [] },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 7,
+      "recharge": "dawn",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "cloak_of_invisibility",
+    "name": "Плащ невидимости",
+    "name_en": "Cloak of Invisibility",
+    "description": "3 заряда, восстановление 1d3 на рассвете. Действием магии даёт невидимость на 1 час. Требует настройки. Механика пока не реализована.",
+    "category": "magic_item",
+    "subcategory": "wondrous",
+    "tags": ["magical"],
+    "rarity": "legendary",
+    "weight_lb": 1.0,
+    "value_cp": 20000000,
+    "max_stack": 1,
+    "equip_slots": ["cloak"],
+    "requirements": { "proficiency": [] },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 3,
+      "recharge": "dawn",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "robe_of_the_archmagi",
+    "name": "Мантия архимага",
+    "name_en": "Robe of the Archmagi",
+    "description": "Без доспеха базовый КД 15 + Ловкость; преимущество на спасброски от магии; +2 к КС и атаке заклинаний. Требует настройки. Механика пока не реализована.",
+    "category": "magic_item",
+    "subcategory": "wondrous",
+    "tags": ["magical"],
+    "rarity": "legendary",
+    "weight_lb": 2.0,
+    "value_cp": 20000000,
+    "max_stack": 1,
+    "equip_slots": ["clothing"],
+    "requirements": { "proficiency": [] },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "scarab_of_protection",
+    "name": "Скарабей защиты",
+    "name_en": "Scarab of Protection",
+    "description": "+1 к КД; 12 зарядов, реакцией можно заменить проваленный спасбросок против некромантии или нежити; преимущество на спасброски от магии. Требует настройки. Бонус КД применяется, остальное пока нет.",
+    "category": "magic_item",
+    "subcategory": "wondrous",
+    "tags": ["magical"],
+    "rarity": "legendary",
+    "weight_lb": 0.1,
+    "value_cp": 20000000,
+    "max_stack": 1,
+    "equip_slots": ["necklace"],
+    "requirements": { "proficiency": [] },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 12,
+      "recharge": "none",
+      "bonuses": [{ "stat": "ac", "value": 1 }]
+    }
+  },
+  {
+    "id": "talisman_of_pure_good",
+    "name": "Талисман чистого добра",
+    "name_en": "Talisman of Pure Good",
+    "description": "Святыня добра: +2 к атакам заклинаниями; 7 зарядов, действие — уничтожить существо разломом (СЛ 20 Ловкости, исчадия и нежить с помехой). Требует настройки. Механика пока не реализована.",
+    "category": "magic_item",
+    "subcategory": "wondrous",
+    "tags": ["magical"],
+    "rarity": "legendary",
+    "weight_lb": 0.1,
+    "value_cp": 20000000,
+    "max_stack": 1,
+    "equip_slots": ["necklace"],
+    "requirements": { "proficiency": [] },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 7,
+      "recharge": "none",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "talisman_of_ultimate_evil",
+    "name": "Талисман абсолютного зла",
+    "name_en": "Talisman of Ultimate Evil",
+    "description": "Символ зла: +2 к атакам заклинаниями; 6 зарядов, действие — уничтожить существо разломом (СЛ 20 Ловкости, небожители с помехой). Требует настройки. Механика пока не реализована.",
+    "category": "magic_item",
+    "subcategory": "wondrous",
+    "tags": ["magical"],
+    "rarity": "legendary",
+    "weight_lb": 0.1,
+    "value_cp": 20000000,
+    "max_stack": 1,
+    "equip_slots": ["necklace"],
+    "requirements": { "proficiency": [] },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 6,
+      "recharge": "none",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "sphere_of_annihilation",
+    "name": "Сфера аннигиляции",
+    "name_en": "Sphere of Annihilation",
+    "description": "Двухфутовая сфера уничтожает материю; касание наносит 8d10 урона силой. Управляется проверкой Интеллекта (Магия) СЛ 25. Настройка не требуется. Механика пока не реализована.",
+    "category": "magic_item",
+    "subcategory": "wondrous",
+    "tags": ["magical"],
+    "rarity": "legendary",
+    "weight_lb": 1.0,
+    "value_cp": 20000000,
+    "max_stack": 1,
+    "equip_slots": [],
+    "requirements": { "proficiency": [] },
+    "magic": {
+      "requires_attunement": false,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "talisman_of_the_sphere",
+    "name": "Талисман сферы",
+    "name_en": "Talisman of the Sphere",
+    "description": "Даёт преимущество на проверки управления Сферой аннигиляции и позволяет двигать её дальше. Требует настройки. Механика пока не реализована.",
+    "category": "magic_item",
+    "subcategory": "wondrous",
+    "tags": ["magical"],
+    "rarity": "legendary",
+    "weight_lb": 0.1,
+    "value_cp": 20000000,
+    "max_stack": 1,
+    "equip_slots": ["necklace"],
+    "requirements": { "proficiency": [] },
+    "magic": {
+      "requires_attunement": true,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "mysterious_deck",
+    "name": "Таинственная колода",
+    "name_en": "Mysterious Deck",
+    "description": "Колода из 13 или 22 карт; каждая карта даёт эффект — изменение характеристик, богатство, проклятие, пленение и другое. Настройка не требуется. Механика пока не реализована.",
+    "category": "magic_item",
+    "subcategory": "wondrous",
+    "tags": ["magical"],
+    "rarity": "legendary",
+    "weight_lb": 1.0,
+    "value_cp": 20000000,
+    "max_stack": 1,
+    "equip_slots": [],
+    "requirements": { "proficiency": [] },
+    "magic": {
+      "requires_attunement": false,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": []
+    }
   }
 ]

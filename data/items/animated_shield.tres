@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/armor_profile.gd" id="1_enw4g"]
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="2_sowfq"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="3_5ck64"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="4_weyug"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="5_sr7b2"]
+
+[sub_resource type="Resource" id="Resource_8c5jw"]
+script = ExtResource("1_enw4g")
+armor_type = &"shield"
+base_ac = 2
+don_time = "1 действие"
+doff_time = "1 действие"
+
+[sub_resource type="Resource" id="Resource_dkddn"]
+script = ExtResource("3_5ck64")
+requires_attunement = true
+
+[sub_resource type="Resource" id="Resource_itwov"]
+script = ExtResource("4_weyug")
+proficiency = Array[StringName]([&"shield"])
+
+[resource]
+script = ExtResource("5_sr7b2")
+id = &"animated_shield"
+display_name = "Одушевлённый щит"
+display_name_en = "Animated Shield"
+description = "Бонусным действием парит рядом и защищает, оставляя руки свободными, до 1 минуты. Требует настройки. Механика пока не реализована."
+category = 1
+subcategory = &"shield"
+tags = Array[StringName]([&"magical"])
+rarity = 3
+weight_lb = 6.0
+value_cp = 4000000
+durability_max = 100
+equip_slots = Array[int]([11])
+requirements = SubResource("Resource_itwov")
+armor = SubResource("Resource_8c5jw")
+magic = SubResource("Resource_dkddn")
