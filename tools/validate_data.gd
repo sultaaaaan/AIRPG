@@ -30,6 +30,7 @@ func _initialize() -> void:
 	_smoke_weight_and_loot()
 	_smoke_crafting()
 	_smoke_merchant()
+	_smoke_persistence()
 	_smoke_payload()
 	_smoke_abilities()
 
@@ -1111,6 +1112,45 @@ func _smoke_merchant() -> void:
 	var potion := ItemDatabase.find(&"potion_of_healing")
 	_expect(ItemFormat.buy_price(potion), 5000, "merchant buy price")
 	_expect(ItemFormat.sell_price(potion), 2500, "merchant sell price")
+
+
+## Inventory + equipment snapshot round-trip.
+func _smoke_persistence() -> void:
+	var inventory := Inventory.new()
+	inventory.setup([], 0, 5_000_000)
+	inventory.balance_cp = 1234
+	inventory.add_item(&"longsword", "", 1)
+	var equipment := EquipmentState.new()
+	var sword_uid := _uid_of(inventory, &"longsword")
+	_expect(
+		bool(equipment.equip(
+			inventory.find_uid(sword_uid), ItemTypes.Slot.MAIN_HAND,
+			inventory, _fighter_context()
+		)["ok"]),
+		true,
+		"persistence equip"
+	)
+	var path := "user://test_inventory_%d.json" % Time.get_ticks_msec()
+	_expect(
+		InventoryPersistence.save(path, "test", inventory, equipment),
+		true,
+		"persistence save"
+	)
+	var restored := Inventory.new()
+	var restored_equipment := EquipmentState.new()
+	_expect(
+		InventoryPersistence.load(path, restored, restored_equipment),
+		true,
+		"persistence load"
+	)
+	_expect(restored.balance_cp, 1234, "persistence balance")
+	_expect(restored.get_item_count(&"longsword"), 1, "persistence item")
+	_expect(
+		restored_equipment.equipped_def_id(ItemTypes.Slot.MAIN_HAND, restored),
+		&"longsword",
+		"persistence equipment"
+	)
+	InventoryPersistence.clear(path)
 
 
 ## Ability resources, the runtime component and the character -> ability filter.

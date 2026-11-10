@@ -75,6 +75,8 @@ var equipment: EquipmentState = EquipmentState.new()
 ## Short/long rest timer and queued attunements.
 var rest: RestController = RestController.new()
 var _rest_start_position: Vector3 = Vector3.ZERO
+var _persist_timer: float = 0.0
+var _loaded_persisted_state: bool = false
 ## Set by the inventory panel; while open, the attack key is ignored.
 var inventory_open: bool = false
 
@@ -109,6 +111,8 @@ func _ready() -> void:
 	global_position = _slot_position(slot)
 	_apply_body_color()
 	_update_health_label()
+	if _is_server_context() and _loaded_persisted_state:
+		_sync_persisted_state.call_deferred()
 
 
 ## Reads the validated character payload. The lobby nickname is a fallback for
@@ -237,8 +241,15 @@ func _character_sync(payload: Dictionary) -> void:
 ## now: every peer derives the same contents, so no extra network state is
 ## needed until pickups or trading arrive.
 func _build_inventory(derived: Dictionary) -> void:
-	var equipment: Variant = derived.get("equipment", [])
-	var entries: Array = equipment if equipment is Array else []
+	if _is_server_context() and InventoryPersistence.enabled:
+		if InventoryPersistence.load(
+			InventoryPersistence.path_for(nickname), inventory, equipment
+		):
+			_loaded_persisted_state = true
+			_recalculate_capacity()
+			return
+	var equipment_entries: Variant = derived.get("equipment", [])
+	var entries: Array = equipment_entries if equipment_entries is Array else []
 	inventory.setup(
 		entries,
 		int(derived.get("gold", 0)),
@@ -343,6 +354,7 @@ func _process(delta: float) -> void:
 	super._process(delta)
 	if _is_server_context():
 		_tick_rest()
+		_tick_persistence(delta)
 	# Only remote copies interpolate; the authority is driven by physics.
 	if _is_authority() or not _has_remote_target:
 		return
@@ -1628,6 +1640,44 @@ func _repair_result(ok: bool, reason: StringName) -> Dictionary:
 func _broadcast_inventory() -> void:
 	if multiplayer.has_multiplayer_peer() and not multiplayer.get_peers().is_empty():
 		_inventory_sync.rpc(inventory.to_payload())
+
+
+# --- persistence -------------------------------------------------------------
+
+func _tick_persistence(delta: float) -> void:
+	if not InventoryPersistence.enabled:
+		return
+	_persist_timer += delta
+	if _persist_timer >= 5.0:
+		_persist_timer = 0.0
+		_save_inventory_state()
+
+
+func _save_inventory_state() -> void:
+	if not _is_server_context() or not InventoryPersistence.enabled:
+		return
+	if nickname.strip_edges().is_empty():
+		return
+	InventoryPersistence.save(
+		InventoryPersistence.path_for(nickname),
+		nickname,
+		inventory,
+		equipment
+	)
+
+
+func _sync_persisted_state() -> void:
+	await get_tree().create_timer(1.0).timeout
+	if not _is_server_context():
+		return
+	if multiplayer.has_multiplayer_peer() and not multiplayer.get_peers().is_empty():
+		_inventory_sync.rpc(inventory.to_payload())
+		_equipment_sync.rpc(_equipment_payload())
+
+
+func _exit_tree() -> void:
+	if _is_server_context():
+		_save_inventory_state()
 
 
 # --- combat -----------------------------------------------------------------

@@ -11,6 +11,7 @@ var _failures := 0
 
 func _ready() -> void:
 	PlayerProfile.persistence_enabled = false
+	InventoryPersistence.enabled = false
 	var draft := _fighter_draft()
 	PlayerProfile.draft = draft
 	NetworkManager.players = {1: "Тест"}
