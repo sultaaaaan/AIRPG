@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_g7ohd"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_5jqq1"]
+
+[sub_resource type="Resource" id="Resource_uavlg"]
+script = ExtResource("1_g7ohd")
+
+[resource]
+script = ExtResource("2_5jqq1")
+id = &"signal_whistle"
+display_name = "Сигнальный свисток"
+display_name_en = "Signal Whistle"
+category = 4
+subcategory = &"misc_gear"
+weight_lb = 0.1
+value_cp = 5
+requirements = SubResource("Resource_uavlg")

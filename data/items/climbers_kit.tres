@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_xpyij"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_63onf"]
+
+[sub_resource type="Resource" id="Resource_8bxnj"]
+script = ExtResource("1_xpyij")
+
+[resource]
+script = ExtResource("2_63onf")
+id = &"climbers_kit"
+display_name = "Набор скалолаза"
+display_name_en = "Climber's Kit"
+category = 4
+subcategory = &"kit"
+tags = Array[StringName]([&"kit"])
+weight_lb = 12.0
+value_cp = 2500
+requirements = SubResource("Resource_8bxnj")

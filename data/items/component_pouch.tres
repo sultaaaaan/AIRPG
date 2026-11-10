@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_g2p66"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_c3wp4"]
+
+[sub_resource type="Resource" id="Resource_gbp0o"]
+script = ExtResource("1_g2p66")
+
+[resource]
+script = ExtResource("2_c3wp4")
+id = &"component_pouch"
+display_name = "Мешочек с компонентами"
+display_name_en = "Component Pouch"
+category = 4
+subcategory = &"spell_component"
+tags = Array[StringName]([&"component"])
+weight_lb = 2.0
+value_cp = 2500
+requirements = SubResource("Resource_gbp0o")

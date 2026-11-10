@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_csxqp"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_lh3y7"]
+
+[sub_resource type="Resource" id="Resource_tpowy"]
+script = ExtResource("1_csxqp")
+
+[resource]
+script = ExtResource("2_lh3y7")
+id = &"fishing_tackle"
+display_name = "Рыболовные снасти"
+display_name_en = "Fishing Tackle"
+category = 4
+subcategory = &"kit"
+tags = Array[StringName]([&"kit"])
+weight_lb = 4.0
+value_cp = 100
+requirements = SubResource("Resource_tpowy")

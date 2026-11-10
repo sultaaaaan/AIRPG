@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/container_profile.gd" id="1_folmu"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="2_xt3m0"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="3_osiau"]
+
+[sub_resource type="Resource" id="Resource_3772n"]
+script = ExtResource("1_folmu")
+slots_bonus = 1
+
+[sub_resource type="Resource" id="Resource_wdj3n"]
+script = ExtResource("2_xt3m0")
+
+[resource]
+script = ExtResource("3_osiau")
+id = &"case_map_scroll"
+display_name = "Футляр для карт и свитков"
+display_name_en = "Map or Scroll Case"
+category = 4
+subcategory = &"container"
+tags = Array[StringName]([&"container"])
+weight_lb = 1.0
+value_cp = 100
+requirements = SubResource("Resource_wdj3n")
+container = SubResource("Resource_3772n")

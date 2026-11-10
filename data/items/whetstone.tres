@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_u8ckf"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_ofchy"]
+
+[sub_resource type="Resource" id="Resource_vqtox"]
+script = ExtResource("1_u8ckf")
+
+[resource]
+script = ExtResource("2_ofchy")
+id = &"whetstone"
+display_name = "Точильный камень"
+display_name_en = "Whetstone"
+category = 4
+subcategory = &"misc_gear"
+weight_lb = 1.0
+value_cp = 1
+requirements = SubResource("Resource_vqtox")

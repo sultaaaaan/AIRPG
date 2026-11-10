@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_6ql0j"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_npb2j"]
+
+[sub_resource type="Resource" id="Resource_7sjup"]
+script = ExtResource("1_6ql0j")
+
+[resource]
+script = ExtResource("2_npb2j")
+id = &"portable_ram"
+display_name = "Переносной таран"
+display_name_en = "Portable Ram"
+category = 4
+subcategory = &"misc_gear"
+weight_lb = 35.0
+value_cp = 400
+requirements = SubResource("Resource_7sjup")

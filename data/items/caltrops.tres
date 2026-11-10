@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_y53xa"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_1qrt0"]
+
+[sub_resource type="Resource" id="Resource_x7dla"]
+script = ExtResource("1_y53xa")
+
+[resource]
+script = ExtResource("2_1qrt0")
+id = &"caltrops"
+display_name = "Шипы"
+display_name_en = "Caltrops"
+category = 4
+subcategory = &"misc_gear"
+weight_lb = 2.0
+value_cp = 100
+max_stack = 20
+requirements = SubResource("Resource_x7dla")

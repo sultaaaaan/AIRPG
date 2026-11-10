@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_5tn8b"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_hdeob"]
+
+[sub_resource type="Resource" id="Resource_kwe8m"]
+script = ExtResource("1_5tn8b")
+
+[resource]
+script = ExtResource("2_hdeob")
+id = &"piton"
+display_name = "Крюк для скал"
+display_name_en = "Piton"
+category = 4
+subcategory = &"climbing"
+weight_lb = 0.25
+value_cp = 5
+max_stack = 10
+requirements = SubResource("Resource_kwe8m")

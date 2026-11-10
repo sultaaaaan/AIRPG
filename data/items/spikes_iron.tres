@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_i2xfh"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_6ykul"]
+
+[sub_resource type="Resource" id="Resource_najf2"]
+script = ExtResource("1_i2xfh")
+
+[resource]
+script = ExtResource("2_6ykul")
+id = &"spikes_iron"
+display_name = "Железные шипы (10)"
+display_name_en = "Iron Spikes (10)"
+category = 4
+subcategory = &"misc_gear"
+weight_lb = 5.0
+value_cp = 100
+max_stack = 10
+requirements = SubResource("Resource_najf2")

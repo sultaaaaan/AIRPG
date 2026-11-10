@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_rqg4m"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_fluap"]
+[ext_resource type="Script" path="res://scripts/items/item_use_profile.gd" id="3_n5uqt"]
+
+[sub_resource type="Resource" id="Resource_f7p7x"]
+script = ExtResource("1_rqg4m")
+
+[sub_resource type="Resource" id="Resource_2bhsn"]
+script = ExtResource("3_n5uqt")
+target = 1
+effects = Array[Dictionary]([{
+"damage_type": "acid",
+"dice": "2d6",
+"type": "damage"
+}])
+range_ft = 20
+
+[resource]
+script = ExtResource("2_fluap")
+id = &"acid"
+display_name = "Кислота"
+display_name_en = "Acid"
+description = "2d6 урона кислотой по цели в радиусе 20 фт. Тратится."
+category = 2
+subcategory = &"alchemical"
+tags = Array[StringName]([&"consumable"])
+weight_lb = 0.1
+value_cp = 2500
+max_stack = 5
+requirements = SubResource("Resource_f7p7x")
+use = SubResource("Resource_2bhsn")

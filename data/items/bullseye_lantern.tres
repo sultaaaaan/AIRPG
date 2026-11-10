@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_gq6xp"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_brr4d"]
+
+[sub_resource type="Resource" id="Resource_i34iy"]
+script = ExtResource("1_gq6xp")
+
+[resource]
+script = ExtResource("2_brr4d")
+id = &"bullseye_lantern"
+display_name = "Направленный фонарь"
+display_name_en = "Bullseye Lantern"
+category = 4
+subcategory = &"light_source"
+tags = Array[StringName]([&"light_source"])
+weight_lb = 2.0
+value_cp = 1000
+requirements = SubResource("Resource_i34iy")

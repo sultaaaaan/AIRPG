@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_mpafh"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_l2274"]
+
+[sub_resource type="Resource" id="Resource_1p52f"]
+script = ExtResource("1_mpafh")
+
+[resource]
+script = ExtResource("2_l2274")
+id = &"block_and_tackle"
+display_name = "Блок и полиспаст"
+display_name_en = "Block and Tackle"
+category = 4
+subcategory = &"climbing"
+weight_lb = 5.0
+value_cp = 100
+requirements = SubResource("Resource_1p52f")

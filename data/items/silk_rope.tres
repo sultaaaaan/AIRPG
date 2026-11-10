@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_pc5ig"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_4akva"]
+
+[sub_resource type="Resource" id="Resource_uq28s"]
+script = ExtResource("1_pc5ig")
+
+[resource]
+script = ExtResource("2_4akva")
+id = &"silk_rope"
+display_name = "Шёлковая верёвка (50 фт)"
+display_name_en = "Silk Rope (50 ft)"
+category = 4
+subcategory = &"climbing"
+weight_lb = 5.0
+value_cp = 1000
+requirements = SubResource("Resource_uq28s")

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_77tkp"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_au182"]
+
+[sub_resource type="Resource" id="Resource_chq0f"]
+script = ExtResource("1_77tkp")
+
+[resource]
+script = ExtResource("2_au182")
+id = &"hunting_trap"
+display_name = "Охотничий капкан"
+display_name_en = "Hunting Trap"
+category = 4
+subcategory = &"trap"
+weight_lb = 25.0
+value_cp = 500
+requirements = SubResource("Resource_chq0f")

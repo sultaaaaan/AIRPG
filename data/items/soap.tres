@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_4t5t3"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_u2c4v"]
+
+[sub_resource type="Resource" id="Resource_b214s"]
+script = ExtResource("1_4t5t3")
+
+[resource]
+script = ExtResource("2_u2c4v")
+id = &"soap"
+display_name = "Мыло"
+display_name_en = "Soap"
+category = 4
+subcategory = &"misc_gear"
+weight_lb = 0.1
+value_cp = 2
+max_stack = 5
+requirements = SubResource("Resource_b214s")

@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_0wc2s"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_tju2p"]
+
+[sub_resource type="Resource" id="Resource_07mt5"]
+script = ExtResource("1_0wc2s")
+
+[resource]
+script = ExtResource("2_tju2p")
+id = &"miners_pick"
+display_name = "Кирка шахтёра"
+display_name_en = "Miner's Pick"
+category = 4
+subcategory = &"tool"
+tags = Array[StringName]([&"tool"])
+weight_lb = 10.0
+value_cp = 200
+requirements = SubResource("Resource_07mt5")

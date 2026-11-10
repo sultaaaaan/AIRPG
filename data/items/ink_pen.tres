@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_3llwg"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_vyaan"]
+
+[sub_resource type="Resource" id="Resource_5icmi"]
+script = ExtResource("1_3llwg")
+
+[resource]
+script = ExtResource("2_vyaan")
+id = &"ink_pen"
+display_name = "Перо для письма"
+display_name_en = "Ink Pen"
+category = 4
+subcategory = &"misc_gear"
+weight_lb = 0.1
+value_cp = 2
+requirements = SubResource("Resource_5icmi")

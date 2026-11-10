@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/container_profile.gd" id="1_oept5"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="2_wjl2x"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="3_jld3u"]
+
+[sub_resource type="Resource" id="Resource_r2i8t"]
+script = ExtResource("1_oept5")
+slots_bonus = 1
+
+[sub_resource type="Resource" id="Resource_ex471"]
+script = ExtResource("2_wjl2x")
+
+[resource]
+script = ExtResource("3_jld3u")
+id = &"case_crossbow_bolt"
+display_name = "Футляр для болтов"
+display_name_en = "Crossbow Bolt Case"
+category = 4
+subcategory = &"container"
+tags = Array[StringName]([&"container"])
+weight_lb = 1.0
+value_cp = 100
+requirements = SubResource("Resource_ex471")
+container = SubResource("Resource_r2i8t")

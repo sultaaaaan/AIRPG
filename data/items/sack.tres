@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/container_profile.gd" id="1_nnd70"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="2_t3s8n"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="3_ex3w2"]
+
+[sub_resource type="Resource" id="Resource_0l856"]
+script = ExtResource("1_nnd70")
+slots_bonus = 1
+
+[sub_resource type="Resource" id="Resource_e5rkd"]
+script = ExtResource("2_t3s8n")
+
+[resource]
+script = ExtResource("3_ex3w2")
+id = &"sack"
+display_name = "Мешок"
+display_name_en = "Sack"
+category = 4
+subcategory = &"container"
+tags = Array[StringName]([&"container"])
+weight_lb = 0.5
+value_cp = 1
+requirements = SubResource("Resource_e5rkd")
+container = SubResource("Resource_0l856")

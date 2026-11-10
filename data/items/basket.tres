@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/container_profile.gd" id="1_blo6a"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="2_pduut"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="3_150hx"]
+
+[sub_resource type="Resource" id="Resource_h512i"]
+script = ExtResource("1_blo6a")
+slots_bonus = 2
+
+[sub_resource type="Resource" id="Resource_2rs57"]
+script = ExtResource("2_pduut")
+
+[resource]
+script = ExtResource("3_150hx")
+id = &"basket"
+display_name = "Корзина"
+display_name_en = "Basket"
+category = 4
+subcategory = &"container"
+tags = Array[StringName]([&"container"])
+weight_lb = 2.0
+value_cp = 40
+requirements = SubResource("Resource_2rs57")
+container = SubResource("Resource_h512i")

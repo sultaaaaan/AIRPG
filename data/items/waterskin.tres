@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/container_profile.gd" id="1_4n6w3"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="2_rwsca"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="3_tnih7"]
+
+[sub_resource type="Resource" id="Resource_cmhl8"]
+script = ExtResource("1_4n6w3")
+slots_bonus = 1
+
+[sub_resource type="Resource" id="Resource_qlkof"]
+script = ExtResource("2_rwsca")
+
+[resource]
+script = ExtResource("3_tnih7")
+id = &"waterskin"
+display_name = "Мех для воды"
+display_name_en = "Waterskin"
+category = 4
+subcategory = &"container"
+tags = Array[StringName]([&"container"])
+weight_lb = 5.0
+value_cp = 20
+requirements = SubResource("Resource_qlkof")
+container = SubResource("Resource_cmhl8")

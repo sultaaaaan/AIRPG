@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_vj47a"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_i4yfd"]
+
+[sub_resource type="Resource" id="Resource_po4ku"]
+script = ExtResource("1_vj47a")
+
+[resource]
+script = ExtResource("2_i4yfd")
+id = &"chalk"
+display_name = "Мел"
+display_name_en = "Chalk"
+category = 4
+subcategory = &"misc_gear"
+weight_lb = 0.1
+value_cp = 1
+max_stack = 10
+requirements = SubResource("Resource_po4ku")

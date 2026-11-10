@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_gwrfk"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_figi6"]
+
+[sub_resource type="Resource" id="Resource_ik4m6"]
+script = ExtResource("1_gwrfk")
+
+[resource]
+script = ExtResource("2_figi6")
+id = &"antitoxin"
+display_name = "Антитоксин"
+display_name_en = "Antitoxin"
+description = "Помогает против яда; эффект пока не моделируется."
+category = 2
+subcategory = &"alchemical"
+tags = Array[StringName]([&"consumable"])
+weight_lb = 0.1
+value_cp = 5000
+max_stack = 5
+requirements = SubResource("Resource_ik4m6")

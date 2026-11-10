@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_30mg5"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_52w7v"]
+
+[sub_resource type="Resource" id="Resource_pjiy0"]
+script = ExtResource("1_30mg5")
+
+[resource]
+script = ExtResource("2_52w7v")
+id = &"ladder"
+display_name = "Лестница (10 фт)"
+display_name_en = "Ladder (10 ft)"
+category = 4
+subcategory = &"climbing"
+weight_lb = 25.0
+value_cp = 10
+requirements = SubResource("Resource_pjiy0")

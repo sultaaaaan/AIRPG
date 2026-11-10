@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/container_profile.gd" id="1_xl3o3"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="2_h28ul"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="3_225uy"]
+
+[sub_resource type="Resource" id="Resource_bmb6w"]
+script = ExtResource("1_xl3o3")
+slots_bonus = 12
+
+[sub_resource type="Resource" id="Resource_c2hx1"]
+script = ExtResource("2_h28ul")
+
+[resource]
+script = ExtResource("3_225uy")
+id = &"chest"
+display_name = "Сундук"
+display_name_en = "Chest"
+category = 4
+subcategory = &"container"
+tags = Array[StringName]([&"container"])
+weight_lb = 25.0
+value_cp = 500
+requirements = SubResource("Resource_c2hx1")
+container = SubResource("Resource_bmb6w")

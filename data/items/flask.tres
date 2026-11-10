@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_rvdux"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_4yspb"]
+
+[sub_resource type="Resource" id="Resource_v2fge"]
+script = ExtResource("1_rvdux")
+
+[resource]
+script = ExtResource("2_4yspb")
+id = &"flask"
+display_name = "Фляга или кружка"
+display_name_en = "Flask or Tankard"
+category = 4
+subcategory = &"container"
+tags = Array[StringName]([&"container"])
+weight_lb = 1.0
+value_cp = 2
+requirements = SubResource("Resource_v2fge")

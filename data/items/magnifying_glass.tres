@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_8op3g"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_w0hhl"]
+
+[sub_resource type="Resource" id="Resource_v2op7"]
+script = ExtResource("1_8op3g")
+
+[resource]
+script = ExtResource("2_w0hhl")
+id = &"magnifying_glass"
+display_name = "Увеличительное стекло"
+display_name_en = "Magnifying Glass"
+category = 4
+subcategory = &"misc_gear"
+weight_lb = 0.1
+value_cp = 10000
+requirements = SubResource("Resource_v2op7")

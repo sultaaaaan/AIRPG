@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_rk255"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_wesgf"]
+
+[sub_resource type="Resource" id="Resource_3ylfx"]
+script = ExtResource("1_rk255")
+
+[resource]
+script = ExtResource("2_wesgf")
+id = &"candle"
+display_name = "Свеча"
+display_name_en = "Candle"
+category = 4
+subcategory = &"light_source"
+tags = Array[StringName]([&"light_source"])
+weight_lb = 0.1
+value_cp = 1
+max_stack = 20
+requirements = SubResource("Resource_3ylfx")

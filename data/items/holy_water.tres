@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_w8lq5"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_y5q3s"]
+[ext_resource type="Script" path="res://scripts/items/item_use_profile.gd" id="3_2pjvd"]
+
+[sub_resource type="Resource" id="Resource_lhwa3"]
+script = ExtResource("1_w8lq5")
+
+[sub_resource type="Resource" id="Resource_4pg6i"]
+script = ExtResource("3_2pjvd")
+target = 1
+effects = Array[Dictionary]([{
+"damage_type": "radiant",
+"dice": "2d6",
+"type": "damage"
+}])
+range_ft = 20
+
+[resource]
+script = ExtResource("2_y5q3s")
+id = &"holy_water"
+display_name = "Святая вода"
+display_name_en = "Holy Water"
+description = "2d6 урона излучением по цели в радиусе 20 фт. Тратится."
+category = 2
+subcategory = &"alchemical"
+tags = Array[StringName]([&"consumable"])
+weight_lb = 0.1
+value_cp = 2500
+max_stack = 5
+requirements = SubResource("Resource_lhwa3")
+use = SubResource("Resource_4pg6i")

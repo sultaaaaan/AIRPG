@@ -149,6 +149,17 @@ func _ready() -> void:
 	if local.inventory.get_item_count(&"potion_of_healing") != 0:
 		_fail("potion should be consumed")
 
+	local.server_add_item(&"acid", "Кислота", 1)
+	var acid_uid := _uid_for(local, &"acid")
+	local.set_hp_local(local.max_hp)
+	local.request_use(acid_uid, local)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if local.current_hp >= local.max_hp:
+		_fail("acid should deal damage to the target")
+	if local.inventory.get_item_count(&"acid") != 0:
+		_fail("acid should be consumed")
+
 	local.server_add_item(&"wand_of_healing", "Жезл лечения", 1)
 	var wand_uid := _uid_for(local, &"wand_of_healing")
 	var wand := local.inventory.find_uid(wand_uid)

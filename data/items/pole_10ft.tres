@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_inydp"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_7cxbl"]
+
+[sub_resource type="Resource" id="Resource_cnkr2"]
+script = ExtResource("1_inydp")
+
+[resource]
+script = ExtResource("2_7cxbl")
+id = &"pole_10ft"
+display_name = "Шест (10 фт)"
+display_name_en = "Pole (10 ft)"
+category = 4
+subcategory = &"misc_gear"
+weight_lb = 7.0
+value_cp = 5
+requirements = SubResource("Resource_cnkr2")

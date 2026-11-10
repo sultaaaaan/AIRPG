@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_lolny"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_i5ou0"]
+
+[sub_resource type="Resource" id="Resource_fdauq"]
+script = ExtResource("1_lolny")
+
+[resource]
+script = ExtResource("2_i5ou0")
+id = &"vial"
+display_name = "Флакон"
+display_name_en = "Vial"
+category = 4
+subcategory = &"container"
+tags = Array[StringName]([&"container"])
+weight_lb = 0.1
+value_cp = 100
+max_stack = 10
+requirements = SubResource("Resource_fdauq")

@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/container_profile.gd" id="1_gunq8"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="2_p376r"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="3_cqr6e"]
+
+[sub_resource type="Resource" id="Resource_5q0ms"]
+script = ExtResource("1_gunq8")
+slots_bonus = 10
+
+[sub_resource type="Resource" id="Resource_in4p0"]
+script = ExtResource("2_p376r")
+
+[resource]
+script = ExtResource("3_cqr6e")
+id = &"barrel"
+display_name = "Бочка"
+display_name_en = "Barrel"
+category = 4
+subcategory = &"container"
+tags = Array[StringName]([&"container"])
+weight_lb = 70.0
+value_cp = 200
+requirements = SubResource("Resource_in4p0")
+container = SubResource("Resource_5q0ms")

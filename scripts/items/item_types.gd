@@ -205,7 +205,7 @@ const SUBCATEGORIES := {
 	Category.ARMOR: [&"light", &"medium", &"heavy", &"shield"],
 	Category.CONSUMABLE: [
 		&"potion", &"elixir", &"spell_scroll", &"poison", &"explosive",
-		&"food", &"drink",
+		&"alchemical", &"food", &"drink",
 	],
 	Category.MAGIC_ITEM: [
 		&"ring", &"amulet", &"staff", &"wand", &"rod", &"wondrous",

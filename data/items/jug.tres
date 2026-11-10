@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/container_profile.gd" id="1_x3ito"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="2_pbnse"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="3_s8mjp"]
+
+[sub_resource type="Resource" id="Resource_fs2lt"]
+script = ExtResource("1_x3ito")
+slots_bonus = 1
+
+[sub_resource type="Resource" id="Resource_re614"]
+script = ExtResource("2_pbnse")
+
+[resource]
+script = ExtResource("3_s8mjp")
+id = &"jug"
+display_name = "Кувшин"
+display_name_en = "Jug or Pitcher"
+category = 4
+subcategory = &"container"
+tags = Array[StringName]([&"container"])
+weight_lb = 4.0
+value_cp = 2
+requirements = SubResource("Resource_re614")
+container = SubResource("Resource_fs2lt")
