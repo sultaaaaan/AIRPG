@@ -897,6 +897,13 @@ func _smoke_weight_and_loot() -> void:
 	_expect(ItemFormat.weight(56.0), "56.0 lb", "format weight")
 	_expect(ItemFormat.weight(0.0), "—", "format zero weight")
 
+	var containers := Inventory.new()
+	containers.setup([], 0)
+	containers.add_item(&"backpack", "", 1)
+	_expect(containers.container_bonus(), 10, "container slot bonus")
+	containers.set_capacity(Inventory.MAX_SLOTS + containers.container_bonus())
+	_expect(containers.capacity, 50, "container capacity")
+
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1
 	var drop := LootTable.roll([

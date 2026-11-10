@@ -1,13 +1,18 @@
 [gd_resource type="Resource" script_class="ItemDefinition" format=3]
 
-[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_661cn"]
-[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_uaoki"]
+[ext_resource type="Script" path="res://scripts/items/container_profile.gd" id="1_uaoki"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="2_jtykg"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="3_lmvg6"]
 
-[sub_resource type="Resource" id="Resource_jtykg"]
-script = ExtResource("1_661cn")
+[sub_resource type="Resource" id="Resource_exr4k"]
+script = ExtResource("1_uaoki")
+slots_bonus = 6
+
+[sub_resource type="Resource" id="Resource_capaw"]
+script = ExtResource("2_jtykg")
 
 [resource]
-script = ExtResource("2_uaoki")
+script = ExtResource("3_lmvg6")
 id = &"priests_pack"
 display_name = "Набор священника"
 display_name_en = "Priest's Pack"
@@ -16,4 +21,5 @@ subcategory = &"pack"
 tags = Array[StringName]([&"pack"])
 weight_lb = 30.0
 value_cp = 1900
-requirements = SubResource("Resource_jtykg")
+requirements = SubResource("Resource_capaw")
+container = SubResource("Resource_exr4k")

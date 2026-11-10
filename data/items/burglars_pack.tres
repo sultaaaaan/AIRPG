@@ -1,13 +1,18 @@
 [gd_resource type="Resource" script_class="ItemDefinition" format=3]
 
-[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_pa8bs"]
-[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_7mbu5"]
+[ext_resource type="Script" path="res://scripts/items/container_profile.gd" id="1_7mbu5"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="2_yq7e8"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="3_6dec6"]
 
-[sub_resource type="Resource" id="Resource_yq7e8"]
-script = ExtResource("1_pa8bs")
+[sub_resource type="Resource" id="Resource_r36fe"]
+script = ExtResource("1_7mbu5")
+slots_bonus = 6
+
+[sub_resource type="Resource" id="Resource_grlku"]
+script = ExtResource("2_yq7e8")
 
 [resource]
-script = ExtResource("2_7mbu5")
+script = ExtResource("3_6dec6")
 id = &"burglars_pack"
 display_name = "Набор взломщика"
 display_name_en = "Burglar's Pack"
@@ -16,4 +21,5 @@ subcategory = &"pack"
 tags = Array[StringName]([&"pack"])
 weight_lb = 30.0
 value_cp = 1600
-requirements = SubResource("Resource_yq7e8")
+requirements = SubResource("Resource_grlku")
+container = SubResource("Resource_r36fe")

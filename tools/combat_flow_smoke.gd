@@ -102,6 +102,15 @@ func _ready() -> void:
 	var heavy := ItemInstance.create(ItemDatabase.find(&"chain_mail"), 10)
 	if local.can_carry_instance(heavy):
 		_fail("carrying capacity should reject a heavy stack")
+	var base_capacity := local.inventory.capacity
+	local.server_add_item(&"backpack", "Рюкзак", 1)
+	await get_tree().process_frame
+	if local.inventory.capacity != base_capacity + 10:
+		_fail("backpack should add ten inventory slots")
+	local.server_remove_item(&"backpack", 1)
+	await get_tree().process_frame
+	if local.inventory.capacity != base_capacity:
+		_fail("removing a backpack should restore inventory slots")
 
 	# After combat, the level-up button becomes usable and opens the editor.
 	game.inventory_panel.open_nearby()

@@ -1,13 +1,18 @@
 [gd_resource type="Resource" script_class="ItemDefinition" format=3]
 
-[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_li7wg"]
-[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_m04sd"]
+[ext_resource type="Script" path="res://scripts/items/container_profile.gd" id="1_m04sd"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="2_amusy"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="3_to4c7"]
 
-[sub_resource type="Resource" id="Resource_amusy"]
-script = ExtResource("1_li7wg")
+[sub_resource type="Resource" id="Resource_83cl3"]
+script = ExtResource("1_m04sd")
+slots_bonus = 6
+
+[sub_resource type="Resource" id="Resource_dgpaw"]
+script = ExtResource("2_amusy")
 
 [resource]
-script = ExtResource("2_m04sd")
+script = ExtResource("3_to4c7")
 id = &"entertainers_pack"
 display_name = "Набор артиста"
 display_name_en = "Entertainer's Pack"
@@ -16,4 +21,5 @@ subcategory = &"pack"
 tags = Array[StringName]([&"pack"])
 weight_lb = 30.0
 value_cp = 4000
-requirements = SubResource("Resource_amusy")
+requirements = SubResource("Resource_dgpaw")
+container = SubResource("Resource_83cl3")

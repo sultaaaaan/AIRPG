@@ -11,6 +11,8 @@ signal changed
 const MAX_SLOTS: int = 40
 
 var slots: Array[ItemInstance] = []
+## Base 40 plus container bonuses. Chests stay at the base value.
+var capacity: int = MAX_SLOTS
 ## Single wallet in copper pieces (1 GP = 100 CP).
 var balance_cp: int = 0
 
@@ -20,6 +22,7 @@ var balance_cp: int = 0
 ## `uid_base` makes starting-inventory UIDs deterministic on every peer.
 func setup(entries: Array, starting_gold: int, uid_base: int = 0) -> void:
 	slots.clear()
+	capacity = MAX_SLOTS
 	balance_cp = maxi(0, starting_gold) * 100
 	var next_uid := uid_base
 	for entry in entries:
@@ -48,7 +51,7 @@ func add_item(item_id: StringName, display_name: String, quantity: int) -> int:
 	var remaining := quantity
 	var max_stack := ItemCatalog.stack_size(item_id)
 	var definition := ItemDatabase.find(item_id)
-	while remaining > 0 and slots.size() < MAX_SLOTS:
+	while remaining > 0 and slots.size() < capacity:
 		var take := mini(max_stack, remaining)
 		var instance: ItemInstance
 		if definition != null:
@@ -158,6 +161,19 @@ func total_value_cp() -> int:
 	return total
 
 
+func container_bonus() -> int:
+	var bonus := 0
+	for slot in slots:
+		var definition := ItemDatabase.find(slot.def_id)
+		if definition != null and definition.container != null:
+			bonus += maxi(0, definition.container.slots_bonus)
+	return bonus
+
+
+func set_capacity(value: int) -> void:
+	capacity = maxi(MAX_SLOTS, value)
+
+
 func find_slot(item_id: StringName) -> int:
 	for index in slots.size():
 		if slots[index].def_id == item_id:
@@ -249,7 +265,7 @@ func _add_instance_silent(instance: ItemInstance) -> int:
 		remaining -= take
 
 	# Then open new slots.
-	if remaining > 0 and slots.size() < MAX_SLOTS:
+	if remaining > 0 and slots.size() < capacity:
 		var take := mini(max_stack, remaining)
 		if take == remaining:
 			instance.quantity = remaining

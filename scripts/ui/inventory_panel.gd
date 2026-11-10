@@ -580,6 +580,9 @@ func _build_character_text() -> String:
 		species if not species.is_empty() else "—",
 		background if not background.is_empty() else "—",
 	])
+	lines.append("Слоты: %d / %d" % [
+		_player.inventory.slots.size(), _player.inventory.capacity,
+	])
 
 	lines.append("")
 	lines.append("[b]БОЙ[/b]")
@@ -667,7 +670,7 @@ func _fill_backpack() -> void:
 		_backpack_grid.add_child(_make_item_slot(
 			slot.uid, slot.def_id, slot.display_name(), slot.quantity, "player"
 		))
-	_add_empty_slots(_backpack_grid, maxi(0, Inventory.MAX_SLOTS - _player.inventory.slots.size()))
+	_add_empty_slots(_backpack_grid, maxi(0, _player.inventory.capacity - _player.inventory.slots.size()))
 
 
 func _refresh_external() -> void:

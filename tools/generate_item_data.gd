@@ -109,6 +109,8 @@ func _build_definition(data: Dictionary) -> ItemDefinition:
 		definition.use = _use(data["use"])
 	if data.get("magic") is Dictionary:
 		definition.magic = _magic(data["magic"], definition.id)
+	if data.get("container") is Dictionary:
+		definition.container = _container(data["container"])
 
 	return definition
 
@@ -231,6 +233,13 @@ func _dictionary_array(value: Variant) -> Array[Dictionary]:
 	for raw in value:
 		if raw is Dictionary:
 			out.append(raw.duplicate())
+	return out
+
+
+func _container(value: Dictionary) -> ContainerProfile:
+	var out := ContainerProfile.new()
+	out.slots_bonus = maxi(0, int(value.get("slots_bonus", 0)))
+	out.capacity_lb = maxf(0.0, float(value.get("capacity_lb", 0.0)))
 	return out
 
 

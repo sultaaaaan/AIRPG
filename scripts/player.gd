@@ -245,6 +245,7 @@ func _build_inventory(derived: Dictionary) -> void:
 		ItemInstance.PLAYER_UID_BASE
 			+ get_multiplayer_authority() * ItemInstance.PLAYER_UID_STRIDE
 	)
+	_recalculate_capacity()
 
 
 func _recalculate_armor_class() -> void:
@@ -540,6 +541,7 @@ func use_item(uid: int, target: Creature) -> bool:
 		var consumed := inventory.take_uid(uid, 1)
 		if consumed == null:
 			return false
+		_recalculate_capacity()
 		_broadcast_inventory()
 
 	_notify_attacker(str(result.get("text", "Предмет использован.")), true)
@@ -1032,6 +1034,13 @@ func current_weight() -> float:
 	return inventory.total_weight()
 
 
+func _recalculate_capacity() -> void:
+	var new_capacity := Inventory.MAX_SLOTS + inventory.container_bonus()
+	if inventory.capacity != new_capacity:
+		inventory.capacity = new_capacity
+		inventory.changed.emit()
+
+
 func can_carry_instance(instance: ItemInstance) -> bool:
 	if instance == null:
 		return false
@@ -1352,6 +1361,7 @@ func _inventory_sync(data: Dictionary) -> void:
 	if not _rpc_from_server():
 		return
 	inventory.apply_payload(data)
+	_recalculate_capacity()
 	_revalidate_equipment()
 
 
@@ -1365,6 +1375,7 @@ func server_add_instance(instance: ItemInstance) -> int:
 	var original := instance.quantity
 	var leftover := inventory.add_instance(instance)
 	if leftover < original:
+		_recalculate_capacity()
 		_broadcast_inventory()
 	return leftover
 
@@ -1374,6 +1385,7 @@ func server_take_uid(uid: int, quantity: int) -> ItemInstance:
 		return null
 	var taken := inventory.take_uid(uid, quantity)
 	if taken != null:
+		_recalculate_capacity()
 		_broadcast_inventory()
 	return taken
 
@@ -1400,6 +1412,7 @@ func server_remove_item(item_id: StringName, quantity: int) -> int:
 		return 0
 	var removed := inventory.remove_item(item_id, quantity)
 	if removed > 0:
+		_recalculate_capacity()
 		_broadcast_inventory()
 	return removed
 

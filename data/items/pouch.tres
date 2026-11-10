@@ -1,13 +1,18 @@
 [gd_resource type="Resource" script_class="ItemDefinition" format=3]
 
-[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_i11ym"]
-[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_qc3tl"]
+[ext_resource type="Script" path="res://scripts/items/container_profile.gd" id="1_qc3tl"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="2_b6xtr"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="3_itvnw"]
 
-[sub_resource type="Resource" id="Resource_b6xtr"]
-script = ExtResource("1_i11ym")
+[sub_resource type="Resource" id="Resource_ixmbs"]
+script = ExtResource("1_qc3tl")
+slots_bonus = 2
+
+[sub_resource type="Resource" id="Resource_jvyxv"]
+script = ExtResource("2_b6xtr")
 
 [resource]
-script = ExtResource("2_qc3tl")
+script = ExtResource("3_itvnw")
 id = &"pouch"
 display_name = "Кошель"
 display_name_en = "Pouch"
@@ -16,4 +21,5 @@ subcategory = &"container"
 tags = Array[StringName]([&"container"])
 weight_lb = 1.0
 value_cp = 50
-requirements = SubResource("Resource_b6xtr")
+requirements = SubResource("Resource_jvyxv")
+container = SubResource("Resource_ixmbs")
