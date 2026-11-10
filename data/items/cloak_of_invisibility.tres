@@ -1,25 +1,38 @@
 [gd_resource type="Resource" script_class="ItemDefinition" format=3]
 
-[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_01yrc"]
-[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_juxqu"]
-[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_qt0yg"]
-[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_l62ih"]
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_juxqu"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_qt0yg"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_l62ih"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_q1cf5"]
+[ext_resource type="Script" path="res://scripts/items/item_use_profile.gd" id="5_dynyr"]
 
-[sub_resource type="Resource" id="Resource_q1cf5"]
-script = ExtResource("2_juxqu")
+[sub_resource type="Resource" id="Resource_gxm0t"]
+script = ExtResource("2_qt0yg")
 requires_attunement = true
 charges_max = 3
 recharge = 1
 
-[sub_resource type="Resource" id="Resource_dynyr"]
-script = ExtResource("3_qt0yg")
+[sub_resource type="Resource" id="Resource_e6j4u"]
+script = ExtResource("3_l62ih")
+
+[sub_resource type="Resource" id="Resource_y6mxh"]
+script = ExtResource("5_dynyr")
+effects = Array[Dictionary]([{
+"break_on_attack": false,
+"break_on_damage": false,
+"condition": "invisible",
+"duration": 3600.0,
+"type": "condition"
+}])
+consumes = false
+charges_cost = 1
 
 [resource]
-script = ExtResource("4_l62ih")
+script = ExtResource("4_q1cf5")
 id = &"cloak_of_invisibility"
 display_name = "Плащ невидимости"
 display_name_en = "Cloak of Invisibility"
-description = "3 заряда, восстановление 1d3 на рассвете. Действием магии даёт невидимость на 1 час. Требует настройки. Механика пока не реализована."
+description = "3 заряда, восстановление 1d3 на рассвете. Действием магии даёт невидимость на 1 час; в игре не спадает от атак и урона. Требует настройки."
 category = 3
 subcategory = &"wondrous"
 tags = Array[StringName]([&"magical"])
@@ -27,5 +40,6 @@ rarity = 4
 weight_lb = 1.0
 value_cp = 20000000
 equip_slots = Array[int]([2])
-requirements = SubResource("Resource_dynyr")
-magic = SubResource("Resource_q1cf5")
+requirements = SubResource("Resource_e6j4u")
+use = SubResource("Resource_y6mxh")
+magic = SubResource("Resource_gxm0t")

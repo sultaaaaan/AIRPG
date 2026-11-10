@@ -1,17 +1,28 @@
 [gd_resource type="Resource" script_class="ItemDefinition" format=3]
 
-[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_dlvu8"]
-[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_kkysj"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_kkysj"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_fn7uy"]
+[ext_resource type="Script" path="res://scripts/items/item_use_profile.gd" id="3_8f42f"]
 
-[sub_resource type="Resource" id="Resource_fn7uy"]
-script = ExtResource("1_dlvu8")
+[sub_resource type="Resource" id="Resource_w5c1d"]
+script = ExtResource("1_kkysj")
+
+[sub_resource type="Resource" id="Resource_o570s"]
+script = ExtResource("3_8f42f")
+effects = Array[Dictionary]([{
+"break_on_attack": true,
+"break_on_damage": true,
+"condition": "invisible",
+"duration": 3600.0,
+"type": "condition"
+}])
 
 [resource]
-script = ExtResource("2_kkysj")
+script = ExtResource("2_fn7uy")
 id = &"potion_of_invisibility"
 display_name = "Зелье невидимости"
 display_name_en = "Potion of Invisibility"
-description = "Даёт невидимость на 1 час; заканчивается при атаке, уроне или заклинании. Механика пока не реализована."
+description = "Даёт невидимость на 1 час; заканчивается при атаке или получении урона. Тратится."
 category = 2
 subcategory = &"potion"
 tags = Array[StringName]([&"magical", &"consumable"])
@@ -19,4 +30,5 @@ rarity = 2
 weight_lb = 0.5
 value_cp = 45000
 max_stack = 5
-requirements = SubResource("Resource_fn7uy")
+requirements = SubResource("Resource_w5c1d")
+use = SubResource("Resource_o570s")

@@ -92,6 +92,14 @@ func _ready() -> void:
 	if skeleton == null:
 		_fail("Game has no UndeadSkeleton")
 	else:
+		local.apply_invisible(60.0, false, false)
+		await get_tree().process_frame
+		if skeleton.find_nearest_hostile(200.0) == local:
+			_fail("invisible player should not be targeted by the skeleton")
+		local.clear_invisibility()
+		await get_tree().process_frame
+		if skeleton.find_nearest_hostile(200.0) != local:
+			_fail("visible player should be targeted by the skeleton")
 		skeleton.receive_damage(skeleton.max_hp + 100)
 		await get_tree().process_frame
 		await get_tree().process_frame
@@ -139,6 +147,19 @@ func _ready() -> void:
 		_fail("attuned boots should halve cold damage")
 	if local.modify_incoming_damage(10, &"fire") != 10:
 		_fail("boots of the winterlands should not resist fire")
+
+	local.apply_invisible(60.0, true, true)
+	await get_tree().process_frame
+	if not local.is_invisible():
+		_fail("invisibility should apply to the player")
+	if local.body.visible:
+		_fail("invisible player should hide the body")
+	local.break_invisibility()
+	await get_tree().process_frame
+	if local.is_invisible():
+		_fail("break_invisibility should end the status")
+	if not local.body.visible:
+		_fail("visible player should show the body again")
 
 	local.server_add_item(&"smiths_tools", "Инструменты кузнеца", 1)
 	local.server_add_item(&"iron_ingot", "Железо", 2)

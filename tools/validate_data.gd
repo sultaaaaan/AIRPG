@@ -27,6 +27,7 @@ func _initialize() -> void:
 	_smoke_item_instances()
 	_smoke_equipment()
 	_smoke_damage_resistance()
+	_smoke_invisibility()
 	_smoke_rest_controller()
 	_smoke_weight_and_loot()
 	_smoke_crafting()
@@ -1038,6 +1039,50 @@ func _smoke_damage_resistance() -> void:
 
 	var plain := EquipmentState.new()
 	_expect(plain.has_resistance(&"cold", inventory), false, "no equipment means no resistance")
+
+
+## Timed invisibility status and the resolver path used by rings/cloaks/potions.
+func _smoke_invisibility() -> void:
+	var target := Creature.new()
+	get_root().add_child(target)
+	_expect(target.is_invisible(), false, "invisible starts false")
+	target.apply_invisible(60.0, true, true)
+	_expect(target.is_invisible(), true, "invisible applied")
+	_expect(target.invisible_break_on_attack, true, "invisible break attack flag")
+	_expect(target.invisible_break_on_damage, true, "invisible break damage flag")
+	target.clear_statuses()
+	_expect(target.is_invisible(), true, "clear_statuses keeps invisibility")
+	target.break_invisibility()
+	_expect(target.is_invisible(), false, "invisible broken")
+	target.apply_invisible(60.0, false, false)
+	target.clear_invisibility()
+	_expect(target.is_invisible(), false, "invisible cleared")
+	target.free()
+
+	var user := Creature.new()
+	var subject := Creature.new()
+	get_root().add_child(user)
+	get_root().add_child(subject)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var result := ItemEffectResolver.apply_effects(
+		"Тест",
+		[{
+			"type": "condition",
+			"condition": "invisible",
+			"duration": 30.0,
+			"break_on_attack": true,
+			"break_on_damage": true,
+		}],
+		user,
+		subject,
+		rng
+	)
+	_expect(bool(result.get("ok", false)), true, "invisible effect applies")
+	_expect(subject.is_invisible(), true, "invisible effect sets status")
+	_expect(subject.invisible_break_on_damage, true, "invisible effect keeps flags")
+	subject.free()
+	user.free()
 
 
 ## Rest timer and attunement queue without a full scene.

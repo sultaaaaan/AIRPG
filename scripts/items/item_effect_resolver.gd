@@ -44,6 +44,8 @@ static func apply_effects(
 			&"damage":
 				if target == null:
 					return {"ok": false, "text": "Нужна цель для урона."}
+				if user.is_invisible() and user.invisible_break_on_attack:
+					user.break_invisibility()
 				var amount := maxi(1, _roll(effect, rng))
 				var damage_type := StringName(str(effect.get("damage_type", "")))
 				var final_amount := target.modify_incoming_damage(amount, damage_type)
@@ -62,6 +64,11 @@ static func apply_effects(
 					&"turned":
 						target.apply_turned(duration, user.global_position)
 						notes.append("изгнание на %.0f с" % duration)
+					&"invisible":
+						var break_on_attack := bool(effect.get("break_on_attack", false))
+						var break_on_damage := bool(effect.get("break_on_damage", false))
+						target.apply_invisible(duration, break_on_attack, break_on_damage)
+						notes.append("невидимость на %.0f с" % duration)
 					_:
 						notes.append("неизвестный эффект")
 

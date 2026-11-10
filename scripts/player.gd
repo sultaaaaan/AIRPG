@@ -106,6 +106,7 @@ func _ready() -> void:
 	_rng.randomize()
 	abilities.state_changed.connect(_on_ability_state_changed)
 	abilities.buff_expired.connect(_on_ability_buff_expired)
+	status_changed.connect(_on_status_changed)
 	_apply_character()
 	name_label.text = nickname
 	global_position = _slot_position(slot)
@@ -1348,6 +1349,7 @@ func _complete_rest(kind: int) -> void:
 		else:
 			heal(max_hp)
 		clear_statuses()
+		clear_invisibility()
 		abilities.reset_uses()
 		_restore_item_charges(false)
 		_notify_attacker("Длинный отдых завершён.", true)
@@ -1716,6 +1718,8 @@ func request_attack() -> void:
 func perform_attack(target: Creature) -> void:
 	if not _is_server_context() or not is_alive or target == null or not target.is_alive:
 		return
+	if is_invisible() and invisible_break_on_attack:
+		break_invisibility()
 	# Action Surge: the next attack is free within the action economy.
 	var free_attack := abilities.has_extra_attack()
 	_last_attack_ms = Time.get_ticks_msec()
@@ -1922,8 +1926,7 @@ func _on_vitals_changed() -> void:
 
 
 func _on_alive_changed(alive: bool) -> void:
-	body.visible = alive
-	visor.visible = alive
+	_refresh_body_visibility()
 	velocity = Vector3.ZERO
 	_update_health_label()
 	if not _is_authority():
@@ -1932,6 +1935,21 @@ func _on_alive_changed(alive: bool) -> void:
 		combat_message.emit("Вы возрождены.", true)
 	else:
 		combat_message.emit("Вы погибли. Возрождение через %.0f с." % RESPAWN_DELAY, false)
+
+
+## Called on every peer when frightened/turned/invisible timers change.
+func _on_status_changed() -> void:
+	_refresh_body_visibility()
+
+
+func _refresh_body_visibility() -> void:
+	var shown := is_alive and not is_invisible()
+	body.visible = shown
+	visor.visible = shown
+	if is_instance_valid(name_label):
+		name_label.visible = shown
+	if is_instance_valid(health_label):
+		health_label.visible = shown
 
 
 func _on_death() -> void:

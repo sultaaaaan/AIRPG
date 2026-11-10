@@ -105,11 +105,27 @@ godot --headless --path . res://tools/UiSmoke.tscn
 }
 ```
 
-Поддерживаемые эффекты: `heal`, `damage`, `condition` (`frightened`, `turned`).
-`target`: `self`, `creature`, `none`. `point` пока не поддерживается.
-Спасброски, AoE и баффы не моделируются — не обещай их в данных.
+Поддерживаемые эффекты: `heal`, `damage`, `condition` (`frightened`, `turned`,
+`invisible`). `target`: `self`, `creature`, `none`. `point` пока не
+поддерживается. Спасброски, AoE и баффы не моделируются — не обещай их в данных.
 У `damage` поле `damage_type` проходит в `modify_incoming_damage`, поэтому
 сопротивления предметов работают и для зелий/свитков.
+
+Невидимость задаётся так:
+
+```json
+{
+  "type": "condition",
+  "condition": "invisible",
+  "duration": 3600.0,
+  "break_on_attack": true,
+  "break_on_damage": true
+}
+```
+
+`break_on_attack`/`break_on_damage` описывают источник: зелье снимается при
+атаке и уроне, кольцо/плащ — нет. Невидимое существо скрывает модель и не
+выбирается враждебным ИИ/целями, пока эффект активен.
 
 ### Расходник
 
@@ -217,7 +233,10 @@ godot --headless --path . res://tools/UiSmoke.tscn
 - ✅ **Сопротивления.** `magic.resistances` + `EquipmentState.has_resistance`;
   `damage_type` проходит от оружия и эффектов предметов в
   `PlayerCharacter.modify_incoming_damage`.
-- Дальше: `invisibility`, `flight` и `spell` как отдельные эффекты; затем
-  постепенно переводить data-only предметы на реальные механики.
-- Тесты: `validate_data.gd` проверяет данные сопротивлений, `CombatFlowSmoke`
-  — интеграцию с игроком и настройкой.
+- ✅ **Невидимость.** `condition: invisible` с `break_on_attack`/`break_on_damage`;
+  скрывает модель и исключает существо из враждебного таргетинга. Работает у
+  Ring of Invisibility, Cloak of Invisibility и Potion of Invisibility.
+- Дальше: `flight` и `spell` как отдельные эффекты; затем постепенно переводить
+  data-only предметы на реальные механики.
+- Тесты: `validate_data.gd` проверяет данные сопротивлений и статус невидимости,
+  `CombatFlowSmoke` — интеграцию с игроком, настройкой и визуалом.

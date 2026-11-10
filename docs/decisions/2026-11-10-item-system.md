@@ -702,7 +702,10 @@ data/items/*.tres                     # сгенерированные опре�
 **Выполнено.**
 
 - `ItemEffectResolver` применяет структурированные эффекты `heal`, `damage` и
-  `condition` (`frightened`/`turned`); кости бросает сервер.
+  `condition` (`frightened`/`turned`/`invisible`); кости бросает сервер.
+- Невидимость: `apply_invisible(duration, break_on_attack, break_on_damage)`.
+  Кольцо и плащ переживают атаку/урон, зелье снимается при любом из событий.
+  Невидимое существо скрывает модель и не выбирается враждебным таргетингом.
 - `damage_type` из оружия и эффектов предметов проходит в
   `PlayerCharacter.modify_incoming_damage`. `EquipmentState.has_resistance`
   собирает `magic.resistances` с надетых и настроенных предметов; сопротивление

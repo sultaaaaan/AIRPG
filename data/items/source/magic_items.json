@@ -500,7 +500,7 @@
     "id": "ring_of_invisibility",
     "name": "Кольцо невидимости",
     "name_en": "Ring of Invisibility",
-    "description": "Действием магии делает носителя невидимым до снятия кольца или бонусного действия. Требует настройки. Механика пока не реализована.",
+    "description": "Действием магии делает носителя невидимым на 1 час; в игре невидимость не спадает от атак и урона. Требует настройки.",
     "category": "magic_item",
     "subcategory": "ring",
     "tags": ["magical"],
@@ -510,6 +510,20 @@
     "max_stack": 1,
     "equip_slots": ["ring_1", "ring_2"],
     "requirements": { "proficiency": [] },
+    "use": {
+      "action": "action",
+      "target": "self",
+      "effects": [
+        {
+          "type": "condition",
+          "condition": "invisible",
+          "duration": 3600.0,
+          "break_on_attack": false,
+          "break_on_damage": false
+        }
+      ],
+      "consumes": false
+    },
     "magic": {
       "requires_attunement": true,
       "charges_max": 0,
@@ -2282,7 +2296,7 @@
     "id": "cloak_of_invisibility",
     "name": "Плащ невидимости",
     "name_en": "Cloak of Invisibility",
-    "description": "3 заряда, восстановление 1d3 на рассвете. Действием магии даёт невидимость на 1 час. Требует настройки. Механика пока не реализована.",
+    "description": "3 заряда, восстановление 1d3 на рассвете. Действием магии даёт невидимость на 1 час; в игре не спадает от атак и урона. Требует настройки.",
     "category": "magic_item",
     "subcategory": "wondrous",
     "tags": ["magical"],
@@ -2292,6 +2306,21 @@
     "max_stack": 1,
     "equip_slots": ["cloak"],
     "requirements": { "proficiency": [] },
+    "use": {
+      "action": "action",
+      "target": "self",
+      "effects": [
+        {
+          "type": "condition",
+          "condition": "invisible",
+          "duration": 3600.0,
+          "break_on_attack": false,
+          "break_on_damage": false
+        }
+      ],
+      "consumes": false,
+      "charges_cost": 1
+    },
     "magic": {
       "requires_attunement": true,
       "charges_max": 3,

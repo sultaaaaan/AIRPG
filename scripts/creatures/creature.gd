@@ -64,6 +64,11 @@ var turn_source: Vector3 = Vector3.ZERO
 ## Frightened status (Abjure Foes and future fear effects).
 var frightened_time: float = 0.0
 var fright_source: Vector3 = Vector3.ZERO
+## Invisibility status. The break flags mirror the source item: a potion ends
+## when its drinker attacks or takes damage, while a ring or cloak persists.
+var invisible_time: float = 0.0
+var invisible_break_on_attack: bool = false
+var invisible_break_on_damage: bool = false
 
 ## Turn-based combat state, driven by CombatManager.
 var in_combat: bool = false
@@ -106,6 +111,9 @@ func _tick_statuses(amount: float) -> void:
 		changed = true
 	if frightened_time > 0.0:
 		frightened_time = maxf(0.0, frightened_time - amount)
+		changed = true
+	if invisible_time > 0.0:
+		invisible_time = maxf(0.0, invisible_time - amount)
 		changed = true
 	if changed:
 		status_changed.emit()
@@ -240,7 +248,7 @@ func find_nearest_hostile(max_distance: float) -> Creature:
 		if node == self or not (node is Creature):
 			continue
 		var other := node as Creature
-		if not other.is_alive or not is_hostile_to(other):
+		if not other.is_alive or other.is_invisible() or not is_hostile_to(other):
 			continue
 		var distance := _flat_distance_to(other.global_position)
 		if distance <= max_distance and distance < best_distance:
@@ -255,7 +263,7 @@ func find_hostiles_in_range(max_distance: float) -> Array[Creature]:
 		if node == self or not (node is Creature):
 			continue
 		var other := node as Creature
-		if not other.is_alive or not is_hostile_to(other):
+		if not other.is_alive or other.is_invisible() or not is_hostile_to(other):
 			continue
 		if _flat_distance_to(other.global_position) <= max_distance:
 			out.append(other)
@@ -268,7 +276,7 @@ func find_undead_in_range(max_distance: float) -> Array[Creature]:
 		if node == self or not (node is Creature):
 			continue
 		var other := node as Creature
-		if not other.is_alive or not other.is_undead():
+		if not other.is_alive or other.is_invisible() or not other.is_undead():
 			continue
 		if _flat_distance_to(other.global_position) <= max_distance:
 			out.append(other)
@@ -312,6 +320,8 @@ func receive_damage(amount: int) -> void:
 	if not _rpc_from_server() or amount <= 0 or not is_alive:
 		return
 	current_hp = maxi(0, current_hp - amount)
+	if invisible_time > 0.0 and invisible_break_on_damage:
+		break_invisibility()
 	clear_statuses()
 	_on_damaged(amount)
 	health_changed.emit(current_hp, max_hp)
@@ -333,6 +343,7 @@ func _kill() -> void:
 		return
 	is_alive = false
 	clear_statuses()
+	clear_invisibility()
 	_on_alive_changed(false)
 	died.emit(self)
 	_broadcast_alive()
@@ -345,6 +356,7 @@ func revive_at(position: Vector3, hp: int) -> void:
 	current_hp = clampi(hp, 1, max_hp)
 	is_alive = true
 	clear_statuses()
+	clear_invisibility()
 	_on_alive_changed(true)
 	health_changed.emit(current_hp, max_hp)
 	_on_vitals_changed()
@@ -394,12 +406,51 @@ func apply_frightened(duration: float, source_position: Vector3 = Vector3.ZERO) 
 	_broadcast_status()
 
 
+## Ring/Cloak/Potion of Invisibility. `break_on_attack` and `break_on_damage`
+## describe the source: a potion ends on either, a worn item only on removal.
+func apply_invisible(
+	duration: float,
+	break_on_attack: bool = false,
+	break_on_damage: bool = false
+) -> void:
+	if not _is_server_context() or not is_alive or duration <= 0.0:
+		return
+	invisible_time = maxf(invisible_time, duration)
+	invisible_break_on_attack = break_on_attack
+	invisible_break_on_damage = break_on_damage
+	status_changed.emit()
+	_broadcast_status()
+
+
+func break_invisibility() -> void:
+	if invisible_time <= 0.0:
+		return
+	invisible_time = 0.0
+	invisible_break_on_attack = false
+	invisible_break_on_damage = false
+	status_changed.emit()
+	_broadcast_status()
+
+
+func clear_invisibility() -> void:
+	if invisible_time <= 0.0:
+		return
+	invisible_time = 0.0
+	invisible_break_on_attack = false
+	invisible_break_on_damage = false
+	status_changed.emit()
+
+
 func is_turned() -> bool:
 	return turned_time > 0.0
 
 
 func is_frightened() -> bool:
 	return frightened_time > 0.0
+
+
+func is_invisible() -> bool:
+	return invisible_time > 0.0
 
 
 func clear_statuses() -> void:
@@ -415,18 +466,39 @@ func clear_statuses() -> void:
 func _broadcast_status() -> void:
 	if not _is_server_context():
 		return
-	if multiplayer.has_multiplayer_peer() and not multiplayer.get_peers().is_empty():
-		_status_sync.rpc(turned_time, turn_source, frightened_time, fright_source)
+	var peer := multiplayer
+	if peer == null or not peer.has_multiplayer_peer() or peer.get_peers().is_empty():
+		return
+	_status_sync.rpc(
+		turned_time,
+		turn_source,
+		frightened_time,
+		fright_source,
+		invisible_time,
+		invisible_break_on_attack,
+		invisible_break_on_damage
+	)
 
 
 @rpc("authority", "call_local", "reliable")
-func _status_sync(turned: float, turn_src: Vector3, frightened: float, fear_src: Vector3) -> void:
+func _status_sync(
+	turned: float,
+	turn_src: Vector3,
+	frightened: float,
+	fear_src: Vector3,
+	invisible: float,
+	break_on_attack: bool,
+	break_on_damage: bool
+) -> void:
 	if _is_server_context():
 		return
 	turned_time = maxf(0.0, turned)
 	turn_source = turn_src
 	frightened_time = maxf(0.0, frightened)
 	fright_source = fear_src
+	invisible_time = maxf(0.0, invisible)
+	invisible_break_on_attack = break_on_attack
+	invisible_break_on_damage = break_on_damage
 	status_changed.emit()
 
 
@@ -434,18 +506,20 @@ func _status_sync(turned: float, turn_src: Vector3, frightened: float, fear_src:
 
 ## True on the real server, and also in a standalone run with no ENet peer.
 func _is_server_context() -> bool:
-	if not multiplayer.has_multiplayer_peer():
+	var peer := multiplayer
+	if peer == null or not peer.has_multiplayer_peer():
 		return true
-	return multiplayer.is_server()
+	return peer.is_server()
 
 
 ## True when the RPC came from the server (or was called locally on the host).
 func _rpc_from_server() -> bool:
-	if not multiplayer.has_multiplayer_peer():
+	var peer := multiplayer
+	if peer == null or not peer.has_multiplayer_peer():
 		return true
-	var sender := multiplayer.get_remote_sender_id()
-	if multiplayer.is_server():
-		return sender == 0 or sender == multiplayer.get_unique_id()
+	var sender := peer.get_remote_sender_id()
+	if peer.is_server():
+		return sender == 0 or sender == peer.get_unique_id()
 	return sender == 1
 
 

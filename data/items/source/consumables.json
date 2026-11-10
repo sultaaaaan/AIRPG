@@ -352,7 +352,7 @@
     "id": "potion_of_invisibility",
     "name": "Зелье невидимости",
     "name_en": "Potion of Invisibility",
-    "description": "Даёт невидимость на 1 час; заканчивается при атаке, уроне или заклинании. Механика пока не реализована.",
+    "description": "Даёт невидимость на 1 час; заканчивается при атаке или получении урона. Тратится.",
     "category": "consumable",
     "subcategory": "potion",
     "tags": ["magical", "consumable"],
@@ -360,7 +360,21 @@
     "weight_lb": 0.5,
     "value_cp": 45000,
     "max_stack": 5,
-    "equip_slots": []
+    "equip_slots": [],
+    "use": {
+      "action": "action",
+      "target": "self",
+      "effects": [
+        {
+          "type": "condition",
+          "condition": "invisible",
+          "duration": 3600.0,
+          "break_on_attack": true,
+          "break_on_damage": true
+        }
+      ],
+      "consumes": true
+    }
   },
   {
     "id": "potion_of_invulnerability",

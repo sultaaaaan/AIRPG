@@ -192,6 +192,8 @@ func _find_target() -> Creature:
 
 
 func _attack(target: Creature) -> void:
+	if is_invisible() and invisible_break_on_attack:
+		break_invisibility()
 	var natural := _rng.randi_range(1, 20)
 	var total := natural + attack_bonus
 	var hit := natural != 1 and (natural == 20 or total >= target.armor_class)
@@ -411,10 +413,11 @@ func _process(delta: float) -> void:
 func _apply_visuals() -> void:
 	if not is_instance_valid(body):
 		return
-	body.visible = is_alive
-	name_label.visible = is_alive
-	health_label.visible = is_alive
-	state_label.visible = is_alive
+	var shown := is_alive and not is_invisible()
+	body.visible = shown
+	name_label.visible = shown
+	health_label.visible = shown
+	state_label.visible = shown
 	if is_turned():
 		body.material_override = _turned_material
 	elif is_frightened():

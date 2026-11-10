@@ -1,23 +1,35 @@
 [gd_resource type="Resource" script_class="ItemDefinition" format=3]
 
-[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_5k1pi"]
-[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_qxaj7"]
-[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_ebmf1"]
-[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_8vaso"]
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_qxaj7"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_ebmf1"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_8vaso"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_0np0g"]
+[ext_resource type="Script" path="res://scripts/items/item_use_profile.gd" id="5_sjm8i"]
 
-[sub_resource type="Resource" id="Resource_0np0g"]
-script = ExtResource("2_qxaj7")
+[sub_resource type="Resource" id="Resource_46jio"]
+script = ExtResource("2_ebmf1")
 requires_attunement = true
 
-[sub_resource type="Resource" id="Resource_sjm8i"]
-script = ExtResource("3_ebmf1")
+[sub_resource type="Resource" id="Resource_f3hda"]
+script = ExtResource("3_8vaso")
+
+[sub_resource type="Resource" id="Resource_22p6b"]
+script = ExtResource("5_sjm8i")
+effects = Array[Dictionary]([{
+"break_on_attack": false,
+"break_on_damage": false,
+"condition": "invisible",
+"duration": 3600.0,
+"type": "condition"
+}])
+consumes = false
 
 [resource]
-script = ExtResource("4_8vaso")
+script = ExtResource("4_0np0g")
 id = &"ring_of_invisibility"
 display_name = "Кольцо невидимости"
 display_name_en = "Ring of Invisibility"
-description = "Действием магии делает носителя невидимым до снятия кольца или бонусного действия. Требует настройки. Механика пока не реализована."
+description = "Действием магии делает носителя невидимым на 1 час; в игре невидимость не спадает от атак и урона. Требует настройки."
 category = 3
 subcategory = &"ring"
 tags = Array[StringName]([&"magical"])
@@ -25,5 +37,6 @@ rarity = 4
 weight_lb = 0.1
 value_cp = 20000000
 equip_slots = Array[int]([7, 8])
-requirements = SubResource("Resource_sjm8i")
-magic = SubResource("Resource_0np0g")
+requirements = SubResource("Resource_f3hda")
+use = SubResource("Resource_22p6b")
+magic = SubResource("Resource_46jio")
