@@ -36,6 +36,7 @@ func _initialize() -> void:
 	_smoke_paralyzed_and_stunned()
 	_smoke_temp_hp_and_buffs()
 	_smoke_strength_override()
+	_smoke_summons()
 	_smoke_rest_controller()
 	_smoke_weight_and_loot()
 	_smoke_crafting()
@@ -1391,6 +1392,63 @@ func _smoke_passive_item_properties() -> void:
 
 	equipment.unequip(ItemTypes.Slot.RING_1)
 	_expect(equipment.has_immunity(&"restrained", inventory), false, "immunity ends when removed")
+
+
+## Summon data: the staff carries a profile and the placeholder scene applies
+## its stat block correctly.
+func _smoke_summons() -> void:
+	var staff := ItemDatabase.find(&"staff_of_the_python")
+	if staff == null:
+		_fail("summon: staff_of_the_python is missing")
+		return
+	if staff.summon == null:
+		_fail("summon: staff_of_the_python has no summon profile")
+		return
+	for problem in staff.summon.validate():
+		_fail("staff summon: %s" % problem)
+
+	_expect(staff.use != null, true, "summon: staff has a use profile")
+	_expect(staff.summon.max_active, 1, "summon: staff max_active")
+	_expect(staff.summon.duration_sec, 3600.0, "summon: staff duration")
+	_expect(staff.summon.display_name, "Гигантский удав", "summon: staff display name")
+	_expect(int(staff.summon.stats.get("max_hp", 0)), 60, "summon: staff HP")
+	_expect(int(staff.summon.stats.get("armor_class", 0)), 12, "summon: staff AC")
+	_expect(str(staff.summon.stats.get("damage_dice", "")), "2d6", "summon: staff damage")
+
+	var packed := load(staff.summon.scene_path) as PackedScene
+	_expect(packed != null, true, "summon: placeholder scene loads")
+	if packed == null:
+		return
+	var node := packed.instantiate()
+	_expect(node is SummonedCreature, true, "summon: scene uses SummonedCreature")
+	if node is SummonedCreature:
+		var summon := node as SummonedCreature
+		summon.setup_from_payload({
+			"display_name": "Тестовый удав",
+			"owner": "Missing",
+			"item_id": "staff_of_the_python",
+			"duration_sec": 12.0,
+			"faction": SummonProfile.FACTION_PLAYERS,
+			"stats": {
+				"max_hp": 17,
+				"armor_class": 13,
+				"speed_ft": 30,
+				"attack_bonus": 5,
+				"damage_dice": "1d8",
+				"damage_bonus": 2,
+				"damage_type": "piercing",
+				"reach_ft": 10,
+				"creature_kind": "beast",
+			},
+		})
+		_expect(summon.display_name, "Тестовый удав", "summon: payload name")
+		_expect(summon.max_hp, 17, "summon: payload HP")
+		_expect(summon.armor_class, 13, "summon: payload AC")
+		_expect(summon.damage_dice, "1d8", "summon: payload damage")
+		_expect(summon.faction, Creature.Faction.PLAYERS, "summon: payload faction")
+		_expect(summon.creature_kind, Creature.Kind.BEAST, "summon: payload kind")
+		_expect(is_equal_approx(summon.attack_range, 2.9), true, "summon: reach becomes range")
+	node.free()
 
 
 ## Timed Strength override used by Potions of Giant Strength.

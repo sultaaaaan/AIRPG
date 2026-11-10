@@ -414,6 +414,8 @@
 | `tools/profile_io_smoke.gd` | Headless round-trip сохранения персонажа |
 | `tools/ability_smoke.gd/.tscn` | Способности, существа, ИИ и очередь боя |
 | `tools/combat_flow_smoke.gd/.tscn` | E2E: спавн игрока, бой скелета, HUD очереди, отдых и настройка |
+| `tools/summon_smoke.gd/.tscn` | E2E призывов: посох питона, лимит, ИИ, очередь, таймер и деспавн |
+| `scripts/summons/*.gd`, `scenes/summons/SummonedBeast.tscn` | SummonProfile, SummonService, универсальный союзник-призыв |
 | `docs/decisions/2026-11-08-turn-based-combat.md` | Зафиксированные решения по пошаговому бою |
 | `docs/decisions/2026-11-10-item-system.md` | Решения и план системы предметов: определения, экземпляры, отдых, сеть |
 | `docs/plans/remaining-magic-items.md` | Handoff по SRD magic items: батчи закрыты, счётчики и правила данных |
@@ -488,6 +490,9 @@ godot --headless --path . res://tools/AbilitySmoke.tscn
 
 # Пошаговый бой, отдых, настройка и расходники
 godot --headless --path . res://tools/CombatFlowSmoke.tscn
+
+# Призывы: посох питона, лимит, ИИ, очередь боя и деспавн
+godot --headless --path . res://tools/SummonSmoke.tscn
 ```
 
 ## Ограничения
@@ -514,6 +519,10 @@ godot --headless --path . res://tools/CombatFlowSmoke.tscn
   полёт, временные HP, неуязвимость, ускорение, сила великанов, сопротивления,
   бонусные кости оружия и пассивные свойства. Hit Dice не моделируются:
   короткий отдых не лечит, длинный восстанавливает HP полностью.
+- Призывы: реализован первый срез — `staff_of_the_python` создаёт гигантского
+  удава на 1 час с авто-AI; повторное использование блокируется, смерть/таймер
+  владельца или призыва убирают его без лута. `bag_of_tricks` и остальные
+  призывы ждут следующего батча.
 - Бой не учитывает укрытия/линию видимости, боеприпасы, реакции и opportunity
   attacks; у оружия упрощённые свойства из `ItemDatabase` (фасад `WeaponTable`).
 - Движение в свой ход считает клиент-владелец, сервер проверяет очередь,

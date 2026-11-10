@@ -553,13 +553,19 @@ func use_item(uid: int, target: Creature) -> bool:
 		_notify_attacker("У предмета не хватает зарядов.", false)
 		return false
 
-	var result := ItemEffectResolver.apply_effects(
-		definition.display_name,
-		use.effects,
-		self,
-		resolved,
-		_rng
-	)
+	var result: Dictionary
+	if definition.summon != null:
+		# Summoning needs the scene tree and the spawner, so it is resolved by
+		# the arena service instead of the static ItemEffectResolver.
+		result = _use_summon_item(definition, instance)
+	else:
+		result = ItemEffectResolver.apply_effects(
+			definition.display_name,
+			use.effects,
+			self,
+			resolved,
+			_rng
+		)
 	if not bool(result.get("ok", false)):
 		_notify_attacker(str(result.get("text", "Предмет не сработал.")), false)
 		return false
@@ -578,6 +584,20 @@ func use_item(uid: int, target: Creature) -> bool:
 	if resolved != null and resolved != self:
 		resolved.notify_combat(str(result.get("text", "")), false)
 	return true
+
+
+## Server-only. Asks the arena SummonService to create the item's ally.
+## Reuse is blocked while the owner still has a live summon from this item.
+func _use_summon_item(definition: ItemDefinition, instance: ItemInstance) -> Dictionary:
+	var service := get_tree().get_first_node_in_group(SummonService.SERVICE_GROUP) as SummonService
+	if service == null:
+		return {"ok": false, "text": "Призыв недоступен в этой сцене."}
+	if service.has_active_summon(self, definition.id):
+		return {
+			"ok": false,
+			"text": "«%s» уже действует." % definition.summon.display_name,
+		}
+	return service.request_summon(definition.summon, self, definition.id, instance.uid)
 
 
 func _find_creature_by_name(creature_name: String) -> Creature:

@@ -1,28 +1,53 @@
 [gd_resource type="Resource" script_class="ItemDefinition" format=3]
 
-[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_wmw4j"]
-[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_bap0o"]
-[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_tywtc"]
-[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_hbo77"]
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_tywtc"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_hbo77"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_syuyr"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_w8aln"]
+[ext_resource type="Script" path="res://scripts/summons/summon_profile.gd" id="5_e8a5j"]
+[ext_resource type="Script" path="res://scripts/items/item_use_profile.gd" id="6_16lot"]
 
-[sub_resource type="Resource" id="Resource_syuyr"]
-script = ExtResource("2_bap0o")
+[sub_resource type="Resource" id="Resource_md5nc"]
+script = ExtResource("2_hbo77")
 requires_attunement = true
 
-[sub_resource type="Resource" id="Resource_w8aln"]
-script = ExtResource("3_tywtc")
+[sub_resource type="Resource" id="Resource_jwmnv"]
+script = ExtResource("3_syuyr")
+
+[sub_resource type="Resource" id="Resource_tgwr7"]
+script = ExtResource("5_e8a5j")
+display_name = "Гигантский удав"
+stats = {
+"armor_class": 12.0,
+"attack_bonus": 6.0,
+"creature_kind": "beast",
+"damage_bonus": 4.0,
+"damage_dice": "2d6",
+"damage_type": "piercing",
+"initiative_bonus": 2.0,
+"level": 2.0,
+"max_hp": 60.0,
+"reach_ft": 5.0,
+"speed_ft": 30.0
+}
+
+[sub_resource type="Resource" id="Resource_i1vpa"]
+script = ExtResource("6_16lot")
+consumes = false
 
 [resource]
-script = ExtResource("4_hbo77")
+script = ExtResource("4_w8aln")
 id = &"staff_of_the_python"
 display_name = "Посох питона"
 display_name_en = "Staff of the Python"
-description = "Действием магии превращается в гигантского удава под вашим контролем. Бонусным действием возвращается в форму посоха. Требует настройки. Механика пока не реализована."
+description = "Действием магии превращается в гигантского удава под вашим контролем. Удав — союзник на 1 час, атакует ближайшего врага; пока он жив, посох нельзя использовать снова. Смерть удава или владельца возвращает посох в строй. Требует настройки. Захват и сдавливание не моделируются."
 category = 3
 subcategory = &"staff"
 tags = Array[StringName]([&"magical"])
 rarity = 1
 weight_lb = 4.0
 value_cp = 40000
-requirements = SubResource("Resource_w8aln")
-magic = SubResource("Resource_syuyr")
+requirements = SubResource("Resource_jwmnv")
+use = SubResource("Resource_i1vpa")
+magic = SubResource("Resource_md5nc")
+summon = SubResource("Resource_tgwr7")

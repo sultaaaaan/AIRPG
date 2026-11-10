@@ -1931,7 +1931,7 @@
     "id": "staff_of_the_python",
     "name": "Посох питона",
     "name_en": "Staff of the Python",
-    "description": "Действием магии превращается в гигантского удава под вашим контролем. Бонусным действием возвращается в форму посоха. Требует настройки. Механика пока не реализована.",
+    "description": "Действием магии превращается в гигантского удава под вашим контролем. Удав — союзник на 1 час, атакует ближайшего врага; пока он жив, посох нельзя использовать снова. Смерть удава или владельца возвращает посох в строй. Требует настройки. Захват и сдавливание не моделируются.",
     "category": "magic_item",
     "subcategory": "staff",
     "tags": ["magical"],
@@ -1941,6 +1941,34 @@
     "max_stack": 1,
     "equip_slots": [],
     "requirements": { "proficiency": [] },
+    "use": {
+      "action": "action",
+      "target": "self",
+      "effects": [],
+      "consumes": false
+    },
+    "summon": {
+      "scene": "res://scenes/summons/SummonedBeast.tscn",
+      "display_name": "Гигантский удав",
+      "duration_sec": 3600,
+      "max_active": 1,
+      "faction": "players",
+      "controllable": false,
+      "despawn_on_death": true,
+      "stats": {
+        "creature_kind": "beast",
+        "max_hp": 60,
+        "armor_class": 12,
+        "speed_ft": 30,
+        "attack_bonus": 6,
+        "damage_dice": "2d6",
+        "damage_bonus": 4,
+        "damage_type": "piercing",
+        "reach_ft": 5,
+        "level": 2,
+        "initiative_bonus": 2
+      }
+    },
     "magic": {
       "requires_attunement": true,
       "charges_max": 0,

@@ -112,6 +112,8 @@ func _build_definition(data: Dictionary) -> ItemDefinition:
 		definition.armor = _armor(data["armor"])
 	if data.get("use") is Dictionary:
 		definition.use = _use(data["use"])
+	if data.get("summon") is Dictionary:
+		definition.summon = _summon(data["summon"], item_id)
 	if data.get("magic") is Dictionary:
 		var magic_data: Dictionary = data["magic"]
 		definition.magic = _magic(magic_data, definition.id)
@@ -253,6 +255,24 @@ func _dictionary_array(value: Variant) -> Array[Dictionary]:
 	for raw in value:
 		if raw is Dictionary:
 			out.append(raw.duplicate())
+	return out
+
+
+func _summon(value: Dictionary, _item_id: StringName) -> SummonProfile:
+	var out := SummonProfile.new()
+	out.scene_path = str(value.get("scene", SummonProfile.DEFAULT_SCENE))
+	out.display_name = str(value.get("display_name", "Призванное существо"))
+	out.duration_sec = maxf(0.0, float(value.get("duration_sec", 3600.0)))
+	out.max_active = maxi(1, int(value.get("max_active", 1)))
+	out.faction = int(SummonProfile.FACTION_KEYS.get(
+		StringName(str(value.get("faction", "players"))),
+		SummonProfile.FACTION_PLAYERS
+	))
+	out.controllable = bool(value.get("controllable", false))
+	out.despawn_on_death = bool(value.get("despawn_on_death", true))
+	var stats: Variant = value.get("stats", {})
+	out.stats = stats.duplicate(true) if stats is Dictionary else {}
+	out.random_table = _dictionary_array(value.get("random_table", []))
 	return out
 
 

@@ -20,6 +20,7 @@ extends Resource
 @export var armor: ArmorProfile
 @export var use: ItemUseProfile
 @export var magic: MagicProfile
+@export var summon: SummonProfile
 @export var container: ContainerProfile
 @export var icon_path: String = ""
 
@@ -69,6 +70,10 @@ func validate() -> PackedStringArray:
 		problems.append_array(use.validate())
 	if magic != null:
 		problems.append_array(magic.validate())
+	if summon != null:
+		if use == null:
+			problems.append("summon requires a use profile")
+		problems.append_array(summon.validate())
 	if container != null:
 		problems.append_array(container.validate())
 

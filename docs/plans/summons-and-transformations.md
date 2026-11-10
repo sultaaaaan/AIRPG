@@ -2,7 +2,8 @@
 
 Статус на 2026-11-11: предметы SRD закрыты (**433 определения, 415 covered,
 0 pending**), текущая `Game.tscn` — тестовый полигон механик. Скелет на спавне
-убран; `CombatFlowSmoke` создаёт его сам.
+убран; `CombatFlowSmoke` создаёт его сам. **S1 закрыт**: `staff_of_the_python`
+призывает гигантского удава через `SummonService`.
 
 Проект — приключенческая RPG с мастером мира и игроками. Мастер пока не
 реализуется: сначала доводятся механики. Поэтому призывы и превращения стоит
@@ -15,9 +16,9 @@
 ## С чего начать новую сессию
 
 1. Прочитай этот файл.
-2. Прогони `validate_data.gd` и `CombatFlowSmoke` — убедись, что база зелёная.
-3. Начни с **S1** (SummonService + `staff_of_the_python`), не смешивая с
-   превращениями.
+2. Прогони `validate_data.gd`, `CombatFlowSmoke` и `SummonSmoke` — убедись, что
+   база зелёная.
+3. Начни с **S2** (Bag of Tricks), не смешивая с превращениями.
 4. Один батч — один коммит. После каждого батча — генератор, валидатор, smoke.
 
 ---
@@ -36,6 +37,7 @@
 | Валидатор | `tools/validate_data.gd` | Данные + smoke-тесты |
 | Тестовая сцена | `scenes/Game.tscn` | Полигон: игрок, сундуки, предметы, торговец, HUD |
 | Спавн игроков | `Game/MultiplayerSpawner` → `Game/Players` | Сетевой спавн игроков |
+| Призывы | `scripts/summons/*.gd`, `scenes/summons/SummonedBeast.tscn` | `SummonProfile`, `SummonService`, `SummonedCreature`, `Game/SummonSpawner` |
 
 ### Что уже поддерживают предметы
 
@@ -46,13 +48,14 @@
 - `flight`, `temp_hp`, `invulnerability`, `haste`, `strength_override`;
 - `spell`-алиасы через `SpellEffectCatalog`;
 - бонусные кости оружия;
-- пассивные `immunities`, `attacker_disadvantage`, `initiative_advantage`.
+- пассивные `immunities`, `attacker_disadvantage`, `initiative_advantage`;
+- призыв одного союзника через `summon`-профиль (`staff_of_the_python`).
 
 ### Чего ещё нет
 
-- призывов существ;
+- призывов с несколькими вариантами (`bag_of_tricks`);
 - превращений и смены статблока;
-- управления призывами игроком;
+- ручного управления призывами игроком;
 - полноценного мастера мира (это позже, после механик).
 
 ---
@@ -136,6 +139,11 @@
 тестовой сцены достаточно узла `Game/SummonService`, чтобы не плодить глобальное
 состояние.
 
+S1 реализован именно так: `ItemDefinition.summon` хранит `SummonProfile`,
+`PlayerCharacter._use_summon_item()` находит сервис по группе
+`summon_service`, а `Game/SummonSpawner` реплицирует `SummonedBeast.tscn`
+в `Game/Summons`. Проверка — `tools/SummonSmoke.tscn`.
+
 ### 2.4. Мультиплеер
 
 Игроки уже спавнятся через `MultiplayerSpawner` под `Game/Players`. Для призывов
@@ -174,10 +182,9 @@
 - Владелец умер/вышел — призыв деспавнится.
 - Длинный отдых — призывы можно снимать (решить в батче).
 - `max_active` — на владельца/предмет; для посоха — 1.
-- Для `staff_of_the_python`: пока призыв жив, предмет нельзя использовать;
-  при смерти удава посох ломается/становится немагическим. Это отдельное
-  состояние предмета, возможно `ItemInstance.summon_uid` или словарь в
-  `Player`.
+- Для `staff_of_the_python`: пока призыв жив, предмет нельзя использовать.
+  Поломка/обезмагичивание посоха после смерти удава в S1 **не реализованы** —
+  посох снова доступен, когда призыв исчез.
 
 ### 2.7. Предметы для батча
 
@@ -323,7 +330,7 @@ payload/spawn-функцию без реальной сети.
 
 ## 4. Рекомендуемый порядок работ
 
-1. **S1. SummonService + SummonedBeast + staff_of_the_python.**
+1. ✅ **S1. SummonService + SummonedBeast + staff_of_the_python.**
    Самый маленький вертикальный срез. Спавн, бой, таймер, деспавн.
 2. **S2. Bag of Tricks.**
    Случайная таблица, 3 использования в день, несколько вариантов статов.
@@ -383,6 +390,9 @@ payload/spawn-функцию без реальной сети.
   --headless --path . res://tools/CombatFlowSmoke.tscn
 
 & 'H:\Godot\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe' `
+  --headless --path . res://tools/SummonSmoke.tscn
+
+& 'H:\Godot\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe' `
   --headless --path . res://tools/UiSmoke.tscn
 
 & 'H:\Godot\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe' `
@@ -405,7 +415,7 @@ if ($before -eq $after) { "IDEMPOTENT" } else { "CHANGED" }
 
 ---
 
-## 8. Критерий готовности призывов (S1)
+## 8. Критерий готовности призывов (S1 — закрыт)
 
 - `staff_of_the_python` создаёт одного союзника.
 - Призыв виден в мультиплеере (или хотя бы создаётся через спавнер).

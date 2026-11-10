@@ -1,4 +1,4 @@
-[gd_scene load_steps=22 format=3 uid="uid://c1u0tejjkrari"]
+[gd_scene load_steps=23 format=3 uid="uid://c1u0tejjkrari"]
 
 [ext_resource type="Script" uid="uid://cqppray4js083" path="res://scripts/game.gd" id="1_game"]
 [ext_resource type="Script" path="res://scripts/pause_menu.gd" id="2_pause"]
@@ -12,6 +12,7 @@
 [ext_resource type="Script" path="res://scripts/ui/combat_log_panel.gd" id="11_combatlog"]
 [ext_resource type="Script" path="res://scripts/ui/hint_plate.gd" id="12_hint"]
 [ext_resource type="Script" path="res://scripts/ui/level_up_panel.gd" id="14_levelup"]
+[ext_resource type="Script" path="res://scripts/summons/summon_service.gd" id="15_summons"]
 
 [sub_resource type="Environment" id="Environment_main"]
 background_mode = 1
@@ -178,6 +179,16 @@ display_name = "Набор целителя"
 
 [node name="MultiplayerSpawner" type="MultiplayerSpawner" parent="." unique_id=1349467871]
 spawn_path = NodePath("../Players")
+
+[node name="Summons" type="Node3D" parent="."]
+
+[node name="SummonSpawner" type="MultiplayerSpawner" parent="."]
+spawn_path = NodePath("../Summons")
+
+[node name="SummonService" type="Node" parent="."]
+script = ExtResource("15_summons")
+spawner_path = NodePath("../SummonSpawner")
+summons_path = NodePath("../Summons")
 
 [node name="ArenaCamera" type="Camera3D" parent="." unique_id=1155241836]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 12, 7.5)
