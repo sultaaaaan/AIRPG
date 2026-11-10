@@ -35,6 +35,12 @@ const SPELLS := {
 	&"web": [
 		{ "type": "condition", "condition": "restrained", "duration": 60.0 },
 	],
+	&"hold_person": [
+		{ "type": "condition", "condition": "paralyzed", "duration": 60.0 },
+	],
+	&"hold_monster": [
+		{ "type": "condition", "condition": "paralyzed", "duration": 60.0 },
+	],
 	&"cure_wounds": [
 		{ "type": "heal", "dice": "1d8", "bonus": 2 },
 	],

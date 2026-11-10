@@ -1,34 +1,48 @@
 [gd_resource type="Resource" script_class="ItemDefinition" format=3]
 
-[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_076nk"]
-[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_6ivd4"]
-[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_23j1v"]
-[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_oxysl"]
-[ext_resource type="Script" path="res://scripts/items/weapon_profile.gd" id="5_qrmux"]
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_6ivd4"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_23j1v"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_oxysl"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_qrmux"]
+[ext_resource type="Script" path="res://scripts/items/item_use_profile.gd" id="5_6o5ay"]
+[ext_resource type="Script" path="res://scripts/items/weapon_profile.gd" id="6_nx0xb"]
 
-[sub_resource type="Resource" id="Resource_6o5ay"]
-script = ExtResource("1_076nk")
+[sub_resource type="Resource" id="Resource_sm7h5"]
+script = ExtResource("1_6ivd4")
 stat = &"attack"
 value = 3
 source = &"rod_of_lordly_might"
 
-[sub_resource type="Resource" id="Resource_nx0xb"]
-script = ExtResource("1_076nk")
+[sub_resource type="Resource" id="Resource_hggvw"]
+script = ExtResource("1_6ivd4")
 stat = &"damage"
 value = 3
 source = &"rod_of_lordly_might"
 
-[sub_resource type="Resource" id="Resource_sm7h5"]
-script = ExtResource("2_6ivd4")
+[sub_resource type="Resource" id="Resource_tllmg"]
+script = ExtResource("2_23j1v")
 requires_attunement = true
-bonuses = Array[ExtResource("1_076nk")]([SubResource("Resource_6o5ay"), SubResource("Resource_nx0xb")])
+charges_max = 1
+recharge = 1
+bonuses = Array[ExtResource("1_6ivd4")]([SubResource("Resource_sm7h5"), SubResource("Resource_hggvw")])
 
-[sub_resource type="Resource" id="Resource_hggvw"]
-script = ExtResource("3_23j1v")
+[sub_resource type="Resource" id="Resource_x48og"]
+script = ExtResource("3_oxysl")
 proficiency = Array[StringName]([&"simple"])
 
-[sub_resource type="Resource" id="Resource_tllmg"]
-script = ExtResource("5_qrmux")
+[sub_resource type="Resource" id="Resource_sv2bv"]
+script = ExtResource("5_6o5ay")
+target = 1
+effects = Array[Dictionary]([{
+"spell": "hold_monster",
+"type": "spell"
+}])
+consumes = false
+charges_cost = 1
+range_ft = 30
+
+[sub_resource type="Resource" id="Resource_wijj1"]
+script = ExtResource("6_nx0xb")
 damage = "1d6"
 damage_type = &"bludgeoning"
 range_normal_ft = 5
@@ -37,11 +51,11 @@ range_units = 2.2
 mastery = &"sap"
 
 [resource]
-script = ExtResource("4_oxysl")
+script = ExtResource("4_qrmux")
 id = &"rod_of_lordly_might"
 display_name = "Стержень владычества"
 display_name_en = "Rod of Lordly Might"
-description = "Функционирует как магическая булава +3; кнопки превращают его в меч, топор, копьё или лестницу и дают эффекты. Числовой бонус применяется, остальное пока не моделируется."
+description = "Функционирует как магическая булава +3; раз в день может парализовать цель на 1 минуту. Кнопки-превращения пока не моделируются. Требует настройки."
 category = 3
 subcategory = &"rod"
 tags = Array[StringName]([&"magical"])
@@ -49,6 +63,7 @@ rarity = 4
 weight_lb = 5.0
 value_cp = 20000000
 equip_slots = Array[int]([10, 11])
-requirements = SubResource("Resource_hggvw")
-weapon = SubResource("Resource_tllmg")
-magic = SubResource("Resource_sm7h5")
+requirements = SubResource("Resource_x48og")
+weapon = SubResource("Resource_wijj1")
+use = SubResource("Resource_sv2bv")
+magic = SubResource("Resource_tllmg")

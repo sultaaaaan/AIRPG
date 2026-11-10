@@ -717,6 +717,10 @@ data/items/*.tres                     # сгенерированные опре�
 - Отравление и опутанность: `apply_poisoned`/`apply_restrained`. Отравление
   даёт помеху на атаки; опутанность обнуляет движение в бою и даёт преимущество
   атакующим. Работает у Potion of Poison и Wand of Web.
+- Паралич и оглушение: `apply_paralyzed`/`apply_stunned`. Оба статуса отнимают
+  действие, бонусное действие и движение; парализованную цель бьют критически
+  в ближнем бою. Работает у Wand of Paralysis, Wand of Binding и Rod of Lordly
+  Might.
 - `damage_type` из оружия и эффектов предметов проходит в
   `PlayerCharacter.modify_incoming_damage`. `EquipmentState.has_resistance`
   собирает `magic.resistances` с надетых и настроенных предметов; сопротивление

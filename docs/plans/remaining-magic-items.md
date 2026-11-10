@@ -106,9 +106,9 @@ godot --headless --path . res://tools/UiSmoke.tscn
 ```
 
 Поддерживаемые эффекты: `heal`, `damage`, `condition` (`frightened`, `turned`,
-`invisible`, `charmed`, `poisoned`, `restrained`) и `flight`. Плюс `spell` —
-именованный алиас, который разворачивается в эти же эффекты через
-`SpellEffectCatalog`. `target`: `self`,
+`invisible`, `charmed`, `poisoned`, `restrained`, `paralyzed`, `stunned`) и
+`flight`. Плюс `spell` — именованный алиас, который разворачивается в эти же
+эффекты через `SpellEffectCatalog`. `target`: `self`,
 `creature`, `none`. `point` пока не поддерживается. Спасброски, AoE и баффы не
 моделируются — не обещай их в данных. У `damage` поле `damage_type` проходит в
 `modify_incoming_damage`, поэтому сопротивления предметов работают и для
@@ -269,6 +269,9 @@ godot --headless --path . res://tools/UiSmoke.tscn
 - ✅ **Отравление и опутанность.** `poisoned` даёт помеху на атаки, `restrained`
   обнуляет движение и даёт преимущество атакующим. Работает у Potion of Poison
   и Wand of Web (`spell: web`).
+- ✅ **Паралич и оглушение.** `paralyzed`/`stunned` отнимают действие, бонусное
+  действие и движение; парализованную цель бьют критически в ближнем бою.
+  Работает у Wand of Paralysis, Wand of Binding и Rod of Lordly Might.
 - Дальше: добивать data-only предметы по мере надобности, добавлять новые
   заклинания в каталог и балансировать существующие эффекты.
 - Тесты: `validate_data.gd` проверяет данные сопротивлений, невидимость, полёт,

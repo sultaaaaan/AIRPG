@@ -1645,7 +1645,7 @@
     "id": "rod_of_lordly_might",
     "name": "Стержень владычества",
     "name_en": "Rod of Lordly Might",
-    "description": "Функционирует как магическая булава +3; кнопки превращают его в меч, топор, копьё или лестницу и дают эффекты. Числовой бонус применяется, остальное пока не моделируется.",
+    "description": "Функционирует как магическая булава +3; раз в день может парализовать цель на 1 минуту. Кнопки-превращения пока не моделируются. Требует настройки.",
     "category": "magic_item",
     "subcategory": "rod",
     "tags": ["magical"],
@@ -1667,10 +1667,20 @@
       "ranged": false,
       "mastery": "sap"
     },
+    "use": {
+      "action": "action",
+      "target": "creature",
+      "range_ft": 30,
+      "effects": [
+        { "type": "spell", "spell": "hold_monster" }
+      ],
+      "consumes": false,
+      "charges_cost": 1
+    },
     "magic": {
       "requires_attunement": true,
-      "charges_max": 0,
-      "recharge": "none",
+      "charges_max": 1,
+      "recharge": "dawn",
       "bonuses": [
         { "stat": "attack", "value": 3 },
         { "stat": "damage", "value": 3 }
@@ -2058,7 +2068,7 @@
     "id": "wand_of_binding",
     "name": "Жезл сковывания",
     "name_en": "Wand of Binding",
-    "description": "7 зарядов, восстановление 1d6+1 на рассвете. Позволяет накладывать «Подчинение зверя» (2 заряда) и «Подчинение монстра» (5 зарядов), СЛ 17. Требует настройки. Механика пока не реализована.",
+    "description": "7 зарядов, восстановление 1d6+1 на рассвете. «Подчинение зверя» (2 заряда) или «Подчинение монстра» (5 зарядов), СЛ 17. В игре — паралич одной цели на 1 минуту за 5 зарядов. Требует настройки.",
     "category": "magic_item",
     "subcategory": "wand",
     "tags": ["magical"],
@@ -2068,6 +2078,16 @@
     "max_stack": 1,
     "equip_slots": ["main_hand", "off_hand"],
     "requirements": { "proficiency": [] },
+    "use": {
+      "action": "action",
+      "target": "creature",
+      "range_ft": 60,
+      "effects": [
+        { "type": "spell", "spell": "hold_monster" }
+      ],
+      "consumes": false,
+      "charges_cost": 5
+    },
     "magic": {
       "requires_attunement": true,
       "charges_max": 7,
@@ -2152,7 +2172,7 @@
     "id": "wand_of_paralysis",
     "name": "Жезл паралича",
     "name_en": "Wand of Paralysis",
-    "description": "7 зарядов, восстановление 1d6+1 на рассвете. Луч в 60 футах: спасбросок Телосложения СЛ 15 или паралич на 1 минуту. Требует настройки. Механика пока не реализована.",
+    "description": "7 зарядов, восстановление 1d6+1 на рассвете. Луч в 60 футах: паралич на 1 минуту. Спасбросок не моделируется. Требует настройки.",
     "category": "magic_item",
     "subcategory": "wand",
     "tags": ["magical"],
@@ -2162,6 +2182,16 @@
     "max_stack": 1,
     "equip_slots": ["main_hand", "off_hand"],
     "requirements": { "proficiency": [] },
+    "use": {
+      "action": "action",
+      "target": "creature",
+      "range_ft": 60,
+      "effects": [
+        { "type": "spell", "spell": "hold_monster" }
+      ],
+      "consumes": false,
+      "charges_cost": 1
+    },
     "magic": {
       "requires_attunement": true,
       "charges_max": 7,

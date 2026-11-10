@@ -31,6 +31,7 @@ func _initialize() -> void:
 	_smoke_flight()
 	_smoke_spells_and_charm()
 	_smoke_poisoned_and_restrained()
+	_smoke_paralyzed_and_stunned()
 	_smoke_rest_controller()
 	_smoke_weight_and_loot()
 	_smoke_crafting()
@@ -1217,6 +1218,53 @@ func _smoke_poisoned_and_restrained() -> void:
 	)
 	_expect(bool(restrained.get("ok", false)), true, "restrained effect resolves")
 	_expect(subject.is_restrained(), true, "restrained effect applies")
+
+	subject.free()
+	user.free()
+
+
+## Paralyzed and stunned deny actions and movement; paralyzed also enables
+## automatic melee critical hits in attack resolution.
+func _smoke_paralyzed_and_stunned() -> void:
+	var target := Creature.new()
+	target.speed_ft = 30
+	target.apply_paralyzed(60.0)
+	_expect(target.is_paralyzed(), true, "paralyzed applied")
+	_expect(target.is_incapacitated(), true, "paralyzed is incapacitating")
+	target.in_combat = true
+	target.is_current_turn = true
+	target.movement_left = target.movement_budget_units()
+	_expect(target.can_move_in_combat(), false, "paralyzed blocks combat movement")
+	target.clear_paralyzed()
+	_expect(target.is_incapacitated(), false, "paralyzed cleared")
+
+	target.apply_stunned(60.0)
+	_expect(target.is_stunned(), true, "stunned applied")
+	_expect(target.is_incapacitated(), true, "stunned is incapacitating")
+	_expect(target.can_move_in_combat(), false, "stunned blocks combat movement")
+	target.clear_stunned()
+	_expect(target.can_move_in_combat(), true, "movement restored after stun")
+	target.in_combat = false
+	target.is_current_turn = false
+	target.free()
+
+	var user := Creature.new()
+	var subject := Creature.new()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 19
+	var hold := ItemEffectResolver.apply_effects(
+		"Тест", [{ "type": "spell", "spell": "hold_person" }], user, subject, rng
+	)
+	_expect(bool(hold.get("ok", false)), true, "hold person resolves")
+	_expect(subject.is_paralyzed(), true, "hold person paralyzes")
+	subject.clear_paralyzed()
+
+	var stunned := ItemEffectResolver.apply_effects(
+		"Тест", [{ "type": "condition", "condition": "stunned", "duration": 60.0 }],
+		user, subject, rng
+	)
+	_expect(bool(stunned.get("ok", false)), true, "stunned effect resolves")
+	_expect(subject.is_stunned(), true, "stunned effect applies")
 
 	subject.free()
 	user.free()

@@ -59,6 +59,8 @@ var _frightened_material: StandardMaterial3D
 var _charmed_material: StandardMaterial3D
 var _poisoned_material: StandardMaterial3D
 var _restrained_material: StandardMaterial3D
+var _paralyzed_material: StandardMaterial3D
+var _stunned_material: StandardMaterial3D
 
 @onready var body: MeshInstance3D = $Body
 @onready var name_label: Label3D = $NameLabel
@@ -101,6 +103,16 @@ func _ready() -> void:
 	_restrained_material.emission_enabled = true
 	_restrained_material.emission = Color(0.2, 0.3, 0.45)
 	_restrained_material.emission_energy_multiplier = 0.5
+	_paralyzed_material = StandardMaterial3D.new()
+	_paralyzed_material.albedo_color = Color(0.45, 0.78, 0.9)
+	_paralyzed_material.emission_enabled = true
+	_paralyzed_material.emission = Color(0.1, 0.5, 0.8)
+	_paralyzed_material.emission_energy_multiplier = 0.8
+	_stunned_material = StandardMaterial3D.new()
+	_stunned_material.albedo_color = Color(0.92, 0.88, 0.4)
+	_stunned_material.emission_enabled = true
+	_stunned_material.emission = Color(0.8, 0.65, 0.1)
+	_stunned_material.emission_energy_multiplier = 0.7
 	body.material_override = _normal_material
 	name_label.text = display_name
 	_remote_position = global_position
@@ -135,6 +147,8 @@ func _physics_process(delta: float) -> void:
 ## and makes one attack if the target is in reach.
 func take_combat_turn(_combat: Node) -> void:
 	if not is_alive or not is_current_turn:
+		return
+	if is_incapacitated():
 		return
 
 	if is_turned():
@@ -223,7 +237,7 @@ func _attack(target: Creature) -> void:
 	if not hit:
 		target.notify_combat("Скелет промахнулся: %d против КД %d." % [total, target.armor_class], false)
 		return
-	var critical := natural == 20
+	var critical := natural == 20 or target.is_paralyzed()
 	var damage := damage_bonus
 	var dice := damage_dice * (2 if critical else 1)
 	for _index in dice:
@@ -451,6 +465,10 @@ func _apply_visuals() -> void:
 		body.material_override = _poisoned_material
 	elif is_restrained():
 		body.material_override = _restrained_material
+	elif is_paralyzed():
+		body.material_override = _paralyzed_material
+	elif is_stunned():
+		body.material_override = _stunned_material
 	else:
 		body.material_override = _normal_material
 

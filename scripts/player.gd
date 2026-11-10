@@ -1363,6 +1363,8 @@ func _complete_rest(kind: int) -> void:
 		clear_flight()
 		clear_poisoned()
 		clear_restrained()
+		clear_paralyzed()
+		clear_stunned()
 		abilities.reset_uses()
 		_restore_item_charges(false)
 		_notify_attacker("Длинный отдых завершён.", true)
@@ -1755,6 +1757,9 @@ func perform_attack(target: Creature) -> void:
 
 	var critical := natural == 20
 	var melee := not bool(weapon.get("ranged", false))
+	# A paralyzed target is automatically critically hit by melee attacks.
+	if melee and target.is_paralyzed():
+		critical = true
 	# Smite is declared before the hit roll but only spends its slot on a hit.
 	var smite_damage := 0
 	if melee and abilities.has_smite():

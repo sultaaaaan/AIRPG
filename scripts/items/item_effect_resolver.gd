@@ -81,6 +81,12 @@ static func apply_effects(
 					&"restrained":
 						target.apply_restrained(duration)
 						notes.append("опутанность на %.0f с" % duration)
+					&"paralyzed":
+						target.apply_paralyzed(duration)
+						notes.append("паралич на %.0f с" % duration)
+					&"stunned":
+						target.apply_stunned(duration)
+						notes.append("оглушение на %.0f с" % duration)
 					_:
 						notes.append("неизвестный эффект")
 			&"flight":
