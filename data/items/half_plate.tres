@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/armor_profile.gd" id="1_lrxrw"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="2_5lh7y"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="3_bnprs"]
+
+[sub_resource type="Resource" id="Resource_tpg16"]
+script = ExtResource("1_lrxrw")
+armor_type = &"medium"
+base_ac = 15
+dex_cap = 2
+stealth_disadvantage = true
+don_time = "5 минут"
+doff_time = "1 минута"
+
+[sub_resource type="Resource" id="Resource_a66ri"]
+script = ExtResource("2_5lh7y")
+proficiency = Array[StringName]([&"medium_armor"])
+
+[resource]
+script = ExtResource("3_bnprs")
+id = &"half_plate"
+display_name = "Полулаты"
+display_name_en = "Half Plate Armor"
+category = 1
+subcategory = &"medium"
+weight_lb = 40.0
+value_cp = 75000
+equip_slots = Array[int]([3])
+requirements = SubResource("Resource_a66ri")
+armor = SubResource("Resource_tpg16")

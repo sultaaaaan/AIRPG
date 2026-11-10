@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_uneda"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_ktgu2"]
+[ext_resource type="Script" path="res://scripts/items/weapon_profile.gd" id="3_gm77h"]
+
+[sub_resource type="Resource" id="Resource_ypitp"]
+script = ExtResource("1_uneda")
+proficiency = Array[StringName]([&"martial"])
+
+[sub_resource type="Resource" id="Resource_mmcye"]
+script = ExtResource("3_gm77h")
+damage = "1d8"
+damage_type = &"piercing"
+properties = Array[StringName]([&"versatile"])
+versatile_damage = "1d10"
+range_normal_ft = 5
+reach_ft = 5
+range_units = 2.2
+mastery = &"sap"
+category = &"martial"
+
+[resource]
+script = ExtResource("2_ktgu2")
+id = &"war_pick"
+display_name = "Боевая кирка"
+display_name_en = "War Pick"
+category = 0
+subcategory = &"martial_melee"
+weight_lb = 2.0
+value_cp = 500
+equip_slots = Array[int]([10, 11])
+requirements = SubResource("Resource_ypitp")
+weapon = SubResource("Resource_mmcye")

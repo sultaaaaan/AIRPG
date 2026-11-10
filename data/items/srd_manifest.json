@@ -1,0 +1,49 @@
+{
+  "source": "SRD 5.2 (2024)",
+  "license": "CC BY 4.0",
+  "batches": [
+    {
+      "id": "weapons",
+      "status": "covered",
+      "items": [
+        "dagger", "flail", "greataxe", "greatsword", "handaxe", "javelin",
+        "light_crossbow", "longbow", "longsword", "mace", "quarterstaff",
+        "scimitar", "shortbow", "shortsword", "sickle", "spear",
+        "club", "greatclub", "light_hammer", "dart", "sling",
+        "battleaxe", "glaive", "halberd", "lance", "maul", "morningstar",
+        "pike", "rapier", "trident", "war_pick", "warhammer", "whip",
+        "blowgun", "hand_crossbow", "heavy_crossbow",
+        "arrow", "crossbow_bolts", "sling_bullet", "blowgun_needle"
+      ]
+    },
+    {
+      "id": "armor",
+      "status": "covered",
+      "items": [
+        "leather_armor", "studded_leather_armor", "chain_shirt", "chain_mail",
+        "padded_armor", "hide_armor", "breastplate", "half_plate",
+        "ring_mail", "splint_armor", "plate_armor", "shield"
+      ]
+    },
+    {
+      "id": "adventuring_gear",
+      "status": "pending"
+    },
+    {
+      "id": "tools",
+      "status": "pending"
+    },
+    {
+      "id": "trade_goods",
+      "status": "pending"
+    },
+    {
+      "id": "mounts_vehicles",
+      "status": "pending"
+    },
+    {
+      "id": "magic_items",
+      "status": "pending"
+    }
+  ]
+}

@@ -16,6 +16,7 @@ func _initialize() -> void:
 	_validate_subclasses()
 	_validate_abilities()
 	_validate_items()
+	_validate_srd_manifest()
 	_smoke_fighter()
 	_smoke_subclass()
 	_smoke_wizard()
@@ -172,6 +173,39 @@ func _validate_items() -> void:
 
 	_validate_starting_item_ids()
 	_validate_item_type_keys()
+
+
+func _validate_srd_manifest() -> void:
+	var text := FileAccess.get_file_as_string("res://data/items/srd_manifest.json")
+	if text.is_empty():
+		_fail("srd manifest is missing")
+		return
+	var parsed: Variant = JSON.parse_string(text)
+	if not (parsed is Dictionary):
+		_fail("srd manifest is not valid JSON")
+		return
+	var batches: Variant = parsed.get("batches", [])
+	if not (batches is Array):
+		_fail("srd manifest has no batches")
+		return
+	var covered := 0
+	var pending := 0
+	for batch in batches:
+		if not (batch is Dictionary):
+			continue
+		if str(batch.get("status", "")) != "covered":
+			pending += 1
+			continue
+		for item_id in batch.get("items", []):
+			covered += 1
+			_expect(
+				ItemDatabase.has(StringName(str(item_id))),
+				true,
+				"srd manifest item %s" % item_id
+			)
+	print("srd manifest: %d covered, %d pending batch(es)" % [covered, pending])
+	if covered == 0:
+		_fail("srd manifest covers no items")
 
 
 func _validate_weapon_definition(definition: ItemDefinition) -> void:
@@ -627,7 +661,7 @@ func _smoke_equipment() -> void:
 	for item_id in [
 		&"chain_mail", &"greatsword", &"shield", &"longsword", &"dagger",
 		&"ring", &"ring_of_protection", &"cloak_of_protection",
-		&"amulet_of_health",
+		&"amulet_of_health", &"plate_armor",
 	]:
 		inventory.add_item(item_id, "", 1)
 	inventory.add_item(&"ring_of_protection", "", 1)
@@ -652,6 +686,21 @@ func _smoke_equipment() -> void:
 		equipment.armor_class(2, 0, true, inventory, fighter),
 		16,
 		"equipment heavy armor ac"
+	)
+
+	var plate := EquipmentState.new()
+	var plate_uid := _uid_of(inventory, &"plate_armor")
+	_expect(
+		bool(plate.equip(
+			inventory.find_uid(plate_uid), ItemTypes.Slot.ARMOR, inventory, fighter
+		)["ok"]),
+		true,
+		"equipment plate accepted"
+	)
+	_expect(
+		plate.armor_class(2, 0, true, inventory, fighter),
+		18,
+		"equipment plate ac"
 	)
 
 	result = equipment.equip(

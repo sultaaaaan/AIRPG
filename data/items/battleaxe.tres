@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_scdsc"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_11lat"]
+[ext_resource type="Script" path="res://scripts/items/weapon_profile.gd" id="3_jeays"]
+
+[sub_resource type="Resource" id="Resource_ekmbb"]
+script = ExtResource("1_scdsc")
+proficiency = Array[StringName]([&"martial"])
+
+[sub_resource type="Resource" id="Resource_1mv6e"]
+script = ExtResource("3_jeays")
+damage = "1d8"
+damage_type = &"slashing"
+properties = Array[StringName]([&"versatile"])
+versatile_damage = "1d10"
+range_normal_ft = 5
+reach_ft = 5
+range_units = 2.2
+mastery = &"topple"
+category = &"martial"
+
+[resource]
+script = ExtResource("2_11lat")
+id = &"battleaxe"
+display_name = "Боевой топор"
+display_name_en = "Battleaxe"
+category = 0
+subcategory = &"martial_melee"
+weight_lb = 4.0
+value_cp = 1000
+equip_slots = Array[int]([10, 11])
+requirements = SubResource("Resource_ekmbb")
+weapon = SubResource("Resource_1mv6e")

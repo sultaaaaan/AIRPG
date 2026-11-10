@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_81ywe"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_1x6dp"]
+[ext_resource type="Script" path="res://scripts/items/weapon_profile.gd" id="3_ja5oe"]
+
+[sub_resource type="Resource" id="Resource_gxyy1"]
+script = ExtResource("1_81ywe")
+proficiency = Array[StringName]([&"simple"])
+
+[sub_resource type="Resource" id="Resource_411ao"]
+script = ExtResource("3_ja5oe")
+damage = "1d8"
+damage_type = &"bludgeoning"
+properties = Array[StringName]([&"two_handed"])
+range_normal_ft = 5
+reach_ft = 5
+range_units = 2.2
+mastery = &"push"
+
+[resource]
+script = ExtResource("2_1x6dp")
+id = &"greatclub"
+display_name = "Палица"
+display_name_en = "Greatclub"
+category = 0
+subcategory = &"simple_melee"
+weight_lb = 10.0
+value_cp = 20
+equip_slots = Array[int]([10, 11])
+requirements = SubResource("Resource_gxyy1")
+weapon = SubResource("Resource_411ao")

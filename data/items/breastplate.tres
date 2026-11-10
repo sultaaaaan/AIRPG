@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/armor_profile.gd" id="1_tcu86"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="2_lqdfb"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="3_cu1fg"]
+
+[sub_resource type="Resource" id="Resource_4xl5v"]
+script = ExtResource("1_tcu86")
+armor_type = &"medium"
+base_ac = 14
+dex_cap = 2
+don_time = "5 минут"
+doff_time = "1 минута"
+
+[sub_resource type="Resource" id="Resource_2x6bs"]
+script = ExtResource("2_lqdfb")
+proficiency = Array[StringName]([&"medium_armor"])
+
+[resource]
+script = ExtResource("3_cu1fg")
+id = &"breastplate"
+display_name = "Кираса"
+display_name_en = "Breastplate"
+category = 1
+subcategory = &"medium"
+weight_lb = 20.0
+value_cp = 40000
+equip_slots = Array[int]([3])
+requirements = SubResource("Resource_2x6bs")
+armor = SubResource("Resource_4xl5v")

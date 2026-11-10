@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_jjh5j"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_k01vd"]
+[ext_resource type="Script" path="res://scripts/items/weapon_profile.gd" id="3_ifvg0"]
+
+[sub_resource type="Resource" id="Resource_7hhj5"]
+script = ExtResource("1_jjh5j")
+proficiency = Array[StringName]([&"martial"])
+
+[sub_resource type="Resource" id="Resource_ii5sq"]
+script = ExtResource("3_ifvg0")
+damage = "1d10"
+damage_type = &"slashing"
+properties = Array[StringName]([&"heavy", &"reach", &"two_handed"])
+range_normal_ft = 10
+reach_ft = 10
+range_units = 2.6
+mastery = &"graze"
+category = &"martial"
+
+[resource]
+script = ExtResource("2_k01vd")
+id = &"glaive"
+display_name = "Глефа"
+display_name_en = "Glaive"
+category = 0
+subcategory = &"martial_melee"
+weight_lb = 6.0
+value_cp = 2000
+equip_slots = Array[int]([10, 11])
+requirements = SubResource("Resource_7hhj5")
+weapon = SubResource("Resource_ii5sq")

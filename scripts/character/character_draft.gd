@@ -489,7 +489,7 @@ func has_equipment(item_id: StringName) -> bool:
 
 func _equipped_armor_id() -> StringName:
 	for entry in starting_equipment():
-		if ItemCatalog.ARMOR_STATS.has(entry.item_id):
+		if ItemCatalog.is_body_armor(entry.item_id):
 			return entry.item_id
 	return &""
 

@@ -200,6 +200,13 @@ static func armor_class(
 	unarmored_modifier: int,
 	allows_shield: bool
 ) -> int:
+	var definition := ItemDatabase.find(armor_id)
+	if definition != null and definition.armor != null \
+			and definition.armor.armor_type != &"shield":
+		var profile := definition.armor
+		var dex_part := dex_modifier if profile.dex_cap < 0 else mini(dex_modifier, profile.dex_cap)
+		return profile.base_ac + dex_part + (SHIELD_BONUS if has_shield else 0)
+
 	if ARMOR_STATS.has(armor_id):
 		var row: Array = ARMOR_STATS[armor_id]
 		var dex_part := dex_modifier if int(row[1]) < 0 else mini(dex_modifier, int(row[1]))
@@ -211,6 +218,13 @@ static func armor_class(
 	if has_shield:
 		base += SHIELD_BONUS
 	return base
+
+
+## True for body armor (light/medium/heavy), false for shields and non-armor.
+static func is_body_armor(item_id: StringName) -> bool:
+	var definition := ItemDatabase.find(item_id)
+	return definition != null and definition.armor != null \
+		and definition.armor.armor_type != &"shield"
 
 
 static func stack_size(item_id: StringName) -> int:

@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/armor_profile.gd" id="1_psnc6"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="2_5ce3c"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="3_h6j4h"]
+
+[sub_resource type="Resource" id="Resource_7g8x4"]
+script = ExtResource("1_psnc6")
+base_ac = 11
+stealth_disadvantage = true
+don_time = "1 минута"
+doff_time = "1 минута"
+
+[sub_resource type="Resource" id="Resource_ax3a3"]
+script = ExtResource("2_5ce3c")
+proficiency = Array[StringName]([&"light_armor"])
+
+[resource]
+script = ExtResource("3_h6j4h")
+id = &"padded_armor"
+display_name = "Стёганый доспех"
+display_name_en = "Padded Armor"
+category = 1
+subcategory = &"light"
+weight_lb = 8.0
+value_cp = 500
+equip_slots = Array[int]([3])
+requirements = SubResource("Resource_ax3a3")
+armor = SubResource("Resource_7g8x4")

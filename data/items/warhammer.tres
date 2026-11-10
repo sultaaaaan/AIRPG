@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_7bgyj"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_0t575"]
+[ext_resource type="Script" path="res://scripts/items/weapon_profile.gd" id="3_6qjrq"]
+
+[sub_resource type="Resource" id="Resource_2274k"]
+script = ExtResource("1_7bgyj")
+proficiency = Array[StringName]([&"martial"])
+
+[sub_resource type="Resource" id="Resource_rmnxp"]
+script = ExtResource("3_6qjrq")
+damage = "1d8"
+damage_type = &"bludgeoning"
+properties = Array[StringName]([&"versatile"])
+versatile_damage = "1d10"
+range_normal_ft = 5
+reach_ft = 5
+range_units = 2.2
+mastery = &"push"
+category = &"martial"
+
+[resource]
+script = ExtResource("2_0t575")
+id = &"warhammer"
+display_name = "Боевой молот"
+display_name_en = "Warhammer"
+category = 0
+subcategory = &"martial_melee"
+weight_lb = 5.0
+value_cp = 1500
+equip_slots = Array[int]([10, 11])
+requirements = SubResource("Resource_2274k")
+weapon = SubResource("Resource_rmnxp")

@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_at3mr"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_n24pf"]
+[ext_resource type="Script" path="res://scripts/items/weapon_profile.gd" id="3_xqkcf"]
+
+[sub_resource type="Resource" id="Resource_850ko"]
+script = ExtResource("1_at3mr")
+proficiency = Array[StringName]([&"martial"])
+
+[sub_resource type="Resource" id="Resource_n4we8"]
+script = ExtResource("3_xqkcf")
+damage = "1d6"
+damage_type = &"piercing"
+properties = Array[StringName]([&"ammunition", &"light", &"loading"])
+range_normal_ft = 30
+range_long_ft = 120
+range_units = 12.0
+ammunition_id = &"crossbow_bolts"
+mastery = &"vex"
+ability = &"dexterity"
+category = &"martial"
+ranged = true
+
+[resource]
+script = ExtResource("2_n24pf")
+id = &"hand_crossbow"
+display_name = "Ручной арбалет"
+display_name_en = "Hand Crossbow"
+category = 0
+subcategory = &"martial_ranged"
+weight_lb = 3.0
+value_cp = 7500
+equip_slots = Array[int]([10, 11])
+requirements = SubResource("Resource_850ko")
+weapon = SubResource("Resource_n4we8")

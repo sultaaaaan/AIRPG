@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_fdqqo"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_yrtwp"]
+[ext_resource type="Script" path="res://scripts/items/weapon_profile.gd" id="3_5yqx5"]
+
+[sub_resource type="Resource" id="Resource_w40vy"]
+script = ExtResource("1_fdqqo")
+proficiency = Array[StringName]([&"martial"])
+
+[sub_resource type="Resource" id="Resource_48yap"]
+script = ExtResource("3_5yqx5")
+damage = "1d8"
+damage_type = &"piercing"
+range_normal_ft = 5
+reach_ft = 5
+range_units = 2.2
+mastery = &"sap"
+category = &"martial"
+
+[resource]
+script = ExtResource("2_yrtwp")
+id = &"morningstar"
+display_name = "Моргенштерн"
+display_name_en = "Morningstar"
+category = 0
+subcategory = &"martial_melee"
+weight_lb = 4.0
+value_cp = 1500
+equip_slots = Array[int]([10, 11])
+requirements = SubResource("Resource_w40vy")
+weapon = SubResource("Resource_48yap")

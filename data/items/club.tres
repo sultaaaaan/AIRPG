@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_yqyej"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_7l3uu"]
+[ext_resource type="Script" path="res://scripts/items/weapon_profile.gd" id="3_mhen5"]
+
+[sub_resource type="Resource" id="Resource_mp0yy"]
+script = ExtResource("1_yqyej")
+proficiency = Array[StringName]([&"simple"])
+
+[sub_resource type="Resource" id="Resource_7hgxv"]
+script = ExtResource("3_mhen5")
+damage = "1d4"
+damage_type = &"bludgeoning"
+properties = Array[StringName]([&"light"])
+range_normal_ft = 5
+reach_ft = 5
+range_units = 2.0
+mastery = &"slow"
+
+[resource]
+script = ExtResource("2_7l3uu")
+id = &"club"
+display_name = "Дубинка"
+display_name_en = "Club"
+category = 0
+subcategory = &"simple_melee"
+weight_lb = 2.0
+value_cp = 10
+equip_slots = Array[int]([10, 11])
+requirements = SubResource("Resource_mp0yy")
+weapon = SubResource("Resource_7hgxv")

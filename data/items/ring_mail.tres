@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/armor_profile.gd" id="1_qp1tp"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="2_hpu6w"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="3_csa3q"]
+
+[sub_resource type="Resource" id="Resource_uj8f5"]
+script = ExtResource("1_qp1tp")
+armor_type = &"heavy"
+base_ac = 14
+dex_cap = 0
+stealth_disadvantage = true
+don_time = "10 минут"
+doff_time = "5 минут"
+
+[sub_resource type="Resource" id="Resource_lojsd"]
+script = ExtResource("2_hpu6w")
+proficiency = Array[StringName]([&"heavy_armor"])
+
+[resource]
+script = ExtResource("3_csa3q")
+id = &"ring_mail"
+display_name = "Кольчатый доспех"
+display_name_en = "Ring Mail"
+category = 1
+subcategory = &"heavy"
+weight_lb = 40.0
+value_cp = 3000
+equip_slots = Array[int]([3])
+requirements = SubResource("Resource_lojsd")
+armor = SubResource("Resource_uj8f5")

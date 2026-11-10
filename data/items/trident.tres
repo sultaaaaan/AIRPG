@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_kvynq"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_qvvrq"]
+[ext_resource type="Script" path="res://scripts/items/weapon_profile.gd" id="3_3qax8"]
+
+[sub_resource type="Resource" id="Resource_0s7hp"]
+script = ExtResource("1_kvynq")
+proficiency = Array[StringName]([&"martial"])
+
+[sub_resource type="Resource" id="Resource_nf02n"]
+script = ExtResource("3_3qax8")
+damage = "1d8"
+damage_type = &"piercing"
+properties = Array[StringName]([&"thrown", &"versatile"])
+versatile_damage = "1d10"
+range_normal_ft = 20
+range_long_ft = 60
+reach_ft = 5
+range_units = 2.2
+mastery = &"topple"
+category = &"martial"
+
+[resource]
+script = ExtResource("2_qvvrq")
+id = &"trident"
+display_name = "Трезубец"
+display_name_en = "Trident"
+category = 0
+subcategory = &"martial_melee"
+weight_lb = 4.0
+value_cp = 500
+equip_slots = Array[int]([10, 11])
+requirements = SubResource("Resource_0s7hp")
+weapon = SubResource("Resource_nf02n")

@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_bin12"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_hfk7n"]
+[ext_resource type="Script" path="res://scripts/items/weapon_profile.gd" id="3_j6nhp"]
+
+[sub_resource type="Resource" id="Resource_lv0px"]
+script = ExtResource("1_bin12")
+proficiency = Array[StringName]([&"martial"])
+
+[sub_resource type="Resource" id="Resource_leh6b"]
+script = ExtResource("3_j6nhp")
+damage = "1d10"
+damage_type = &"piercing"
+properties = Array[StringName]([&"ammunition", &"heavy", &"loading", &"two_handed"])
+range_normal_ft = 100
+range_long_ft = 400
+range_units = 12.0
+ammunition_id = &"crossbow_bolts"
+mastery = &"push"
+ability = &"dexterity"
+category = &"martial"
+ranged = true
+
+[resource]
+script = ExtResource("2_hfk7n")
+id = &"heavy_crossbow"
+display_name = "Тяжёлый арбалет"
+display_name_en = "Heavy Crossbow"
+category = 0
+subcategory = &"martial_ranged"
+weight_lb = 18.0
+value_cp = 5000
+equip_slots = Array[int]([10, 11])
+requirements = SubResource("Resource_lv0px")
+weapon = SubResource("Resource_leh6b")

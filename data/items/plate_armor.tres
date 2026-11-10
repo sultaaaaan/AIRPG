@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/armor_profile.gd" id="1_cwr4n"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="2_1pgtj"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="3_5cjg7"]
+
+[sub_resource type="Resource" id="Resource_dppp2"]
+script = ExtResource("1_cwr4n")
+armor_type = &"heavy"
+base_ac = 18
+dex_cap = 0
+strength_req = 15
+stealth_disadvantage = true
+don_time = "10 минут"
+doff_time = "5 минут"
+
+[sub_resource type="Resource" id="Resource_6vo5d"]
+script = ExtResource("2_1pgtj")
+proficiency = Array[StringName]([&"heavy_armor"])
+strength = 15
+
+[resource]
+script = ExtResource("3_5cjg7")
+id = &"plate_armor"
+display_name = "Латный доспех"
+display_name_en = "Plate Armor"
+category = 1
+subcategory = &"heavy"
+weight_lb = 65.0
+value_cp = 150000
+equip_slots = Array[int]([3])
+requirements = SubResource("Resource_6vo5d")
+armor = SubResource("Resource_dppp2")

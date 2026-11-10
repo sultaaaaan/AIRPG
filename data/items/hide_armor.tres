@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/armor_profile.gd" id="1_c82x0"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="2_ffbyq"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="3_gdho4"]
+
+[sub_resource type="Resource" id="Resource_i1hlu"]
+script = ExtResource("1_c82x0")
+armor_type = &"medium"
+base_ac = 12
+dex_cap = 2
+don_time = "5 минут"
+doff_time = "1 минута"
+
+[sub_resource type="Resource" id="Resource_05r1o"]
+script = ExtResource("2_ffbyq")
+proficiency = Array[StringName]([&"medium_armor"])
+
+[resource]
+script = ExtResource("3_gdho4")
+id = &"hide_armor"
+display_name = "Шкурный доспех"
+display_name_en = "Hide Armor"
+category = 1
+subcategory = &"medium"
+weight_lb = 12.0
+value_cp = 1000
+equip_slots = Array[int]([3])
+requirements = SubResource("Resource_05r1o")
+armor = SubResource("Resource_i1hlu")

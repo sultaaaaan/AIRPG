@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_7ee4s"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_7dyph"]
+[ext_resource type="Script" path="res://scripts/items/weapon_profile.gd" id="3_s6v1i"]
+
+[sub_resource type="Resource" id="Resource_ytub6"]
+script = ExtResource("1_7ee4s")
+proficiency = Array[StringName]([&"martial"])
+
+[sub_resource type="Resource" id="Resource_hy6he"]
+script = ExtResource("3_s6v1i")
+damage = "1d4"
+damage_type = &"slashing"
+properties = Array[StringName]([&"finesse", &"reach"])
+range_normal_ft = 10
+reach_ft = 10
+range_units = 2.6
+mastery = &"slow"
+category = &"martial"
+
+[resource]
+script = ExtResource("2_7dyph")
+id = &"whip"
+display_name = "Кнут"
+display_name_en = "Whip"
+category = 0
+subcategory = &"martial_melee"
+weight_lb = 3.0
+value_cp = 200
+equip_slots = Array[int]([10, 11])
+requirements = SubResource("Resource_ytub6")
+weapon = SubResource("Resource_hy6he")

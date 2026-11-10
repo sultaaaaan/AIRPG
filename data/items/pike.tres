@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_5pyd7"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_22nlq"]
+[ext_resource type="Script" path="res://scripts/items/weapon_profile.gd" id="3_qicfq"]
+
+[sub_resource type="Resource" id="Resource_4kbol"]
+script = ExtResource("1_5pyd7")
+proficiency = Array[StringName]([&"martial"])
+
+[sub_resource type="Resource" id="Resource_wk87c"]
+script = ExtResource("3_qicfq")
+damage = "1d10"
+damage_type = &"piercing"
+properties = Array[StringName]([&"heavy", &"reach", &"two_handed"])
+range_normal_ft = 10
+reach_ft = 10
+range_units = 2.6
+mastery = &"push"
+category = &"martial"
+
+[resource]
+script = ExtResource("2_22nlq")
+id = &"pike"
+display_name = "Пика"
+display_name_en = "Pike"
+category = 0
+subcategory = &"martial_melee"
+weight_lb = 18.0
+value_cp = 500
+equip_slots = Array[int]([10, 11])
+requirements = SubResource("Resource_4kbol")
+weapon = SubResource("Resource_wk87c")

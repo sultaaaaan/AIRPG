@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_fgwwh"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_sdho8"]
+[ext_resource type="Script" path="res://scripts/items/weapon_profile.gd" id="3_i1x3f"]
+
+[sub_resource type="Resource" id="Resource_c5dsg"]
+script = ExtResource("1_fgwwh")
+proficiency = Array[StringName]([&"martial"])
+
+[sub_resource type="Resource" id="Resource_5fcc3"]
+script = ExtResource("3_i1x3f")
+damage = "1d12"
+damage_type = &"piercing"
+properties = Array[StringName]([&"heavy", &"reach", &"two_handed"])
+range_normal_ft = 10
+reach_ft = 10
+range_units = 2.6
+mastery = &"topple"
+category = &"martial"
+
+[resource]
+script = ExtResource("2_sdho8")
+id = &"lance"
+display_name = "Ланс"
+display_name_en = "Lance"
+category = 0
+subcategory = &"martial_melee"
+weight_lb = 6.0
+value_cp = 1000
+equip_slots = Array[int]([10, 11])
+requirements = SubResource("Resource_c5dsg")
+weapon = SubResource("Resource_5fcc3")

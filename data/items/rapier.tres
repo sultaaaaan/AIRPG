@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_m1a5h"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_fnvqx"]
+[ext_resource type="Script" path="res://scripts/items/weapon_profile.gd" id="3_n4agi"]
+
+[sub_resource type="Resource" id="Resource_vqtvt"]
+script = ExtResource("1_m1a5h")
+proficiency = Array[StringName]([&"martial"])
+
+[sub_resource type="Resource" id="Resource_530gg"]
+script = ExtResource("3_n4agi")
+damage = "1d8"
+damage_type = &"piercing"
+properties = Array[StringName]([&"finesse"])
+range_normal_ft = 5
+reach_ft = 5
+range_units = 2.2
+mastery = &"vex"
+category = &"martial"
+
+[resource]
+script = ExtResource("2_fnvqx")
+id = &"rapier"
+display_name = "Рапира"
+display_name_en = "Rapier"
+category = 0
+subcategory = &"martial_melee"
+weight_lb = 2.0
+value_cp = 2500
+equip_slots = Array[int]([10, 11])
+requirements = SubResource("Resource_vqtvt")
+weapon = SubResource("Resource_530gg")
