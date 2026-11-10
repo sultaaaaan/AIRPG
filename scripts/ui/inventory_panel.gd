@@ -39,11 +39,22 @@ var _details_label: Label
 var _primary_button: Button
 var _secondary_button: Button
 var _drop_button: Button
+var _attune_button: Button
+var _short_rest_button: Button
+var _long_rest_button: Button
+var _rest_cancel_button: Button
+var _rest_bar: ProgressBar
+var _rest_label: Label
 
 
 func _ready() -> void:
 	visible = false
 	_build_ui()
+
+
+func _process(_delta: float) -> void:
+	if visible and _player != null and _player.is_resting():
+		_refresh_rest_progress()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -63,6 +74,10 @@ func bind_player(hero: PlayerCharacter) -> void:
 			_player.inventory.changed.disconnect(_on_inventory_changed)
 		if _player.equipment_error.is_connected(_on_equipment_error):
 			_player.equipment_error.disconnect(_on_equipment_error)
+		if _player.rest_changed.is_connected(_on_rest_changed):
+			_player.rest_changed.disconnect(_on_rest_changed)
+		if _player.rest_error.is_connected(_on_rest_error):
+			_player.rest_error.disconnect(_on_rest_error)
 		if _player.health_changed.is_connected(_on_character_changed):
 			_player.health_changed.disconnect(_on_character_changed)
 		if _player.abilities_changed.is_connected(_on_character_changed):
@@ -73,6 +88,8 @@ func bind_player(hero: PlayerCharacter) -> void:
 	_player.equipment_changed.connect(_on_equipment_changed)
 	_player.inventory.changed.connect(_on_inventory_changed)
 	_player.equipment_error.connect(_on_equipment_error)
+	_player.rest_changed.connect(_on_rest_changed)
+	_player.rest_error.connect(_on_rest_error)
 	_player.health_changed.connect(_on_character_changed)
 	_player.abilities_changed.connect(_on_character_changed)
 	if visible:
@@ -154,6 +171,82 @@ func _on_inventory_changed() -> void:
 func _on_equipment_error(message: String) -> void:
 	if visible:
 		_details_label.text = "Нельзя: %s" % message
+
+
+func _on_rest_changed() -> void:
+	if visible:
+		_refresh()
+
+
+func _on_rest_error(message: String) -> void:
+	if visible:
+		_rest_label.text = message
+
+
+func _refresh_rest() -> void:
+	if _short_rest_button == null:
+		return
+	if _player == null:
+		_short_rest_button.visible = false
+		_long_rest_button.visible = false
+		_rest_cancel_button.visible = false
+		_rest_bar.visible = false
+		_rest_label.text = ""
+		return
+
+	var resting := _player.is_resting()
+	_short_rest_button.visible = not resting
+	_long_rest_button.visible = not resting
+	_rest_cancel_button.visible = resting
+	_rest_bar.visible = resting
+	if resting:
+		_refresh_rest_progress()
+		return
+
+	var short_check := _player.can_start_rest(RestController.State.SHORT)
+	var long_check := _player.can_start_rest(RestController.State.LONG)
+	var short_ok := bool(short_check.get("ok", false))
+	var long_ok := bool(long_check.get("ok", false))
+	_short_rest_button.disabled = not short_ok
+	_long_rest_button.disabled = not long_ok
+	_short_rest_button.tooltip_text = "" if short_ok else RestController.reason_text(
+		StringName(str(short_check.get("reason", &"")))
+	)
+	_long_rest_button.tooltip_text = "" if long_ok else RestController.reason_text(
+		StringName(str(long_check.get("reason", &"")))
+	)
+
+	if not short_ok:
+		_rest_label.text = RestController.reason_text(
+			StringName(str(short_check.get("reason", &"")))
+		)
+	elif not long_ok:
+		_rest_label.text = "Длинный: %s" % RestController.reason_text(
+			StringName(str(long_check.get("reason", &"")))
+		)
+	else:
+		_rest_label.text = "Короткий 60 с · длинный 180 с в лагере, раз за матч"
+
+
+func _refresh_rest_progress() -> void:
+	if _player == null or _rest_bar == null:
+		return
+	var total := maxf(1.0, _player.rest_duration_seconds())
+	var remaining := _player.rest_remaining_seconds()
+	_rest_bar.max_value = total
+	_rest_bar.value = remaining
+	var kind := "Короткий" if _player.rest.state == RestController.State.SHORT else "Длинный"
+	_rest_label.text = "%s отдых · %d с" % [kind, int(ceil(remaining))]
+
+
+func _on_rest_pressed(kind: int) -> void:
+	if _player != null:
+		_player.request_rest(kind)
+
+
+func _on_cancel_rest_pressed() -> void:
+	if _player != null:
+		_player.request_cancel_rest()
 
 
 func _on_container_changed() -> void:
@@ -265,6 +358,40 @@ func _build_ui() -> void:
 	_level_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	character_box.add_child(_level_hint)
 
+	character_box.add_child(_section_label("ОТДЫХ"))
+	var rest_buttons := HBoxContainer.new()
+	rest_buttons.add_theme_constant_override("separation", 6)
+	character_box.add_child(rest_buttons)
+	_short_rest_button = Button.new()
+	_short_rest_button.text = "Короткий"
+	_short_rest_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_short_rest_button.pressed.connect(
+		_on_rest_pressed.bind(RestController.State.SHORT)
+	)
+	rest_buttons.add_child(_short_rest_button)
+	_long_rest_button = Button.new()
+	_long_rest_button.text = "Длинный"
+	_long_rest_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_long_rest_button.pressed.connect(
+		_on_rest_pressed.bind(RestController.State.LONG)
+	)
+	rest_buttons.add_child(_long_rest_button)
+	_rest_bar = ProgressBar.new()
+	_rest_bar.min_value = 0.0
+	_rest_bar.max_value = 1.0
+	_rest_bar.show_percentage = false
+	_rest_bar.custom_minimum_size = Vector2(0, 14)
+	character_box.add_child(_rest_bar)
+	_rest_label = Label.new()
+	_rest_label.add_theme_font_size_override("font_size", 11)
+	_rest_label.add_theme_color_override("font_color", MUTED)
+	_rest_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	character_box.add_child(_rest_label)
+	_rest_cancel_button = Button.new()
+	_rest_cancel_button.text = "Отменить отдых"
+	_rest_cancel_button.pressed.connect(_on_cancel_rest_pressed)
+	character_box.add_child(_rest_cancel_button)
+
 	# Centre: equipment slots
 	var equipment_panel := PanelContainer.new()
 	equipment_panel.custom_minimum_size = Vector2(330, 0)
@@ -343,6 +470,8 @@ func _build_ui() -> void:
 	details.add_child(_secondary_button)
 	_drop_button = _action_button("Выбросить", _on_drop_pressed)
 	details.add_child(_drop_button)
+	_attune_button = _action_button("Настроиться", _on_attune_pressed)
+	details.add_child(_attune_button)
 
 	var hint := Label.new()
 	hint.text = "I или Esc — закрыть · клик — выбрать · перетаскивание — экипировать/переложить"
@@ -407,6 +536,7 @@ func _refresh() -> void:
 		_external_panel.visible = false
 		_add_empty_slots(_backpack_grid, Inventory.MAX_SLOTS)
 		_clear_details()
+		_refresh_rest()
 		return
 
 	_gold_label.text = "Золото: %d" % _player.inventory.gold
@@ -417,6 +547,7 @@ func _refresh() -> void:
 	_fill_backpack()
 	_refresh_external()
 	_clear_details()
+	_refresh_rest()
 
 
 func _build_character_text() -> String:
@@ -679,6 +810,7 @@ func _update_details() -> void:
 	_primary_button.visible = false
 	_secondary_button.visible = false
 	_drop_button.visible = false
+	_attune_button.visible = false
 
 	match source:
 		"player":
@@ -691,6 +823,24 @@ func _update_details() -> void:
 				_secondary_button.disabled = not _player.is_alive
 			_drop_button.visible = true
 			_drop_button.disabled = not _player.is_alive
+			var uid := int(_selection.get("uid", 0))
+			if _player.is_attunable(uid):
+				_attune_button.visible = true
+				_attune_button.tooltip_text = ""
+				if _player.is_attuned(uid):
+					_attune_button.text = "Настроено"
+					_attune_button.disabled = true
+				elif _player.is_attunement_pending(uid):
+					_attune_button.text = "После отдыха"
+					_attune_button.disabled = true
+				else:
+					var check := _player.can_attune(uid)
+					_attune_button.text = "Настроиться"
+					_attune_button.disabled = not bool(check.get("ok", false))
+					if _attune_button.disabled:
+						_attune_button.tooltip_text = RestController.reason_text(
+							StringName(str(check.get("reason", &"")))
+						)
 		"equipment":
 			_primary_button.visible = true
 			_primary_button.text = "Снять"
@@ -713,6 +863,8 @@ func _clear_details() -> void:
 	_secondary_button.disabled = false
 	_drop_button.visible = false
 	_drop_button.disabled = false
+	_attune_button.visible = false
+	_attune_button.disabled = false
 
 
 func _on_primary_pressed() -> void:
@@ -744,6 +896,12 @@ func _on_drop_pressed() -> void:
 	if str(_selection.get("source", "")) != "player":
 		return
 	_player.request_drop(int(_selection.get("uid", 0)), int(_selection["quantity"]))
+
+
+func _on_attune_pressed() -> void:
+	if _selection.is_empty() or _player == null:
+		return
+	_player.request_attune(int(_selection.get("uid", 0)))
 
 
 # --- level up ---------------------------------------------------------------

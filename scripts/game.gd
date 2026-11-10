@@ -7,6 +7,9 @@ const PICKUP_SCENE: PackedScene = preload("res://scenes/ItemPickup.tscn")
 ## Height 14 and 9 units behind produce a ~58 degree downward view.
 const CAMERA_OFFSET := Vector3(0.0, 14.0, 9.0)
 const CAMERA_FOLLOW_SPEED := 8.0
+## Long rest is only available inside this camp circle.
+const CAMP_POSITION := Vector3(-14.0, 0.0, 0.0)
+const CAMP_RADIUS := 3.5
 
 @onready var spawner: MultiplayerSpawner = $MultiplayerSpawner
 @onready var players_root: Node3D = $Players
@@ -46,6 +49,7 @@ func _ready() -> void:
 	NetworkManager.disconnected.connect(_on_network_disconnected)
 	inventory_panel.toggled.connect(_on_inventory_toggled)
 	inventory_button.pressed.connect(_toggle_inventory)
+	_add_camp_marker()
 
 	if NetworkManager.is_online() and not NetworkManager.is_host():
 		# Client: tell the server this scene (and its spawner) exists.
@@ -84,6 +88,45 @@ func _find_local_player() -> PlayerCharacter:
 		if child is PlayerCharacter and child.is_multiplayer_authority():
 			return child
 	return null
+
+
+func is_in_camp(position: Vector3) -> bool:
+	var flat := Vector2(
+		position.x - CAMP_POSITION.x,
+		position.z - CAMP_POSITION.z
+	)
+	return flat.length() <= CAMP_RADIUS
+
+
+func _add_camp_marker() -> void:
+	var marker := Node3D.new()
+	marker.name = "Camp"
+	marker.position = CAMP_POSITION
+	add_child(marker)
+
+	var ring := MeshInstance3D.new()
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = CAMP_RADIUS
+	mesh.bottom_radius = CAMP_RADIUS
+	mesh.height = 0.05
+	mesh.radial_segments = 32
+	ring.mesh = mesh
+	ring.position = Vector3(0.0, 0.03, 0.0)
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.95, 0.55, 0.15, 0.35)
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	ring.material_override = material
+	marker.add_child(ring)
+
+	var label := Label3D.new()
+	label.text = "ЛАГЕРЬ"
+	label.position = Vector3(0.0, 1.4, 0.0)
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.font_size = 48
+	label.outline_size = 12
+	label.modulate = Color(1.0, 0.85, 0.4)
+	marker.add_child(label)
 
 
 # --- UI binding --------------------------------------------------------------

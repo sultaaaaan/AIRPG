@@ -13,6 +13,8 @@ extends Creature
 signal combat_message(text: String, hit: bool)
 signal equipment_changed
 signal equipment_error(message: String)
+signal rest_changed
+signal rest_error(message: String)
 ## Emitted whenever an ability state (uses, cooldown, buff) changes.
 signal abilities_changed
 
@@ -70,6 +72,9 @@ var unarmored_defense_allows_shield: bool = true
 var inventory: Inventory = Inventory.new()
 ## Equipped uids. The *_id fields below are a cache for combat and UI.
 var equipment: EquipmentState = EquipmentState.new()
+## Short/long rest timer and queued attunements.
+var rest: RestController = RestController.new()
+var _rest_start_position: Vector3 = Vector3.ZERO
 ## Set by the inventory panel; while open, the attack key is ignored.
 var inventory_open: bool = false
 
@@ -335,6 +340,8 @@ func _physics_process(delta: float) -> void:
 
 func _process(delta: float) -> void:
 	super._process(delta)
+	if _is_server_context():
+		_tick_rest()
 	# Only remote copies interpolate; the authority is driven by physics.
 	if _is_authority() or not _has_remote_target:
 		return
@@ -450,6 +457,7 @@ func request_ability(ability_id: StringName) -> void:
 	var sender := multiplayer.get_remote_sender_id()
 	if sender != 0 and sender != get_multiplayer_authority():
 		return
+	_cancel_rest(&"action")
 	var manager = get_combat_manager()
 	if manager != null and manager.active:
 		return
@@ -897,6 +905,286 @@ func _revalidate_equipment() -> void:
 		equipment_changed.emit()
 
 
+# --- rest -------------------------------------------------------------------
+
+func request_rest(kind: int) -> void:
+	if not _is_authority() or not is_alive:
+		return
+	if multiplayer.is_server():
+		_request_rest(kind)
+	else:
+		_request_rest.rpc_id(1, kind)
+
+
+@rpc("any_peer", "reliable")
+func _request_rest(kind: int) -> void:
+	if not multiplayer.is_server() or not is_alive:
+		return
+	var sender := multiplayer.get_remote_sender_id()
+	if sender != 0 and sender != get_multiplayer_authority():
+		return
+	var check := can_start_rest(kind)
+	if not bool(check.get("ok", false)):
+		_send_rest_error(StringName(str(check.get("reason", &"already_resting"))))
+		return
+	var now := Time.get_ticks_msec()
+	if not rest.start(kind, now):
+		_send_rest_error(&"already_resting")
+		return
+	_rest_start_position = global_position
+	_broadcast_rest()
+
+
+func request_cancel_rest() -> void:
+	if not _is_authority() or not is_alive:
+		return
+	if multiplayer.is_server():
+		_request_cancel_rest()
+	else:
+		_request_cancel_rest.rpc_id(1)
+
+
+@rpc("any_peer", "reliable")
+func _request_cancel_rest() -> void:
+	if not multiplayer.is_server():
+		return
+	var sender := multiplayer.get_remote_sender_id()
+	if sender != 0 and sender != get_multiplayer_authority():
+		return
+	if rest.is_resting():
+		rest.cancel()
+		_broadcast_rest()
+
+
+func request_attune(uid: int) -> void:
+	if not _is_authority() or not is_alive:
+		return
+	if multiplayer.is_server():
+		_request_attune(uid)
+	else:
+		_request_attune.rpc_id(1, uid)
+
+
+@rpc("any_peer", "reliable")
+func _request_attune(uid: int) -> void:
+	if not multiplayer.is_server() or not is_alive:
+		return
+	var sender := multiplayer.get_remote_sender_id()
+	if sender != 0 and sender != get_multiplayer_authority():
+		return
+	var check := can_attune(uid)
+	if not bool(check.get("ok", false)):
+		_send_rest_error(StringName(str(check.get("reason", &"not_short_rest"))))
+		return
+	rest.queue_attunement(uid)
+	_broadcast_rest()
+
+
+func can_start_rest(kind: int) -> Dictionary:
+	if not is_alive:
+		return _rest_result(false, &"dead")
+	if rest.is_resting():
+		return _rest_result(false, &"already_resting")
+	if in_combat:
+		return _rest_result(false, &"in_combat")
+	if find_nearest_hostile(12.0) != null:
+		return _rest_result(false, &"enemies_near")
+	if kind == RestController.State.LONG:
+		if rest.long_rest_used:
+			return _rest_result(false, &"long_used")
+		if not _in_camp():
+			return _rest_result(false, &"not_in_camp")
+	elif kind != RestController.State.SHORT:
+		return _rest_result(false, &"already_resting")
+	return _rest_result(true, &"")
+
+
+func can_attune(uid: int) -> Dictionary:
+	if rest.state != RestController.State.SHORT:
+		return _rest_result(false, &"not_short_rest")
+	var instance := inventory.find_uid(uid)
+	if instance == null:
+		return _rest_result(false, &"not_owned")
+	if equipment.is_attuned(uid) or uid in rest.pending_attunements:
+		return _rest_result(false, &"already_attuned")
+	if equipment.attuned.size() + rest.pending_attunements.size() >= EquipmentState.MAX_ATTUNED:
+		return _rest_result(false, &"attunement_full")
+	for pending_uid in rest.pending_attunements:
+		var other := inventory.find_uid(int(pending_uid))
+		if other != null and other.def_id == instance.def_id:
+			return _rest_result(false, &"already_attuned")
+	if not equipment.can_attune(instance, inventory):
+		return _rest_result(false, &"not_attunable")
+	return _rest_result(true, &"")
+
+
+func is_resting() -> bool:
+	return rest.is_resting()
+
+
+func rest_remaining_seconds() -> float:
+	return rest.remaining_seconds(Time.get_ticks_msec())
+
+
+func rest_duration_seconds() -> float:
+	return RestController.duration_seconds(rest.state)
+
+
+func long_rest_used() -> bool:
+	return rest.long_rest_used
+
+
+func is_attuned(uid: int) -> bool:
+	return equipment.is_attuned(uid)
+
+
+func is_attunable(uid: int) -> bool:
+	var instance := inventory.find_uid(uid)
+	if instance == null:
+		return false
+	var definition := ItemDatabase.find(instance.def_id)
+	return definition != null and definition.magic != null \
+		and definition.magic.requires_attunement
+
+
+func is_attunement_pending(uid: int) -> bool:
+	return uid in rest.pending_attunements
+
+
+func _tick_rest() -> void:
+	if not rest.is_resting():
+		return
+	if in_combat:
+		_cancel_rest(&"in_combat")
+		return
+	if _flat_distance_to(_rest_start_position) > 0.5:
+		_cancel_rest(&"moved")
+		return
+	var completed := rest.tick(Time.get_ticks_msec())
+	if completed != RestController.State.NONE:
+		_complete_rest(completed)
+
+
+func _complete_rest(kind: int) -> void:
+	if kind == RestController.State.SHORT:
+		_apply_pending_attunements()
+		abilities.restore_short_rest()
+		_restore_item_charges(true)
+		_notify_attacker("Короткий отдых завершён.", true)
+	else:
+		if multiplayer.has_multiplayer_peer() and not multiplayer.get_peers().is_empty():
+			receive_heal.rpc(max_hp)
+		else:
+			heal(max_hp)
+		clear_statuses()
+		abilities.reset_uses()
+		_restore_item_charges(false)
+		_notify_attacker("Длинный отдых завершён.", true)
+	rest.clear_pending()
+	_broadcast_ability_state()
+	_broadcast_rest()
+
+
+func _cancel_rest(reason: StringName) -> void:
+	if not rest.is_resting():
+		return
+	rest.cancel()
+	_broadcast_rest()
+	_send_rest_error(reason)
+
+
+func _apply_pending_attunements() -> void:
+	var applied := false
+	for uid in rest.pending_attunements:
+		var instance := inventory.find_uid(int(uid))
+		if instance != null and equipment.attune(instance, inventory):
+			applied = true
+	if applied:
+		_refresh_equipment_cache()
+		_recalculate_armor_class()
+		equipment_changed.emit()
+		_equipment_sync.rpc(_equipment_payload())
+
+
+func _restore_item_charges(short_rest: bool) -> void:
+	var changed := false
+	for instance in inventory.slots:
+		var definition := ItemDatabase.find(instance.def_id)
+		if definition == null or definition.magic == null:
+			continue
+		var maximum := definition.magic.charges_max
+		if maximum <= 0 or instance.charges >= maximum:
+			continue
+		var should_restore := false
+		if short_rest:
+			should_restore = definition.magic.recharge == ItemTypes.Recharge.SHORT_REST
+		else:
+			should_restore = definition.magic.recharge == ItemTypes.Recharge.DAWN \
+				or definition.magic.recharge == ItemTypes.Recharge.LONG_REST
+		if should_restore:
+			instance.charges = maximum
+			changed = true
+	if changed:
+		_broadcast_inventory()
+
+
+func _in_camp() -> bool:
+	var scene := get_tree().current_scene
+	if scene == null or not scene.has_method("is_in_camp"):
+		scene = null
+		var current: Node = get_parent()
+		while current != null:
+			if current.has_method("is_in_camp"):
+				scene = current
+				break
+			current = current.get_parent()
+	if scene != null:
+		return bool(scene.is_in_camp(global_position))
+	return false
+
+
+func _broadcast_rest() -> void:
+	if multiplayer.has_multiplayer_peer():
+		_rest_sync.rpc(rest.to_payload(Time.get_ticks_msec()))
+	else:
+		rest_changed.emit()
+
+
+@rpc("any_peer", "call_local", "reliable")
+func _rest_sync(data: Dictionary) -> void:
+	if not _rpc_from_server():
+		return
+	rest.apply_payload(data, Time.get_ticks_msec())
+	rest_changed.emit()
+
+
+@rpc("any_peer", "reliable")
+func _rest_error(reason: StringName) -> void:
+	if not _rpc_from_server():
+		return
+	rest_error.emit(RestController.reason_text(reason))
+
+
+func _send_rest_error(reason: StringName) -> void:
+	var target := get_multiplayer_authority()
+	if multiplayer.is_server() and multiplayer.get_unique_id() == target:
+		rest_error.emit(RestController.reason_text(reason))
+	else:
+		_rest_error.rpc_id(target, reason)
+
+
+func _rest_result(ok: bool, reason: StringName) -> Dictionary:
+	return {"ok": ok, "reason": reason}
+
+
+func _on_damaged(_amount: int) -> void:
+	if _is_server_context():
+		_cancel_rest(&"damaged")
+
+
+# --- inventory sync ---------------------------------------------------------
+
+
 ## Server -> everyone: replaces the runtime inventory after a pickup/transfer.
 @rpc("any_peer", "call_local", "reliable")
 func _inventory_sync(data: Dictionary) -> void:
@@ -968,6 +1256,7 @@ func request_attack() -> void:
 	var sender := multiplayer.get_remote_sender_id()
 	if sender != 0 and sender != get_multiplayer_authority():
 		return
+	_cancel_rest(&"action")
 	var manager = get_combat_manager()
 	if manager != null and manager.active:
 		return
@@ -1188,6 +1477,7 @@ func _on_alive_changed(alive: bool) -> void:
 
 
 func _on_death() -> void:
+	_cancel_rest(&"dead")
 	# Death ends Rage and any other timed buff.
 	abilities.clear_buffs()
 	_broadcast_ability_state()

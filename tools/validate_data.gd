@@ -25,6 +25,7 @@ func _initialize() -> void:
 	_smoke_inventory()
 	_smoke_item_instances()
 	_smoke_equipment()
+	_smoke_rest_controller()
 	_smoke_payload()
 	_smoke_abilities()
 
@@ -826,6 +827,59 @@ func _smoke_equipment() -> void:
 		0,
 		"equipment lost armor slot cleared"
 	)
+
+
+## Rest timer and attunement queue without a full scene.
+func _smoke_rest_controller() -> void:
+	var rest := RestController.new()
+	var now := 1000
+	_expect(rest.start(RestController.State.SHORT, now), true, "rest short starts")
+	_expect(rest.is_resting(), true, "rest is running")
+	_expect(rest.remaining_ms(now + 1000), 59000, "rest remaining ms")
+	_expect(
+		rest.tick(now + 59000),
+		RestController.State.NONE,
+		"rest still running"
+	)
+	_expect(
+		rest.tick(now + 60000),
+		RestController.State.SHORT,
+		"rest short completes"
+	)
+	_expect(rest.is_resting(), false, "rest cleared after completion")
+
+	_expect(rest.start(RestController.State.LONG, now), true, "rest long starts")
+	rest.ends_at_ms = now
+	_expect(
+		rest.tick(now),
+		RestController.State.LONG,
+		"rest long completes"
+	)
+	_expect(rest.long_rest_used, true, "rest long marks used")
+	_expect(
+		rest.start(RestController.State.LONG, now),
+		false,
+		"rest long cannot repeat"
+	)
+
+	var queued := RestController.new()
+	queued.start(RestController.State.SHORT, now)
+	queued.queue_attunement(7)
+	var payload := queued.to_payload(now)
+	_expect(payload["state"], RestController.State.SHORT, "rest payload state")
+	var mirror := RestController.new()
+	mirror.apply_payload(payload, now)
+	_expect(mirror.state, RestController.State.SHORT, "rest payload apply state")
+	_expect(mirror.pending_attunements, [7], "rest payload pending attunement")
+	_expect(
+		mirror.remaining_ms(now + 1000),
+		59000,
+		"rest payload remaining"
+	)
+
+	queued.cancel()
+	_expect(queued.is_resting(), false, "rest cancel clears state")
+	_expect(queued.pending_attunements.is_empty(), true, "rest cancel clears pending")
 
 
 ## Ability resources, the runtime component and the character -> ability filter.

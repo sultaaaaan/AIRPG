@@ -118,6 +118,71 @@ func _ready() -> void:
 	combat.end_combat()
 	if combat.active:
 		_fail("combat should end")
+
+	# Rest and attunement flow on the live player node.
+	local.global_position = game.CAMP_POSITION
+	await get_tree().process_frame
+	local.request_rest(RestController.State.SHORT)
+	await get_tree().process_frame
+	if not local.is_resting():
+		_fail("short rest should start")
+	local.rest.ends_at_ms = 0
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if local.is_resting():
+		_fail("short rest should complete")
+
+	local.server_add_item(&"ring_of_protection", "Кольцо защиты", 1)
+	var ring_uid := _uid_for(local, &"ring_of_protection")
+	local.request_rest(RestController.State.SHORT)
+	await get_tree().process_frame
+	local.request_attune(ring_uid)
+	await get_tree().process_frame
+	if not local.is_attunement_pending(ring_uid):
+		_fail("attunement should be queued during a short rest")
+	local.rest.ends_at_ms = 0
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if not local.is_attuned(ring_uid):
+		_fail("attunement should apply when the short rest completes")
+
+	local.set_hp_local(local.max_hp)
+	local.request_rest(RestController.State.SHORT)
+	await get_tree().process_frame
+	local.receive_damage(1)
+	await get_tree().process_frame
+	if local.is_resting():
+		_fail("damage should interrupt rest")
+
+	local.set_hp_local(local.max_hp)
+	local.global_position = game.CAMP_POSITION
+	local.request_rest(RestController.State.SHORT)
+	await get_tree().process_frame
+	local.global_position += Vector3(2.0, 0.0, 0.0)
+	await get_tree().process_frame
+	if local.is_resting():
+		_fail("movement should interrupt rest")
+
+	local.global_position = game.CAMP_POSITION
+	local.set_hp_local(1)
+	await get_tree().process_frame
+	local.request_rest(RestController.State.LONG)
+	await get_tree().process_frame
+	if not local.is_resting():
+		_fail("long rest should start in camp")
+	local.rest.ends_at_ms = 0
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if local.current_hp != local.max_hp:
+		_fail("long rest should restore full HP")
+	if not local.long_rest_used():
+		_fail("long rest should mark the daily use")
+
+	local.request_rest(RestController.State.LONG)
+	await get_tree().process_frame
+	if local.is_resting():
+		_fail("long rest should not repeat in the same match")
+
 	_finish()
 
 
@@ -149,5 +214,5 @@ func _fail(message: String) -> void:
 
 func _finish() -> void:
 	if _failures == 0:
-		print("Combat flow smoke OK")
+		print("Combat and rest flow smoke OK")
 	get_tree().quit(0 if _failures == 0 else 1)

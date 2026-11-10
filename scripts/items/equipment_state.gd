@@ -72,6 +72,10 @@ func is_uid_equipped(uid: int) -> bool:
 	return uid > 0 and slots.values().has(uid)
 
 
+func is_attuned(uid: int) -> bool:
+	return uid in attuned
+
+
 func first_free_slot(allowed: Array[int]) -> int:
 	for slot in allowed:
 		if equipped_uid(slot) == 0:

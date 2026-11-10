@@ -394,6 +394,18 @@ func reset_uses() -> void:
 	state_changed.emit()
 
 
+## Short rest: restores non-spell abilities and cooldowns. Spell slots and
+## spell-slot abilities are refreshed by a long rest.
+func restore_short_rest() -> void:
+	for ability in _abilities:
+		if ability == null or ability.spell_slot_level > 0:
+			continue
+		var key := _resource_key(ability)
+		_uses[key] = int(_uses_max.get(key, ability.max_uses))
+	_cooldowns.clear()
+	state_changed.emit()
+
+
 ## Ends timed effects on death: buffs, pending extra attacks and smite charges.
 func clear_buffs() -> void:
 	if _buffs.is_empty() and _extra_attacks == 0 and _smite_charges == 0:
