@@ -1,0 +1,183 @@
+# Handoff — remaining magic items
+
+Статус на 2026-11-10: **260 предметов**, SRD-манифест **242 covered / 1 pending**
+(`magic_items_remaining`). Крафт, отдых, экипировка, использование и контейнеры
+уже работают. Этот файл — точка входа для новой сессии.
+
+## Как начать новую сессию
+
+1. Открой проект и прочитай этот файл.
+2. Проверь текущее состояние:
+
+```bash
+godot --headless --path . --script res://tools/validate_data.gd
+godot --headless --path . res://tools/CombatFlowSmoke.tscn
+godot --headless --path . res://tools/UiSmoke.tscn
+```
+
+3. Разбей `magic_items_remaining` на под-батчи по 20–30 предметов.
+4. Для каждого батча: JSON → генератор → валидатор → smoke-тесты → коммит.
+5. В конце закрой `magic_items_remaining` (удали pending-батч).
+
+## Где что лежит
+
+| Путь | Назначение |
+|---|---|
+| `data/items/source/magic_items.json` | Основная масса магических предметов |
+| `data/items/source/weapons.json` | Магическое оружие (категория `weapon`) |
+| `data/items/source/armor.json` | Магическая броня и щиты (категория `armor`) |
+| `data/items/source/consumables.json` | Зелья и свитки |
+| `data/items/srd_manifest.json` | Покрытие SRD; здесь живёт `magic_items_remaining` |
+| `data/items/SRD_LICENSE.md` | Атрибуция CC BY 4.0 |
+| `tools/generate_item_data.gd` | JSON → `data/items/*.tres` |
+| `tools/validate_data.gd` | Проверка определений и манифеста |
+| `scripts/items/item_definition.gd` | Схема определения |
+| `scripts/items/equipment_state.gd` | Бонусы, attunement, set-бонусы |
+| `scripts/items/item_effect_resolver.gd` | `heal` / `damage` / `condition` |
+| `scripts/player.gd` | Серверное использование, крафт, атака/урон |
+
+## Правила категорий
+
+- Кольца, амулеты, посохи, жезлы, чудесные предметы, артефакты, магические
+  контейнеры → `category: "magic_item"`.
+- Магическое оружие → `category: "weapon"` + `tags: ["magical"]` + `magic`.
+- Магическая броня/щит → `category: "armor"` + `tags: ["magical"]` + `magic`.
+- Зелья и свитки → `category: "consumable"`.
+
+Подкатегории `magic_item`: `ring`, `amulet`, `staff`, `wand`, `rod`,
+`wondrous`, `artifact`, `magic_container`.
+
+## Как описывать механику
+
+### Пассивный бонус
+
+```json
+"magic": {
+  "requires_attunement": true,
+  "charges_max": 0,
+  "recharge": "none",
+  "bonuses": [
+    { "stat": "ac", "value": 1 },
+    { "stat": "saving_throws", "value": 1 }
+  ]
+}
+```
+
+Поддерживаемые `stat`: `ac`, `attack`, `damage`, `saving_throws`, `ability`.
+Условия: `always`, `unarmored`, `no_shield`, `set`.
+`set` — установка характеристики (например, Сила 19); `total_bonus` его не
+складывает, этим занимается `EquipmentState.ability_score_override`.
+
+### Используемый предмет с зарядами
+
+```json
+"use": {
+  "action": "action",
+  "target": "creature",
+  "range_ft": 60,
+  "effects": [{ "type": "damage", "dice": "8d6", "damage_type": "fire" }],
+  "consumes": false,
+  "charges_cost": 1
+},
+"magic": {
+  "requires_attunement": true,
+  "charges_max": 7,
+  "recharge": "dawn",
+  "bonuses": []
+}
+```
+
+Поддерживаемые эффекты: `heal`, `damage`, `condition` (`frightened`, `turned`).
+`target`: `self`, `creature`, `none`. `point` пока не поддерживается.
+Спасброски, AoE и баффы не моделируются — не обещай их в данных.
+
+### Расходник
+
+```json
+"use": {
+  "action": "bonus",
+  "target": "self",
+  "effects": [{ "type": "heal", "dice": "2d4", "bonus": 2 }],
+  "consumes": true
+}
+```
+
+### Предмет без механики
+
+Если эффект пока не реализован (полёт, невидимость, сопротивление, тёмное
+зрение, преимущество), добавляй предмет с `description`, но без `use` и без
+выдуманных бонусов. Лучше честно «пока без механики», чем неверная цифра.
+При необходимости добавь новый тип эффекта в `ItemEffectResolver` отдельной
+задачей.
+
+## Порядок добавления батча
+
+1. **Манифест.** В `srd_manifest.json` разбей `magic_items_remaining` на
+   под-батчи, например:
+   ```json
+   { "id": "magic_items_rings", "status": "pending" },
+   { "id": "magic_items_wondrous", "status": "pending" },
+   { "id": "magic_items_weapons", "status": "pending" },
+   { "id": "magic_items_potions_scrolls", "status": "pending" }
+   ```
+2. **JSON.** Добавь предметы в нужный source-файл. `id` — стабильный snake_case,
+   `name` — русский, `name_en` — английский.
+3. **Генератор.**
+   ```bash
+   godot --headless --path . --script res://tools/generate_item_data.gd
+   ```
+4. **Манифест covered.** Перенеси готовые id в covered-под-батч; `validate_data`
+   проверит, что они есть в `ItemDatabase`.
+5. **Валидатор.**
+   ```bash
+   godot --headless --path . --script res://tools/validate_data.gd
+   ```
+6. **Smoke.**
+   ```bash
+   godot --headless --path . res://tools/CombatFlowSmoke.tscn
+   godot --headless --path . res://tools/UiSmoke.tscn
+   godot --headless --path . res://tools/AbilitySmoke.tscn
+   godot --headless --path . --script res://tools/profile_io_smoke.gd
+   ```
+7. **Идемпотентность.** Повторный запуск генератора не должен менять `.tres`.
+8. **Документация.** Обнови число предметов в `README.md` и
+   `docs/decisions/2026-11-10-item-system.md`.
+9. **Коммит.** Один батч — один коммит.
+
+## Критерий готовности SRD
+
+- В `srd_manifest.json` не осталось `pending`-батчей.
+- Каждый covered id существует в `ItemDatabase`.
+- Нет дублей id; генератор 0 ошибок.
+- Все smoke-тесты зелёные.
+- `README` и decision-doc показывают актуальное число предметов.
+
+## Частые ошибки
+
+- Забыть `armor`-профиль для `category: "armor"` или `weapon` для оружия —
+  `ItemDefinition.validate()` упадёт.
+- Поставить `max_stack > 1` оружию/броне/заряженному предмету — нельзя.
+- Использовать `condition`, которого нет в `_condition_met` (`vs_ranged`,
+  `min_level` пока не реализованы).
+- Дать магическому предмету `requires_attunement: true`, но забыть, что бонусы
+  тогда применяются только после короткого отдыха.
+- Для магического оружия забыть `magic.bonuses` `attack`/`damage` — предмет
+  будет просто обычным оружием.
+- Для щита/брони ожидать, что `armor.magic_bonus` сам применится: сейчас бонус
+  к КД задаётся через `magic.bonuses` (`stat: "ac"`).
+
+## Рекомендуемые батчи
+
+1. **Rings** — защита, тепло, плавание, прыжки, падение, свобода действий,
+   невидимость, хранение заклинаний (часть без механики).
+2. **Wondrous** — плащи, сапоги, перчатки, очки, верёвки, летающие предметы
+   (много data-only).
+3. **Weapons/armor** — +1/+2/+3 варианты, Flame Tongue, Frost Brand, Sun Blade,
+   Mithral/Adamantine, Dragon Scale Mail.
+4. **Wands/staves/rods** — заряжаемые, с `use` и `charges_max`.
+5. **Potions/scrolls** — лечение, невидимость, полёт, сила великанов; свитки
+   заклинаний с уроном/лечением.
+6. **Artifacts** — легендарные предметы; чаще data-only, `rarity: "artifact"`.
+
+Не пытайся закрыть весь список за один заход: 20–30 предметов на батч
+проверяются быстрее и не ломают существующие числа.
