@@ -350,7 +350,7 @@
     "id": "potion_of_heroism",
     "name": "Зелье героизма",
     "name_en": "Potion of Heroism",
-    "description": "Даёт 10 временных HP и эффект «Благословения» на 1 час. Механика пока не реализована.",
+    "description": "Даёт 10 временных HP на 1 час; «Благословение» пока не моделируется. Тратится.",
     "category": "consumable",
     "subcategory": "potion",
     "tags": ["magical", "consumable"],
@@ -358,7 +358,15 @@
     "weight_lb": 0.5,
     "value_cp": 45000,
     "max_stack": 5,
-    "equip_slots": []
+    "equip_slots": [],
+    "use": {
+      "action": "action",
+      "target": "self",
+      "effects": [
+        { "type": "temp_hp", "amount": 10, "duration": 3600.0 }
+      ],
+      "consumes": true
+    }
   },
   {
     "id": "potion_of_invisibility",
@@ -386,7 +394,7 @@
     "id": "potion_of_invulnerability",
     "name": "Зелье неуязвимости",
     "name_en": "Potion of Invulnerability",
-    "description": "Даёт сопротивление всем видам урона на 1 минуту. Механика пока не реализована.",
+    "description": "Даёт сопротивление всем видам урона на 1 минуту. Тратится.",
     "category": "consumable",
     "subcategory": "potion",
     "tags": ["magical", "consumable"],
@@ -394,7 +402,15 @@
     "weight_lb": 0.5,
     "value_cp": 45000,
     "max_stack": 5,
-    "equip_slots": []
+    "equip_slots": [],
+    "use": {
+      "action": "action",
+      "target": "self",
+      "effects": [
+        { "type": "invulnerability", "duration": 60.0 }
+      ],
+      "consumes": true
+    }
   },
   {
     "id": "potion_of_flying",
@@ -422,7 +438,7 @@
     "id": "potion_of_speed",
     "name": "Зелье скорости",
     "name_en": "Potion of Speed",
-    "description": "Даёт эффект «Ускорения» на 1 минуту без концентрации и без последующей вялости. Механика пока не реализована.",
+    "description": "Удваивает скорость и даёт +2 к КД на 1 минуту; дополнительное действие не моделируется. Тратится.",
     "category": "consumable",
     "subcategory": "potion",
     "tags": ["magical", "consumable"],
@@ -430,7 +446,15 @@
     "weight_lb": 0.5,
     "value_cp": 135000,
     "max_stack": 5,
-    "equip_slots": []
+    "equip_slots": [],
+    "use": {
+      "action": "action",
+      "target": "self",
+      "effects": [
+        { "type": "haste", "duration": 60.0 }
+      ],
+      "consumes": true
+    }
   },
   {
     "id": "potion_of_vitality",

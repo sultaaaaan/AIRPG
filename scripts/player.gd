@@ -271,6 +271,8 @@ func _recalculate_armor_class() -> void:
 		inventory,
 		_equipment_context()
 	)
+	if is_hasted():
+		armor_class += 2
 	_update_health_label()
 
 
@@ -321,14 +323,15 @@ func _physics_process(delta: float) -> void:
 
 	var can_move := can_move_in_combat()
 	var flying := is_flying()
+	var current_speed := move_speed * (2.0 if is_hasted() else 1.0)
 	if flying:
 		# Flight suspends gravity. Space ascends, Shift descends, otherwise hover.
 		var vertical := 0.0
 		if can_move:
 			if Input.is_action_pressed("jump"):
-				vertical = move_speed
+				vertical = current_speed
 			elif Input.is_key_pressed(KEY_SHIFT):
-				vertical = -move_speed
+				vertical = -current_speed
 		velocity.y = move_toward(velocity.y, vertical, ground_acceleration * delta)
 	else:
 		if not is_on_floor():
@@ -339,7 +342,7 @@ func _physics_process(delta: float) -> void:
 	# Fixed camera: W always moves up the screen (-Z), A/D across the screen.
 	var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_back") if can_move else Vector2.ZERO
 	var direction := Vector3(input_dir.x, 0.0, input_dir.y)
-	var target := direction * move_speed
+	var target := direction * current_speed
 	var acceleration := ground_acceleration if (is_on_floor() or flying) else air_acceleration
 
 	velocity.x = move_toward(velocity.x, target.x, acceleration * delta)
@@ -947,6 +950,8 @@ func modify_incoming_damage(amount: int, damage_type: StringName = &"") -> int:
 	var multiplier := abilities.incoming_damage_multiplier()
 	if equipment.has_resistance(damage_type, inventory):
 		multiplier = minf(multiplier, 0.5)
+	if is_invulnerable():
+		multiplier = minf(multiplier, 0.5)
 	return maxi(1, ceili(float(amount) * multiplier))
 
 
@@ -1365,6 +1370,9 @@ func _complete_rest(kind: int) -> void:
 		clear_restrained()
 		clear_paralyzed()
 		clear_stunned()
+		clear_temp_hp()
+		clear_invulnerability()
+		clear_haste()
 		abilities.reset_uses()
 		_restore_item_charges(false)
 		_notify_attacker("Длинный отдых завершён.", true)
@@ -1969,6 +1977,8 @@ func _on_alive_changed(alive: bool) -> void:
 ## Called on every peer when frightened/turned/invisible timers change.
 func _on_status_changed() -> void:
 	_refresh_body_visibility()
+	if is_node_ready():
+		_recalculate_armor_class()
 
 
 func _refresh_body_visibility() -> void:

@@ -32,6 +32,7 @@ func _initialize() -> void:
 	_smoke_spells_and_charm()
 	_smoke_poisoned_and_restrained()
 	_smoke_paralyzed_and_stunned()
+	_smoke_temp_hp_and_buffs()
 	_smoke_rest_controller()
 	_smoke_weight_and_loot()
 	_smoke_crafting()
@@ -1265,6 +1266,63 @@ func _smoke_paralyzed_and_stunned() -> void:
 	)
 	_expect(bool(stunned.get("ok", false)), true, "stunned effect resolves")
 	_expect(subject.is_stunned(), true, "stunned effect applies")
+
+	subject.free()
+	user.free()
+
+
+## Temporary HP, all-damage invulnerability and haste timers.
+func _smoke_temp_hp_and_buffs() -> void:
+	var target := Creature.new()
+	target.max_hp = 30
+	target.current_hp = 30
+	target.apply_temp_hp(10, 60.0)
+	_expect(target.temp_hp, 10, "temp hp applied")
+	target.receive_damage(4)
+	_expect(target.temp_hp, 6, "temp hp absorbs damage")
+	_expect(target.current_hp, 30, "temp hp damage does not reach HP")
+	target.receive_damage(10)
+	_expect(target.temp_hp, 0, "temp hp depleted")
+	_expect(target.current_hp, 26, "overflow damage reaches HP")
+	target.clear_temp_hp()
+
+	target.apply_invulnerability(60.0)
+	_expect(target.is_invulnerable(), true, "invulnerability applied")
+	target.clear_invulnerability()
+	_expect(target.is_invulnerable(), false, "invulnerability cleared")
+
+	target.apply_haste(60.0)
+	_expect(target.is_hasted(), true, "haste applied")
+	target.clear_haste()
+	_expect(target.is_hasted(), false, "haste cleared")
+	target.free()
+
+	var user := Creature.new()
+	var subject := Creature.new()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 23
+	var temp := ItemEffectResolver.apply_effects(
+		"Тест", [{ "type": "temp_hp", "amount": 7, "duration": 60.0 }],
+		user, subject, rng
+	)
+	_expect(bool(temp.get("ok", false)), true, "temp hp effect resolves")
+	_expect(subject.temp_hp, 7, "temp hp effect applies")
+	subject.clear_temp_hp()
+
+	var invuln := ItemEffectResolver.apply_effects(
+		"Тест", [{ "type": "invulnerability", "duration": 60.0 }],
+		user, subject, rng
+	)
+	_expect(bool(invuln.get("ok", false)), true, "invulnerability effect resolves")
+	_expect(subject.is_invulnerable(), true, "invulnerability effect applies")
+	subject.clear_invulnerability()
+
+	var haste := ItemEffectResolver.apply_effects(
+		"Тест", [{ "type": "haste", "duration": 60.0 }],
+		user, subject, rng
+	)
+	_expect(bool(haste.get("ok", false)), true, "haste effect resolves")
+	_expect(subject.is_hasted(), true, "haste effect applies")
 
 	subject.free()
 	user.free()

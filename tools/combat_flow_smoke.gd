@@ -179,6 +179,30 @@ func _ready() -> void:
 		_fail("flight should suspend gravity")
 	local.clear_flight()
 
+	local.apply_invulnerability(5.0)
+	if local.modify_incoming_damage(10, &"fire") != 5:
+		_fail("invulnerability should halve all damage")
+	local.clear_invulnerability()
+	if local.modify_incoming_damage(10, &"fire") != 10:
+		_fail("invulnerability should stop after clearing")
+
+	var base_ac := local.armor_class
+	local.apply_haste(5.0)
+	await get_tree().process_frame
+	if local.armor_class != base_ac + 2:
+		_fail("haste should add two AC")
+	local.clear_haste()
+	await get_tree().process_frame
+	if local.armor_class != base_ac:
+		_fail("haste AC should expire")
+
+	local.apply_temp_hp(10, 5.0)
+	if local.temp_hp != 10:
+		_fail("temporary HP should apply to the player")
+	local.clear_temp_hp()
+	if local.temp_hp != 0:
+		_fail("temporary HP should clear")
+
 	local.server_add_item(&"smiths_tools", "Инструменты кузнеца", 1)
 	local.server_add_item(&"iron_ingot", "Железо", 2)
 	local.server_add_item(&"longsword", "Длинный меч", 1)

@@ -721,6 +721,10 @@ data/items/*.tres                     # сгенерированные опре�
   действие, бонусное действие и движение; парализованную цель бьют критически
   в ближнем бою. Работает у Wand of Paralysis, Wand of Binding и Rod of Lordly
   Might.
+- Временные HP и баффы: `apply_temp_hp`, `apply_invulnerability`,
+  `apply_haste`. Временные HP поглощают урон до основных; неуязвимость делит
+  весь урон пополам; ускорение удваивает скорость и даёт +2 КД. Работает у
+  Potion of Heroism, Potion of Invulnerability и Potion of Speed.
 - `damage_type` из оружия и эффектов предметов проходит в
   `PlayerCharacter.modify_incoming_damage`. `EquipmentState.has_resistance`
   собирает `magic.resistances` с надетых и настроенных предметов; сопротивление

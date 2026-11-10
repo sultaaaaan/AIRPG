@@ -1,17 +1,26 @@
 [gd_resource type="Resource" script_class="ItemDefinition" format=3]
 
-[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_udeyq"]
-[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_nrsn4"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_nrsn4"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_6j2e2"]
+[ext_resource type="Script" path="res://scripts/items/item_use_profile.gd" id="3_u4psq"]
 
-[sub_resource type="Resource" id="Resource_6j2e2"]
-script = ExtResource("1_udeyq")
+[sub_resource type="Resource" id="Resource_a83wx"]
+script = ExtResource("1_nrsn4")
+
+[sub_resource type="Resource" id="Resource_tgf6d"]
+script = ExtResource("3_u4psq")
+effects = Array[Dictionary]([{
+"amount": 10.0,
+"duration": 3600.0,
+"type": "temp_hp"
+}])
 
 [resource]
-script = ExtResource("2_nrsn4")
+script = ExtResource("2_6j2e2")
 id = &"potion_of_heroism"
 display_name = "Зелье героизма"
 display_name_en = "Potion of Heroism"
-description = "Даёт 10 временных HP и эффект «Благословения» на 1 час. Механика пока не реализована."
+description = "Даёт 10 временных HP на 1 час; «Благословение» пока не моделируется. Тратится."
 category = 2
 subcategory = &"potion"
 tags = Array[StringName]([&"magical", &"consumable"])
@@ -19,4 +28,5 @@ rarity = 2
 weight_lb = 0.5
 value_cp = 45000
 max_stack = 5
-requirements = SubResource("Resource_6j2e2")
+requirements = SubResource("Resource_a83wx")
+use = SubResource("Resource_tgf6d")

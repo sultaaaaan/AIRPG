@@ -82,6 +82,12 @@ var restrained_time: float = 0.0
 ## Paralyzed and stunned deny actions, bonus actions and movement.
 var paralyzed_time: float = 0.0
 var stunned_time: float = 0.0
+## Temporary hit points absorb damage before HP and expire with their timer.
+var temp_hp: int = 0
+var temp_hp_time: float = 0.0
+## Invulnerability halves all incoming damage; haste doubles speed and adds AC.
+var invulnerable_time: float = 0.0
+var haste_time: float = 0.0
 
 ## Turn-based combat state, driven by CombatManager.
 var in_combat: bool = false
@@ -146,6 +152,17 @@ func _tick_statuses(amount: float) -> void:
 	if stunned_time > 0.0:
 		stunned_time = maxf(0.0, stunned_time - amount)
 		changed = true
+	if temp_hp_time > 0.0:
+		temp_hp_time = maxf(0.0, temp_hp_time - amount)
+		if temp_hp_time <= 0.0:
+			temp_hp = 0
+		changed = true
+	if invulnerable_time > 0.0:
+		invulnerable_time = maxf(0.0, invulnerable_time - amount)
+		changed = true
+	if haste_time > 0.0:
+		haste_time = maxf(0.0, haste_time - amount)
+		changed = true
 	if changed:
 		status_changed.emit()
 
@@ -197,7 +214,10 @@ func get_save_bonus(ability: StringName) -> int:
 ## One standard overhead line for every creature:
 ## HP current/max · AC · level.
 func vitals_line() -> String:
-	return "HP %d/%d · КД %d · %d ур." % [current_hp, max_hp, armor_class, level]
+	var bonus := " (+%d)" % temp_hp if temp_hp > 0 else ""
+	return "HP %d/%d%s · КД %d · %d ур." % [
+		current_hp, max_hp, bonus, armor_class, level,
+	]
 
 
 # --- turn-based combat state ------------------------------------------------
@@ -354,11 +374,20 @@ func modify_incoming_damage(amount: int, _damage_type: StringName = &"") -> int:
 func receive_damage(amount: int) -> void:
 	if not _rpc_from_server() or amount <= 0 or not is_alive:
 		return
-	current_hp = maxi(0, current_hp - amount)
+	var remaining := amount
+	if temp_hp > 0:
+		var absorbed := mini(temp_hp, remaining)
+		temp_hp -= absorbed
+		remaining -= absorbed
+		if absorbed > 0:
+			_broadcast_status()
+	if remaining <= 0:
+		return
+	current_hp = maxi(0, current_hp - remaining)
 	if invisible_time > 0.0 and invisible_break_on_damage:
 		break_invisibility()
 	clear_statuses()
-	_on_damaged(amount)
+	_on_damaged(remaining)
 	health_changed.emit(current_hp, max_hp)
 	_on_vitals_changed()
 	if current_hp == 0:
@@ -384,6 +413,9 @@ func _kill() -> void:
 	clear_restrained()
 	clear_paralyzed()
 	clear_stunned()
+	clear_temp_hp()
+	clear_invulnerability()
+	clear_haste()
 	_on_alive_changed(false)
 	died.emit(self)
 	_broadcast_alive()
@@ -402,6 +434,9 @@ func revive_at(position: Vector3, hp: int) -> void:
 	clear_restrained()
 	clear_paralyzed()
 	clear_stunned()
+	clear_temp_hp()
+	clear_invulnerability()
+	clear_haste()
 	_on_alive_changed(true)
 	health_changed.emit(current_hp, max_hp)
 	_on_vitals_changed()
@@ -623,6 +658,61 @@ func is_incapacitated() -> bool:
 	return is_paralyzed() or is_stunned()
 
 
+func apply_temp_hp(amount: int, duration: float) -> void:
+	if not _is_server_context() or not is_alive or amount <= 0 or duration <= 0.0:
+		return
+	temp_hp = maxi(temp_hp, amount)
+	temp_hp_time = maxf(temp_hp_time, duration)
+	status_changed.emit()
+	_broadcast_status()
+
+
+func clear_temp_hp() -> void:
+	if temp_hp <= 0 and temp_hp_time <= 0.0:
+		return
+	temp_hp = 0
+	temp_hp_time = 0.0
+	status_changed.emit()
+
+
+func is_invulnerable() -> bool:
+	return invulnerable_time > 0.0
+
+
+func apply_invulnerability(duration: float) -> void:
+	if not _is_server_context() or not is_alive or duration <= 0.0:
+		return
+	invulnerable_time = maxf(invulnerable_time, duration)
+	status_changed.emit()
+	_broadcast_status()
+
+
+func clear_invulnerability() -> void:
+	if invulnerable_time <= 0.0:
+		return
+	invulnerable_time = 0.0
+	status_changed.emit()
+
+
+func is_hasted() -> bool:
+	return haste_time > 0.0
+
+
+func apply_haste(duration: float) -> void:
+	if not _is_server_context() or not is_alive or duration <= 0.0:
+		return
+	haste_time = maxf(haste_time, duration)
+	status_changed.emit()
+	_broadcast_status()
+
+
+func clear_haste() -> void:
+	if haste_time <= 0.0:
+		return
+	haste_time = 0.0
+	status_changed.emit()
+
+
 func clear_statuses() -> void:
 	if turned_time <= 0.0 and frightened_time <= 0.0 and charmed_time <= 0.0:
 		return
@@ -656,6 +746,10 @@ func _broadcast_status() -> void:
 		"restrained": restrained_time,
 		"paralyzed": paralyzed_time,
 		"stunned": stunned_time,
+		"temp_hp": temp_hp,
+		"temp_hp_time": temp_hp_time,
+		"invulnerable": invulnerable_time,
+		"haste": haste_time,
 	})
 
 
@@ -677,6 +771,10 @@ func _status_sync(state: Dictionary) -> void:
 	restrained_time = maxf(0.0, float(state.get("restrained", 0.0)))
 	paralyzed_time = maxf(0.0, float(state.get("paralyzed", 0.0)))
 	stunned_time = maxf(0.0, float(state.get("stunned", 0.0)))
+	temp_hp = int(state.get("temp_hp", 0))
+	temp_hp_time = maxf(0.0, float(state.get("temp_hp_time", 0.0)))
+	invulnerable_time = maxf(0.0, float(state.get("invulnerable", 0.0)))
+	haste_time = maxf(0.0, float(state.get("haste", 0.0)))
 	status_changed.emit()
 
 

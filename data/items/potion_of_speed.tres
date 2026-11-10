@@ -1,17 +1,25 @@
 [gd_resource type="Resource" script_class="ItemDefinition" format=3]
 
-[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_ju5jf"]
-[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_lkjw3"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_lkjw3"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_ersre"]
+[ext_resource type="Script" path="res://scripts/items/item_use_profile.gd" id="3_fjdt7"]
 
-[sub_resource type="Resource" id="Resource_ersre"]
-script = ExtResource("1_ju5jf")
+[sub_resource type="Resource" id="Resource_jwrww"]
+script = ExtResource("1_lkjw3")
+
+[sub_resource type="Resource" id="Resource_epow5"]
+script = ExtResource("3_fjdt7")
+effects = Array[Dictionary]([{
+"duration": 60.0,
+"type": "haste"
+}])
 
 [resource]
-script = ExtResource("2_lkjw3")
+script = ExtResource("2_ersre")
 id = &"potion_of_speed"
 display_name = "Зелье скорости"
 display_name_en = "Potion of Speed"
-description = "Даёт эффект «Ускорения» на 1 минуту без концентрации и без последующей вялости. Механика пока не реализована."
+description = "Удваивает скорость и даёт +2 к КД на 1 минуту; дополнительное действие не моделируется. Тратится."
 category = 2
 subcategory = &"potion"
 tags = Array[StringName]([&"magical", &"consumable"])
@@ -19,4 +27,5 @@ rarity = 3
 weight_lb = 0.5
 value_cp = 135000
 max_stack = 5
-requirements = SubResource("Resource_ersre")
+requirements = SubResource("Resource_jwrww")
+use = SubResource("Resource_epow5")

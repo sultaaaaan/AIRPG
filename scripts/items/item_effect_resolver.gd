@@ -9,7 +9,10 @@ extends RefCounted
 ##   {"type": "flight", "duration": 3600.0, "speed_ft": 30}
 ##   {"type": "spell", "spell": "fear"}
 
-const KNOWN_EFFECTS := [&"heal", &"damage", &"condition", &"flight"]
+const KNOWN_EFFECTS := [
+	&"heal", &"damage", &"condition", &"flight",
+	&"temp_hp", &"invulnerability", &"haste",
+]
 
 
 static func apply_effects(
@@ -96,6 +99,25 @@ static func apply_effects(
 				var flight_speed := int(effect.get("speed_ft", target.speed_ft))
 				target.apply_flight(flight_duration, flight_speed)
 				notes.append("полёт на %.0f с" % flight_duration)
+			&"temp_hp":
+				if target == null:
+					return {"ok": false, "text": "Нужна цель для временных HP."}
+				var hp_amount := maxi(0, int(effect.get("amount", 0)))
+				var hp_duration := maxf(0.0, float(effect.get("duration", 3600.0)))
+				target.apply_temp_hp(hp_amount, hp_duration)
+				notes.append("%d временных HP" % hp_amount)
+			&"invulnerability":
+				if target == null:
+					return {"ok": false, "text": "Нужна цель для неуязвимости."}
+				var invuln_duration := maxf(0.0, float(effect.get("duration", 60.0)))
+				target.apply_invulnerability(invuln_duration)
+				notes.append("неуязвимость на %.0f с" % invuln_duration)
+			&"haste":
+				if target == null:
+					return {"ok": false, "text": "Нужна цель для ускорения."}
+				var haste_duration := maxf(0.0, float(effect.get("duration", 60.0)))
+				target.apply_haste(haste_duration)
+				notes.append("ускорение на %.0f с" % haste_duration)
 
 	if not recognised:
 		return {"ok": false, "text": "У предмета нет эффекта."}

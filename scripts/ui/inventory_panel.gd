@@ -657,8 +657,12 @@ func _build_character_text() -> String:
 
 	lines.append("")
 	lines.append("[b]БОЙ[/b]")
-	lines.append("HP %d/%d · КД %d · %d ур." % [
-		_player.current_hp, _player.max_hp, _player.armor_class, _player.level,
+	lines.append("HP %d/%d%s · КД %d · %d ур." % [
+		_player.current_hp,
+		_player.max_hp,
+		" (+%d)" % _player.temp_hp if _player.temp_hp > 0 else "",
+		_player.armor_class,
+		_player.level,
 	])
 	lines.append("Скорость %d фт · Инициатива %+d · Пасс. восприятие %d" % [
 		_player.speed_ft, _player.initiative_bonus, _player.passive_perception,
