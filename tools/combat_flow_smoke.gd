@@ -125,6 +125,31 @@ func _ready() -> void:
 	if local.damage_modifier() != base_damage + 1:
 		_fail("+1 weapon should add one to damage")
 
+	local.server_add_item(&"smiths_tools", "Инструменты кузнеца", 1)
+	local.server_add_item(&"iron_ingot", "Железо", 2)
+	local.server_add_item(&"longsword", "Длинный меч", 1)
+	var durable_uid := _uid_for(local, &"longsword")
+	local.request_equip_slot(durable_uid, ItemCatalog.Slot.MAIN_HAND)
+	await get_tree().process_frame
+	var full_attack := local.attack_bonus()
+	local.server_wear_uid(durable_uid, 50)
+	await get_tree().process_frame
+	if local.inventory.find_uid(durable_uid).condition != ItemTypes.Condition.DAMAGED:
+		_fail("wear should mark the weapon damaged")
+	if local.attack_bonus() != full_attack - 1:
+		_fail("damaged weapon should lose one attack")
+	local.request_repair(durable_uid)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if local.inventory.find_uid(durable_uid).durability != 100:
+		_fail("repair should restore durability")
+	if local.inventory.get_item_count(&"iron_ingot") != 1:
+		_fail("repair should consume one iron ingot")
+	if not local.inventory.has_item(&"smiths_tools"):
+		_fail("repair should keep the tool")
+	if local.attack_bonus() != full_attack:
+		_fail("repair should restore the attack penalty")
+
 	# After combat, the level-up button becomes usable and opens the editor.
 	game.inventory_panel.open_nearby()
 	await get_tree().process_frame

@@ -43,6 +43,7 @@ var _drop_button: Button
 var _attune_button: Button
 var _use_button: Button
 var _identify_button: Button
+var _repair_button: Button
 var _short_rest_button: Button
 var _long_rest_button: Button
 var _rest_cancel_button: Button
@@ -529,6 +530,8 @@ func _build_ui() -> void:
 	details.add_child(_use_button)
 	_identify_button = _action_button("Опознать", _on_identify_pressed)
 	details.add_child(_identify_button)
+	_repair_button = _action_button("Починить", _on_repair_pressed)
+	details.add_child(_repair_button)
 
 	var hint := Label.new()
 	hint.text = "I или Esc — закрыть · клик — выбрать · перетаскивание — экипировать/переложить"
@@ -761,6 +764,9 @@ func _make_item_slot(uid: int, item_id: StringName, display_name: String, quanti
 		_item_weight_text(uid, item_id, quantity),
 		_item_value_text(uid, item_id, quantity),
 	]
+	var durability := _durability_text(uid, item_id)
+	if not durability.is_empty():
+		button.tooltip_text += "\n" + durability
 	button.pressed.connect(_on_item_slot_pressed.bind(source, uid, item_id, display_name, quantity))
 	button.set_drag_forwarding(
 		_slot_drag_data.bind(button, source, uid, item_id, display_name, quantity, null),
@@ -884,12 +890,16 @@ func _update_details() -> void:
 		_item_weight_text(uid, item_id, quantity),
 		_item_value_text(uid, item_id, quantity),
 	]
+	var durability := _durability_text(uid, item_id)
+	if not durability.is_empty():
+		_details_label.text += "\n" + durability
 	_primary_button.visible = false
 	_secondary_button.visible = false
 	_drop_button.visible = false
 	_attune_button.visible = false
 	_use_button.visible = false
 	_identify_button.visible = false
+	_repair_button.visible = false
 
 	match source:
 		"player":
@@ -932,6 +942,18 @@ func _update_details() -> void:
 						_attune_button.tooltip_text = RestController.reason_text(
 							StringName(str(check.get("reason", &"")))
 						)
+			if instance != null:
+				var repair_definition := ItemDatabase.find(instance.def_id)
+				if repair_definition != null and repair_definition.durability_max > 0 \
+						and instance.durability < repair_definition.durability_max:
+					_repair_button.visible = true
+					var repair_check := _player.can_repair(uid)
+					_repair_button.disabled = not bool(repair_check.get("ok", false))
+					_repair_button.tooltip_text = ""
+					if _repair_button.disabled:
+						_repair_button.tooltip_text = ItemTypes.repair_reason_text(
+							StringName(str(repair_check.get("reason", &"")))
+						)
 		"equipment":
 			_primary_button.visible = true
 			_primary_button.text = "Снять"
@@ -960,6 +982,8 @@ func _clear_details() -> void:
 	_use_button.disabled = false
 	_identify_button.visible = false
 	_identify_button.disabled = false
+	_repair_button.visible = false
+	_repair_button.disabled = false
 
 
 func _on_primary_pressed() -> void:
@@ -1027,6 +1051,26 @@ func _on_identify_pressed() -> void:
 	if _selection.is_empty() or _player == null:
 		return
 	_player.request_identify(int(_selection.get("uid", 0)))
+
+
+func _on_repair_pressed() -> void:
+	if _selection.is_empty() or _player == null:
+		return
+	_player.request_repair(int(_selection.get("uid", 0)))
+
+
+func _durability_text(uid: int, _item_id: StringName) -> String:
+	if uid <= 0 or _player == null:
+		return ""
+	var instance := _player.inventory.find_uid(uid)
+	if instance == null or instance.durability_max() <= 0:
+		return ""
+	var text := "Прочность: %d/%d" % [instance.durability, instance.durability_max()]
+	if instance.condition == ItemTypes.Condition.DAMAGED:
+		text += " (повреждён)"
+	elif instance.condition == ItemTypes.Condition.BROKEN:
+		text += " (сломан)"
+	return text
 
 
 func _item_description(uid: int, item_id: StringName) -> String:

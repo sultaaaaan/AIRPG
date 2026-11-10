@@ -24,6 +24,7 @@ category = 1
 subcategory = &"light"
 weight_lb = 8.0
 value_cp = 500
+durability_max = 100
 equip_slots = Array[int]([3])
 requirements = SubResource("Resource_ax3a3")
 armor = SubResource("Resource_7g8x4")

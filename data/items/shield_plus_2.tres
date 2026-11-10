@@ -38,6 +38,7 @@ tags = Array[StringName]([&"magical"])
 rarity = 2
 weight_lb = 6.0
 value_cp = 500000
+durability_max = 100
 equip_slots = Array[int]([11])
 requirements = SubResource("Resource_j142i")
 armor = SubResource("Resource_mscnx")

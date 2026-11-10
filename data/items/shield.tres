@@ -24,6 +24,7 @@ category = 1
 subcategory = &"shield"
 weight_lb = 6.0
 value_cp = 1000
+durability_max = 100
 equip_slots = Array[int]([11])
 requirements = SubResource("Resource_1p3ua")
 armor = SubResource("Resource_xcjhr")

@@ -13,6 +13,7 @@ extends Resource
 @export var weight_lb: float = 0.0
 @export var value_cp: int = 0
 @export var max_stack: int = 1
+@export_range(0, 1000, 1) var durability_max: int = 0
 @export var equip_slots: Array[int] = []
 @export var requirements: ItemRequirements
 @export var weapon: WeaponProfile
@@ -43,6 +44,8 @@ func validate() -> PackedStringArray:
 		problems.append("value_cp cannot be negative")
 	if max_stack < 1:
 		problems.append("max_stack must be at least 1")
+	if durability_max < 0:
+		problems.append("durability_max cannot be negative")
 
 	for slot in equip_slots:
 		if ItemTypes.slot_key(slot) == &"" or slot == ItemTypes.Slot.NONE:

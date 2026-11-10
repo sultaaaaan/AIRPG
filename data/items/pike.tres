@@ -28,6 +28,7 @@ category = 0
 subcategory = &"martial_melee"
 weight_lb = 18.0
 value_cp = 500
+durability_max = 100
 equip_slots = Array[int]([10, 11])
 requirements = SubResource("Resource_4kbol")
 weapon = SubResource("Resource_wk87c")

@@ -97,6 +97,11 @@ func _build_definition(data: Dictionary) -> ItemDefinition:
 	definition.weight_lb = float(data.get("weight_lb", 0.0))
 	definition.value_cp = int(data.get("value_cp", 0))
 	definition.max_stack = int(data.get("max_stack", 1))
+	definition.durability_max = int(data.get("durability_max", 0))
+	if definition.durability_max <= 0 and category in [
+		ItemTypes.Category.WEAPON, ItemTypes.Category.ARMOR,
+	]:
+		definition.durability_max = 100
 	definition.equip_slots = _slot_array(data.get("equip_slots", []), item_id)
 	definition.requirements = _requirements(data.get("requirements", {}))
 	definition.icon_path = _icon_path(data, item_id)

@@ -204,6 +204,8 @@ func _attack(target: Creature) -> void:
 	for _index in dice:
 		damage += _rng.randi_range(1, damage_dice)
 	target.receive_damage.rpc(damage)
+	if critical and target is PlayerCharacter:
+		(target as PlayerCharacter).server_wear_armor(1)
 	target.notify_combat("%s по «%s»: %d урона." % [
 		"Критический удар скелета" if critical else "Скелет попал",
 		target.nickname,

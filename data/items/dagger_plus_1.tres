@@ -48,6 +48,7 @@ tags = Array[StringName]([&"magical"])
 rarity = 1
 weight_lb = 1.0
 value_cp = 30000
+durability_max = 100
 equip_slots = Array[int]([10, 11])
 requirements = SubResource("Resource_qtrbg")
 weapon = SubResource("Resource_ps47e")

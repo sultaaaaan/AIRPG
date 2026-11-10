@@ -197,6 +197,20 @@ const RECHARGE_FROM_KEY := {
 	&"long_rest": Recharge.LONG_REST,
 }
 
+const REPAIR_REASON_NAMES_RU := {
+	&"dead": "персонаж мёртв",
+	&"in_combat": "нельзя чинить в бою",
+	&"not_owned": "предмет не найден",
+	&"not_repairable": "этот предмет нельзя починить",
+	&"already_full": "прочность уже полная",
+	&"no_tool": "нужен инструмент",
+	&"no_material": "нужен материал",
+}
+
+
+static func repair_reason_text(reason: StringName) -> String:
+	return str(REPAIR_REASON_NAMES_RU.get(reason, "ремонт недоступен"))
+
 const SUBCATEGORIES := {
 	Category.WEAPON: [
 		&"simple_melee", &"simple_ranged", &"martial_melee",

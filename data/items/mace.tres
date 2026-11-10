@@ -26,6 +26,7 @@ category = 0
 subcategory = &"simple_melee"
 weight_lb = 4.0
 value_cp = 500
+durability_max = 100
 equip_slots = Array[int]([10, 11])
 requirements = SubResource("Resource_xil6r")
 weapon = SubResource("Resource_1jp7e")

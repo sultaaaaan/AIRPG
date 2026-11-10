@@ -30,6 +30,7 @@ category = 0
 subcategory = &"simple_ranged"
 weight_lb = 2.0
 value_cp = 2500
+durability_max = 100
 equip_slots = Array[int]([10, 11])
 requirements = SubResource("Resource_hhx0h")
 weapon = SubResource("Resource_56gho")

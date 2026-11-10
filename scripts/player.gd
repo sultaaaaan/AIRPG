@@ -1154,6 +1154,9 @@ func _revalidate_equipment() -> void:
 		_refresh_equipment_cache()
 		_recalculate_armor_class()
 		equipment_changed.emit()
+		if _is_server_context() and multiplayer.has_multiplayer_peer() \
+				and not multiplayer.get_peers().is_empty():
+			_equipment_sync.rpc(_equipment_payload())
 
 
 # --- rest -------------------------------------------------------------------
@@ -1444,6 +1447,7 @@ func _inventory_sync(data: Dictionary) -> void:
 	inventory.apply_payload(data)
 	_recalculate_capacity()
 	_revalidate_equipment()
+	_recalculate_armor_class()
 
 
 ## Server-only helpers used by pickups and containers.
@@ -1498,6 +1502,119 @@ func server_remove_item(item_id: StringName, quantity: int) -> int:
 	return removed
 
 
+# --- durability & repair ------------------------------------------------------
+
+## Server-only wear. Returns true when durability changed.
+func server_wear_uid(uid: int, amount: int) -> bool:
+	if not _is_server_context() or amount <= 0:
+		return false
+	var instance := inventory.find_uid(uid)
+	if instance == null or instance.durability_max() <= 0:
+		return false
+	var before := instance.durability
+	instance.set_durability(instance.durability - amount)
+	if instance.durability == before:
+		return false
+	_revalidate_equipment()
+	_recalculate_armor_class()
+	_broadcast_inventory()
+	return true
+
+
+func _wear_equipped_weapon(amount: int) -> void:
+	var uid := equipment.equipped_uid(ItemTypes.Slot.MAIN_HAND)
+	if uid > 0:
+		server_wear_uid(uid, amount)
+
+
+func server_wear_armor(amount: int) -> void:
+	var uid := equipment.equipped_uid(ItemTypes.Slot.ARMOR)
+	if uid == 0:
+		uid = equipment.equipped_uid(ItemTypes.Slot.OFF_HAND)
+	if uid <= 0:
+		return
+	var instance := inventory.find_uid(uid)
+	if instance == null:
+		return
+	var definition := ItemDatabase.find(instance.def_id)
+	if definition != null and definition.armor != null:
+		server_wear_uid(uid, amount)
+
+
+func request_repair(uid: int) -> void:
+	if not _is_authority() or not is_alive:
+		return
+	if multiplayer.is_server():
+		_request_repair(uid)
+	else:
+		_request_repair.rpc_id(1, uid)
+
+
+@rpc("any_peer", "reliable")
+func _request_repair(uid: int) -> void:
+	if not multiplayer.is_server() or not is_alive:
+		return
+	var sender := multiplayer.get_remote_sender_id()
+	if sender != 0 and sender != get_multiplayer_authority():
+		return
+	var check := can_repair(uid)
+	if not bool(check.get("ok", false)):
+		_notify_attacker(ItemTypes.repair_reason_text(StringName(str(check["reason"]))), false)
+		return
+	var instance := inventory.find_uid(uid)
+	var definition := ItemDatabase.find(instance.def_id)
+	var requirements := _repair_requirements(definition)
+	var material := StringName(str(requirements.get("material", "")))
+	if material != &"":
+		inventory.remove_item(material, 1)
+	instance.set_durability(instance.durability_max())
+	_revalidate_equipment()
+	_recalculate_armor_class()
+	equipment_changed.emit()
+	_broadcast_inventory()
+	_notify_attacker("«%s» починен." % definition.display_name, true)
+
+
+func can_repair(uid: int) -> Dictionary:
+	if not is_alive:
+		return _repair_result(false, &"dead")
+	if in_combat:
+		return _repair_result(false, &"in_combat")
+	var instance := inventory.find_uid(uid)
+	if instance == null:
+		return _repair_result(false, &"not_owned")
+	var definition := ItemDatabase.find(instance.def_id)
+	if definition == null or definition.durability_max <= 0:
+		return _repair_result(false, &"not_repairable")
+	if instance.durability >= definition.durability_max:
+		return _repair_result(false, &"already_full")
+	var requirements := _repair_requirements(definition)
+	if requirements.is_empty():
+		return _repair_result(false, &"not_repairable")
+	if not inventory.has_item(StringName(str(requirements.get("tool", "")))):
+		return _repair_result(false, &"no_tool")
+	var material := StringName(str(requirements.get("material", "")))
+	if material != &"" and not inventory.has_item(material):
+		return _repair_result(false, &"no_material")
+	return _repair_result(true, &"")
+
+
+func _repair_requirements(definition: ItemDefinition) -> Dictionary:
+	if definition == null:
+		return {}
+	if definition.category == ItemTypes.Category.WEAPON:
+		return {"tool": &"smiths_tools", "material": &"iron_ingot"}
+	if definition.category == ItemTypes.Category.ARMOR:
+		if definition.subcategory == &"light":
+			return {"tool": &"leatherworkers_tools", "material": &"linen"}
+		return {"tool": &"smiths_tools", "material": &"iron_ingot"}
+	return {}
+
+
+func _repair_result(ok: bool, reason: StringName) -> Dictionary:
+	return {"ok": ok, "reason": reason}
+
+
 func _broadcast_inventory() -> void:
 	if multiplayer.has_multiplayer_peer() and not multiplayer.get_peers().is_empty():
 		_inventory_sync.rpc(inventory.to_payload())
@@ -1545,6 +1662,8 @@ func perform_attack(target: Creature) -> void:
 	var prefix := "Всплеск действий · " if free_attack else ""
 
 	var natural := _rng.randi_range(1, 20)
+	if natural == 1:
+		_wear_equipped_weapon(1)
 	var total := natural + attack_bonus()
 	var hit: bool = natural != 1 and (natural == 20 or total >= int(target.armor_class))
 
@@ -1569,6 +1688,8 @@ func perform_attack(target: Creature) -> void:
 	damage += smite_damage
 	damage = target.modify_incoming_damage(damage)
 	target.receive_damage.rpc(damage)
+	if critical and target is PlayerCharacter:
+		(target as PlayerCharacter).server_wear_armor(1)
 	var smite_note := " (кара +%d)" % smite_damage if smite_damage > 0 else ""
 	_notify_attacker("%s%s «%s»: %d урона%s." % [
 		prefix,
@@ -1690,14 +1811,23 @@ func attack_bonus() -> int:
 	if WeaponTable.is_proficient(weapon, weapon_training):
 		bonus += proficiency_bonus_value
 	bonus += equipment.total_bonus(&"attack", inventory, _equipment_context())
+	var main_uid := equipment.equipped_uid(ItemTypes.Slot.MAIN_HAND)
+	var main_instance := inventory.find_uid(main_uid) if main_uid > 0 else null
+	if main_instance != null and main_instance.condition == ItemTypes.Condition.DAMAGED:
+		bonus -= 1
 	if frightened_time > 0.0:
 		bonus -= FRIGHTENED_ATTACK_PENALTY
 	return bonus
 
 
 func damage_modifier() -> int:
-	return ability_modifier_for(attack_ability()) \
+	var modifier := ability_modifier_for(attack_ability()) \
 		+ equipment.total_bonus(&"damage", inventory, _equipment_context())
+	var main_uid := equipment.equipped_uid(ItemTypes.Slot.MAIN_HAND)
+	var main_instance := inventory.find_uid(main_uid) if main_uid > 0 else null
+	if main_instance != null and main_instance.condition == ItemTypes.Condition.DAMAGED:
+		modifier -= 1
+	return modifier
 
 
 ## Rolls the weapon dice. A critical doubles the dice, not the ability modifier.

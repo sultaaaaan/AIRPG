@@ -43,6 +43,8 @@ static func create(definition: ItemDefinition, count: int = 1) -> ItemInstance:
 	instance.uid = allocate_uid()
 	instance.def_id = definition.id
 	instance.quantity = maxi(1, count)
+	if definition.durability_max > 0:
+		instance.durability = definition.durability_max
 	if definition.magic != null and definition.magic.charges_max > 0:
 		instance.charges = definition.magic.charges_max
 	return instance
@@ -64,8 +66,11 @@ static func from_legacy(
 	if definition == null:
 		if not display_name.is_empty():
 			instance.custom_name = display_name
-	elif definition.magic != null and definition.magic.charges_max > 0:
-		instance.charges = definition.magic.charges_max
+	else:
+		if definition.durability_max > 0:
+			instance.durability = definition.durability_max
+		if definition.magic != null and definition.magic.charges_max > 0:
+			instance.charges = definition.magic.charges_max
 	return instance
 
 
@@ -82,6 +87,11 @@ static func from_dict(data: Dictionary) -> ItemInstance:
 	instance.identified = bool(data.get("ident", data.get("identified", true)))
 	instance.bound_to = int(data.get("bind", data.get("bound_to", 0)))
 	instance.custom_name = str(data.get("name", data.get("custom_name", "")))
+	var definition := ItemDatabase.find(instance.def_id)
+	if definition != null and definition.durability_max > 0:
+		if instance.durability < 0:
+			instance.durability = definition.durability_max
+		instance.set_durability(instance.durability)
 	return instance
 
 
@@ -125,6 +135,26 @@ func total_value_cp() -> int:
 	if definition == null:
 		return 0
 	return maxi(0, definition.value_cp) * quantity
+
+
+func durability_max() -> int:
+	var definition := ItemDatabase.find(def_id)
+	return maxi(0, definition.durability_max) if definition != null else 0
+
+
+func set_durability(value: int) -> void:
+	var maximum := durability_max()
+	if maximum <= 0:
+		durability = -1
+		condition = ItemTypes.Condition.NORMAL
+		return
+	durability = clampi(value, 0, maximum)
+	if durability <= 0:
+		condition = ItemTypes.Condition.BROKEN
+	elif durability <= maximum / 2:
+		condition = ItemTypes.Condition.DAMAGED
+	else:
+		condition = ItemTypes.Condition.NORMAL
 
 
 func can_stack_with(other: ItemInstance) -> bool:

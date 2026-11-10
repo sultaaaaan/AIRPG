@@ -167,7 +167,8 @@ func revalidate(inventory: Inventory) -> bool:
 	var dirty := false
 	for slot in slots.keys():
 		var uid := int(slots[slot])
-		if inventory == null or inventory.find_uid(uid) == null:
+		var instance := inventory.find_uid(uid) if inventory != null else null
+		if instance == null or instance.condition == ItemTypes.Condition.BROKEN:
 			slots.erase(slot)
 			dirty = true
 	for uid in attuned.duplicate():
@@ -241,7 +242,9 @@ func armor_class(
 	context: Dictionary
 ) -> int:
 	var armor := equipped_def(ItemTypes.Slot.ARMOR, inventory)
+	var armor_instance := equipped_instance(ItemTypes.Slot.ARMOR, inventory)
 	var off_hand := equipped_def(ItemTypes.Slot.OFF_HAND, inventory)
+	var off_hand_instance := equipped_instance(ItemTypes.Slot.OFF_HAND, inventory)
 	var has_shield := off_hand != null \
 		and off_hand.category == ItemTypes.Category.ARMOR \
 		and off_hand.subcategory == &"shield"
@@ -253,7 +256,13 @@ func armor_class(
 		unarmored_modifier,
 		allows_shield
 	)
-	return base + total_bonus(&"ac", inventory, context)
+	var condition_penalty := 0
+	if armor_instance != null and armor_instance.condition == ItemTypes.Condition.DAMAGED:
+		condition_penalty += 1
+	if has_shield and off_hand_instance != null \
+			and off_hand_instance.condition == ItemTypes.Condition.DAMAGED:
+		condition_penalty += 1
+	return maxi(0, base + total_bonus(&"ac", inventory, context) - condition_penalty)
 
 
 func to_payload() -> Dictionary:

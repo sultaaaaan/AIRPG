@@ -31,6 +31,7 @@ category = 0
 subcategory = &"martial_ranged"
 weight_lb = 1.0
 value_cp = 1000
+durability_max = 100
 equip_slots = Array[int]([10, 11])
 requirements = SubResource("Resource_hl5vi")
 weapon = SubResource("Resource_32i4o")

@@ -17,4 +17,5 @@ tags = Array[StringName]([&"ammunition"])
 weight_lb = 0.075
 value_cp = 5
 max_stack = 999
+durability_max = 100
 requirements = SubResource("Resource_1xsd2")

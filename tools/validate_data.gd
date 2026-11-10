@@ -634,6 +634,17 @@ func _smoke_item_instances() -> void:
 	_expect(decoded.bound_to, stateful.bound_to, "instance dict bound")
 	_expect(decoded.custom_name, stateful.custom_name, "instance dict name")
 
+	var durable := ItemInstance.create(ItemDatabase.find(&"longsword"), 1)
+	_expect(durable.durability_max(), 100, "instance durability max")
+	_expect(durable.durability, 100, "instance durability starts full")
+	_expect(durable.condition, ItemTypes.Condition.NORMAL, "instance durability normal")
+	durable.set_durability(50)
+	_expect(durable.condition, ItemTypes.Condition.DAMAGED, "instance durability damaged")
+	durable.set_durability(0)
+	_expect(durable.condition, ItemTypes.Condition.BROKEN, "instance durability broken")
+	durable.set_durability(100)
+	_expect(durable.condition, ItemTypes.Condition.NORMAL, "instance durability repaired")
+
 	var legacy := Inventory.new()
 	legacy.apply_payload({
 		"slots": [{"id": "arrow", "display_name": "Стрела", "quantity": 7}],
@@ -790,6 +801,32 @@ func _smoke_equipment() -> void:
 		18,
 		"equipment shield ac"
 	)
+
+	var armor_instance := inventory.find_uid(chain_uid)
+	armor_instance.set_durability(50)
+	_expect(
+		equipment.armor_class(2, 0, true, inventory, fighter),
+		17,
+		"equipment damaged armor ac penalty"
+	)
+	armor_instance.set_durability(100)
+	_expect(
+		equipment.armor_class(2, 0, true, inventory, fighter),
+		18,
+		"equipment repaired armor ac"
+	)
+
+	var longsword_instance := inventory.find_uid(longsword_uid)
+	longsword_instance.set_durability(0)
+	var broken := EquipmentState.new()
+	_expect(
+		bool(broken.can_equip(
+			longsword_instance, ItemTypes.Slot.MAIN_HAND, inventory, fighter
+		)["ok"]),
+		false,
+		"equipment broken weapon rejected"
+	)
+	longsword_instance.set_durability(100)
 
 	result = equipment.equip(
 		inventory.find_uid(greatsword_uid), ItemTypes.Slot.MAIN_HAND, inventory, fighter
