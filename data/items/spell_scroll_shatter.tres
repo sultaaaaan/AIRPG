@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_6la7u"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_muikw"]
+[ext_resource type="Script" path="res://scripts/items/item_use_profile.gd" id="3_qgyga"]
+
+[sub_resource type="Resource" id="Resource_g0h5l"]
+script = ExtResource("1_6la7u")
+
+[sub_resource type="Resource" id="Resource_74h2n"]
+script = ExtResource("3_qgyga")
+target = 1
+effects = Array[Dictionary]([{
+"damage_type": "thunder",
+"dice": "3d8",
+"type": "damage"
+}])
+range_ft = 60
+spell_level = 2
+
+[resource]
+script = ExtResource("2_muikw")
+id = &"spell_scroll_shatter"
+display_name = "Свиток раскола"
+display_name_en = "Spell Scroll of Shatter"
+description = "3d8 урона звуком в сфере 10 фт. В игре — одна цель. Тратится."
+category = 2
+subcategory = &"spell_scroll"
+tags = Array[StringName]([&"magical", &"consumable", &"spell_scroll"])
+rarity = 2
+weight_lb = 0.1
+value_cp = 30000
+requirements = SubResource("Resource_g0h5l")
+use = SubResource("Resource_74h2n")

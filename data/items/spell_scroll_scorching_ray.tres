@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_ryvqp"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_s2j4q"]
+[ext_resource type="Script" path="res://scripts/items/item_use_profile.gd" id="3_nqpge"]
+
+[sub_resource type="Resource" id="Resource_m46kx"]
+script = ExtResource("1_ryvqp")
+
+[sub_resource type="Resource" id="Resource_bl6q3"]
+script = ExtResource("3_nqpge")
+target = 1
+effects = Array[Dictionary]([{
+"damage_type": "fire",
+"dice": "6d6",
+"type": "damage"
+}])
+range_ft = 120
+spell_level = 2
+
+[resource]
+script = ExtResource("2_s2j4q")
+id = &"spell_scroll_scorching_ray"
+display_name = "Свиток палящих лучей"
+display_name_en = "Spell Scroll of Scorching Ray"
+description = "3 луча по 2d6 огня; в игре — 6d6 по одной цели в 120 фт. Тратится."
+category = 2
+subcategory = &"spell_scroll"
+tags = Array[StringName]([&"magical", &"consumable", &"spell_scroll"])
+rarity = 2
+weight_lb = 0.1
+value_cp = 30000
+requirements = SubResource("Resource_m46kx")
+use = SubResource("Resource_bl6q3")

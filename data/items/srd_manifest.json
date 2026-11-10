@@ -427,7 +427,37 @@
     },
     {
       "id": "magic_items_potions_scrolls",
-      "status": "pending"
+      "status": "covered",
+      "items": [
+        "potion_of_climbing",
+        "potion_of_animal_friendship",
+        "potion_of_growth",
+        "potion_of_water_breathing",
+        "potion_of_resistance",
+        "philter_of_love",
+        "oil_of_slipperiness",
+        "potion_of_poison",
+        "potion_of_clairvoyance",
+        "potion_of_gaseous_form",
+        "potion_of_heroism",
+        "potion_of_invisibility",
+        "potion_of_invulnerability",
+        "potion_of_flying",
+        "potion_of_speed",
+        "potion_of_vitality",
+        "oil_of_sharpness",
+        "spell_scroll_healing_word",
+        "spell_scroll_guiding_bolt",
+        "spell_scroll_magic_missile",
+        "spell_scroll_burning_hands",
+        "spell_scroll_thunderwave",
+        "spell_scroll_shatter",
+        "spell_scroll_scorching_ray",
+        "spell_scroll_acid_arrow",
+        "spell_scroll_cone_of_cold",
+        "spell_scroll_mass_cure_wounds",
+        "spell_scroll_heal"
+      ]
     },
     {
       "id": "magic_items_artifacts",

@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_ghc44"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_dhnog"]
+[ext_resource type="Script" path="res://scripts/items/item_use_profile.gd" id="3_8am2d"]
+
+[sub_resource type="Resource" id="Resource_gxwmi"]
+script = ExtResource("1_ghc44")
+
+[sub_resource type="Resource" id="Resource_n7383"]
+script = ExtResource("3_8am2d")
+target = 1
+effects = Array[Dictionary]([{
+"damage_type": "cold",
+"dice": "8d8",
+"type": "damage"
+}])
+range_ft = 60
+spell_level = 5
+
+[resource]
+script = ExtResource("2_dhnog")
+id = &"spell_scroll_cone_of_cold"
+display_name = "Свиток конуса холода"
+display_name_en = "Spell Scroll of Cone of Cold"
+description = "8d8 урона холодом в конусе 60 фт. В игре — одна цель. Тратится."
+category = 2
+subcategory = &"spell_scroll"
+tags = Array[StringName]([&"magical", &"consumable", &"spell_scroll"])
+rarity = 3
+weight_lb = 0.1
+value_cp = 150000
+requirements = SubResource("Resource_gxwmi")
+use = SubResource("Resource_n7383")

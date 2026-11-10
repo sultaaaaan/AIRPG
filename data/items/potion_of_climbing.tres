@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_3grkb"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_egkqf"]
+
+[sub_resource type="Resource" id="Resource_ky0lh"]
+script = ExtResource("1_3grkb")
+
+[resource]
+script = ExtResource("2_egkqf")
+id = &"potion_of_climbing"
+display_name = "Зелье лазания"
+display_name_en = "Potion of Climbing"
+description = "Даёт скорость лазания, равную скорости, и преимущество на Атлетику для лазания на 1 час. Механика пока не реализована."
+category = 2
+subcategory = &"potion"
+tags = Array[StringName]([&"magical", &"consumable"])
+weight_lb = 0.5
+value_cp = 5000
+max_stack = 5
+requirements = SubResource("Resource_ky0lh")

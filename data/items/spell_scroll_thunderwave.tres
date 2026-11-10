@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_f1eix"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_dmjcp"]
+[ext_resource type="Script" path="res://scripts/items/item_use_profile.gd" id="3_pa414"]
+
+[sub_resource type="Resource" id="Resource_e5pvl"]
+script = ExtResource("1_f1eix")
+
+[sub_resource type="Resource" id="Resource_kqply"]
+script = ExtResource("3_pa414")
+target = 1
+effects = Array[Dictionary]([{
+"damage_type": "thunder",
+"dice": "2d8",
+"type": "damage"
+}])
+range_ft = 15
+spell_level = 1
+
+[resource]
+script = ExtResource("2_dmjcp")
+id = &"spell_scroll_thunderwave"
+display_name = "Свиток громовой волны"
+display_name_en = "Spell Scroll of Thunderwave"
+description = "2d8 урона звуком в кубе 15 фт и толчок на 10 фт. В игре — одна цель без толчка. Тратится."
+category = 2
+subcategory = &"spell_scroll"
+tags = Array[StringName]([&"magical", &"consumable", &"spell_scroll"])
+rarity = 1
+weight_lb = 0.1
+value_cp = 10000
+requirements = SubResource("Resource_e5pvl")
+use = SubResource("Resource_kqply")

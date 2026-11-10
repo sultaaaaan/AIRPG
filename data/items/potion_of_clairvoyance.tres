@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_ulh3w"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_3f4to"]
+
+[sub_resource type="Resource" id="Resource_sxhis"]
+script = ExtResource("1_ulh3w")
+
+[resource]
+script = ExtResource("2_3f4to")
+id = &"potion_of_clairvoyance"
+display_name = "Зелье ясновидения"
+display_name_en = "Potion of Clairvoyance"
+description = "Даёт эффект «Ясновидения» без концентрации. Механика пока не реализована."
+category = 2
+subcategory = &"potion"
+tags = Array[StringName]([&"magical", &"consumable"])
+rarity = 2
+weight_lb = 0.5
+value_cp = 45000
+max_stack = 5
+requirements = SubResource("Resource_sxhis")

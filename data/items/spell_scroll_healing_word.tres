@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_d1f5s"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_e54tl"]
+[ext_resource type="Script" path="res://scripts/items/item_use_profile.gd" id="3_rupne"]
+
+[sub_resource type="Resource" id="Resource_enrj2"]
+script = ExtResource("1_d1f5s")
+
+[sub_resource type="Resource" id="Resource_vycqt"]
+script = ExtResource("3_rupne")
+action = 1
+target = 1
+effects = Array[Dictionary]([{
+"bonus": 2.0,
+"dice": "2d4",
+"type": "heal"
+}])
+range_ft = 60
+spell_level = 1
+
+[resource]
+script = ExtResource("2_e54tl")
+id = &"spell_scroll_healing_word"
+display_name = "Свиток лечащего слова"
+display_name_en = "Spell Scroll of Healing Word"
+description = "Восстанавливает 2d4+2 HP цели в 60 фт. Бонусное действие. Тратится."
+category = 2
+subcategory = &"spell_scroll"
+tags = Array[StringName]([&"magical", &"consumable", &"spell_scroll"])
+rarity = 1
+weight_lb = 0.1
+value_cp = 10000
+requirements = SubResource("Resource_enrj2")
+use = SubResource("Resource_vycqt")

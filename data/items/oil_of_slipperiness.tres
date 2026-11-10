@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_bhwwh"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_wdjsa"]
+
+[sub_resource type="Resource" id="Resource_mnskj"]
+script = ExtResource("1_bhwwh")
+
+[resource]
+script = ExtResource("2_wdjsa")
+id = &"oil_of_slipperiness"
+display_name = "Масло скольжения"
+display_name_en = "Oil of Slipperiness"
+description = "Покрывает существо или 10-футовую площадь; даёт эффект свободы перемещения или «Смазки» на 8 часов. Механика пока не реализована."
+category = 2
+subcategory = &"potion"
+tags = Array[StringName]([&"magical", &"consumable"])
+rarity = 1
+weight_lb = 0.5
+value_cp = 15000
+max_stack = 5
+requirements = SubResource("Resource_mnskj")
