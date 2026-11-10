@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_n3lha"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_bp81a"]
+[ext_resource type="Script" path="res://scripts/items/item_use_profile.gd" id="3_acu0r"]
+
+[sub_resource type="Resource" id="Resource_tvw5p"]
+script = ExtResource("1_n3lha")
+
+[sub_resource type="Resource" id="Resource_vy1k4"]
+script = ExtResource("3_acu0r")
+effects = Array[Dictionary]([{
+"duration": 3600.0,
+"type": "strength_override",
+"value": 23.0
+}])
+
+[resource]
+script = ExtResource("2_bp81a")
+id = &"potion_of_giant_strength_stone"
+display_name = "Зелье силы каменного великана"
+display_name_en = "Potion of Giant Strength (Stone)"
+description = "Устанавливает Силу 23 на 1 час, если она ниже. Тратится."
+category = 2
+subcategory = &"potion"
+tags = Array[StringName]([&"magical", &"consumable"])
+rarity = 2
+weight_lb = 0.5
+value_cp = 45000
+max_stack = 5
+requirements = SubResource("Resource_tvw5p")
+use = SubResource("Resource_vy1k4")

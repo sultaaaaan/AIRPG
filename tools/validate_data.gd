@@ -35,6 +35,7 @@ func _initialize() -> void:
 	_smoke_poisoned_and_restrained()
 	_smoke_paralyzed_and_stunned()
 	_smoke_temp_hp_and_buffs()
+	_smoke_strength_override()
 	_smoke_rest_controller()
 	_smoke_weight_and_loot()
 	_smoke_crafting()
@@ -1390,6 +1391,33 @@ func _smoke_passive_item_properties() -> void:
 
 	equipment.unequip(ItemTypes.Slot.RING_1)
 	_expect(equipment.has_immunity(&"restrained", inventory), false, "immunity ends when removed")
+
+
+## Timed Strength override used by Potions of Giant Strength.
+func _smoke_strength_override() -> void:
+	var target := Creature.new()
+	target.apply_strength_override(21, 60.0)
+	_expect(target.strength_override(), 21, "strength override applied")
+	target.clear_strength_override()
+	_expect(target.strength_override(), 0, "strength override cleared")
+	target.free()
+
+	var user := Creature.new()
+	var subject := Creature.new()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 29
+	var result := ItemEffectResolver.apply_effects(
+		"Тест",
+		[{ "type": "strength_override", "value": 25, "duration": 60.0 }],
+		user,
+		subject,
+		rng
+	)
+	_expect(bool(result.get("ok", false)), true, "strength override effect resolves")
+	_expect(subject.strength_override(), 25, "strength override effect applies")
+
+	subject.free()
+	user.free()
 
 
 ## Rest timer and attunement queue without a full scene.

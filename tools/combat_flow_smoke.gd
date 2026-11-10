@@ -226,6 +226,13 @@ func _ready() -> void:
 	if local.temp_hp != 0:
 		_fail("temporary HP should clear")
 
+	local.apply_strength_override(25, 5.0)
+	await get_tree().process_frame
+	if local.ability_modifier_for(&"strength") != 7:
+		_fail("strength override should set a +7 modifier")
+	local.clear_strength_override()
+	await get_tree().process_frame
+
 	local.server_add_item(&"smiths_tools", "Инструменты кузнеца", 1)
 	local.server_add_item(&"iron_ingot", "Железо", 2)
 	local.server_add_item(&"longsword", "Длинный меч", 1)

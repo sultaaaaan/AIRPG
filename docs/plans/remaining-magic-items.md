@@ -1,6 +1,6 @@
 # Handoff — remaining magic items
 
-Статус на 2026-11-10: **427 предметов**, SRD-манифест **409 covered / 0 pending**.
+Статус на 2026-11-10: **433 предмета**, SRD-манифест **415 covered / 0 pending**.
 Все под-батчи SRD закрыты. Крафт, отдых, экипировка, использование, контейнеры,
 прочность и ремонт уже работают. Этот файл — точка входа для новой сессии.
 
@@ -306,6 +306,8 @@ godot --headless --path . res://tools/UiSmoke.tscn
 - ✅ **Пассивные боевые свойства.** `immunities`, `attacker_disadvantage`,
   `initiative_advantage`. Работают Ring of Free Action, Cloak of Displacement,
   Stone of Good Luck, Sentinel Shield и Weapon of Warning.
+- ✅ **Зелья силы великанов.** `strength_override` с `value` и `duration`.
+  Шесть зелий устанавливают Силу 21/23/23/25/27/29 на 1 час.
 - Дальше: добивать data-only предметы по мере надобности, добавлять новые
   заклинания в каталог и балансировать существующие эффекты.
 - Тесты: `validate_data.gd` проверяет данные сопротивлений, невидимость, полёт,

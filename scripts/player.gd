@@ -1373,6 +1373,7 @@ func _complete_rest(kind: int) -> void:
 		clear_temp_hp()
 		clear_invulnerability()
 		clear_haste()
+		clear_strength_override()
 		abilities.reset_uses()
 		_restore_item_charges(false)
 		_notify_attacker("Длинный отдых завершён.", true)
@@ -1917,6 +1918,8 @@ func _find_nearest_in_group(group: StringName, max_distance: float) -> Node3D:
 func ability_modifier_for(ability: StringName) -> int:
 	var score := int(ability_scores.get(String(ability), 10))
 	score = equipment.ability_score_override(ability, score, inventory)
+	if ability == &"strength":
+		score = maxi(score, strength_override())
 	return floori(float(score - 10) / 2.0)
 
 

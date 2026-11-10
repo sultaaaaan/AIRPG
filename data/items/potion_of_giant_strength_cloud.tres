@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_qh2yr"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_1nq3q"]
+[ext_resource type="Script" path="res://scripts/items/item_use_profile.gd" id="3_jxqst"]
+
+[sub_resource type="Resource" id="Resource_ifv0q"]
+script = ExtResource("1_qh2yr")
+
+[sub_resource type="Resource" id="Resource_6ti6w"]
+script = ExtResource("3_jxqst")
+effects = Array[Dictionary]([{
+"duration": 3600.0,
+"type": "strength_override",
+"value": 27.0
+}])
+
+[resource]
+script = ExtResource("2_1nq3q")
+id = &"potion_of_giant_strength_cloud"
+display_name = "Зелье силы облачного великана"
+display_name_en = "Potion of Giant Strength (Cloud)"
+description = "Устанавливает Силу 27 на 1 час, если она ниже. Тратится."
+category = 2
+subcategory = &"potion"
+tags = Array[StringName]([&"magical", &"consumable"])
+rarity = 3
+weight_lb = 0.5
+value_cp = 135000
+max_stack = 5
+requirements = SubResource("Resource_ifv0q")
+use = SubResource("Resource_6ti6w")

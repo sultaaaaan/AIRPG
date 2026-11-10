@@ -11,7 +11,7 @@ extends RefCounted
 
 const KNOWN_EFFECTS := [
 	&"heal", &"damage", &"condition", &"flight",
-	&"temp_hp", &"invulnerability", &"haste",
+	&"temp_hp", &"invulnerability", &"haste", &"strength_override",
 ]
 
 
@@ -118,6 +118,13 @@ static func apply_effects(
 				var haste_duration := maxf(0.0, float(effect.get("duration", 60.0)))
 				target.apply_haste(haste_duration)
 				notes.append("ускорение на %.0f с" % haste_duration)
+			&"strength_override":
+				if target == null:
+					return {"ok": false, "text": "Нужна цель для зелья силы."}
+				var strength_value := maxi(0, int(effect.get("value", 0)))
+				var strength_duration := maxf(0.0, float(effect.get("duration", 3600.0)))
+				target.apply_strength_override(strength_value, strength_duration)
+				notes.append("Сила %d на %.0f с" % [strength_value, strength_duration])
 
 	if not recognised:
 		return {"ok": false, "text": "У предмета нет эффекта."}

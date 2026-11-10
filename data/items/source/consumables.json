@@ -731,5 +731,137 @@
       "effects": [{ "type": "heal", "bonus": 70 }],
       "consumes": true
     }
+  },
+  {
+    "id": "potion_of_giant_strength_hill",
+    "name": "Зелье силы холмового великана",
+    "name_en": "Potion of Giant Strength (Hill)",
+    "description": "Устанавливает Силу 21 на 1 час, если она ниже. Тратится.",
+    "category": "consumable",
+    "subcategory": "potion",
+    "tags": ["magical", "consumable"],
+    "rarity": "uncommon",
+    "weight_lb": 0.5,
+    "value_cp": 15000,
+    "max_stack": 5,
+    "equip_slots": [],
+    "use": {
+      "action": "action",
+      "target": "self",
+      "effects": [
+        { "type": "strength_override", "value": 21, "duration": 3600.0 }
+      ],
+      "consumes": true
+    }
+  },
+  {
+    "id": "potion_of_giant_strength_frost",
+    "name": "Зелье силы ледяного великана",
+    "name_en": "Potion of Giant Strength (Frost)",
+    "description": "Устанавливает Силу 23 на 1 час, если она ниже. Тратится.",
+    "category": "consumable",
+    "subcategory": "potion",
+    "tags": ["magical", "consumable"],
+    "rarity": "rare",
+    "weight_lb": 0.5,
+    "value_cp": 45000,
+    "max_stack": 5,
+    "equip_slots": [],
+    "use": {
+      "action": "action",
+      "target": "self",
+      "effects": [
+        { "type": "strength_override", "value": 23, "duration": 3600.0 }
+      ],
+      "consumes": true
+    }
+  },
+  {
+    "id": "potion_of_giant_strength_stone",
+    "name": "Зелье силы каменного великана",
+    "name_en": "Potion of Giant Strength (Stone)",
+    "description": "Устанавливает Силу 23 на 1 час, если она ниже. Тратится.",
+    "category": "consumable",
+    "subcategory": "potion",
+    "tags": ["magical", "consumable"],
+    "rarity": "rare",
+    "weight_lb": 0.5,
+    "value_cp": 45000,
+    "max_stack": 5,
+    "equip_slots": [],
+    "use": {
+      "action": "action",
+      "target": "self",
+      "effects": [
+        { "type": "strength_override", "value": 23, "duration": 3600.0 }
+      ],
+      "consumes": true
+    }
+  },
+  {
+    "id": "potion_of_giant_strength_fire",
+    "name": "Зелье силы огненного великана",
+    "name_en": "Potion of Giant Strength (Fire)",
+    "description": "Устанавливает Силу 25 на 1 час, если она ниже. Тратится.",
+    "category": "consumable",
+    "subcategory": "potion",
+    "tags": ["magical", "consumable"],
+    "rarity": "rare",
+    "weight_lb": 0.5,
+    "value_cp": 45000,
+    "max_stack": 5,
+    "equip_slots": [],
+    "use": {
+      "action": "action",
+      "target": "self",
+      "effects": [
+        { "type": "strength_override", "value": 25, "duration": 3600.0 }
+      ],
+      "consumes": true
+    }
+  },
+  {
+    "id": "potion_of_giant_strength_cloud",
+    "name": "Зелье силы облачного великана",
+    "name_en": "Potion of Giant Strength (Cloud)",
+    "description": "Устанавливает Силу 27 на 1 час, если она ниже. Тратится.",
+    "category": "consumable",
+    "subcategory": "potion",
+    "tags": ["magical", "consumable"],
+    "rarity": "very_rare",
+    "weight_lb": 0.5,
+    "value_cp": 135000,
+    "max_stack": 5,
+    "equip_slots": [],
+    "use": {
+      "action": "action",
+      "target": "self",
+      "effects": [
+        { "type": "strength_override", "value": 27, "duration": 3600.0 }
+      ],
+      "consumes": true
+    }
+  },
+  {
+    "id": "potion_of_giant_strength_storm",
+    "name": "Зелье силы штормового великана",
+    "name_en": "Potion of Giant Strength (Storm)",
+    "description": "Устанавливает Силу 29 на 1 час, если она ниже. Тратится.",
+    "category": "consumable",
+    "subcategory": "potion",
+    "tags": ["magical", "consumable"],
+    "rarity": "legendary",
+    "weight_lb": 0.5,
+    "value_cp": 500000,
+    "max_stack": 5,
+    "equip_slots": [],
+    "use": {
+      "action": "action",
+      "target": "self",
+      "effects": [
+        { "type": "strength_override", "value": 29, "duration": 3600.0 }
+      ],
+      "consumes": true
+    }
   }
 ]

@@ -494,6 +494,18 @@
         "ammunition_plus_3",
         "ammunition_of_slaying"
       ]
+    },
+    {
+      "id": "magic_items_giant_strength",
+      "status": "covered",
+      "items": [
+        "potion_of_giant_strength_hill",
+        "potion_of_giant_strength_frost",
+        "potion_of_giant_strength_stone",
+        "potion_of_giant_strength_fire",
+        "potion_of_giant_strength_cloud",
+        "potion_of_giant_strength_storm"
+      ]
     }
   ]
 }

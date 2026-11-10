@@ -115,6 +115,9 @@ var temp_hp_time: float = 0.0
 ## Invulnerability halves all incoming damage; haste doubles speed and adds AC.
 var invulnerable_time: float = 0.0
 var haste_time: float = 0.0
+## Timed Strength override from Potions of Giant Strength.
+var strength_override_value: int = 0
+var strength_override_time: float = 0.0
 
 ## Turn-based combat state, driven by CombatManager.
 var in_combat: bool = false
@@ -189,6 +192,11 @@ func _tick_statuses(amount: float) -> void:
 		changed = true
 	if haste_time > 0.0:
 		haste_time = maxf(0.0, haste_time - amount)
+		changed = true
+	if strength_override_time > 0.0:
+		strength_override_time = maxf(0.0, strength_override_time - amount)
+		if strength_override_time <= 0.0:
+			strength_override_value = 0
 		changed = true
 	if changed:
 		status_changed.emit()
@@ -447,6 +455,7 @@ func _kill() -> void:
 	clear_temp_hp()
 	clear_invulnerability()
 	clear_haste()
+	clear_strength_override()
 	_on_alive_changed(false)
 	died.emit(self)
 	_broadcast_alive()
@@ -468,6 +477,7 @@ func revive_at(position: Vector3, hp: int) -> void:
 	clear_temp_hp()
 	clear_invulnerability()
 	clear_haste()
+	clear_strength_override()
 	_on_alive_changed(true)
 	health_changed.emit(current_hp, max_hp)
 	_on_vitals_changed()
@@ -748,6 +758,27 @@ func clear_haste() -> void:
 	status_changed.emit()
 
 
+func strength_override() -> int:
+	return strength_override_value if strength_override_time > 0.0 else 0
+
+
+func apply_strength_override(value: int, duration: float) -> void:
+	if not _is_server_context() or not is_alive or value <= 0 or duration <= 0.0:
+		return
+	strength_override_value = maxi(strength_override_value, value)
+	strength_override_time = maxf(strength_override_time, duration)
+	status_changed.emit()
+	_broadcast_status()
+
+
+func clear_strength_override() -> void:
+	if strength_override_time <= 0.0:
+		return
+	strength_override_time = 0.0
+	strength_override_value = 0
+	status_changed.emit()
+
+
 func clear_statuses() -> void:
 	if turned_time <= 0.0 and frightened_time <= 0.0 and charmed_time <= 0.0:
 		return
@@ -785,6 +816,8 @@ func _broadcast_status() -> void:
 		"temp_hp_time": temp_hp_time,
 		"invulnerable": invulnerable_time,
 		"haste": haste_time,
+		"strength_override": strength_override_value,
+		"strength_override_time": strength_override_time,
 	})
 
 
@@ -810,6 +843,8 @@ func _status_sync(state: Dictionary) -> void:
 	temp_hp_time = maxf(0.0, float(state.get("temp_hp_time", 0.0)))
 	invulnerable_time = maxf(0.0, float(state.get("invulnerable", 0.0)))
 	haste_time = maxf(0.0, float(state.get("haste", 0.0)))
+	strength_override_value = int(state.get("strength_override", 0))
+	strength_override_time = maxf(0.0, float(state.get("strength_override_time", 0.0)))
 	status_changed.emit()
 
 
