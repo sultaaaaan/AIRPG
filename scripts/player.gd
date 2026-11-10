@@ -405,10 +405,156 @@ func execute_selected_action(target: Creature) -> void:
 		return
 	var action := selected_action
 	selected_action = &""
-	if action == &"attack":
+	var action_text := String(action)
+	if action_text.begins_with("item:"):
+		request_combat_item(int(action_text.trim_prefix("item:")), target)
+	elif action == &"attack":
 		request_combat_attack(target)
 	else:
 		request_combat_ability(action, target)
+
+
+# --- item use ---------------------------------------------------------------
+
+## Client entry point for a consumable or charged item.
+func request_use(uid: int, target: Creature = null) -> void:
+	if not _is_authority() or not is_alive:
+		return
+	var manager = get_combat_manager()
+	if manager != null and manager.active:
+		request_combat_item(uid, target)
+		return
+	var target_name := str(target.name) if target != null else ""
+	if multiplayer.is_server():
+		_request_use(uid, target_name)
+	else:
+		_request_use.rpc_id(1, uid, target_name)
+
+
+func request_combat_item(uid: int, target: Creature) -> void:
+	if not _is_authority() or not is_alive:
+		return
+	var manager = get_combat_manager()
+	if manager == null:
+		return
+	var target_name := str(target.name) if target != null else ""
+	if multiplayer.is_server():
+		manager.request_item(str(name), uid, target_name)
+	else:
+		manager.request_item.rpc_id(1, str(name), uid, target_name)
+
+
+@rpc("any_peer", "reliable")
+func _request_use(uid: int, target_name: String) -> void:
+	if not multiplayer.is_server() or not is_alive or in_combat:
+		return
+	var sender := multiplayer.get_remote_sender_id()
+	if sender != 0 and sender != get_multiplayer_authority():
+		return
+	use_item(uid, _find_creature_by_name(target_name))
+
+
+func request_identify(uid: int) -> void:
+	if not _is_authority() or not is_alive:
+		return
+	if multiplayer.is_server():
+		_request_identify(uid)
+	else:
+		_request_identify.rpc_id(1, uid)
+
+
+@rpc("any_peer", "reliable")
+func _request_identify(uid: int) -> void:
+	if not multiplayer.is_server() or not is_alive:
+		return
+	var sender := multiplayer.get_remote_sender_id()
+	if sender != 0 and sender != get_multiplayer_authority():
+		return
+	var instance := inventory.find_uid(uid)
+	if instance == null or instance.identified:
+		return
+	instance.identified = true
+	instance.custom_name = ""
+	_broadcast_inventory()
+	_notify_attacker("Предмет опознан: «%s»." % instance.display_name(), true)
+
+
+## Server-only. Applies the item's structured effects and spends charges or the
+## item itself. Returns false when nothing was applied.
+func use_item(uid: int, target: Creature) -> bool:
+	if not _is_server_context() or not is_alive:
+		return false
+	var instance := inventory.find_uid(uid)
+	if instance == null:
+		_notify_attacker("Предмет не найден.", false)
+		return false
+	var definition := ItemDatabase.find(instance.def_id)
+	if definition == null or definition.use == null:
+		_notify_attacker("Этот предмет нельзя использовать.", false)
+		return false
+	if not instance.identified:
+		_notify_attacker("Сначала опознайте предмет.", false)
+		return false
+	if instance.condition == ItemTypes.Condition.BROKEN:
+		_notify_attacker("Предмет сломан.", false)
+		return false
+
+	var use := definition.use
+	var resolved := target
+	match use.target:
+		ItemTypes.UseTarget.SELF:
+			resolved = self
+		ItemTypes.UseTarget.NONE:
+			resolved = null
+		ItemTypes.UseTarget.CREATURE:
+			if resolved == null:
+				_notify_attacker("Нужно выбрать цель.", false)
+				return false
+		_:
+			_notify_attacker("Этот способ применения пока не поддерживается.", false)
+			return false
+
+	if resolved != null and resolved != self and use.range_ft > 0 \
+			and _flat_distance_to(resolved.global_position) > float(use.range_ft) * 0.2:
+		_notify_attacker("Цель вне дистанции предмета.", false)
+		return false
+	if use.charges_cost > 0 and instance.charges < use.charges_cost:
+		_notify_attacker("У предмета не хватает зарядов.", false)
+		return false
+
+	var result := ItemEffectResolver.apply_effects(
+		definition.display_name,
+		use.effects,
+		self,
+		resolved,
+		_rng
+	)
+	if not bool(result.get("ok", false)):
+		_notify_attacker(str(result.get("text", "Предмет не сработал.")), false)
+		return false
+
+	if use.charges_cost > 0:
+		instance.charges = maxi(0, instance.charges - use.charges_cost)
+		_broadcast_inventory()
+	if use.consumes:
+		var consumed := inventory.take_uid(uid, 1)
+		if consumed == null:
+			return false
+		_broadcast_inventory()
+
+	_notify_attacker(str(result.get("text", "Предмет использован.")), true)
+	if resolved != null and resolved != self:
+		resolved.notify_combat(str(result.get("text", "")), false)
+	return true
+
+
+func _find_creature_by_name(creature_name: String) -> Creature:
+	if creature_name.is_empty():
+		return null
+	for node in get_tree().get_nodes_in_group("creatures"):
+		if str(node.name) == creature_name:
+			return node as Creature
+	return null
 
 
 func request_combat_attack(target: Creature) -> void:
@@ -1241,7 +1387,7 @@ func server_remove_item(item_id: StringName, quantity: int) -> int:
 
 
 func _broadcast_inventory() -> void:
-	if multiplayer.has_multiplayer_peer():
+	if multiplayer.has_multiplayer_peer() and not multiplayer.get_peers().is_empty():
 		_inventory_sync.rpc(inventory.to_payload())
 
 

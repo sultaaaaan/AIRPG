@@ -1,1 +1,65 @@
-[]
+[
+  {
+    "id": "potion_of_healing",
+    "name": "Зелье лечения",
+    "name_en": "Potion of Healing",
+    "description": "Восстанавливает 2d4+2 HP. Бонусное действие.",
+    "category": "consumable",
+    "subcategory": "potion",
+    "tags": ["magical", "consumable"],
+    "rarity": "common",
+    "weight_lb": 0.5,
+    "value_cp": 5000,
+    "max_stack": 20,
+    "equip_slots": [],
+    "use": {
+      "action": "bonus",
+      "target": "self",
+      "effects": [{ "type": "heal", "dice": "2d4", "bonus": 2 }],
+      "consumes": true
+    }
+  },
+  {
+    "id": "spell_scroll_cure_wounds",
+    "name": "Свиток лечения",
+    "name_en": "Spell Scroll of Cure Wounds",
+    "description": "Восстанавливает 1d8+2 HP выбранной цели. Тратится.",
+    "category": "consumable",
+    "subcategory": "spell_scroll",
+    "tags": ["magical", "consumable", "spell_scroll"],
+    "rarity": "uncommon",
+    "weight_lb": 0.1,
+    "value_cp": 10000,
+    "max_stack": 1,
+    "equip_slots": [],
+    "use": {
+      "action": "action",
+      "target": "creature",
+      "range_ft": 5,
+      "spell_level": 1,
+      "effects": [{ "type": "heal", "dice": "1d8", "bonus": 2 }],
+      "consumes": true
+    }
+  },
+  {
+    "id": "alchemists_fire",
+    "name": "Алхимический огонь",
+    "name_en": "Alchemist's Fire",
+    "description": "1d4 урона огнём по цели в радиусе 20 фт. Тратится.",
+    "category": "consumable",
+    "subcategory": "explosive",
+    "tags": ["consumable", "explosive"],
+    "rarity": "common",
+    "weight_lb": 1.0,
+    "value_cp": 5000,
+    "max_stack": 5,
+    "equip_slots": [],
+    "use": {
+      "action": "action",
+      "target": "creature",
+      "range_ft": 20,
+      "effects": [{ "type": "damage", "dice": "1d4", "damage_type": "fire" }],
+      "consumes": true
+    }
+  }
+]

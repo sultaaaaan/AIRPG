@@ -40,6 +40,8 @@ var _primary_button: Button
 var _secondary_button: Button
 var _drop_button: Button
 var _attune_button: Button
+var _use_button: Button
+var _identify_button: Button
 var _short_rest_button: Button
 var _long_rest_button: Button
 var _rest_cancel_button: Button
@@ -472,6 +474,10 @@ func _build_ui() -> void:
 	details.add_child(_drop_button)
 	_attune_button = _action_button("Настроиться", _on_attune_pressed)
 	details.add_child(_attune_button)
+	_use_button = _action_button("Использовать", _on_use_pressed)
+	details.add_child(_use_button)
+	_identify_button = _action_button("Опознать", _on_identify_pressed)
+	details.add_child(_identify_button)
 
 	var hint := Label.new()
 	hint.text = "I или Esc — закрыть · клик — выбрать · перетаскивание — экипировать/переложить"
@@ -685,7 +691,7 @@ func _make_item_slot(uid: int, item_id: StringName, display_name: String, quanti
 		button.add_theme_color_override("font_color", GOOD)
 	button.text = text
 	button.tooltip_text = "%s\n%s\nКоличество: %d" % [
-		display_name, ItemCatalog.describe(item_id), quantity,
+		display_name, _item_description(uid, item_id), quantity,
 	]
 	button.pressed.connect(_on_item_slot_pressed.bind(source, uid, item_id, display_name, quantity))
 	button.set_drag_forwarding(
@@ -802,18 +808,34 @@ func _update_details() -> void:
 	var item_name := str(_selection["display_name"])
 	var quantity := int(_selection["quantity"])
 	var source := str(_selection["source"])
+	var uid := int(_selection.get("uid", 0))
 	_details_label.text = "%s%s\n%s" % [
 		item_name,
 		" ×%d" % quantity if quantity > 1 else "",
-		ItemCatalog.describe(item_id),
+		_item_description(uid, item_id),
 	]
 	_primary_button.visible = false
 	_secondary_button.visible = false
 	_drop_button.visible = false
 	_attune_button.visible = false
+	_use_button.visible = false
+	_identify_button.visible = false
 
 	match source:
 		"player":
+			var instance := _player.inventory.find_uid(uid)
+			if instance != null and not instance.identified:
+				_identify_button.visible = true
+				_identify_button.disabled = not _player.is_alive
+			elif instance != null:
+				var definition := ItemDatabase.find(instance.def_id)
+				if definition != null and definition.use != null:
+					_use_button.visible = true
+					_use_button.disabled = not _player.is_alive
+					_use_button.tooltip_text = ""
+					if definition.use.target == ItemTypes.UseTarget.CREATURE \
+							and not _player.in_combat:
+						_use_button.tooltip_text = "Применяется к цели в бою"
 			if ItemCatalog.is_equipment(item_id):
 				_primary_button.visible = true
 				_primary_button.text = "Экипировать"
@@ -823,7 +845,6 @@ func _update_details() -> void:
 				_secondary_button.disabled = not _player.is_alive
 			_drop_button.visible = true
 			_drop_button.disabled = not _player.is_alive
-			var uid := int(_selection.get("uid", 0))
 			if _player.is_attunable(uid):
 				_attune_button.visible = true
 				_attune_button.tooltip_text = ""
@@ -865,6 +886,10 @@ func _clear_details() -> void:
 	_drop_button.disabled = false
 	_attune_button.visible = false
 	_attune_button.disabled = false
+	_use_button.visible = false
+	_use_button.disabled = false
+	_identify_button.visible = false
+	_identify_button.disabled = false
 
 
 func _on_primary_pressed() -> void:
@@ -902,6 +927,44 @@ func _on_attune_pressed() -> void:
 	if _selection.is_empty() or _player == null:
 		return
 	_player.request_attune(int(_selection.get("uid", 0)))
+
+
+func _on_use_pressed() -> void:
+	if _selection.is_empty() or _player == null:
+		return
+	var uid := int(_selection.get("uid", 0))
+	var instance := _player.inventory.find_uid(uid)
+	if instance == null:
+		return
+	var definition := ItemDatabase.find(instance.def_id)
+	if definition == null or definition.use == null:
+		return
+	if definition.use.target == ItemTypes.UseTarget.CREATURE:
+		if not _player.in_combat:
+			_details_label.text = "Этот предмет применяется к цели в бою."
+			return
+		_player.select_action(StringName("item:%d" % uid))
+		_player.combat_message.emit("Выберите цель предмета.", true)
+		close()
+		return
+	if definition.use.target == ItemTypes.UseTarget.POINT:
+		_details_label.text = "Применение по точке пока не поддерживается."
+		return
+	_player.request_use(uid)
+
+
+func _on_identify_pressed() -> void:
+	if _selection.is_empty() or _player == null:
+		return
+	_player.request_identify(int(_selection.get("uid", 0)))
+
+
+func _item_description(uid: int, item_id: StringName) -> String:
+	if uid > 0 and _player != null:
+		var instance := _player.inventory.find_uid(uid)
+		if instance != null and not instance.identified:
+			return "Свойства неизвестны."
+	return ItemCatalog.describe(item_id)
 
 
 # --- level up ---------------------------------------------------------------

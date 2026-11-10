@@ -69,5 +69,33 @@
         { "stat": "constitution", "value": 19, "condition": "set" }
       ]
     }
+  },
+  {
+    "id": "wand_of_healing",
+    "name": "Жезл лечения",
+    "name_en": "Wand of Healing",
+    "description": "Восстанавливает 2d4+2 HP. 3 заряда, восстанавливаются на рассвете.",
+    "category": "magic_item",
+    "subcategory": "wand",
+    "tags": ["magical"],
+    "rarity": "uncommon",
+    "weight_lb": 1.0,
+    "value_cp": 50000,
+    "max_stack": 1,
+    "equip_slots": ["main_hand", "off_hand"],
+    "requirements": { "proficiency": [] },
+    "use": {
+      "action": "action",
+      "target": "self",
+      "effects": [{ "type": "heal", "dice": "2d4", "bonus": 2 }],
+      "consumes": false,
+      "charges_cost": 1
+    },
+    "magic": {
+      "requires_attunement": false,
+      "charges_max": 3,
+      "recharge": "dawn",
+      "bonuses": []
+    }
   }
 ]

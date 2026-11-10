@@ -7,6 +7,7 @@ extends Resource
 @export var effects: Array[Dictionary] = []
 @export var consumes: bool = true
 @export var charges_cost: int = 0
+@export var range_ft: int = 0
 @export var spell_level: int = 0
 @export var save_dc: int = 0
 
@@ -19,6 +20,8 @@ func validate() -> PackedStringArray:
 		problems.append("use.target is invalid")
 	if charges_cost < 0:
 		problems.append("use.charges_cost cannot be negative")
+	if range_ft < 0:
+		problems.append("use.range_ft cannot be negative")
 	for effect in effects:
 		if not (effect is Dictionary) or str(effect.get("type", "")).is_empty():
 			problems.append("every use effect needs a type")

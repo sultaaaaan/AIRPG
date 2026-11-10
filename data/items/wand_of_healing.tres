@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_2e4ck"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_wptf5"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_aobb0"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_aby78"]
+[ext_resource type="Script" path="res://scripts/items/item_use_profile.gd" id="5_sdcws"]
+
+[sub_resource type="Resource" id="Resource_34c7n"]
+script = ExtResource("2_wptf5")
+charges_max = 3
+recharge = 1
+
+[sub_resource type="Resource" id="Resource_3ffvj"]
+script = ExtResource("3_aobb0")
+
+[sub_resource type="Resource" id="Resource_w5dk0"]
+script = ExtResource("5_sdcws")
+effects = Array[Dictionary]([{
+"bonus": 2.0,
+"dice": "2d4",
+"type": "heal"
+}])
+consumes = false
+charges_cost = 1
+
+[resource]
+script = ExtResource("4_aby78")
+id = &"wand_of_healing"
+display_name = "Жезл лечения"
+display_name_en = "Wand of Healing"
+description = "Восстанавливает 2d4+2 HP. 3 заряда, восстанавливаются на рассвете."
+category = 3
+subcategory = &"wand"
+tags = Array[StringName]([&"magical"])
+rarity = 1
+weight_lb = 1.0
+value_cp = 50000
+equip_slots = Array[int]([10, 11])
+requirements = SubResource("Resource_3ffvj")
+use = SubResource("Resource_w5dk0")
+magic = SubResource("Resource_34c7n")

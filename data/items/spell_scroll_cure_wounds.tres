@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_673cd"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_ujbvm"]
+[ext_resource type="Script" path="res://scripts/items/item_use_profile.gd" id="3_uxt25"]
+
+[sub_resource type="Resource" id="Resource_h13rf"]
+script = ExtResource("1_673cd")
+
+[sub_resource type="Resource" id="Resource_wskmt"]
+script = ExtResource("3_uxt25")
+target = 1
+effects = Array[Dictionary]([{
+"bonus": 2.0,
+"dice": "1d8",
+"type": "heal"
+}])
+range_ft = 5
+spell_level = 1
+
+[resource]
+script = ExtResource("2_ujbvm")
+id = &"spell_scroll_cure_wounds"
+display_name = "Свиток лечения"
+display_name_en = "Spell Scroll of Cure Wounds"
+description = "Восстанавливает 1d8+2 HP выбранной цели. Тратится."
+category = 2
+subcategory = &"spell_scroll"
+tags = Array[StringName]([&"magical", &"consumable", &"spell_scroll"])
+rarity = 1
+weight_lb = 0.1
+value_cp = 10000
+requirements = SubResource("Resource_h13rf")
+use = SubResource("Resource_wskmt")

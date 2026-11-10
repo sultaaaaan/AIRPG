@@ -398,6 +398,69 @@ func request_ability(attacker_name: String, ability_id: StringName, target_name:
 
 
 @rpc("any_peer", "reliable")
+func request_item(attacker_name: String, uid: int, target_name: String) -> void:
+	if not _is_server_context():
+		return
+	var attacker := _find_creature(attacker_name)
+	if attacker == null or not (attacker is PlayerCharacter) or not _validate_sender(attacker):
+		return
+	var actor := attacker as PlayerCharacter
+	if not active:
+		return
+	if current_creature() != attacker or not attacker.is_alive:
+		attacker.notify_combat("Сейчас не ваш ход.", false)
+		return
+
+	var instance := actor.inventory.find_uid(uid)
+	if instance == null:
+		attacker.notify_combat("Предмет не найден.", false)
+		return
+	var definition := ItemDatabase.find(instance.def_id)
+	if definition == null or definition.use == null:
+		attacker.notify_combat("Этот предмет нельзя использовать.", false)
+		return
+	if not instance.identified:
+		attacker.notify_combat("Сначала опознайте предмет.", false)
+		return
+
+	var use := definition.use
+	var target: Creature = null
+	if not target_name.is_empty():
+		target = _find_creature(target_name)
+	if use.target == ItemTypes.UseTarget.CREATURE and target == null:
+		attacker.notify_combat("Нужно выбрать цель.", false)
+		return
+	if target != null and target != attacker and use.range_ft > 0 \
+			and attacker._flat_distance_to(target.global_position) > float(use.range_ft) * 0.2:
+		attacker.notify_combat("Цель вне дистанции предмета.", false)
+		return
+
+	match use.action:
+		ItemTypes.UseAction.ACTION:
+			if not attacker.action_available:
+				attacker.notify_combat("Действие уже потрачено.", false)
+				return
+		ItemTypes.UseAction.BONUS:
+			if not attacker.bonus_available:
+				attacker.notify_combat("Бонусное действие уже потрачено.", false)
+				return
+		_:
+			pass
+
+	if not actor.use_item(uid, target):
+		return
+
+	match use.action:
+		ItemTypes.UseAction.ACTION:
+			attacker.spend_action()
+		ItemTypes.UseAction.BONUS:
+			attacker.spend_bonus()
+		_:
+			pass
+	_publish_state()
+
+
+@rpc("any_peer", "reliable")
 func request_end_turn(attacker_name: String) -> void:
 	if not _is_server_context():
 		return

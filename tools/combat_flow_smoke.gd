@@ -119,6 +119,38 @@ func _ready() -> void:
 	if combat.active:
 		_fail("combat should end")
 
+	# Consumables, charges and identification on the live player node.
+	local.server_add_item(&"potion_of_healing", "Зелье лечения", 1)
+	var potion_uid := _uid_for(local, &"potion_of_healing")
+	local.set_hp_local(1)
+	local.request_use(potion_uid)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if local.current_hp <= 1:
+		_fail("potion should heal")
+	if local.inventory.get_item_count(&"potion_of_healing") != 0:
+		_fail("potion should be consumed")
+
+	local.server_add_item(&"wand_of_healing", "Жезл лечения", 1)
+	var wand_uid := _uid_for(local, &"wand_of_healing")
+	var wand := local.inventory.find_uid(wand_uid)
+	var wand_charges := wand.charges
+	local.set_hp_local(1)
+	local.request_use(wand_uid)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if wand.charges != wand_charges - 1:
+		_fail("wand should spend one charge")
+
+	var unknown := ItemInstance.create(ItemDatabase.find(&"ring_of_protection"), 1)
+	unknown.identified = false
+	unknown.custom_name = "Неизвестное кольцо"
+	local.server_add_instance(unknown)
+	local.request_identify(unknown.uid)
+	await get_tree().process_frame
+	if not unknown.identified:
+		_fail("identify should reveal the item")
+
 	# Rest and attunement flow on the live player node.
 	local.global_position = game.CAMP_POSITION
 	await get_tree().process_frame
@@ -177,6 +209,8 @@ func _ready() -> void:
 		_fail("long rest should restore full HP")
 	if not local.long_rest_used():
 		_fail("long rest should mark the daily use")
+	if wand.charges != 3:
+		_fail("long rest should restore dawn charges")
 
 	local.request_rest(RestController.State.LONG)
 	await get_tree().process_frame

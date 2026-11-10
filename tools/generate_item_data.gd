@@ -193,6 +193,7 @@ func _use(value: Dictionary) -> ItemUseProfile:
 	out.effects = _dictionary_array(value.get("effects", []))
 	out.consumes = bool(value.get("consumes", true))
 	out.charges_cost = int(value.get("charges_cost", 0))
+	out.range_ft = int(value.get("range_ft", 0))
 	out.spell_level = int(value.get("spell_level", 0))
 	out.save_dc = int(value.get("save_dc", 0))
 	return out

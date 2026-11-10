@@ -1,0 +1,115 @@
+class_name ItemEffectResolver
+extends RefCounted
+## Server-only application of structured ItemUseProfile effects.
+##
+## Effects are plain dictionaries so JSON and .tres carry the same shape:
+##   {"type": "heal", "dice": "2d4", "bonus": 2}
+##   {"type": "damage", "dice": "1d4", "bonus": 0, "damage_type": "fire"}
+##   {"type": "condition", "condition": "frightened", "duration": 6.0}
+
+const KNOWN_EFFECTS := [&"heal", &"damage", &"condition"]
+
+
+static func apply_effects(
+	item_name: String,
+	effects: Array,
+	user: Creature,
+	target: Creature,
+	rng: RandomNumberGenerator
+) -> Dictionary:
+	if user == null or rng == null:
+		return {"ok": false, "text": "Предмет не сработал."}
+
+	var notes := PackedStringArray()
+	var healed := 0
+	var damage := 0
+	var recognised := false
+
+	for raw in effects:
+		if not (raw is Dictionary):
+			continue
+		var effect: Dictionary = raw
+		var kind := StringName(str(effect.get("type", "")))
+		if kind not in KNOWN_EFFECTS:
+			continue
+		recognised = true
+
+		match kind:
+			&"heal":
+				var recipient := target if target != null else user
+				var amount := _roll(effect, rng)
+				var actual := _apply_heal(recipient, amount)
+				healed += actual
+				notes.append("восстановлено %d HP" % actual)
+			&"damage":
+				if target == null:
+					return {"ok": false, "text": "Нужна цель для урона."}
+				var amount := maxi(1, _roll(effect, rng))
+				_apply_damage(target, amount)
+				damage += amount
+				notes.append("%d урона" % amount)
+			&"condition":
+				if target == null:
+					return {"ok": false, "text": "Нужна цель для эффекта."}
+				var condition := StringName(str(effect.get("condition", "")))
+				var duration := maxf(0.0, float(effect.get("duration", 6.0)))
+				match condition:
+					&"frightened":
+						target.apply_frightened(duration, user.global_position)
+						notes.append("испуг на %.0f с" % duration)
+					&"turned":
+						target.apply_turned(duration, user.global_position)
+						notes.append("изгнание на %.0f с" % duration)
+					_:
+						notes.append("неизвестный эффект")
+
+	if not recognised:
+		return {"ok": false, "text": "У предмета нет эффекта."}
+	if notes.is_empty():
+		notes.append("без видимого результата")
+	return {
+		"ok": true,
+		"text": "«%s»: %s." % [item_name, ", ".join(notes)],
+		"healed": healed,
+		"damage": damage,
+	}
+
+
+static func _roll(effect: Dictionary, rng: RandomNumberGenerator) -> int:
+	var total := maxi(0, int(effect.get("bonus", 0)))
+	var dice := str(effect.get("dice", ""))
+	var parts := dice.split("d", false, 1)
+	if parts.size() != 2:
+		return total
+	var count := maxi(0, int(parts[0]))
+	var faces := maxi(1, int(parts[1]))
+	for _index in count:
+		total += rng.randi_range(1, faces)
+	return total
+
+
+static func _apply_heal(target: Creature, amount: int) -> int:
+	if target == null or amount <= 0 or not target.is_alive:
+		return 0
+	var actual := mini(amount, maxi(0, target.max_hp - target.current_hp))
+	if actual <= 0:
+		return 0
+	if _has_peers(target):
+		target.receive_heal.rpc(actual)
+	else:
+		target.heal(actual)
+	return actual
+
+
+static func _apply_damage(target: Creature, amount: int) -> void:
+	if target == null or amount <= 0 or not target.is_alive:
+		return
+	if _has_peers(target):
+		target.receive_damage.rpc(amount)
+	else:
+		target.receive_damage(amount)
+
+
+static func _has_peers(node: Node) -> bool:
+	return node.multiplayer.has_multiplayer_peer() \
+		and not node.multiplayer.get_peers().is_empty()
