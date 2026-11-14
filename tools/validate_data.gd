@@ -3031,24 +3031,28 @@ func _smoke_abilities() -> void:
 	sorcerer_component.free()
 
 	var paladin_level_1 := AbilityCatalog.for_character({"class": "paladin", "level": 1})
-	_expect(paladin_level_1.size(), 0, "paladin gets Smite at level 2")
+	_expect(paladin_level_1.size(), 1, "paladin gets Cure Wounds at level 1")
+	if not paladin_level_1.is_empty():
+		_expect(paladin_level_1[0].id, &"cure_wounds", "paladin level 1 spell is Cure Wounds")
 	var paladin_abilities := AbilityCatalog.for_character({"class": "paladin", "level": 2})
-	_expect(paladin_abilities.size(), 1, "paladin level 2 ability count")
-	if not paladin_abilities.is_empty():
+	_expect(paladin_abilities.size(), 2, "paladin level 2 ability count")
+	if paladin_abilities.size() == 2:
 		_expect(paladin_abilities[0].id, &"paladins_smite", "paladin gets Smite")
+		_expect(paladin_abilities[1].id, &"cure_wounds", "paladin keeps Cure Wounds")
 	var paladin_level_3 := AbilityCatalog.for_character({"class": "paladin", "level": 3})
-	_expect(paladin_level_3.size(), 2, "paladin level 3 ability count")
-	if paladin_level_3.size() == 2:
+	_expect(paladin_level_3.size(), 3, "paladin level 3 ability count")
+	if paladin_level_3.size() == 3:
 		_expect(paladin_level_3[0].id, &"paladins_smite", "paladin level 3 keeps Smite")
 		_expect(paladin_level_3[1].id, &"abjure_foes", "paladin gets Abjure Foes")
+		_expect(paladin_level_3[2].id, &"cure_wounds", "paladin level 3 keeps Cure Wounds")
 
 	var cleric_level_1 := AbilityCatalog.for_character({"class": "cleric", "level": 1})
-	_expect(cleric_level_1.size(), 1, "cleric gets Guiding Bolt at level 1")
+	_expect(cleric_level_1.size(), 6, "cleric gets six spells at level 1")
 	if not cleric_level_1.is_empty():
-		_expect(cleric_level_1[0].id, &"guiding_bolt", "cleric level 1 spell is Guiding Bolt")
+		_expect(cleric_level_1[0].id, &"guiding_bolt", "cleric level 1 first spell is Guiding Bolt")
 	var cleric_abilities := AbilityCatalog.for_character({"class": "cleric", "level": 2})
-	_expect(cleric_abilities.size(), 3, "cleric level 2 ability count")
-	if cleric_abilities.size() == 3:
+	_expect(cleric_abilities.size(), 8, "cleric level 2 ability count")
+	if cleric_abilities.size() == 8:
 		_expect(cleric_abilities[0].id, &"divine_spark", "cleric first Channel Divinity option")
 		_expect(cleric_abilities[1].id, &"turn_undead", "cleric second Channel Divinity option")
 		_expect(cleric_abilities[2].id, &"guiding_bolt", "cleric keeps Guiding Bolt")

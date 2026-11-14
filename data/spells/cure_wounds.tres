@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="SpellDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/spells/spell_definition.gd" id="1_a8ede"]
+
+[resource]
+script = ExtResource("1_a8ede")
+id = &"cure_wounds"
+display_name = "Лечение ран"
+display_name_en = "Cure Wounds"
+description = "Касание восстанавливает 2d8 + модификатор заклинаний HP. Ячейка выше 1 уровня добавляет 1d8."
+school = &"abjuration"
+level = 1
+classes = Array[StringName]([&"cleric", &"druid", &"paladin", &"ranger"])
+order = 50
+range_ft = 5
+components = Array[StringName]([&"verbal", &"somatic"])
+effect = 3
+dice_count = 2
+dice_faces = 8
+add_spell_modifier = true
+upcast_dice = 1

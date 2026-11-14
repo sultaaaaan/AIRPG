@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="SpellDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/spells/spell_definition.gd" id="1_tdnsq"]
+
+[resource]
+script = ExtResource("1_tdnsq")
+id = &"healing_word"
+display_name = "Слово лечения"
+display_name_en = "Healing Word"
+description = "Бонусным действием восстанавливает 2d4 + модификатор заклинаний HP на дистанции 60 фт. Ячейка выше 1 уровня добавляет 1d4."
+school = &"abjuration"
+level = 1
+classes = Array[StringName]([&"cleric", &"druid", &"bard"])
+order = 60
+casting_time = 1
+range_ft = 60
+components = Array[StringName]([&"verbal"])
+effect = 3
+dice_count = 2
+dice_faces = 4
+add_spell_modifier = true
+upcast_dice = 1

@@ -354,7 +354,9 @@ func request_attack(attacker_name: String, target_name: String) -> void:
 
 
 @rpc("any_peer", "reliable")
-func request_ability(attacker_name: String, ability_id: StringName, target_name: String) -> void:
+func request_ability(
+	attacker_name: String, ability_id: StringName, target_name: String, slot_level: int = 0
+) -> void:
 	if not _is_server_context():
 		return
 	var attacker := _find_creature(attacker_name)
@@ -380,7 +382,8 @@ func request_ability(attacker_name: String, ability_id: StringName, target_name:
 	if target != null and target != attacker and not attacker.is_hostile_to(target) \
 			and ability.effect_kind != AbilityData.EffectKind.DIVINE_SPARK \
 			and ability.effect_kind != AbilityData.EffectKind.SPELL_ATTACK \
-			and ability.effect_kind != AbilityData.EffectKind.AUTO_DAMAGE:
+			and ability.effect_kind != AbilityData.EffectKind.AUTO_DAMAGE \
+			and ability.effect_kind != AbilityData.EffectKind.SPELL_HEAL:
 		attacker.notify_combat("Это не враждебная цель.", false)
 		return
 	if target != null and target != attacker and ability.range_ft > 0 \
@@ -400,7 +403,7 @@ func request_ability(attacker_name: String, ability_id: StringName, target_name:
 		_:
 			pass
 
-	if not actor.combat_use_ability(ability_id, target):
+	if not actor.combat_use_ability(ability_id, target, slot_level):
 		return
 
 	match ability.action_cost:

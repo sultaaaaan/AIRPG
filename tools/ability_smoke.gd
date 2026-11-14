@@ -95,12 +95,14 @@ func _ready() -> void:
 	# A level-2 paladin gets Smite, backed by two level-1 spell slots.
 	var paladin := _spawn_player(_paladin_payload(), 4)
 	await get_tree().process_frame
-	if paladin.abilities.granted().size() != 2:
-		_fail("paladin should have two abilities, got %d" % paladin.abilities.granted().size())
+	if paladin.abilities.granted().size() != 3:
+		_fail("paladin should have two Channel options and Cure Wounds, got %d" % paladin.abilities.granted().size())
 	elif paladin.abilities.granted()[0].id != &"paladins_smite":
 		_fail("paladin first ability is %s" % paladin.abilities.granted()[0].id)
 	elif paladin.abilities.granted()[1].id != &"abjure_foes":
 		_fail("paladin second ability is %s" % paladin.abilities.granted()[1].id)
+	elif paladin.abilities.granted()[2].id != &"cure_wounds":
+		_fail("paladin third ability is %s" % paladin.abilities.granted()[2].id)
 	if paladin.abilities.uses_left(&"paladins_smite") != 3:
 		_fail("paladin level 3 should start with three spell slots")
 	var smite := paladin.abilities.try_activate(&"paladins_smite")
@@ -144,8 +146,8 @@ func _ready() -> void:
 	# A level-2 cleric gets Divine Spark with two Channel Divinity charges.
 	var cleric := _spawn_player(_cleric_payload(), 5)
 	await get_tree().process_frame
-	if cleric.abilities.granted().size() != 3:
-		_fail("cleric should have two Channel Divinity options and Guiding Bolt, got %d" % cleric.abilities.granted().size())
+	if cleric.abilities.granted().size() != 8:
+		_fail("cleric should have two Channel Divinity options and six spells, got %d" % cleric.abilities.granted().size())
 	elif cleric.abilities.granted()[0].id != &"divine_spark":
 		_fail("cleric first ability is %s" % cleric.abilities.granted()[0].id)
 	elif cleric.abilities.granted()[1].id != &"turn_undead":

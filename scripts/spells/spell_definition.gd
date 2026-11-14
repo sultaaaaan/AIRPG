@@ -149,6 +149,10 @@ func validate() -> PackedStringArray:
 		Effect.CONDITION:
 			if condition == &"" or condition_duration <= 0.0:
 				problems.append("spell '%s' condition is incomplete" % id)
+			if save_ability == &"":
+				problems.append("spell '%s' condition has no save" % id)
+			if concentration and duration_sec <= 0.0:
+				problems.append("spell '%s' condition concentration has no duration" % id)
 		Effect.UTILITY:
 			pass
 	return problems

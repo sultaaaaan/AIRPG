@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="SpellDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/spells/spell_definition.gd" id="1_636c7"]
+
+[resource]
+script = ExtResource("1_636c7")
+id = &"guidance"
+display_name = "Наставление"
+display_name_en = "Guidance"
+description = "Концентрация до 1 минуты. Следующая проверка навыка получает +1d4. В этой версии применяется только к самому заклинателю."
+school = &"divination"
+classes = Array[StringName]([&"cleric", &"druid"])
+order = 30
+range_ft = 5
+components = Array[StringName]([&"verbal", &"somatic"])
+duration_sec = 60.0
+concentration = true
+effect = 5

@@ -31,6 +31,7 @@ var master_camera: Camera3D = null
 @onready var summon_service: SummonService = $SummonService
 @onready var world_master: WorldMasterService = $WorldMasterService
 @onready var master_panel: MasterPanel = $MasterPanel
+@onready var spell_panel: SpellPanel = $SpellPanel
 @onready var inventory_panel: InventoryPanel = $InventoryPanel
 @onready var level_up_panel: LevelUpPanel = $LevelUpPanel
 @onready var inventory_button: Button = $HUD/TopRightMenu/InventoryButton
@@ -58,6 +59,7 @@ func _ready() -> void:
 	arena_camera.rotation_degrees = Vector3(-58.0, 0.0, 0.0)
 	_ensure_master_camera()
 	master_panel.bind(self)
+	_add_spell_button()
 	NetworkManager.players_updated.connect(_on_players_updated)
 	NetworkManager.disconnected.connect(_on_network_disconnected)
 	inventory_panel.toggled.connect(_on_inventory_toggled)
@@ -278,6 +280,7 @@ func _bind_stats(hero: PlayerCharacter) -> void:
 		hero.combat_message.connect(_on_combat_message)
 	inventory_panel.bind_player(hero)
 	inventory_panel.bind_level_up(level_up_panel)
+	spell_panel.bind_player(hero)
 	ability_bar.bind_player(hero)
 	combat_hud.bind_player(hero)
 	combat_hud.bind_combat(combat_manager)
@@ -330,6 +333,9 @@ func _on_level_up_button_pressed() -> void:
 func try_close_top_ui() -> bool:
 	if master_mode:
 		set_master_mode(false)
+		return true
+	if spell_panel != null and spell_panel.visible:
+		spell_panel.close()
 		return true
 	if level_up_panel.visible:
 		level_up_panel.close()
@@ -393,6 +399,10 @@ func _unhandled_input(event: InputEvent) -> void:
 
 	if event is InputEventMouseButton and event.pressed \
 			and event.button_index == MOUSE_BUTTON_LEFT:
+		if is_instance_valid(_local_player) and _local_player.selected_spell_id != &"":
+			if _try_spell_click(event.position):
+				get_viewport().set_input_as_handled()
+				return
 		if _try_combat_click(event.position):
 			get_viewport().set_input_as_handled()
 			return
@@ -434,6 +444,36 @@ func _try_combat_click(screen_position: Vector2) -> bool:
 		return false
 	_local_player.execute_selected_action(creature)
 	return true
+
+
+## Spell targeting: the spell panel sets selected_spell_id, then LMB a creature.
+func _try_spell_click(screen_position: Vector2) -> bool:
+	var creature := _pick_creature_at(screen_position)
+	if creature == null:
+		return false
+	_local_player.cast_selected_spell(creature)
+	return true
+
+
+func _add_spell_button() -> void:
+	var menu := get_node_or_null("HUD/TopRightMenu")
+	if menu == null or menu.get_node_or_null("SpellButton") != null:
+		return
+	var button := Button.new()
+	button.name = "SpellButton"
+	button.text = "ЗАКЛИНАНИЯ"
+	button.pressed.connect(_toggle_spell_panel)
+	menu.add_child(button)
+	menu.move_child(button, 0)
+
+
+func _toggle_spell_panel() -> void:
+	if spell_panel == null:
+		return
+	if spell_panel.visible:
+		spell_panel.close()
+	else:
+		spell_panel.open()
 
 
 func _pick_creature_at(screen_position: Vector2) -> Creature:

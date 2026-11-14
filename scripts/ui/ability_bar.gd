@@ -72,6 +72,17 @@ func _disconnect_player() -> void:
 	_player = null
 
 
+## Spells live in the spell panel; the action grid keeps class features only.
+func _visible_abilities() -> Array[AbilityData]:
+	var out: Array[AbilityData] = []
+	if _player == null or not is_instance_valid(_player):
+		return out
+	for ability in _player.abilities.granted():
+		if ability != null and not ability.is_spell:
+			out.append(ability)
+	return out
+
+
 func _rebuild() -> void:
 	for child in grid.get_children():
 		grid.remove_child(child)
@@ -83,7 +94,7 @@ func _rebuild() -> void:
 		return
 	visible = true
 
-	var abilities := _player.abilities.granted()
+	var abilities := _visible_abilities()
 	for index in SLOT_COUNT:
 		var button := Button.new()
 		button.custom_minimum_size = Vector2(80, 46)
@@ -167,7 +178,7 @@ func _refresh() -> void:
 		_rebuild()
 		return
 
-	var abilities := _player.abilities.granted()
+	var abilities := _visible_abilities()
 	var fighting := _player.in_combat
 	var my_turn := _player.is_current_turn and _player.is_alive
 

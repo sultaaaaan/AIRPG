@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="SpellDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/spells/spell_definition.gd" id="1_syt5v"]
+
+[resource]
+script = ExtResource("1_syt5v")
+id = &"inflict_wounds"
+display_name = "Нанесение ран"
+display_name_en = "Inflict Wounds"
+description = "Рукопашная атака заклинанием. При попадании 3d10 некротического урона. Ячейка выше 1 уровня добавляет 1d10."
+school = &"necromancy"
+level = 1
+classes = Array[StringName]([&"cleric"])
+order = 70
+range_ft = 5
+components = Array[StringName]([&"verbal", &"somatic"])
+dice_count = 3
+dice_faces = 10
+damage_type = &"necrotic"
+upcast_dice = 1

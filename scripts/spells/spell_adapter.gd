@@ -16,7 +16,7 @@ static func spellcasting_ability(class_id: StringName) -> StringName:
 	return &"intelligence"
 
 
-## Returns null for effects the current slice does not execute yet.
+## Returns null only for effects the runtime cannot execute.
 static func to_ability(spell: SpellDefinition, class_id: StringName) -> AbilityData:
 	if spell == null:
 		return null
@@ -26,6 +26,14 @@ static func to_ability(spell: SpellDefinition, class_id: StringName) -> AbilityD
 			effect_kind = AbilityData.EffectKind.SPELL_ATTACK
 		SpellDefinition.Effect.AUTO_DAMAGE:
 			effect_kind = AbilityData.EffectKind.AUTO_DAMAGE
+		SpellDefinition.Effect.SAVE_DAMAGE:
+			effect_kind = AbilityData.EffectKind.SPELL_SAVE_DAMAGE
+		SpellDefinition.Effect.HEAL:
+			effect_kind = AbilityData.EffectKind.SPELL_HEAL
+		SpellDefinition.Effect.CONDITION:
+			effect_kind = AbilityData.EffectKind.SPELL_CONDITION
+		SpellDefinition.Effect.UTILITY:
+			effect_kind = AbilityData.EffectKind.SPELL_UTILITY
 		_:
 			return null
 
@@ -38,7 +46,7 @@ static func to_ability(spell: SpellDefinition, class_id: StringName) -> AbilityD
 	ability.order = spell.order + SPELL_ORDER_OFFSET
 	ability.effect_kind = effect_kind
 	ability.action_cost = _action_cost(spell.casting_time)
-	ability.requires_target = true
+	ability.requires_target = spell.effect != SpellDefinition.Effect.UTILITY
 	ability.max_uses = 1
 	ability.at_will = spell.is_cantrip()
 	ability.cooldown = 0.0
@@ -52,6 +60,13 @@ static func to_ability(spell: SpellDefinition, class_id: StringName) -> AbilityD
 	ability.spell_damage_type = spell.damage_type
 	ability.add_spell_modifier = spell.add_spell_modifier
 	ability.spell_upcast_dice = spell.upcast_dice
+	ability.is_spell = true
+	ability.spell_save_ability = spell.save_ability
+	ability.spell_half_on_save = spell.half_on_save
+	ability.spell_condition = spell.condition
+	ability.spell_condition_duration = spell.condition_duration
+	ability.spell_concentration = spell.concentration
+	ability.spell_duration_sec = spell.duration_sec
 	return ability
 
 

@@ -42,6 +42,9 @@ var _smite_time: float = 0.0
 var _smite_ability_id: StringName = &""
 var _smite_dice_count: int = 0
 var _smite_dice_faces: int = 8
+## Active concentration spell: id and seconds left.
+var _concentration_id: StringName = &""
+var _concentration_time: float = 0.0
 var _rng := RandomNumberGenerator.new()
 
 
@@ -98,6 +101,13 @@ func _tick(delta: float) -> void:
 			_smite_ability_id = &""
 			changed = true
 
+	if _concentration_id != &"":
+		_concentration_time -= delta
+		if _concentration_time <= 0.0:
+			_concentration_id = &""
+			_concentration_time = 0.0
+			changed = true
+
 	if changed:
 		state_changed.emit()
 
@@ -123,6 +133,8 @@ func setup(
 	_smite_charges = 0
 	_smite_time = 0.0
 	_smite_ability_id = &""
+	_concentration_id = &""
+	_concentration_time = 0.0
 	_spell_slots_max = _normalize_slots(spell_slots)
 	_spell_slots = _spell_slots_max.duplicate()
 	for ability in _abilities:
@@ -150,7 +162,7 @@ func find(ability_id: StringName) -> AbilityData:
 ## Server-side activation. Returns a plain dictionary so the caller can send
 ## the outcome over RPC:
 ##   { ok: bool, reason: String, ability: AbilityData, heal: int, duration: float }
-func try_activate(ability_id: StringName) -> Dictionary:
+func try_activate(ability_id: StringName, requested_slot_level: int = 0) -> Dictionary:
 	var ability := find(ability_id)
 	if ability == null:
 		return {"ok": false, "reason": REASON_UNKNOWN, "ability": null}
@@ -177,7 +189,12 @@ func try_activate(ability_id: StringName) -> Dictionary:
 	# per-ability counter. Abilities with the same resource_id share charges.
 	var result := {"ok": true, "reason": "", "ability": ability}
 	if ability.spell_slot_level > 0:
-		var spent_slot := spend_spell_slot(ability.spell_slot_level)
+		var spent_slot := 0
+		if requested_slot_level > 0 and requested_slot_level >= ability.spell_slot_level:
+			if spend_spell_slot_exact(requested_slot_level):
+				spent_slot = requested_slot_level
+		else:
+			spent_slot = spend_spell_slot(ability.spell_slot_level)
 		if spent_slot <= 0:
 			return {"ok": false, "reason": REASON_NO_USES, "ability": ability}
 		# Upcasting: one extra damage die per slot level above the base.
@@ -290,6 +307,17 @@ func spend_spell_slot(level: int) -> int:
 	return 0
 
 
+## Spends a slot at exactly `level`. Used by the upcast selector.
+func spend_spell_slot_exact(level: int) -> bool:
+	if level < 1 or level > _spell_slots.size():
+		return false
+	if int(_spell_slots[level - 1]) <= 0:
+		return false
+	_spell_slots[level - 1] = int(_spell_slots[level - 1]) - 1
+	state_changed.emit()
+	return true
+
+
 ## Human-readable slot strip for the HUD, e.g. "1 ур.: 2 · 2 ур.: 1".
 func spell_slots_text() -> String:
 	var parts := PackedStringArray()
@@ -297,6 +325,38 @@ func spell_slots_text() -> String:
 		if int(_spell_slots[index]) > 0:
 			parts.append("%d ур.: %d" % [index + 1, int(_spell_slots[index])])
 	return " · ".join(parts)
+
+
+# --- concentration ----------------------------------------------------------
+
+## Starts (or replaces) a concentration effect. Casting another concentration
+## spell ends the previous one, matching the D&D rule.
+func begin_concentration(ability_id: StringName, duration: float) -> void:
+	if ability_id == &"":
+		return
+	_concentration_id = ability_id
+	_concentration_time = maxf(0.0, duration)
+	state_changed.emit()
+
+
+func is_concentrating() -> bool:
+	return _concentration_id != &""
+
+
+func concentration_id() -> StringName:
+	return _concentration_id
+
+
+func concentration_time_left() -> float:
+	return maxf(0.0, _concentration_time)
+
+
+func break_concentration() -> void:
+	if _concentration_id == &"" and _concentration_time <= 0.0:
+		return
+	_concentration_id = &""
+	_concentration_time = 0.0
+	state_changed.emit()
 
 
 func cooldown_left(ability_id: StringName) -> float:
@@ -397,6 +457,8 @@ func reset_uses() -> void:
 	_smite_charges = 0
 	_smite_time = 0.0
 	_smite_ability_id = &""
+	_concentration_id = &""
+	_concentration_time = 0.0
 	_spell_slots = _spell_slots_max.duplicate()
 	state_changed.emit()
 
@@ -415,7 +477,8 @@ func restore_short_rest() -> void:
 
 ## Ends timed effects on death: buffs, pending extra attacks and smite charges.
 func clear_buffs() -> void:
-	if _buffs.is_empty() and _extra_attacks == 0 and _smite_charges == 0:
+	if _buffs.is_empty() and _extra_attacks == 0 and _smite_charges == 0 \
+			and _concentration_id == &"":
 		return
 	_buffs.clear()
 	_extra_attacks = 0
@@ -423,6 +486,8 @@ func clear_buffs() -> void:
 	_smite_charges = 0
 	_smite_time = 0.0
 	_smite_ability_id = &""
+	_concentration_id = &""
+	_concentration_time = 0.0
 	state_changed.emit()
 
 
@@ -449,6 +514,8 @@ func state_payload() -> Dictionary:
 		"spell_slots": slots,
 		"smite_charges": _smite_charges,
 		"smite_time": _smite_time,
+		"concentration": String(_concentration_id),
+		"concentration_time": _concentration_time,
 	}
 
 
@@ -461,6 +528,8 @@ func apply_state(data: Dictionary) -> void:
 	_extra_attack_time = maxf(0.0, float(data.get("extra_attack_time", 0.0)))
 	_smite_charges = maxi(0, int(data.get("smite_charges", 0)))
 	_smite_time = maxf(0.0, float(data.get("smite_time", 0.0)))
+	_concentration_id = StringName(str(data.get("concentration", "")))
+	_concentration_time = maxf(0.0, float(data.get("concentration_time", 0.0)))
 
 	var slots: Variant = data.get("spell_slots", null)
 	if slots is Array:

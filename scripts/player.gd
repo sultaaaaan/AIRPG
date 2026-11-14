@@ -102,6 +102,9 @@ var inventory_open: bool = false
 ## Set by the master-mode camera: the local hero stands still while the host
 ## directs the world.
 var control_locked: bool = false
+## Selected spell waiting for a target click (set by the spell panel).
+var selected_spell_id: StringName = &""
+var selected_spell_slot: int = 0
 
 var _last_attack_ms: int = -ATTACK_COOLDOWN_MS
 var _rng := RandomNumberGenerator.new()
@@ -523,7 +526,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 # --- abilities --------------------------------------------------------------
 
-func request_use_ability(ability_id: StringName) -> void:
+func request_use_ability(ability_id: StringName, slot_level: int = 0) -> void:
 	if not _is_authority() or not is_alive or inventory_open:
 		return
 	if not can_use_abilities_now():
@@ -532,9 +535,9 @@ func request_use_ability(ability_id: StringName) -> void:
 	if abilities.find(ability_id) == null:
 		return
 	if multiplayer.is_server():
-		request_ability(ability_id)
+		request_ability(ability_id, slot_level)
 	else:
-		request_ability.rpc_id(1, ability_id)
+		request_ability.rpc_id(1, ability_id, slot_level)
 
 
 # --- turn-based combat intent ------------------------------------------------
@@ -542,6 +545,68 @@ func request_use_ability(ability_id: StringName) -> void:
 ## Called by the combat HUD when the player picks an action before targeting.
 func select_action(action_id: StringName) -> void:
 	selected_action = action_id
+
+
+## Spell panel: choose a spell and wait for the player to click a target.
+func begin_spell_targeting(spell_id: StringName, slot_level: int = 0) -> void:
+	selected_action = &""
+	selected_spell_id = spell_id
+	selected_spell_slot = slot_level
+
+
+func clear_spell_targeting() -> void:
+	selected_spell_id = &""
+	selected_spell_slot = 0
+
+
+func cast_selected_spell(target: Creature) -> void:
+	if selected_spell_id == &"":
+		return
+	var spell_id := selected_spell_id
+	var slot_level := selected_spell_slot
+	clear_spell_targeting()
+	request_spell_cast(spell_id, target, slot_level)
+
+
+## Casts a spell with an optional target outside combat. In combat the same
+## intent goes through CombatManager, which owns the turn and action budget.
+func request_spell_cast(
+	spell_id: StringName, target: Creature = null, slot_level: int = 0
+) -> void:
+	if not _is_authority() or not is_alive:
+		return
+	if in_combat:
+		request_combat_ability(spell_id, target, slot_level)
+		return
+	var target_name := str(target.name) if target != null else ""
+	if multiplayer.is_server():
+		_server_cast_out_of_combat(spell_id, target_name, slot_level)
+	else:
+		_request_spell_cast.rpc_id(1, spell_id, target_name, slot_level)
+
+
+@rpc("any_peer", "reliable")
+func _request_spell_cast(spell_id: StringName, target_name: String, slot_level: int) -> void:
+	if not multiplayer.is_server() or not is_alive:
+		return
+	var sender := multiplayer.get_remote_sender_id()
+	if sender != 0 and sender != get_multiplayer_authority():
+		return
+	_server_cast_out_of_combat(spell_id, target_name, slot_level)
+
+
+func _server_cast_out_of_combat(
+	spell_id: StringName, target_name: String, slot_level: int
+) -> void:
+	if not _is_server_context() or not is_alive:
+		return
+	var target: Creature = null
+	if not target_name.is_empty():
+		for node in get_tree().get_nodes_in_group("creatures"):
+			if node is Creature and str(node.name) == target_name:
+				target = node as Creature
+				break
+	combat_use_ability(spell_id, target, slot_level)
 
 
 ## LMB on a target after an action was selected.
@@ -886,7 +951,9 @@ func request_combat_attack(target: Creature) -> void:
 		manager.request_attack.rpc_id(1, str(name), str(target.name))
 
 
-func request_combat_ability(ability_id: StringName, target: Creature = null) -> void:
+func request_combat_ability(
+	ability_id: StringName, target: Creature = null, slot_level: int = 0
+) -> void:
 	if not _is_authority() or not is_alive:
 		return
 	var manager = get_combat_manager()
@@ -894,9 +961,9 @@ func request_combat_ability(ability_id: StringName, target: Creature = null) -> 
 		return
 	var target_name := str(target.name) if target != null else ""
 	if multiplayer.is_server():
-		manager.request_ability(str(name), ability_id, target_name)
+		manager.request_ability(str(name), ability_id, target_name, slot_level)
 	else:
-		manager.request_ability.rpc_id(1, str(name), ability_id, target_name)
+		manager.request_ability.rpc_id(1, str(name), ability_id, target_name, slot_level)
 
 
 func request_end_turn() -> void:
@@ -914,7 +981,7 @@ func request_end_turn() -> void:
 ## Client -> server. The server owns uses, cooldowns and the effect roll, so a
 ## tampered client cannot heal itself without spending a use.
 @rpc("any_peer", "reliable")
-func request_ability(ability_id: StringName) -> void:
+func request_ability(ability_id: StringName, slot_level: int = 0) -> void:
 	if not multiplayer.is_server() or not is_alive:
 		return
 	var sender := multiplayer.get_remote_sender_id()
@@ -924,12 +991,14 @@ func request_ability(ability_id: StringName) -> void:
 	var manager = get_combat_manager()
 	if manager != null and manager.active:
 		return
-	combat_use_ability(ability_id)
+	combat_use_ability(ability_id, null, slot_level)
 
 
 ## Server-side ability resolution, shared by the out-of-combat RPC and
 ## CombatManager (which owns the action/bonus budget and target validation).
-func combat_use_ability(ability_id: StringName, target: Creature = null) -> bool:
+func combat_use_ability(
+	ability_id: StringName, target: Creature = null, slot_level: int = 0
+) -> bool:
 	if not _is_server_context() or not is_alive:
 		return false
 	if not can_use_abilities_now():
@@ -948,7 +1017,7 @@ func combat_use_ability(ability_id: StringName, target: Creature = null) -> bool
 		_notify_attacker("В радиусе нет врагов.", false)
 		return false
 
-	var result := abilities.try_activate(ability_id)
+	var result := abilities.try_activate(ability_id, slot_level)
 	if not bool(result.get("ok", false)):
 		_notify_attacker(_ability_failure_text(String(result.get("reason", ""))), false)
 		return false
@@ -957,6 +1026,12 @@ func combat_use_ability(ability_id: StringName, target: Creature = null) -> bool
 	if ability == null:
 		return false
 	_apply_ability_result(ability, result, target)
+	if ability.spell_concentration and ability.spell_duration_sec > 0.0:
+		abilities.begin_concentration(ability.id, ability.spell_duration_sec)
+		_notify_attacker(
+			"«%s»: концентрация до %.0f с." % [ability.display_name, ability.spell_duration_sec],
+			true
+		)
 
 	if multiplayer.has_multiplayer_peer() and not multiplayer.get_peers().is_empty():
 		play_ability.rpc(ability.id)
@@ -998,6 +1073,14 @@ func _apply_ability_result(ability: AbilityData, result: Dictionary, target: Cre
 			_resolve_spell_attack(ability, target, int(result.get("slot_level", ability.spell_slot_level)))
 		AbilityData.EffectKind.AUTO_DAMAGE:
 			_resolve_auto_damage(ability, target, int(result.get("slot_level", ability.spell_slot_level)))
+		AbilityData.EffectKind.SPELL_SAVE_DAMAGE:
+			_resolve_spell_save(ability, target, int(result.get("slot_level", ability.spell_slot_level)))
+		AbilityData.EffectKind.SPELL_HEAL:
+			_resolve_spell_heal(ability, target, int(result.get("slot_level", ability.spell_slot_level)))
+		AbilityData.EffectKind.SPELL_CONDITION:
+			_resolve_spell_condition(ability, target, int(result.get("slot_level", ability.spell_slot_level)))
+		AbilityData.EffectKind.SPELL_UTILITY:
+			_resolve_spell_utility(ability)
 
 
 ## Spell attack bonus: proficiency + spellcasting ability modifier + item bonus.
@@ -1073,6 +1156,118 @@ func _roll_spell_damage(ability: AbilityData, critical: bool, slot_level: int = 
 	for _index in rolls:
 		total += _rng.randi_range(1, maxi(1, ability.spell_dice_faces))
 	return maxi(1, total)
+
+
+## Saving-throw spell: the target rolls, then takes full, half or no damage.
+func _resolve_spell_save(ability: AbilityData, target: Creature, slot_level: int = -1) -> void:
+	if target == null:
+		_notify_attacker("Нужно выбрать цель.", false)
+		return
+	var dc := spell_save_dc_for(ability)
+	var save_ability := ability.spell_save_ability
+	if save_ability == &"":
+		save_ability = &"dexterity"
+	var save := target.roll_saving_throw(save_ability, dc, _rng)
+	var saved := bool(save.get("success", false))
+	var damage_type := _spell_damage_type(ability)
+	var damage := _roll_spell_damage(ability, false, slot_level)
+	if saved:
+		damage = floori(damage * 0.5) if ability.spell_half_on_save else 0
+	damage = target.modify_incoming_damage(damage, damage_type)
+	if damage > 0:
+		target.note_damage_type(damage_type)
+		target.receive_damage.rpc(damage)
+	_notify_attacker(
+		"«%s»: спасбросок %s %d против КС %d — %s, %d урона." % [
+			ability.display_name, save_ability, int(save.get("total", 0)), dc,
+			"успех" if saved else "провал", damage,
+		],
+		true
+	)
+
+
+## Healing spell: dice + spellcasting modifier, capped by the target's maximum.
+func _resolve_spell_heal(ability: AbilityData, target: Creature, slot_level: int = -1) -> void:
+	var recipient := target if target != null else self
+	if recipient == null or not recipient.is_alive:
+		return
+	var amount := _roll_spell_heal(ability, slot_level)
+	var healed := mini(amount, maxi(0, recipient.max_hp - recipient.current_hp))
+	if healed > 0:
+		if multiplayer.has_multiplayer_peer() and not multiplayer.get_peers().is_empty():
+			recipient.receive_heal.rpc(healed)
+		else:
+			recipient.heal(healed)
+	_notify_attacker(
+		"«%s»: «%s» восстанавливает %d HP." % [
+			ability.display_name, recipient.get_display_name(), healed,
+		],
+		true
+	)
+
+
+func _roll_spell_heal(ability: AbilityData, slot_level: int = -1) -> int:
+	var total := ability.spell_heal_flat
+	if ability.add_spell_modifier:
+		total += ability_modifier_for(ability.spell_ability)
+	var base_slot := maxi(1, ability.spell_slot_level)
+	var used_slot := slot_level if slot_level > 0 else base_slot
+	var upcast := maxi(0, used_slot - base_slot) * ability.spell_upcast_dice
+	var rolls := ability.spell_dice_count + upcast
+	for _index in rolls:
+		total += _rng.randi_range(1, maxi(1, ability.spell_dice_faces))
+	return maxi(0, total)
+
+
+## Condition spell: a failed save applies the condition for its duration.
+func _resolve_spell_condition(ability: AbilityData, target: Creature, _slot_level: int = -1) -> void:
+	if target == null:
+		_notify_attacker("Нужно выбрать цель.", false)
+		return
+	var dc := spell_save_dc_for(ability)
+	var save_ability := ability.spell_save_ability
+	if save_ability == &"":
+		save_ability = &"wisdom"
+	var save := target.roll_saving_throw(save_ability, dc, _rng)
+	if bool(save.get("success", false)):
+		_notify_attacker(
+			"«%s»: «%s» сопротивляется (спасбросок %d против КС %d)." % [
+				ability.display_name, target.get_display_name(),
+				int(save.get("total", 0)), dc,
+			],
+			false
+		)
+		return
+	if _apply_condition_to(target, ability.spell_condition, ability.spell_condition_duration):
+		_notify_attacker(
+			"«%s»: «%s» под эффектом «%s»." % [
+				ability.display_name, target.get_display_name(), ability.spell_condition,
+			],
+			true
+		)
+
+
+func _resolve_spell_utility(ability: AbilityData) -> void:
+	_notify_attacker("«%s»: эффект активен." % ability.display_name, true)
+
+
+func _apply_condition_to(target: Creature, condition: StringName, duration: float) -> bool:
+	match condition:
+		&"paralyzed":
+			target.apply_paralyzed(duration)
+		&"restrained":
+			target.apply_restrained(duration)
+		&"poisoned":
+			target.apply_poisoned(duration)
+		&"stunned":
+			target.apply_stunned(duration)
+		&"frightened":
+			target.apply_frightened(duration, global_position)
+		&"charmed":
+			target.apply_charmed(duration, self)
+		_:
+			return false
+	return true
 
 
 func _spell_damage_type(ability: AbilityData) -> StringName:
@@ -1999,9 +2194,19 @@ func _rest_result(ok: bool, reason: StringName) -> Dictionary:
 	return {"ok": ok, "reason": reason}
 
 
-func _on_damaged(_amount: int) -> void:
-	if _is_server_context():
-		_cancel_rest(&"damaged")
+func _on_damaged(amount: int) -> void:
+	if not _is_server_context():
+		return
+	_cancel_rest(&"damaged")
+	if not abilities.is_concentrating():
+		return
+	var dc := maxi(10, amount / 2)
+	var save := roll_saving_throw(&"constitution", dc, _rng)
+	if bool(save.get("success", false)):
+		return
+	var broken := abilities.concentration_id()
+	abilities.break_concentration()
+	_notify_attacker("Концентрация «%s» нарушена уроном." % broken, false)
 
 
 # --- inventory sync ---------------------------------------------------------
@@ -2526,7 +2731,11 @@ func roll_skill_check(
 	if advantage != disadvantage:
 		var second := generator.randi_range(1, 20)
 		natural = maxi(natural, second) if advantage else mini(natural, second)
-	var total := natural + skill_bonus(skill)
+	var guidance := 0
+	if _is_server_context() and abilities.concentration_id() == &"guidance":
+		guidance = generator.randi_range(1, 4)
+		abilities.break_concentration()
+	var total := natural + skill_bonus(skill) + guidance
 	var success := natural == 20 or (natural != 1 and total >= dc)
 	return {
 		"skill": skill,
@@ -2534,6 +2743,7 @@ func roll_skill_check(
 		"natural": natural,
 		"total": total,
 		"bonus": skill_bonus(skill),
+		"guidance": guidance,
 		"success": success,
 		"advantage": advantage and not disadvantage,
 		"disadvantage": disadvantage and not advantage,

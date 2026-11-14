@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="SpellDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/spells/spell_definition.gd" id="1_m24rx"]
+
+[resource]
+script = ExtResource("1_m24rx")
+id = &"hold_person"
+display_name = "Удержание личности"
+display_name_en = "Hold Person"
+description = "Гуманоид делает спасбросок Мудрости против КС заклинаний. При провале парализован, пока держится концентрация (до 1 минуты). Повторные спасброски в конце ходов не моделируются."
+school = &"enchantment"
+level = 2
+classes = Array[StringName]([&"cleric", &"wizard", &"sorcerer", &"warlock", &"bard", &"druid"])
+range_ft = 60
+components = Array[StringName]([&"verbal", &"somatic", &"material"])
+material = "кусочек железа"
+duration_sec = 60.0
+concentration = true
+effect = 4
+save_ability = &"wisdom"
+condition = &"paralyzed"
+condition_duration = 60.0

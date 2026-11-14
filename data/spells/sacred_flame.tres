@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="SpellDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/spells/spell_definition.gd" id="1_kspht"]
+
+[resource]
+script = ExtResource("1_kspht")
+id = &"sacred_flame"
+display_name = "Священное пламя"
+display_name_en = "Sacred Flame"
+description = "Цель делает спасбросок Ловкости против КС заклинаний. При провале 1d8 урона излучением. Укрытие не учитывается."
+classes = Array[StringName]([&"cleric"])
+order = 20
+range_ft = 60
+components = Array[StringName]([&"verbal", &"somatic"])
+effect = 2
+dice_faces = 8
+damage_type = &"radiant"
+save_ability = &"dexterity"
+half_on_save = false

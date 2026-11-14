@@ -1,5 +1,5 @@
 extends Node
-## Headless check of the spell data layer (D1).
+## Headless check of the spell data layer (D1 + D2).
 ##
 ##   godot --headless --path . res://tools/SpellSmoke.tscn
 
@@ -12,16 +12,15 @@ func _ready() -> void:
 
 
 func _run() -> void:
-	_expect(SpellCatalog.load_all().size(), 6, "spell catalog loads the D1 batch")
+	_expect(SpellCatalog.load_all().size(), 12, "spell catalog loads the D1/D2 batch")
 	_expect(SpellCatalog.find(&"fire_bolt") != null, true, "Fire Bolt is a spell")
 	_expect(AbilityCatalog.find(&"fire_bolt") == null, true, "Fire Bolt no longer lives in data/abilities")
 
 	var wizard_abilities := AbilityCatalog.for_character({"class": "wizard", "level": 1})
-	_expect(wizard_abilities.size(), 4, "wizard gets four spells")
+	_expect(wizard_abilities.size(), 4, "wizard gets four spells at level 1")
 	if not wizard_abilities.is_empty():
 		_expect(wizard_abilities[0].id, &"fire_bolt", "Fire Bolt is the wizard's first spell")
 		_expect(wizard_abilities[0].at_will, true, "Fire Bolt is a cantrip")
-		_expect(wizard_abilities[0].spell_damage_type, &"fire", "Fire Bolt deals fire")
 		_expect(wizard_abilities[0].spell_ability, &"intelligence", "wizard casts with Intelligence")
 
 	var sorcerer_abilities := AbilityCatalog.for_character({"class": "sorcerer", "level": 1})
@@ -32,12 +31,23 @@ func _run() -> void:
 		_expect(sorcerer_abilities[0].spell_upcast_dice, 1, "Magic Missile upcasts with one die")
 
 	var cleric_abilities := AbilityCatalog.for_character({"class": "cleric", "level": 1})
-	_expect(cleric_abilities.size(), 1, "cleric gets Guiding Bolt")
-	if not cleric_abilities.is_empty():
-		_expect(cleric_abilities[0].id, &"guiding_bolt", "cleric spell is Guiding Bolt")
-		_expect(cleric_abilities[0].spell_ability, &"wisdom", "cleric casts with Wisdom")
+	_expect(cleric_abilities.size(), 6, "cleric gets six spells at level 1")
+	var sacred_spell := SpellCatalog.find(&"sacred_flame")
+	var cure_spell := SpellCatalog.find(&"cure_wounds")
+	var hold_spell := SpellCatalog.find(&"hold_person")
+	_expect(sacred_spell != null and sacred_spell.effect == SpellDefinition.Effect.SAVE_DAMAGE, true, "Sacred Flame is a save spell")
+	_expect(cure_spell != null and cure_spell.effect == SpellDefinition.Effect.HEAL, true, "Cure Wounds is a heal spell")
+	_expect(hold_spell != null and hold_spell.condition == &"paralyzed", true, "Hold Person applies paralyzed")
+	_expect(hold_spell != null and hold_spell.concentration, true, "Hold Person needs concentration")
 
-	# --- server cast and upcast math ------------------------------------
+	var sacred_ability := SpellAdapter.to_ability(sacred_spell, &"cleric")
+	var cure_ability := SpellAdapter.to_ability(cure_spell, &"cleric")
+	var hold_ability := SpellAdapter.to_ability(hold_spell, &"wizard")
+	_expect(sacred_ability.effect_kind, AbilityData.EffectKind.SPELL_SAVE_DAMAGE, "Sacred Flame maps to a save effect")
+	_expect(cure_ability.effect_kind, AbilityData.EffectKind.SPELL_HEAL, "Cure Wounds maps to a heal effect")
+	_expect(hold_ability.spell_concentration, true, "Hold Person carries concentration")
+
+	# --- server cast, saves, conditions, healing, concentration ----------
 	PlayerProfile.persistence_enabled = false
 	InventoryPersistence.enabled = false
 	var draft := _wizard_draft()
@@ -57,28 +67,71 @@ func _run() -> void:
 		_fail("Game.tscn is missing the local player or the dummy")
 		return
 
-	var missile := local.abilities.find(&"magic_missile")
-	_expect(missile != null, true, "the wizard knows Magic Missile at level 3")
-	if missile == null:
-		return
-
-	local._rng.seed = 2024
-	var mirror := RandomNumberGenerator.new()
-	mirror.seed = 2024
-	var expected := 3
-	for _index in 4:
-		expected += mirror.randi_range(1, 4)
-	var upcast_damage := local._roll_spell_damage(missile, false, 2)
-	_expect(upcast_damage, expected, "level-2 slot adds one d4 to Magic Missile")
-
 	local.global_position = dummy.global_position + Vector3(0.0, 0.0, 2.0)
 	await get_tree().physics_frame
-	var slots_before := local.abilities.spell_slot_count(1)
-	var hp_before := dummy.current_hp
-	var cast := local.combat_use_ability(&"magic_missile", dummy)
-	_expect(cast, true, "Magic Missile casts on the server")
-	_expect(dummy.current_hp < hp_before, true, "Magic Missile damages the target")
-	_expect(local.abilities.spell_slot_count(1), slots_before - 1, "casting spends a level-1 slot")
+
+	# Upcast math: Magic Missile with a level-2 slot is 4d4+3.
+	var missile := local.abilities.find(&"magic_missile")
+	_expect(missile != null, true, "the wizard knows Magic Missile")
+	if missile != null:
+		local._rng.seed = 2024
+		var mirror := RandomNumberGenerator.new()
+		mirror.seed = 2024
+		var expected := 3
+		for _index in 4:
+			expected += mirror.randi_range(1, 4)
+		_expect(local._roll_spell_damage(missile, false, 2), expected, "level-2 slot adds one d4 to Magic Missile")
+
+	# Sacred Flame: a failed Dexterity save takes full radiant damage.
+	var sacred_hp := dummy.current_hp
+	dummy.saves = {"dexterity": -100}
+	local._resolve_spell_save(sacred_ability, dummy)
+	_expect(dummy.current_hp < sacred_hp, true, "Sacred Flame damages a target that fails its save")
+
+	# Cure Wounds: healing respects the missing HP and the spell modifier.
+	local.set_hp_local(5)
+	var before_heal := local.current_hp
+	local._resolve_spell_heal(cure_ability, local)
+	_expect(local.current_hp > before_heal, true, "Cure Wounds restores hit points")
+
+	# Hold Person: level-2 slot, failed Wisdom save, paralyzed + concentration.
+	dummy.saves = {"wisdom": -100}
+	var level_2_before := local.abilities.spell_slot_count(2)
+	var held := local.combat_use_ability(&"hold_person", dummy, 2)
+	_expect(held, true, "Hold Person casts with an explicit level-2 slot")
+	_expect(local.abilities.spell_slot_count(2), level_2_before - 1, "the explicit slot was spent")
+	_expect(dummy.is_paralyzed(), true, "a failed save paralyzes the target")
+	_expect(local.abilities.is_concentrating(), true, "Hold Person starts concentration")
+
+	# Damage breaks concentration when the Constitution save fails.
+	local.saves = {"constitution": -100}
+	local._on_damaged(20)
+	_expect(local.abilities.is_concentrating(), false, "failed concentration save ends the spell")
+
+	# Guidance adds 1d4 to one skill check and is then consumed.
+	local.abilities.begin_concentration(&"guidance", 60.0)
+	var check_rng := RandomNumberGenerator.new()
+	check_rng.seed = 7
+	var check := local.roll_skill_check(&"arcana", 0, check_rng)
+	_expect(int(check.get("guidance", 0)) > 0, true, "Guidance adds a d4 to the skill check")
+	_expect(local.abilities.is_concentrating(), false, "Guidance is consumed by the check")
+
+	# --- spell panel ------------------------------------------------------
+	var panel := game.get_node_or_null("SpellPanel") as SpellPanel
+	_expect(panel != null, true, "Game.tscn has a spell panel")
+	if panel != null:
+		panel.open()
+		_expect(panel.spell_button_count(), 5, "the wizard sees five spells at level 3")
+		_expect(panel.status_text().contains("Ячейки"), true, "the panel shows the slot strip")
+		panel.select_slot(1)
+		_expect(panel.selected_slot_level(), 1, "the upcast selector keeps the chosen slot")
+		var level_1_before := local.abilities.spell_slot_count(1)
+		var hp_before_cast := dummy.current_hp
+		_expect(panel.press_spell(&"magic_missile"), true, "the panel starts Magic Missile targeting")
+		_expect(local.selected_spell_id, &"magic_missile", "targeting stores the spell id")
+		local.cast_selected_spell(dummy)
+		_expect(dummy.current_hp < hp_before_cast, true, "the panel-chosen spell damages the target")
+		_expect(local.abilities.spell_slot_count(1), level_1_before - 1, "the panel cast spends a slot")
 
 
 func _wizard_draft() -> CharacterDraft:

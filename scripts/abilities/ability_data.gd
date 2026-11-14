@@ -31,6 +31,14 @@ enum EffectKind {
 	SPELL_ATTACK,
 	## Ranged spell that hits automatically (Magic Missile).
 	AUTO_DAMAGE,
+	## Spell with a saving throw instead of an attack roll.
+	SPELL_SAVE_DAMAGE,
+	## Spell that restores hit points to a target.
+	SPELL_HEAL,
+	## Spell that applies a condition on a failed save.
+	SPELL_CONDITION,
+	## Spell with a non-damage effect (Guidance, utility).
+	SPELL_UTILITY,
 }
 
 ## Stable machine id, e.g. &"second_wind". Never localise this.
@@ -123,6 +131,19 @@ enum EffectKind {
 @export var add_spell_modifier: bool = true
 ## Extra damage dice per slot level above the spell's base level.
 @export_range(0, 10, 1) var spell_upcast_dice: int = 0
+
+@export_group("Spell metadata")
+## True for abilities adapted from the spell catalogue.
+@export var is_spell: bool = false
+## Save used by SAVE_DAMAGE / CONDITION spells.
+@export var spell_save_ability: StringName = &""
+@export var spell_half_on_save: bool = true
+@export var spell_condition: StringName = &""
+@export_range(0.0, 600.0, 0.1) var spell_condition_duration: float = 0.0
+@export var spell_concentration: bool = false
+@export_range(0.0, 600.0, 0.1) var spell_duration_sec: float = 0.0
+## Flat healing added before the dice (rare).
+@export_range(0, 50, 1) var spell_heal_flat: int = 0
 
 
 ## Cheap sanity check used by the content validator.
