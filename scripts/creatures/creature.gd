@@ -400,15 +400,17 @@ func spend_movement(distance: float) -> void:
 
 # --- targeting --------------------------------------------------------------
 
-func find_nearest_hostile(max_distance: float) -> Creature:
+func find_nearest_hostile(
+	max_distance: float, include_invisible: bool = false
+) -> Creature:
 	var best: Creature = null
 	var best_distance := INF
 	for node in get_tree().get_nodes_in_group("creatures"):
 		if node == self or not (node is Creature):
 			continue
 		var other := node as Creature
-		if not other.is_alive or other.is_invisible() or is_charmed_by(other) \
-				or not is_hostile_to(other):
+		if not other.is_alive or (other.is_invisible() and not include_invisible) \
+				or is_charmed_by(other) or not is_hostile_to(other):
 			continue
 		var distance := _flat_distance_to(other.global_position)
 		if distance <= max_distance and distance < best_distance:

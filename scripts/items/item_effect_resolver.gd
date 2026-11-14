@@ -13,6 +13,8 @@ extends RefCounted
 ##   {"type": "jump", "multiplier": 3.0, "duration": 60.0}
 ##   {"type": "climb", "equal_speed": true, "duration": 3600.0}
 ##   {"type": "water_breathing", "duration": 86400.0}
+##   {"type": "detect_enemy", "range_ft": 60}
+##   {"type": "detect_magic", "range_ft": 60}
 ##   {"type": "clear_condition", "condition": "poisoned"}
 ##   {"type": "spell", "spell": "fear"}
 ##
@@ -27,7 +29,8 @@ const KNOWN_EFFECTS := [
 	&"heal", &"damage", &"condition", &"flight",
 	&"temp_hp", &"invulnerability", &"haste", &"strength_override",
 	&"transform", &"resistance", &"status_immunity", &"weapon_bonus",
-	&"jump", &"climb", &"water_breathing", &"clear_condition",
+	&"jump", &"climb", &"water_breathing", &"detect_enemy",
+	&"detect_magic", &"clear_condition",
 ]
 
 
@@ -85,6 +88,9 @@ static func apply_effects(
 					return {"ok": false, "text": "Нужна цель для эффекта."}
 				var condition := StringName(str(effect.get("condition", "")))
 				var duration := maxf(0.0, float(effect.get("duration", 6.0)))
+				var required_kind := StringName(str(effect.get("requires_kind", "")))
+				if required_kind != &"" and subject.kind_key() != required_kind:
+					return {"ok": false, "text": "Цель не подходит."}
 				var save_dc := int(effect.get("save_dc", 0))
 				if save_dc > 0:
 					var save_ability := StringName(str(effect.get("save_ability", "wisdom")))
@@ -212,6 +218,31 @@ static func apply_effects(
 				var breath_duration := maxf(0.0, float(effect.get("duration", 86400.0)))
 				subject.apply_water_breathing(breath_duration)
 				notes.append("дыхание под водой на %.0f с" % breath_duration)
+			&"detect_enemy":
+				if subject == null:
+					return {"ok": false, "text": "Нужна цель для поиска врагов."}
+				var enemy_range := maxf(0.0, float(effect.get("range_ft", 60.0))) * 0.2
+				var nearest := subject.find_nearest_hostile(enemy_range, true)
+				if nearest == null:
+					notes.append("врагов в радиусе нет")
+				else:
+					var enemy_distance := _flat_distance(subject, nearest)
+					notes.append("ближайший враг «%s» в %d фт" % [
+						nearest.get_display_name(),
+						roundi(enemy_distance / 0.2),
+					])
+			&"detect_magic":
+				if subject == null:
+					return {"ok": false, "text": "Нужна цель для поиска магии."}
+				var magic_range := maxf(0.0, float(effect.get("range_ft", 60.0))) * 0.2
+				var sources := _magic_sources(subject, magic_range)
+				if sources.is_empty():
+					notes.append("магических источников рядом нет")
+				else:
+					notes.append("магических источников: %d, ближайший — «%s»" % [
+						sources.size(),
+						str(sources[0].get("name", "?")),
+					])
 			&"clear_condition":
 				if subject == null:
 					return {"ok": false, "text": "Нужна цель для снятия состояния."}
@@ -295,6 +326,60 @@ static func _expand_spells(effects: Array) -> Array:
 					continue
 				merged[key] = effect[key]
 			out.append(merged)
+	return out
+
+
+static func _flat_distance(a: Node3D, b: Node3D) -> float:
+	return Vector2(
+		a.global_position.x - b.global_position.x,
+		a.global_position.z - b.global_position.z
+	).length()
+
+
+## Magic items carried by nearby creatures and dropped on the ground.
+## Chest contents are not scanned yet; the wand reports what it can prove.
+static func _magic_sources(observer: Creature, range_units: float) -> Array:
+	var out: Array = []
+	var tree := observer.get_tree()
+	if tree == null:
+		return out
+
+	for node in tree.get_nodes_in_group("creatures"):
+		var other := node as Creature
+		if other == null or other == observer or not other.is_alive:
+			continue
+		if _flat_distance(observer, other) > range_units:
+			continue
+		var inventory_value: Variant = other.get("inventory")
+		if not (inventory_value is Inventory):
+			continue
+		for instance in inventory_value.slots:
+			var definition := ItemDatabase.find(instance.def_id)
+			if definition != null and definition.is_magical():
+				out.append({
+					"name": definition.display_name,
+					"distance": _flat_distance(observer, other),
+				})
+				break
+
+	for node in tree.get_nodes_in_group("interactables"):
+		var item_value: Variant = node.get("item_id")
+		if item_value == null:
+			continue
+		var definition := ItemDatabase.find(StringName(str(item_value)))
+		var pickup := node as Node3D
+		if definition == null or not definition.is_magical() or pickup == null:
+			continue
+		if _flat_distance(observer, pickup) > range_units:
+			continue
+		out.append({
+			"name": definition.display_name,
+			"distance": _flat_distance(observer, pickup),
+		})
+
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return float(a.get("distance", 0.0)) < float(b.get("distance", 0.0))
+	)
 	return out
 
 

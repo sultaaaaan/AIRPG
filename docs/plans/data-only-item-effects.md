@@ -1,6 +1,6 @@
 # Handoff — data-only effects of items
 
-Статус на 2026-11-14: батчи **D1–D4b** закрыты, **D6** закрыт частично. В SRD-манифесте по-прежнему
+Статус на 2026-11-14: батчи **D1–D4b** закрыты, **D5** и **D6** закрыты частично. В SRD-манифесте по-прежнему
 **446 предметов / 428 covered / 0 pending**; работа идёт не над новым контентом,
 а над механикой уже существующих предметов.
 
@@ -13,7 +13,7 @@
 Описание такого предмета обычно заканчивается словами «Механика пока не
 реализована».
 
-Сейчас таких магических предметов **54**. Обычное оружие и броня без магии в
+Сейчас таких магических предметов **49**. Обычное оружие и броня без магии в
 этот счёт не входят: у них механика задаётся профилями `weapon`/`armor`.
 `mithral_chain_mail` тоже считается закрытым: его свойства уже заданы
 `ArmorProfile`.
@@ -119,19 +119,38 @@
 - `eyes_of_the_eagle` (активная проверка Восприятия) — пассивное Восприятие
   уже работает, активных проверок пока нет.
 
-### D5. Утилита, поиск и детекция (15+ предметов)
+### D5. Утилита, поиск и детекция — ✅ частично закрыто
 
-`wand_of_enemy_detection`, `wand_of_magic_detection`, `wand_of_secrets`,
-`rod_of_alertness`, `lantern_of_revealing`, `rope_of_climbing`,
-`decanter_of_endless_water`, `immovable_rod`, `sending_stones`,
-`bead_of_nourishment`, `helm_of_comprehending_languages`, `hat_of_disguise`,
-`amulet_of_proof_against_detection_and_location`, `necklace_of_adaptation`,
-`periapt_of_wound_closure`, `ring_of_mind_shielding`, `ring_of_x_ray_vision`,
-`ring_of_telekinesis`.
+Сделано:
 
-Большая часть — серверные сообщения и проверки навыков; в мире пока нет
-секретных дверей, ловушек, языков и болезней, поэтому сначала нужно решить,
-что именно они должны находить.
+- `wand_of_enemy_detection` — новый эффект `detect_enemy`: находит ближайшего
+  враждебного в радиусе 60 футов, включая невидимых.
+- `wand_of_magic_detection` — новый эффект `detect_magic`: перечисляет
+  магические предметы на существах и на земле в 60 футах.
+- `necklace_of_adaptation` — `magic.water_breathing`; преимущество на
+  спасброски от отравления пока не моделируется.
+- `rod_of_alertness` — преимущество на инициативу и +5 к пассивному
+  Восприятию; аура +1 к КД и спасброскам пока не моделируется.
+- `trident_of_fish_command` — 3 заряда, `spell: animal_friendship` со
+  спасброском СЛ 15 и новым фильтром `requires_kind: beast`.
+
+Новый слой: `detect_enemy`, `detect_magic`, `requires_kind` у эффектов
+состояния, необязательный `include_invisible` в `find_nearest_hostile`.
+
+Отложено:
+
+- `wand_of_secrets` — в мире нет секретных дверей и ловушек;
+- `lantern_of_revealing` — нужен общий слой «кто кого видит», а не только
+  личное тёмное зрение;
+- `rope_of_climbing`, `immovable_rod`, `decanter_of_endless_water` — нужны
+  физические объекты и взаимодействия, а не сообщения;
+- `sending_stones` — нет чата/дальней связи;
+- `bead_of_nourishment` — нет голода;
+- `helm_of_comprehending_languages`, `hat_of_disguise` — нет языков и маскировки;
+- `periapt_of_wound_closure` — нет смерти через спасброски и Hit Dice;
+- `ring_of_mind_shielding`, `amulet_of_proof_against_detection_and_location` —
+  нет divination/чтения мыслей;
+- `ring_of_x_ray_vision`, `ring_of_telekinesis` — нет соответствующих систем.
 
 ### D6. Защита и реакции — ✅ частично закрыто
 

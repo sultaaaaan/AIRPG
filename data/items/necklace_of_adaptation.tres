@@ -8,6 +8,7 @@
 [sub_resource type="Resource" id="Resource_qsthf"]
 script = ExtResource("2_3ntfe")
 requires_attunement = true
+water_breathing = true
 
 [sub_resource type="Resource" id="Resource_driso"]
 script = ExtResource("3_2b0gu")
@@ -17,7 +18,7 @@ script = ExtResource("4_jlya0")
 id = &"necklace_of_adaptation"
 display_name = "Ожерелье адаптации"
 display_name_en = "Necklace of Adaptation"
-description = "Позволяет дышать в любой среде и даёт преимущество на спасброски против отравления. Требует настройки. Механика пока не реализована."
+description = "Позволяет дышать под водой. Преимущество на спасброски против отравления пока не моделируется. Требует настройки."
 category = 3
 subcategory = &"wondrous"
 tags = Array[StringName]([&"magical"])

@@ -6,12 +6,20 @@
 [ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_iwskc"]
 
 [sub_resource type="Resource" id="Resource_uskpw"]
+script = ExtResource("1_mdvtm")
+stat = &"passive_perception"
+value = 5
+source = &"rod_of_alertness"
+
+[sub_resource type="Resource" id="Resource_ty88x"]
 script = ExtResource("2_me7la")
 requires_attunement = true
 charges_max = 1
 recharge = 1
+bonuses = Array[ExtResource("1_mdvtm")]([SubResource("Resource_uskpw")])
+initiative_advantage = true
 
-[sub_resource type="Resource" id="Resource_ty88x"]
+[sub_resource type="Resource" id="Resource_bvg0l"]
 script = ExtResource("3_vo2jj")
 
 [resource]
@@ -19,12 +27,12 @@ script = ExtResource("4_iwskc")
 id = &"rod_of_alertness"
 display_name = "Стержень бдительности"
 display_name_en = "Rod of Alertness"
-description = "Даёт преимущество на Восприятие и инициативу; позволяет накладывать обнаружение и видеть невидимое. Раз в день создаёт ауру с +1 к КД и спасброскам. Требует настройки. Механика пока не реализована."
+description = "Даёт преимущество на инициативу и +5 к пассивному Восприятию. Аура +1 к КД и спасброскам пока не моделируется. Требует настройки."
 category = 3
 subcategory = &"rod"
 tags = Array[StringName]([&"magical"])
 rarity = 3
 weight_lb = 2.0
 value_cp = 4000000
-requirements = SubResource("Resource_ty88x")
-magic = SubResource("Resource_uskpw")
+requirements = SubResource("Resource_bvg0l")
+magic = SubResource("Resource_ty88x")

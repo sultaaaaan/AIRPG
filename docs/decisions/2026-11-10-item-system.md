@@ -777,6 +777,10 @@ data/items/*.tres                     # сгенерированные опре�
   `darkvision_ft` (видовое + `magic.darkvision_bonus_ft`) управляет личным
   `OmniLight3D`. Лазание требует `climb_speed_ft`, который приходит из
   `magic.climb_speed_*` или временного эффекта `climb`.
+- Детекция: `detect_enemy` использует `find_nearest_hostile(..., true)` и
+  сообщает дистанцию; `detect_magic` сканирует инвентари существ и
+  `ItemPickup` на земле. `condition` понимает `requires_kind` (Trident of Fish
+  Command), а `save_dc`/`save_ability` уже применяются к состояниям.
 - Пассивные свойства: `MagicProfile.immunities`, `attacker_disadvantage`,
   `initiative_advantage`; `EquipmentState` собирает их с надетых и настроенных
   предметов. Инициатива с преимуществом учитывается CombatManager.

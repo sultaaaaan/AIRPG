@@ -46,6 +46,7 @@ func _initialize() -> void:
 	_smoke_movement_items()
 	_smoke_defensive_armor()
 	_smoke_water_and_climb_items()
+	_smoke_detection_items()
 	_smoke_transformations()
 	_smoke_rest_controller()
 	_smoke_weight_and_loot()
@@ -2256,6 +2257,106 @@ func _smoke_water_and_climb_items() -> void:
 		"striding boots attuned"
 	)
 	_expect(boots_equipment.speed_floor_ft(inventory), 30, "striding boots speed floor")
+
+
+## D5: detection wands, adaptation, alertness and the fish-command trident.
+func _smoke_detection_items() -> void:
+	var necklace := ItemDatabase.find(&"necklace_of_adaptation")
+	if necklace == null or necklace.magic == null:
+		_fail("D5: necklace_of_adaptation is missing magic")
+	else:
+		_expect(necklace.magic.water_breathing, true, "necklace grants water breathing")
+
+	var enemy_wand := ItemDatabase.find(&"wand_of_enemy_detection")
+	if enemy_wand == null or enemy_wand.use == null or enemy_wand.magic == null:
+		_fail("D5: wand_of_enemy_detection is missing use or magic")
+	else:
+		_expect(enemy_wand.magic.charges_max, 7, "enemy wand charges")
+		_expect(enemy_wand.use.charges_cost, 1, "enemy wand cost")
+		_expect(enemy_wand.use.effects.size(), 1, "enemy wand has one effect")
+		if enemy_wand.use.effects.size() == 1:
+			_expect(
+				StringName(str(enemy_wand.use.effects[0].get("type", ""))),
+				&"detect_enemy",
+				"enemy wand effect type"
+			)
+
+	var magic_wand := ItemDatabase.find(&"wand_of_magic_detection")
+	if magic_wand == null or magic_wand.use == null or magic_wand.magic == null:
+		_fail("D5: wand_of_magic_detection is missing use or magic")
+	else:
+		_expect(magic_wand.magic.charges_max, 3, "magic wand charges")
+		_expect(magic_wand.use.charges_cost, 1, "magic wand cost")
+		if magic_wand.use.effects.size() == 1:
+			_expect(
+				StringName(str(magic_wand.use.effects[0].get("type", ""))),
+				&"detect_magic",
+				"magic wand effect type"
+			)
+
+	var alertness := ItemDatabase.find(&"rod_of_alertness")
+	if alertness == null or alertness.magic == null:
+		_fail("D5: rod_of_alertness is missing magic")
+	else:
+		_expect(alertness.magic.initiative_advantage, true, "rod alertness initiative")
+		var perception_found := false
+		for bonus in alertness.magic.bonuses:
+			if bonus != null and bonus.stat == &"passive_perception":
+				perception_found = bonus.value == 5
+		_expect(perception_found, true, "rod alertness passive perception")
+
+	var trident := ItemDatabase.find(&"trident_of_fish_command")
+	if trident == null or trident.use == null or trident.magic == null:
+		_fail("D5: trident_of_fish_command is missing use or magic")
+	else:
+		_expect(trident.magic.charges_max, 3, "trident charges")
+		_expect(trident.use.charges_cost, 1, "trident cost")
+		_expect(trident.use.effects.size(), 1, "trident has one effect")
+		if trident.use.effects.size() == 1:
+			_expect(
+				StringName(str(trident.use.effects[0].get("requires_kind", ""))),
+				&"beast",
+				"trident only targets beasts"
+			)
+			_expect(int(trident.use.effects[0].get("save_dc", 0)), 15, "trident save DC")
+
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 53
+	var caster := Creature.new()
+	var beast := Creature.new()
+	beast.creature_kind = Creature.Kind.BEAST
+	beast.nickname = "Волк"
+	var charm := ItemEffectResolver.apply_effects(
+		"Трезубец повелевания рыбами",
+		[{
+			"type": "spell",
+			"spell": "animal_friendship",
+			"requires_kind": "beast",
+		}],
+		caster,
+		beast,
+		rng
+	)
+	_expect(bool(charm.get("ok", false)), true, "trident charm resolves on a beast")
+	_expect(beast.is_charmed(), true, "trident charms a beast")
+
+	var humanoid := Creature.new()
+	humanoid.creature_kind = Creature.Kind.HUMANOID
+	var rejected := ItemEffectResolver.apply_effects(
+		"Трезубец повелевания рыбами",
+		[{
+			"type": "spell",
+			"spell": "animal_friendship",
+			"requires_kind": "beast",
+		}],
+		caster,
+		humanoid,
+		rng
+	)
+	_expect(bool(rejected.get("ok", false)), false, "trident rejects non-beasts")
+	caster.free()
+	beast.free()
+	humanoid.free()
 
 
 ## Timed transformation data and the item-effect path used by potions.

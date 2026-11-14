@@ -1,24 +1,35 @@
 [gd_resource type="Resource" script_class="ItemDefinition" format=3]
 
-[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_clcqe"]
-[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_y28u7"]
-[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_ki5gc"]
-[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_lllom"]
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_y28u7"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_ki5gc"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_lllom"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_hq4er"]
+[ext_resource type="Script" path="res://scripts/items/item_use_profile.gd" id="5_bwgqn"]
 
-[sub_resource type="Resource" id="Resource_hq4er"]
-script = ExtResource("2_y28u7")
+[sub_resource type="Resource" id="Resource_dc5m2"]
+script = ExtResource("2_ki5gc")
 charges_max = 3
 recharge = 1
 
-[sub_resource type="Resource" id="Resource_bwgqn"]
-script = ExtResource("3_ki5gc")
+[sub_resource type="Resource" id="Resource_q0grh"]
+script = ExtResource("3_lllom")
+
+[sub_resource type="Resource" id="Resource_umxed"]
+script = ExtResource("5_bwgqn")
+effects = Array[Dictionary]([{
+"apply_to": "self",
+"range_ft": 60.0,
+"type": "detect_magic"
+}])
+consumes = false
+charges_cost = 1
 
 [resource]
-script = ExtResource("4_lllom")
+script = ExtResource("4_hq4er")
 id = &"wand_of_magic_detection"
 display_name = "Жезл обнаружения магии"
 display_name_en = "Wand of Magic Detection"
-description = "3 заряда, восстановление 1d3 на рассвете. Позволяет накладывать «Обнаружение магии». Настройка не требуется. Механика пока не реализована."
+description = "3 заряда, восстановление 1d3 на рассвете. Указывает магические предметы на существах и на земле в 60 футах. Настройка не требуется."
 category = 3
 subcategory = &"wand"
 tags = Array[StringName]([&"magical"])
@@ -26,5 +37,6 @@ rarity = 1
 weight_lb = 1.0
 value_cp = 40000
 equip_slots = Array[int]([10, 11])
-requirements = SubResource("Resource_bwgqn")
-magic = SubResource("Resource_hq4er")
+requirements = SubResource("Resource_q0grh")
+use = SubResource("Resource_umxed")
+magic = SubResource("Resource_dc5m2")

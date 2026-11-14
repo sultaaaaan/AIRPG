@@ -1,23 +1,38 @@
 [gd_resource type="Resource" script_class="ItemDefinition" format=3]
 
-[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_hx3dw"]
-[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_yqpry"]
-[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_to2s5"]
-[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_tsh2i"]
-[ext_resource type="Script" path="res://scripts/items/weapon_profile.gd" id="5_0gqfi"]
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_yqpry"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_to2s5"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_tsh2i"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_0gqfi"]
+[ext_resource type="Script" path="res://scripts/items/item_use_profile.gd" id="5_iibnn"]
+[ext_resource type="Script" path="res://scripts/items/weapon_profile.gd" id="6_0ovxv"]
 
-[sub_resource type="Resource" id="Resource_iibnn"]
-script = ExtResource("2_yqpry")
+[sub_resource type="Resource" id="Resource_7qd6e"]
+script = ExtResource("2_to2s5")
 requires_attunement = true
 charges_max = 3
 recharge = 1
 
-[sub_resource type="Resource" id="Resource_0ovxv"]
-script = ExtResource("3_to2s5")
+[sub_resource type="Resource" id="Resource_6sjti"]
+script = ExtResource("3_tsh2i")
 proficiency = Array[StringName]([&"martial"])
 
-[sub_resource type="Resource" id="Resource_7qd6e"]
-script = ExtResource("5_0gqfi")
+[sub_resource type="Resource" id="Resource_eaa4s"]
+script = ExtResource("5_iibnn")
+target = 1
+effects = Array[Dictionary]([{
+"requires_kind": "beast",
+"save_ability": "wisdom",
+"save_dc": 15.0,
+"spell": "animal_friendship",
+"type": "spell"
+}])
+consumes = false
+charges_cost = 1
+range_ft = 30
+
+[sub_resource type="Resource" id="Resource_gwsyu"]
+script = ExtResource("6_0ovxv")
 damage = "1d8"
 damage_type = &"piercing"
 properties = Array[StringName]([&"thrown", &"versatile"])
@@ -30,11 +45,11 @@ mastery = &"topple"
 category = &"martial"
 
 [resource]
-script = ExtResource("4_tsh2i")
+script = ExtResource("4_0gqfi")
 id = &"trident_of_fish_command"
 display_name = "Трезубец повелевания рыбами"
 display_name_en = "Trident of Fish Command"
-description = "3 заряда, восстановление 1d3 на рассвете. Позволяет наложить «Подчинение зверя» (СЛ 15) на зверя со скоростью плавания. Требует настройки. Механика пока не реализована."
+description = "3 заряда, восстановление 1d3 на рассвете. Позволяет наложить «Дружбу с животными» (СЛ 15) на зверя; рыбы отдельно не выделены. Требует настройки."
 category = 0
 subcategory = &"martial_melee"
 tags = Array[StringName]([&"magical"])
@@ -43,6 +58,7 @@ weight_lb = 4.0
 value_cp = 40000
 durability_max = 100
 equip_slots = Array[int]([10, 11])
-requirements = SubResource("Resource_0ovxv")
-weapon = SubResource("Resource_7qd6e")
-magic = SubResource("Resource_iibnn")
+requirements = SubResource("Resource_6sjti")
+weapon = SubResource("Resource_gwsyu")
+use = SubResource("Resource_eaa4s")
+magic = SubResource("Resource_7qd6e")

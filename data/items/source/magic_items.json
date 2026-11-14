@@ -1284,7 +1284,7 @@
     "id": "necklace_of_adaptation",
     "name": "Ожерелье адаптации",
     "name_en": "Necklace of Adaptation",
-    "description": "Позволяет дышать в любой среде и даёт преимущество на спасброски против отравления. Требует настройки. Механика пока не реализована.",
+    "description": "Позволяет дышать под водой. Преимущество на спасброски против отравления пока не моделируется. Требует настройки.",
     "category": "magic_item",
     "subcategory": "wondrous",
     "tags": ["magical"],
@@ -1298,6 +1298,7 @@
       "requires_attunement": true,
       "charges_max": 0,
       "recharge": "none",
+      "water_breathing": true,
       "bonuses": []
     }
   },
@@ -1905,7 +1906,7 @@
     "id": "rod_of_alertness",
     "name": "Стержень бдительности",
     "name_en": "Rod of Alertness",
-    "description": "Даёт преимущество на Восприятие и инициативу; позволяет накладывать обнаружение и видеть невидимое. Раз в день создаёт ауру с +1 к КД и спасброскам. Требует настройки. Механика пока не реализована.",
+    "description": "Даёт преимущество на инициативу и +5 к пассивному Восприятию. Аура +1 к КД и спасброскам пока не моделируется. Требует настройки.",
     "category": "magic_item",
     "subcategory": "rod",
     "tags": ["magical"],
@@ -1919,7 +1920,10 @@
       "requires_attunement": true,
       "charges_max": 1,
       "recharge": "dawn",
-      "bonuses": []
+      "initiative_advantage": true,
+      "bonuses": [
+        { "stat": "passive_perception", "value": 5 }
+      ]
     }
   },
   {
@@ -2419,7 +2423,7 @@
     "id": "wand_of_enemy_detection",
     "name": "Жезл обнаружения врагов",
     "name_en": "Wand of Enemy Detection",
-    "description": "7 зарядов, восстановление 1d6+1 на рассвете. Действием магии на 1 минуту указывает направление к ближайшему враждебному существу в 60 футах. Требует настройки. Механика пока не реализована.",
+    "description": "7 зарядов, восстановление 1d6+1 на рассвете. Действием магии указывает ближайшее враждебное существо в 60 футах, даже невидимое. Требует настройки.",
     "category": "magic_item",
     "subcategory": "wand",
     "tags": ["magical"],
@@ -2429,6 +2433,19 @@
     "max_stack": 1,
     "equip_slots": ["main_hand", "off_hand"],
     "requirements": { "proficiency": [] },
+    "use": {
+      "action": "action",
+      "target": "self",
+      "effects": [
+        {
+          "type": "detect_enemy",
+          "range_ft": 60,
+          "apply_to": "self"
+        }
+      ],
+      "consumes": false,
+      "charges_cost": 1
+    },
     "magic": {
       "requires_attunement": true,
       "charges_max": 7,
@@ -2471,7 +2488,7 @@
     "id": "wand_of_magic_detection",
     "name": "Жезл обнаружения магии",
     "name_en": "Wand of Magic Detection",
-    "description": "3 заряда, восстановление 1d3 на рассвете. Позволяет накладывать «Обнаружение магии». Настройка не требуется. Механика пока не реализована.",
+    "description": "3 заряда, восстановление 1d3 на рассвете. Указывает магические предметы на существах и на земле в 60 футах. Настройка не требуется.",
     "category": "magic_item",
     "subcategory": "wand",
     "tags": ["magical"],
@@ -2481,6 +2498,19 @@
     "max_stack": 1,
     "equip_slots": ["main_hand", "off_hand"],
     "requirements": { "proficiency": [] },
+    "use": {
+      "action": "action",
+      "target": "self",
+      "effects": [
+        {
+          "type": "detect_magic",
+          "range_ft": 60,
+          "apply_to": "self"
+        }
+      ],
+      "consumes": false,
+      "charges_cost": 1
+    },
     "magic": {
       "requires_attunement": false,
       "charges_max": 3,

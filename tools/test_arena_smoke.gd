@@ -46,6 +46,22 @@ func _ready() -> void:
 	await get_tree().physics_frame
 	_expect(local._find_target(), dummy, "dummy is a valid melee target")
 
+	var detect_rng := RandomNumberGenerator.new()
+	detect_rng.seed = 59
+	var detected := ItemEffectResolver.apply_effects(
+		"Жезл обнаружения врагов",
+		[{ "type": "detect_enemy", "range_ft": 60, "apply_to": "self" }],
+		local,
+		local,
+		detect_rng
+	)
+	_expect(bool(detected.get("ok", false)), true, "enemy detection resolves")
+	_expect(
+		str(detected.get("text", "")).contains(dummy.get_display_name()),
+		true,
+		"enemy detection finds the dummy"
+	)
+
 	var combat: CombatManager = game.combat_manager
 	if not combat.start_combat(local, dummy):
 		_fail("combat with the dummy should start")
