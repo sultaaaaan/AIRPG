@@ -1,0 +1,65 @@
+[gd_resource type="Resource" script_class="MonsterDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/monster_action.gd" id="1_h2bdn"]
+[ext_resource type="Script" path="res://scripts/data/monster_definition.gd" id="2_18m8r"]
+[ext_resource type="Script" path="res://scripts/data/monster_trait.gd" id="3_gjg0i"]
+
+[sub_resource type="Resource" id="Resource_s1hkv"]
+script = ExtResource("1_h2bdn")
+id = &"withering_touch"
+name = "Иссушающее касание"
+attack_bonus = 5
+damage_dice = "4d6"
+damage_bonus = 3
+damage_type = &"necrotic"
+description = "Некротическое касание."
+
+[sub_resource type="Resource" id="Resource_cauf3"]
+script = ExtResource("3_gjg0i")
+id = &"etherealness"
+name = "Эфирность"
+description = "Привидение уходит в Эфирный план. Не моделируется."
+
+[sub_resource type="Resource" id="Resource_ktro2"]
+script = ExtResource("3_gjg0i")
+id = &"incorporeal_movement"
+name = "Призрачное движение"
+description = "Проходит сквозь существ и предметы. Коллизии не отключены."
+
+[sub_resource type="Resource" id="Resource_lm0lq"]
+script = ExtResource("3_gjg0i")
+id = &"horrifying_visage"
+name = "Ужасный лик"
+description = "Испуг и старение при взгляде. Не моделируется."
+
+[resource]
+script = ExtResource("2_18m8r")
+id = &"ghost"
+display_name = "Привидение"
+display_name_en = "Ghost"
+creature_kind = &"undead"
+cr = "4"
+xp = 1100
+level = 4
+max_hp = 45
+armor_class = 11
+speed_ft = 0
+fly_speed_ft = 40
+abilities = {
+"charisma": 17.0,
+"constitution": 10.0,
+"dexterity": 13.0,
+"intelligence": 10.0,
+"strength": 7.0,
+"wisdom": 12.0
+}
+senses = {
+"darkvision_ft": 60.0,
+"passive_perception": 11.0
+}
+languages = Array[StringName]([&"common"])
+resistances = Array[StringName]([&"acid", &"fire", &"lightning", &"thunder"])
+immunities = Array[StringName]([&"cold", &"necrotic", &"poison"])
+condition_immunities = Array[StringName]([&"charmed", &"paralyzed", &"poisoned", &"restrained", &"stunned"])
+traits = Array[ExtResource("3_gjg0i")]([SubResource("Resource_cauf3"), SubResource("Resource_ktro2"), SubResource("Resource_lm0lq")])
+actions = Array[ExtResource("1_h2bdn")]([SubResource("Resource_s1hkv")])

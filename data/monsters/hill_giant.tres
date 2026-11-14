@@ -1,0 +1,64 @@
+[gd_resource type="Resource" script_class="MonsterDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/monster_action.gd" id="1_ivroe"]
+[ext_resource type="Script" path="res://scripts/data/monster_definition.gd" id="2_udbhj"]
+[ext_resource type="Script" path="res://scripts/data/monster_trait.gd" id="3_oado0"]
+
+[sub_resource type="Resource" id="Resource_smpby"]
+script = ExtResource("1_ivroe")
+id = &"multiattack"
+name = "Мультиатака"
+kind = 2
+multiattack = Array[StringName]([&"greatclub", &"greatclub"])
+description = "Два удара дубиной."
+
+[sub_resource type="Resource" id="Resource_pt86y"]
+script = ExtResource("1_ivroe")
+id = &"greatclub"
+name = "Дубина"
+attack_bonus = 8
+damage_dice = "3d8"
+damage_bonus = 5
+description = "Удар огромной дубиной."
+
+[sub_resource type="Resource" id="Resource_uiat8"]
+script = ExtResource("1_ivroe")
+id = &"rock"
+name = "Камень"
+kind = 1
+attack_bonus = 8
+range_normal_ft = 60
+range_long_ft = 240
+damage_dice = "3d10"
+damage_bonus = 5
+description = "Бросок камня; боеприпасы не отслеживаются."
+
+[resource]
+script = ExtResource("2_udbhj")
+id = &"hill_giant"
+display_name = "Холмовой великан"
+display_name_en = "Hill Giant"
+size = &"huge"
+creature_kind = &"giant"
+cr = "5"
+xp = 1800
+level = 5
+max_hp = 105
+armor_class = 13
+speed_ft = 40
+abilities = {
+"charisma": 6.0,
+"constitution": 19.0,
+"dexterity": 8.0,
+"intelligence": 5.0,
+"strength": 21.0,
+"wisdom": 9.0
+}
+skills = {
+"perception": 2.0
+}
+senses = {
+"passive_perception": 12.0
+}
+languages = Array[StringName]([&"giant"])
+actions = Array[ExtResource("1_ivroe")]([SubResource("Resource_smpby"), SubResource("Resource_pt86y"), SubResource("Resource_uiat8")])

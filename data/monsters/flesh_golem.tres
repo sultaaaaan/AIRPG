@@ -1,0 +1,81 @@
+[gd_resource type="Resource" script_class="MonsterDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/monster_action.gd" id="1_4eoxf"]
+[ext_resource type="Script" path="res://scripts/data/monster_definition.gd" id="2_jpsmn"]
+[ext_resource type="Script" path="res://scripts/data/monster_trait.gd" id="3_r2fv3"]
+
+[sub_resource type="Resource" id="Resource_1o5lr"]
+script = ExtResource("1_4eoxf")
+id = &"multiattack"
+name = "Мультиатака"
+kind = 2
+multiattack = Array[StringName]([&"slam", &"slam"])
+description = "Два удара."
+
+[sub_resource type="Resource" id="Resource_b5ql5"]
+script = ExtResource("1_4eoxf")
+id = &"slam"
+name = "Удар"
+attack_bonus = 7
+damage_dice = "2d8"
+damage_bonus = 4
+description = "Тяжёлый удар."
+
+[sub_resource type="Resource" id="Resource_3fpd8"]
+script = ExtResource("3_r2fv3")
+id = &"berserk"
+name = "Берсерк"
+description = "При уроне может впасть в бешенство. Не моделируется."
+
+[sub_resource type="Resource" id="Resource_twies"]
+script = ExtResource("3_r2fv3")
+id = &"aversion_to_fire"
+name = "Боязнь огня"
+description = "Помеха при уроне огнём. Не моделируется."
+
+[sub_resource type="Resource" id="Resource_6ieni"]
+script = ExtResource("3_r2fv3")
+id = &"immutable_form"
+name = "Неизменная форма"
+description = "Иммунитет к превращениям. Иммунитета к смене формы нет."
+
+[sub_resource type="Resource" id="Resource_jikpo"]
+script = ExtResource("3_r2fv3")
+id = &"magic_resistance"
+name = "Сопротивление магии"
+description = "Преимущество на спасброски от заклинаний. Не моделируется."
+
+[sub_resource type="Resource" id="Resource_bjtay"]
+script = ExtResource("3_r2fv3")
+id = &"magic_weapons"
+name = "Магическое оружие"
+description = "Атаки считаются магическими. Флага магического урона пока нет."
+
+[resource]
+script = ExtResource("2_jpsmn")
+id = &"flesh_golem"
+display_name = "Мясной голем"
+display_name_en = "Flesh Golem"
+creature_kind = &"construct"
+cr = "5"
+xp = 1800
+level = 5
+max_hp = 93
+armor_class = 9
+abilities = {
+"charisma": 5.0,
+"constitution": 18.0,
+"dexterity": 9.0,
+"intelligence": 6.0,
+"strength": 19.0,
+"wisdom": 10.0
+}
+senses = {
+"darkvision_ft": 60.0,
+"passive_perception": 10.0
+}
+languages = Array[StringName]([&"understands_creator"])
+immunities = Array[StringName]([&"lightning", &"poison"])
+condition_immunities = Array[StringName]([&"charmed", &"frightened", &"paralyzed", &"poisoned", &"stunned"])
+traits = Array[ExtResource("3_r2fv3")]([SubResource("Resource_3fpd8"), SubResource("Resource_twies"), SubResource("Resource_6ieni"), SubResource("Resource_jikpo"), SubResource("Resource_bjtay")])
+actions = Array[ExtResource("1_4eoxf")]([SubResource("Resource_1o5lr"), SubResource("Resource_b5ql5")])

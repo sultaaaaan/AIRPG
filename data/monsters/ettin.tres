@@ -1,0 +1,77 @@
+[gd_resource type="Resource" script_class="MonsterDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/monster_action.gd" id="1_e445v"]
+[ext_resource type="Script" path="res://scripts/data/monster_definition.gd" id="2_4g2nt"]
+[ext_resource type="Script" path="res://scripts/data/monster_trait.gd" id="3_f84hv"]
+
+[sub_resource type="Resource" id="Resource_ynv8e"]
+script = ExtResource("1_e445v")
+id = &"multiattack"
+name = "Мультиатака"
+kind = 2
+multiattack = Array[StringName]([&"battleaxe", &"morningstar"])
+description = "Удар боевым топором и моргенштерном."
+
+[sub_resource type="Resource" id="Resource_l1ijb"]
+script = ExtResource("1_e445v")
+id = &"battleaxe"
+name = "Боевой топор"
+attack_bonus = 7
+damage_dice = "2d8"
+damage_bonus = 5
+damage_type = &"slashing"
+description = "Удар боевым топором."
+
+[sub_resource type="Resource" id="Resource_qgwf3"]
+script = ExtResource("1_e445v")
+id = &"morningstar"
+name = "Моргенштерн"
+attack_bonus = 7
+damage_dice = "2d8"
+damage_bonus = 5
+damage_type = &"piercing"
+description = "Удар моргенштерном."
+
+[sub_resource type="Resource" id="Resource_joh8h"]
+script = ExtResource("3_f84hv")
+id = &"two_heads"
+name = "Две головы"
+description = "Преимущество на Восприятие и спасброски от очарования и страха. Не моделируется."
+
+[sub_resource type="Resource" id="Resource_reh0b"]
+script = ExtResource("3_f84hv")
+id = &"wakeful"
+name = "Бдительность"
+description = "Одна голова бодрствует, пока другая спит. Не моделируется."
+
+[resource]
+script = ExtResource("2_4g2nt")
+id = &"ettin"
+display_name = "Эттин"
+display_name_en = "Ettin"
+size = &"large"
+creature_kind = &"giant"
+cr = "4"
+xp = 1100
+level = 4
+max_hp = 85
+armor_class = 12
+speed_ft = 40
+abilities = {
+"charisma": 8.0,
+"constitution": 17.0,
+"dexterity": 8.0,
+"intelligence": 6.0,
+"strength": 21.0,
+"wisdom": 10.0
+}
+skills = {
+"perception": 4.0
+}
+senses = {
+"darkvision_ft": 60.0,
+"passive_perception": 14.0
+}
+languages = Array[StringName]([&"giant", &"orc"])
+traits = Array[ExtResource("3_f84hv")]([SubResource("Resource_joh8h"), SubResource("Resource_reh0b")])
+actions = Array[ExtResource("1_e445v")]([SubResource("Resource_ynv8e"), SubResource("Resource_l1ijb"), SubResource("Resource_qgwf3")])

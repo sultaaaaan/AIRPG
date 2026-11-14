@@ -1,0 +1,78 @@
+[gd_resource type="Resource" script_class="MonsterDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/monster_action.gd" id="1_8l3ym"]
+[ext_resource type="Script" path="res://scripts/data/monster_definition.gd" id="2_gcovb"]
+[ext_resource type="Script" path="res://scripts/data/monster_trait.gd" id="3_kbvdw"]
+
+[sub_resource type="Resource" id="Resource_0e233"]
+script = ExtResource("1_8l3ym")
+id = &"multiattack"
+name = "Мультиатака"
+kind = 2
+multiattack = Array[StringName]([&"maul", &"tusks"])
+description = "Удар молотом и клыками."
+
+[sub_resource type="Resource" id="Resource_qpxqn"]
+script = ExtResource("1_8l3ym")
+id = &"maul"
+name = "Молот"
+attack_bonus = 5
+damage_dice = "2d6"
+damage_bonus = 3
+description = "Удар молотом."
+
+[sub_resource type="Resource" id="Resource_obaih"]
+script = ExtResource("1_8l3ym")
+id = &"tusks"
+name = "Клыки"
+attack_bonus = 5
+damage_dice = "2d6"
+damage_bonus = 3
+damage_type = &"slashing"
+description = "Удар клыками; проклятие ликантропии не моделируется."
+
+[sub_resource type="Resource" id="Resource_yte60"]
+script = ExtResource("3_kbvdw")
+id = &"shapechanger"
+name = "Оборотень"
+description = "Меняет форму между человеком, кабаном и гибридом. Используется гибрид."
+
+[sub_resource type="Resource" id="Resource_wua5h"]
+script = ExtResource("3_kbvdw")
+id = &"charge"
+name = "Натиск"
+description = "Разбег и дополнительный урон при натиске не моделируются."
+
+[sub_resource type="Resource" id="Resource_3kgbn"]
+script = ExtResource("3_kbvdw")
+id = &"relentless"
+name = "Неукротимость"
+description = "Может остаться с 1 HP вместо падения. Не моделируется."
+
+[resource]
+script = ExtResource("2_gcovb")
+id = &"wereboar"
+display_name = "Кабан-оборотень"
+display_name_en = "Wereboar"
+cr = "4"
+xp = 1100
+level = 4
+max_hp = 78
+armor_class = 12
+abilities = {
+"charisma": 8.0,
+"constitution": 15.0,
+"dexterity": 10.0,
+"intelligence": 10.0,
+"strength": 17.0,
+"wisdom": 11.0
+}
+skills = {
+"perception": 2.0
+}
+senses = {
+"passive_perception": 12.0
+}
+languages = Array[StringName]([&"common"])
+traits = Array[ExtResource("3_kbvdw")]([SubResource("Resource_yte60"), SubResource("Resource_wua5h"), SubResource("Resource_3kgbn")])
+actions = Array[ExtResource("1_8l3ym")]([SubResource("Resource_0e233"), SubResource("Resource_qpxqn"), SubResource("Resource_obaih")])

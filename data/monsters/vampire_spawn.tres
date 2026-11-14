@@ -1,0 +1,86 @@
+[gd_resource type="Resource" script_class="MonsterDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/monster_action.gd" id="1_70ks6"]
+[ext_resource type="Script" path="res://scripts/data/monster_definition.gd" id="2_r62ov"]
+[ext_resource type="Script" path="res://scripts/data/monster_trait.gd" id="3_w45jq"]
+
+[sub_resource type="Resource" id="Resource_mdyg1"]
+script = ExtResource("1_70ks6")
+id = &"multiattack"
+name = "Мультиатака"
+kind = 2
+multiattack = Array[StringName]([&"claws", &"bite"])
+description = "Удар когтями и укус."
+
+[sub_resource type="Resource" id="Resource_6qx4f"]
+script = ExtResource("1_70ks6")
+id = &"claws"
+name = "Когти"
+attack_bonus = 6
+damage_dice = "2d4"
+damage_bonus = 3
+damage_type = &"slashing"
+description = "Удар когтями; захват не моделируется."
+
+[sub_resource type="Resource" id="Resource_cxygv"]
+script = ExtResource("1_70ks6")
+id = &"bite"
+name = "Укус"
+attack_bonus = 6
+damage_bonus = 3
+damage_type = &"piercing"
+description = "Укус; дополнительный некротический урон и уменьшение максимума HP не моделируются."
+
+[sub_resource type="Resource" id="Resource_22syb"]
+script = ExtResource("3_w45jq")
+id = &"regeneration"
+name = "Регенерация"
+description = "Восстанавливает 10 HP в начале хода, если не получил radiant или урон святой водой. Не моделируется."
+
+[sub_resource type="Resource" id="Resource_7yxwg"]
+script = ExtResource("3_w45jq")
+id = &"spider_climb"
+name = "Паучье лазание"
+description = "Лазает по стенам и потолку. Не моделируется."
+
+[sub_resource type="Resource" id="Resource_uajpm"]
+script = ExtResource("3_w45jq")
+id = &"vampire_weaknesses"
+name = "Слабости вампира"
+description = "Солнечный свет, проточная вода, кол в сердце. Не моделируется."
+
+[resource]
+script = ExtResource("2_r62ov")
+id = &"vampire_spawn"
+display_name = "Порождение вампира"
+display_name_en = "Vampire Spawn"
+creature_kind = &"undead"
+cr = "5"
+xp = 1800
+level = 5
+max_hp = 82
+armor_class = 15
+abilities = {
+"charisma": 12.0,
+"constitution": 16.0,
+"dexterity": 16.0,
+"intelligence": 11.0,
+"strength": 16.0,
+"wisdom": 10.0
+}
+saves = {
+"dexterity": 6.0,
+"wisdom": 3.0
+}
+skills = {
+"perception": 3.0,
+"stealth": 6.0
+}
+senses = {
+"darkvision_ft": 60.0,
+"passive_perception": 13.0
+}
+languages = Array[StringName]([&"common"])
+resistances = Array[StringName]([&"necrotic"])
+traits = Array[ExtResource("3_w45jq")]([SubResource("Resource_22syb"), SubResource("Resource_7yxwg"), SubResource("Resource_uajpm")])
+actions = Array[ExtResource("1_70ks6")]([SubResource("Resource_mdyg1"), SubResource("Resource_6qx4f"), SubResource("Resource_cxygv")])

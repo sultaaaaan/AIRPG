@@ -1,0 +1,59 @@
+[gd_resource type="Resource" script_class="MonsterDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/monster_action.gd" id="1_11x2h"]
+[ext_resource type="Script" path="res://scripts/data/monster_definition.gd" id="2_g0i2c"]
+[ext_resource type="Script" path="res://scripts/data/monster_trait.gd" id="3_t15qx"]
+
+[sub_resource type="Resource" id="Resource_6p60d"]
+script = ExtResource("1_11x2h")
+id = &"life_drain"
+name = "Похищение жизни"
+attack_bonus = 6
+damage_dice = "3d8"
+damage_bonus = 3
+damage_type = &"necrotic"
+description = "Некротический урон; уменьшение максимума HP не моделируется."
+
+[sub_resource type="Resource" id="Resource_nir7i"]
+script = ExtResource("3_t15qx")
+id = &"incorporeal_movement"
+name = "Призрачное движение"
+description = "Проходит сквозь существ и предметы. Коллизии не отключены."
+
+[sub_resource type="Resource" id="Resource_v8h2l"]
+script = ExtResource("3_t15qx")
+id = &"sunlight_sensitivity"
+name = "Светочувствительность"
+description = "Помеха на атаки и Восприятие при солнечном свете. Освещение не моделируется."
+
+[resource]
+script = ExtResource("2_g0i2c")
+id = &"wraith"
+display_name = "Тень смерти"
+display_name_en = "Wraith"
+creature_kind = &"undead"
+cr = "5"
+xp = 1800
+level = 5
+max_hp = 67
+armor_class = 13
+speed_ft = 0
+fly_speed_ft = 60
+abilities = {
+"charisma": 15.0,
+"constitution": 16.0,
+"dexterity": 16.0,
+"intelligence": 12.0,
+"strength": 6.0,
+"wisdom": 14.0
+}
+senses = {
+"darkvision_ft": 60.0,
+"passive_perception": 12.0
+}
+languages = Array[StringName]([&"common"])
+resistances = Array[StringName]([&"acid", &"cold", &"fire", &"lightning", &"thunder"])
+immunities = Array[StringName]([&"necrotic", &"poison"])
+condition_immunities = Array[StringName]([&"charmed", &"paralyzed", &"poisoned", &"restrained", &"stunned"])
+traits = Array[ExtResource("3_t15qx")]([SubResource("Resource_nir7i"), SubResource("Resource_v8h2l")])
+actions = Array[ExtResource("1_11x2h")]([SubResource("Resource_6p60d")])

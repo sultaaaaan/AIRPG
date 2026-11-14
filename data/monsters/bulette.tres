@@ -1,0 +1,77 @@
+[gd_resource type="Resource" script_class="MonsterDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/monster_action.gd" id="1_fdl54"]
+[ext_resource type="Script" path="res://scripts/data/monster_definition.gd" id="2_wx0og"]
+[ext_resource type="Script" path="res://scripts/data/monster_trait.gd" id="3_2kism"]
+
+[sub_resource type="Resource" id="Resource_i3io5"]
+script = ExtResource("1_fdl54")
+id = &"multiattack"
+name = "Мультиатака"
+kind = 2
+multiattack = Array[StringName]([&"bite", &"claw", &"claw"])
+description = "Укус и два удара когтями."
+
+[sub_resource type="Resource" id="Resource_cr0wj"]
+script = ExtResource("1_fdl54")
+id = &"bite"
+name = "Укус"
+attack_bonus = 7
+damage_dice = "4d12"
+damage_bonus = 4
+damage_type = &"piercing"
+description = "Сокрушительный укус."
+
+[sub_resource type="Resource" id="Resource_hasah"]
+script = ExtResource("1_fdl54")
+id = &"claw"
+name = "Коготь"
+attack_bonus = 7
+damage_dice = "3d6"
+damage_bonus = 4
+damage_type = &"slashing"
+description = "Удар когтем."
+
+[sub_resource type="Resource" id="Resource_uo2sf"]
+script = ExtResource("3_2kism")
+id = &"standing_leap"
+name = "Прыжок с места"
+description = "Прыжок с разбега и без него. Прыжки монстров не моделируются."
+
+[sub_resource type="Resource" id="Resource_nm5m6"]
+script = ExtResource("3_2kism")
+id = &"deadly_leap"
+name = "Смертельный прыжок"
+description = "Прыжок с уроном по площади и сбиванием с ног. Не моделируется."
+
+[resource]
+script = ExtResource("2_wx0og")
+id = &"bulette"
+display_name = "Булетт"
+display_name_en = "Bulette"
+size = &"large"
+creature_kind = &"monstrosity"
+cr = "5"
+xp = 1800
+level = 5
+max_hp = 94
+armor_class = 17
+speed_ft = 40
+abilities = {
+"charisma": 5.0,
+"constitution": 21.0,
+"dexterity": 11.0,
+"intelligence": 2.0,
+"strength": 19.0,
+"wisdom": 10.0
+}
+skills = {
+"perception": 6.0
+}
+senses = {
+"darkvision_ft": 60.0,
+"passive_perception": 16.0,
+"tremorsense_ft": 60.0
+}
+traits = Array[ExtResource("3_2kism")]([SubResource("Resource_uo2sf"), SubResource("Resource_nm5m6")])
+actions = Array[ExtResource("1_fdl54")]([SubResource("Resource_i3io5"), SubResource("Resource_cr0wj"), SubResource("Resource_hasah")])

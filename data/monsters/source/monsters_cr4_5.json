@@ -1,0 +1,349 @@
+[
+  {
+    "id": "ettin",
+    "display_name": "Эттин",
+    "display_name_en": "Ettin",
+    "size": "large",
+    "creature_kind": "giant",
+    "cr": "4",
+    "xp": 1100,
+    "level": 4,
+    "max_hp": 85,
+    "armor_class": 12,
+    "speed_ft": 40,
+    "abilities": {"strength": 21, "dexterity": 8, "constitution": 17, "intelligence": 6, "wisdom": 10, "charisma": 8},
+    "saves": {},
+    "skills": {"perception": 4},
+    "senses": {"darkvision_ft": 60, "passive_perception": 14},
+    "languages": ["giant", "orc"],
+    "traits": [
+      {"id": "two_heads", "name": "Две головы", "description": "Преимущество на Восприятие и спасброски от очарования и страха. Не моделируется.", "mechanical": false},
+      {"id": "wakeful", "name": "Бдительность", "description": "Одна голова бодрствует, пока другая спит. Не моделируется.", "mechanical": false}
+    ],
+    "actions": [
+      {"id": "multiattack", "name": "Мультиатака", "kind": "multiattack", "multiattack": ["battleaxe", "morningstar"], "description": "Удар боевым топором и моргенштерном."},
+      {"id": "battleaxe", "name": "Боевой топор", "kind": "melee", "attack_bonus": 7, "reach_ft": 5, "damage_dice": "2d8", "damage_bonus": 5, "damage_type": "slashing", "description": "Удар боевым топором."},
+      {"id": "morningstar", "name": "Моргенштерн", "kind": "melee", "attack_bonus": 7, "reach_ft": 5, "damage_dice": "2d8", "damage_bonus": 5, "damage_type": "piercing", "description": "Удар моргенштерном."}
+    ],
+    "ai_profile": "melee"
+  },
+  {
+    "id": "black_dragon_wyrmling",
+    "display_name": "Чёрный дракончик",
+    "display_name_en": "Black Dragon Wyrmling",
+    "size": "medium",
+    "creature_kind": "dragon",
+    "cr": "4",
+    "xp": 1100,
+    "level": 4,
+    "max_hp": 33,
+    "armor_class": 17,
+    "speed_ft": 30,
+    "fly_speed_ft": 60,
+    "swim_speed_ft": 30,
+    "abilities": {"strength": 15, "dexterity": 14, "constitution": 13, "intelligence": 10, "wisdom": 11, "charisma": 13},
+    "saves": {"dexterity": 4, "constitution": 3, "wisdom": 2, "charisma": 3},
+    "skills": {"perception": 4, "stealth": 4},
+    "senses": {"blindsight_ft": 10, "darkvision_ft": 60, "passive_perception": 14},
+    "languages": ["draconic"],
+    "traits": [
+      {"id": "amphibious", "name": "Земноводный", "description": "Дышит воздухом и водой. Утопление в бою пока не моделируется.", "mechanical": false},
+      {"id": "acid_breath", "name": "Кислотное дыхание", "description": "Конус 15 фт, спасбросок Лов. КС 11, 7d6 кислоты (перезарядка 5–6). Площадные дыхания пока не моделируются.", "mechanical": false}
+    ],
+    "actions": [
+      {"id": "bite", "name": "Укус", "kind": "melee", "attack_bonus": 5, "reach_ft": 5, "damage_dice": "1d10", "damage_bonus": 3, "damage_type": "piercing", "description": "Укус дракончика; кислотное дыхание не моделируется."}
+    ],
+    "ai_profile": "melee"
+  },
+  {
+    "id": "ghost",
+    "display_name": "Привидение",
+    "display_name_en": "Ghost",
+    "size": "medium",
+    "creature_kind": "undead",
+    "cr": "4",
+    "xp": 1100,
+    "level": 4,
+    "max_hp": 45,
+    "armor_class": 11,
+    "speed_ft": 0,
+    "fly_speed_ft": 40,
+    "abilities": {"strength": 7, "dexterity": 13, "constitution": 10, "intelligence": 10, "wisdom": 12, "charisma": 17},
+    "saves": {},
+    "skills": {},
+    "senses": {"darkvision_ft": 60, "passive_perception": 11},
+    "languages": ["common"],
+    "resistances": ["acid", "fire", "lightning", "thunder"],
+    "immunities": ["cold", "necrotic", "poison"],
+    "condition_immunities": ["charmed", "paralyzed", "poisoned", "restrained", "stunned"],
+    "traits": [
+      {"id": "etherealness", "name": "Эфирность", "description": "Привидение уходит в Эфирный план. Не моделируется.", "mechanical": false},
+      {"id": "incorporeal_movement", "name": "Призрачное движение", "description": "Проходит сквозь существ и предметы. Коллизии не отключены.", "mechanical": false},
+      {"id": "horrifying_visage", "name": "Ужасный лик", "description": "Испуг и старение при взгляде. Не моделируется.", "mechanical": false}
+    ],
+    "actions": [
+      {"id": "withering_touch", "name": "Иссушающее касание", "kind": "melee", "attack_bonus": 5, "reach_ft": 5, "damage_dice": "4d6", "damage_bonus": 3, "damage_type": "necrotic", "description": "Некротическое касание."}
+    ],
+    "ai_profile": "melee"
+  },
+  {
+    "id": "red_dragon_wyrmling",
+    "display_name": "Красный дракончик",
+    "display_name_en": "Red Dragon Wyrmling",
+    "size": "medium",
+    "creature_kind": "dragon",
+    "cr": "4",
+    "xp": 1100,
+    "level": 4,
+    "max_hp": 75,
+    "armor_class": 17,
+    "speed_ft": 30,
+    "fly_speed_ft": 60,
+    "abilities": {"strength": 19, "dexterity": 10, "constitution": 17, "intelligence": 12, "wisdom": 11, "charisma": 15},
+    "saves": {"dexterity": 2, "constitution": 5, "wisdom": 2, "charisma": 4},
+    "skills": {"perception": 4, "stealth": 2},
+    "senses": {"blindsight_ft": 10, "darkvision_ft": 60, "passive_perception": 14},
+    "languages": ["draconic"],
+    "traits": [
+      {"id": "fire_breath", "name": "Огненное дыхание", "description": "Конус 15 фт, спасбросок Лов. КС 13, 7d6 огня (перезарядка 5–6). Площадные дыхания пока не моделируются.", "mechanical": false}
+    ],
+    "actions": [
+      {"id": "bite", "name": "Укус", "kind": "melee", "attack_bonus": 6, "reach_ft": 5, "damage_dice": "1d10", "damage_bonus": 4, "damage_type": "piercing", "description": "Укус дракончика; огненное дыхание не моделируется."}
+    ],
+    "ai_profile": "melee"
+  },
+  {
+    "id": "wereboar",
+    "display_name": "Кабан-оборотень",
+    "display_name_en": "Wereboar",
+    "size": "medium",
+    "creature_kind": "humanoid",
+    "cr": "4",
+    "xp": 1100,
+    "level": 4,
+    "max_hp": 78,
+    "armor_class": 12,
+    "speed_ft": 30,
+    "abilities": {"strength": 17, "dexterity": 10, "constitution": 15, "intelligence": 10, "wisdom": 11, "charisma": 8},
+    "saves": {},
+    "skills": {"perception": 2},
+    "senses": {"passive_perception": 12},
+    "languages": ["common"],
+    "traits": [
+      {"id": "shapechanger", "name": "Оборотень", "description": "Меняет форму между человеком, кабаном и гибридом. Используется гибрид.", "mechanical": false},
+      {"id": "charge", "name": "Натиск", "description": "Разбег и дополнительный урон при натиске не моделируются.", "mechanical": false},
+      {"id": "relentless", "name": "Неукротимость", "description": "Может остаться с 1 HP вместо падения. Не моделируется.", "mechanical": false}
+    ],
+    "actions": [
+      {"id": "multiattack", "name": "Мультиатака", "kind": "multiattack", "multiattack": ["maul", "tusks"], "description": "Удар молотом и клыками."},
+      {"id": "maul", "name": "Молот", "kind": "melee", "attack_bonus": 5, "reach_ft": 5, "damage_dice": "2d6", "damage_bonus": 3, "damage_type": "bludgeoning", "description": "Удар молотом."},
+      {"id": "tusks", "name": "Клыки", "kind": "melee", "attack_bonus": 5, "reach_ft": 5, "damage_dice": "2d6", "damage_bonus": 3, "damage_type": "slashing", "description": "Удар клыками; проклятие ликантропии не моделируется."}
+    ],
+    "ai_profile": "melee"
+  },
+
+  {
+    "id": "bulette",
+    "display_name": "Булетт",
+    "display_name_en": "Bulette",
+    "size": "large",
+    "creature_kind": "monstrosity",
+    "cr": "5",
+    "xp": 1800,
+    "level": 5,
+    "max_hp": 94,
+    "armor_class": 17,
+    "speed_ft": 40,
+    "abilities": {"strength": 19, "dexterity": 11, "constitution": 21, "intelligence": 2, "wisdom": 10, "charisma": 5},
+    "saves": {},
+    "skills": {"perception": 6},
+    "senses": {"darkvision_ft": 60, "tremorsense_ft": 60, "passive_perception": 16},
+    "languages": [],
+    "traits": [
+      {"id": "standing_leap", "name": "Прыжок с места", "description": "Прыжок с разбега и без него. Прыжки монстров не моделируются.", "mechanical": false},
+      {"id": "deadly_leap", "name": "Смертельный прыжок", "description": "Прыжок с уроном по площади и сбиванием с ног. Не моделируется.", "mechanical": false}
+    ],
+    "actions": [
+      {"id": "multiattack", "name": "Мультиатака", "kind": "multiattack", "multiattack": ["bite", "claw", "claw"], "description": "Укус и два удара когтями."},
+      {"id": "bite", "name": "Укус", "kind": "melee", "attack_bonus": 7, "reach_ft": 5, "damage_dice": "4d12", "damage_bonus": 4, "damage_type": "piercing", "description": "Сокрушительный укус."},
+      {"id": "claw", "name": "Коготь", "kind": "melee", "attack_bonus": 7, "reach_ft": 5, "damage_dice": "3d6", "damage_bonus": 4, "damage_type": "slashing", "description": "Удар когтем."}
+    ],
+    "ai_profile": "melee"
+  },
+  {
+    "id": "flesh_golem",
+    "display_name": "Мясной голем",
+    "display_name_en": "Flesh Golem",
+    "size": "medium",
+    "creature_kind": "construct",
+    "cr": "5",
+    "xp": 1800,
+    "level": 5,
+    "max_hp": 93,
+    "armor_class": 9,
+    "speed_ft": 30,
+    "abilities": {"strength": 19, "dexterity": 9, "constitution": 18, "intelligence": 6, "wisdom": 10, "charisma": 5},
+    "saves": {},
+    "skills": {},
+    "senses": {"darkvision_ft": 60, "passive_perception": 10},
+    "languages": ["understands_creator"],
+    "immunities": ["lightning", "poison"],
+    "condition_immunities": ["charmed", "frightened", "paralyzed", "poisoned", "stunned"],
+    "traits": [
+      {"id": "berserk", "name": "Берсерк", "description": "При уроне может впасть в бешенство. Не моделируется.", "mechanical": false},
+      {"id": "aversion_to_fire", "name": "Боязнь огня", "description": "Помеха при уроне огнём. Не моделируется.", "mechanical": false},
+      {"id": "immutable_form", "name": "Неизменная форма", "description": "Иммунитет к превращениям. Иммунитета к смене формы нет.", "mechanical": false},
+      {"id": "magic_resistance", "name": "Сопротивление магии", "description": "Преимущество на спасброски от заклинаний. Не моделируется.", "mechanical": false},
+      {"id": "magic_weapons", "name": "Магическое оружие", "description": "Атаки считаются магическими. Флага магического урона пока нет.", "mechanical": false}
+    ],
+    "actions": [
+      {"id": "multiattack", "name": "Мультиатака", "kind": "multiattack", "multiattack": ["slam", "slam"], "description": "Два удара."},
+      {"id": "slam", "name": "Удар", "kind": "melee", "attack_bonus": 7, "reach_ft": 5, "damage_dice": "2d8", "damage_bonus": 4, "damage_type": "bludgeoning", "description": "Тяжёлый удар."}
+    ],
+    "ai_profile": "melee"
+  },
+  {
+    "id": "hill_giant",
+    "display_name": "Холмовой великан",
+    "display_name_en": "Hill Giant",
+    "size": "huge",
+    "creature_kind": "giant",
+    "cr": "5",
+    "xp": 1800,
+    "level": 5,
+    "max_hp": 105,
+    "armor_class": 13,
+    "speed_ft": 40,
+    "abilities": {"strength": 21, "dexterity": 8, "constitution": 19, "intelligence": 5, "wisdom": 9, "charisma": 6},
+    "saves": {},
+    "skills": {"perception": 2},
+    "senses": {"passive_perception": 12},
+    "languages": ["giant"],
+    "traits": [],
+    "actions": [
+      {"id": "multiattack", "name": "Мультиатака", "kind": "multiattack", "multiattack": ["greatclub", "greatclub"], "description": "Два удара дубиной."},
+      {"id": "greatclub", "name": "Дубина", "kind": "melee", "attack_bonus": 8, "reach_ft": 5, "damage_dice": "3d8", "damage_bonus": 5, "damage_type": "bludgeoning", "description": "Удар огромной дубиной."},
+      {"id": "rock", "name": "Камень", "kind": "ranged", "attack_bonus": 8, "range_normal_ft": 60, "range_long_ft": 240, "damage_dice": "3d10", "damage_bonus": 5, "damage_type": "bludgeoning", "description": "Бросок камня; боеприпасы не отслеживаются."}
+    ],
+    "ai_profile": "melee"
+  },
+  {
+    "id": "troll",
+    "display_name": "Тролль",
+    "display_name_en": "Troll",
+    "size": "large",
+    "creature_kind": "giant",
+    "cr": "5",
+    "xp": 1800,
+    "level": 5,
+    "max_hp": 84,
+    "armor_class": 15,
+    "speed_ft": 30,
+    "abilities": {"strength": 18, "dexterity": 13, "constitution": 20, "intelligence": 7, "wisdom": 9, "charisma": 7},
+    "saves": {},
+    "skills": {"perception": 2},
+    "senses": {"darkvision_ft": 60, "passive_perception": 12},
+    "languages": ["giant"],
+    "traits": [
+      {"id": "keen_smell", "name": "Острое обоняние", "description": "Преимущество на проверки Восприятия по запаху. Не моделируется.", "mechanical": false},
+      {"id": "regeneration", "name": "Регенерация", "description": "Восстанавливает 10 HP в начале хода, если не получил огонь или кислоту. Не моделируется.", "mechanical": false},
+      {"id": "reckless", "name": "Безрассудство", "description": "Преимущество на свои атаки и на атаки по нему. Не моделируется.", "mechanical": false}
+    ],
+    "actions": [
+      {"id": "multiattack", "name": "Мультиатака", "kind": "multiattack", "multiattack": ["bite", "claw", "claw"], "description": "Укус и два удара когтями."},
+      {"id": "bite", "name": "Укус", "kind": "melee", "attack_bonus": 7, "reach_ft": 5, "damage_dice": "1d6", "damage_bonus": 4, "damage_type": "piercing", "description": "Укус."},
+      {"id": "claw", "name": "Коготь", "kind": "melee", "attack_bonus": 7, "reach_ft": 5, "damage_dice": "2d6", "damage_bonus": 4, "damage_type": "slashing", "description": "Удар когтем."}
+    ],
+    "ai_profile": "melee"
+  },
+  {
+    "id": "vampire_spawn",
+    "display_name": "Порождение вампира",
+    "display_name_en": "Vampire Spawn",
+    "size": "medium",
+    "creature_kind": "undead",
+    "cr": "5",
+    "xp": 1800,
+    "level": 5,
+    "max_hp": 82,
+    "armor_class": 15,
+    "speed_ft": 30,
+    "abilities": {"strength": 16, "dexterity": 16, "constitution": 16, "intelligence": 11, "wisdom": 10, "charisma": 12},
+    "saves": {"dexterity": 6, "wisdom": 3},
+    "skills": {"perception": 3, "stealth": 6},
+    "senses": {"darkvision_ft": 60, "passive_perception": 13},
+    "languages": ["common"],
+    "resistances": ["necrotic"],
+    "traits": [
+      {"id": "regeneration", "name": "Регенерация", "description": "Восстанавливает 10 HP в начале хода, если не получил radiant или урон святой водой. Не моделируется.", "mechanical": false},
+      {"id": "spider_climb", "name": "Паучье лазание", "description": "Лазает по стенам и потолку. Не моделируется.", "mechanical": false},
+      {"id": "vampire_weaknesses", "name": "Слабости вампира", "description": "Солнечный свет, проточная вода, кол в сердце. Не моделируется.", "mechanical": false}
+    ],
+    "actions": [
+      {"id": "multiattack", "name": "Мультиатака", "kind": "multiattack", "multiattack": ["claws", "bite"], "description": "Удар когтями и укус."},
+      {"id": "claws", "name": "Когти", "kind": "melee", "attack_bonus": 6, "reach_ft": 5, "damage_dice": "2d4", "damage_bonus": 3, "damage_type": "slashing", "description": "Удар когтями; захват не моделируется."},
+      {"id": "bite", "name": "Укус", "kind": "melee", "attack_bonus": 6, "reach_ft": 5, "damage_dice": "1d6", "damage_bonus": 3, "damage_type": "piercing", "description": "Укус; дополнительный некротический урон и уменьшение максимума HP не моделируются."}
+    ],
+    "ai_profile": "melee"
+  },
+  {
+    "id": "wraith",
+    "display_name": "Тень смерти",
+    "display_name_en": "Wraith",
+    "size": "medium",
+    "creature_kind": "undead",
+    "cr": "5",
+    "xp": 1800,
+    "level": 5,
+    "max_hp": 67,
+    "armor_class": 13,
+    "speed_ft": 0,
+    "fly_speed_ft": 60,
+    "abilities": {"strength": 6, "dexterity": 16, "constitution": 16, "intelligence": 12, "wisdom": 14, "charisma": 15},
+    "saves": {},
+    "skills": {},
+    "senses": {"darkvision_ft": 60, "passive_perception": 12},
+    "languages": ["common"],
+    "resistances": ["acid", "cold", "fire", "lightning", "thunder"],
+    "immunities": ["necrotic", "poison"],
+    "condition_immunities": ["charmed", "paralyzed", "poisoned", "restrained", "stunned"],
+    "traits": [
+      {"id": "incorporeal_movement", "name": "Призрачное движение", "description": "Проходит сквозь существ и предметы. Коллизии не отключены.", "mechanical": false},
+      {"id": "sunlight_sensitivity", "name": "Светочувствительность", "description": "Помеха на атаки и Восприятие при солнечном свете. Освещение не моделируется.", "mechanical": false}
+    ],
+    "actions": [
+      {"id": "life_drain", "name": "Похищение жизни", "kind": "melee", "attack_bonus": 6, "reach_ft": 5, "damage_dice": "3d8", "damage_bonus": 3, "damage_type": "necrotic", "description": "Некротический урон; уменьшение максимума HP не моделируется."}
+    ],
+    "ai_profile": "melee"
+  },
+  {
+    "id": "shambling_mound",
+    "display_name": "Шатающаяся куча",
+    "display_name_en": "Shambling Mound",
+    "size": "large",
+    "creature_kind": "plant",
+    "cr": "5",
+    "xp": 1800,
+    "level": 5,
+    "max_hp": 136,
+    "armor_class": 15,
+    "speed_ft": 20,
+    "swim_speed_ft": 20,
+    "abilities": {"strength": 18, "dexterity": 8, "constitution": 20, "intelligence": 5, "wisdom": 10, "charisma": 5},
+    "saves": {},
+    "skills": {"stealth": 2},
+    "senses": {"blindsight_ft": 60, "passive_perception": 10},
+    "languages": [],
+    "resistances": ["cold", "fire"],
+    "immunities": ["lightning"],
+    "traits": [
+      {"id": "lightning_absorption", "name": "Поглощение молний", "description": "Урон электричеством лечит кущу. Не моделируется.", "mechanical": false},
+      {"id": "engulf", "name": "Поглощение", "description": "Затягивает существ внутрь. Не моделируется.", "mechanical": false}
+    ],
+    "actions": [
+      {"id": "multiattack", "name": "Мультиатака", "kind": "multiattack", "multiattack": ["slam", "slam"], "description": "Два удара."},
+      {"id": "slam", "name": "Удар", "kind": "melee", "attack_bonus": 7, "reach_ft": 5, "damage_dice": "2d8", "damage_bonus": 4, "damage_type": "bludgeoning", "description": "Удар тяжёлой массой."}
+    ],
+    "ai_profile": "melee"
+  }
+]
