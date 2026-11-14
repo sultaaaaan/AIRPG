@@ -1592,6 +1592,109 @@
     }
   },
   {
+    "id": "elemental_gem",
+    "name": "Самоцвет элементаля",
+    "name_en": "Elemental Gem",
+    "description": "Действием вы разбиваете самоцвет, и рядом появляется элементаль — воздушный, водяной, огненный или земляной — на 1 час. Самоцвет расходуется. Настройка не требуется. Тип элементаля случаен.",
+    "category": "magic_item",
+    "subcategory": "wondrous",
+    "tags": ["magical"],
+    "rarity": "uncommon",
+    "weight_lb": 0.0,
+    "value_cp": 20000,
+    "max_stack": 1,
+    "equip_slots": [],
+    "requirements": { "proficiency": [] },
+    "use": {
+      "action": "action",
+      "target": "self",
+      "effects": [],
+      "consumes": true
+    },
+    "summon": {
+      "scene": "res://scenes/summons/SummonedBeast.tscn",
+      "display_name": "Элементаль",
+      "duration_sec": 3600,
+      "max_active": 1,
+      "faction": "players",
+      "controllable": false,
+      "despawn_on_death": true,
+      "stats": {
+        "creature_kind": "elemental",
+        "max_hp": 90,
+        "armor_class": 15,
+        "speed_ft": 90,
+        "attack_bonus": 8,
+        "damage_dice": "2d8",
+        "damage_bonus": 5,
+        "damage_type": "thunder",
+        "reach_ft": 10,
+        "level": 5,
+        "initiative_bonus": 5
+      },
+      "random_table": [
+        {
+          "name": "Воздушный элементаль",
+          "max_hp": 90,
+          "armor_class": 15,
+          "speed_ft": 90,
+          "attack_bonus": 8,
+          "damage_dice": "2d8",
+          "damage_bonus": 5,
+          "damage_type": "thunder",
+          "reach_ft": 10,
+          "level": 5,
+          "initiative_bonus": 5
+        },
+        {
+          "name": "Водяной элементаль",
+          "max_hp": 114,
+          "armor_class": 14,
+          "speed_ft": 30,
+          "attack_bonus": 7,
+          "damage_dice": "2d8",
+          "damage_bonus": 4,
+          "damage_type": "bludgeoning",
+          "reach_ft": 5,
+          "level": 5,
+          "initiative_bonus": 2
+        },
+        {
+          "name": "Огненный элементаль",
+          "max_hp": 93,
+          "armor_class": 13,
+          "speed_ft": 50,
+          "attack_bonus": 6,
+          "damage_dice": "2d6",
+          "damage_bonus": 3,
+          "damage_type": "fire",
+          "reach_ft": 5,
+          "level": 5,
+          "initiative_bonus": 3
+        },
+        {
+          "name": "Земляной элементаль",
+          "max_hp": 147,
+          "armor_class": 17,
+          "speed_ft": 30,
+          "attack_bonus": 8,
+          "damage_dice": "2d8",
+          "damage_bonus": 5,
+          "damage_type": "bludgeoning",
+          "reach_ft": 10,
+          "level": 5,
+          "initiative_bonus": -1
+        }
+      ]
+    },
+    "magic": {
+      "requires_attunement": false,
+      "charges_max": 0,
+      "recharge": "none",
+      "bonuses": []
+    }
+  },
+  {
     "id": "bead_of_nourishment",
     "name": "Бусина питания",
     "name_en": "Bead of Nourishment",

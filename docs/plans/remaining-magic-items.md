@@ -1,6 +1,6 @@
 # Handoff — remaining magic items
 
-Статус на 2026-11-14: **435 предметов**, SRD-манифест **417 covered / 0 pending**.
+Статус на 2026-11-14: **436 предметов**, SRD-манифест **418 covered / 0 pending**.
 Все под-батчи SRD закрыты. Следующие крупные подсистемы — призывы и
 превращения; для них подготовлен отдельный handoff:
 `docs/plans/summons-and-transformations.md`. S1 (посох питона), S2 (Bag of

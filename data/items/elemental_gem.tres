@@ -1,0 +1,99 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_vh21g"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_6ltoa"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_njoii"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_1mqbi"]
+[ext_resource type="Script" path="res://scripts/summons/summon_profile.gd" id="5_cygvr"]
+[ext_resource type="Script" path="res://scripts/items/item_use_profile.gd" id="6_ltoqs"]
+
+[sub_resource type="Resource" id="Resource_jrmma"]
+script = ExtResource("2_6ltoa")
+
+[sub_resource type="Resource" id="Resource_mfmlg"]
+script = ExtResource("3_njoii")
+
+[sub_resource type="Resource" id="Resource_v4s7s"]
+script = ExtResource("5_cygvr")
+display_name = "Элементаль"
+stats = {
+"armor_class": 15.0,
+"attack_bonus": 8.0,
+"creature_kind": "elemental",
+"damage_bonus": 5.0,
+"damage_dice": "2d8",
+"damage_type": "thunder",
+"initiative_bonus": 5.0,
+"level": 5.0,
+"max_hp": 90.0,
+"reach_ft": 10.0,
+"speed_ft": 90.0
+}
+random_table = Array[Dictionary]([{
+"armor_class": 15.0,
+"attack_bonus": 8.0,
+"damage_bonus": 5.0,
+"damage_dice": "2d8",
+"damage_type": "thunder",
+"initiative_bonus": 5.0,
+"level": 5.0,
+"max_hp": 90.0,
+"name": "Воздушный элементаль",
+"reach_ft": 10.0,
+"speed_ft": 90.0
+}, {
+"armor_class": 14.0,
+"attack_bonus": 7.0,
+"damage_bonus": 4.0,
+"damage_dice": "2d8",
+"damage_type": "bludgeoning",
+"initiative_bonus": 2.0,
+"level": 5.0,
+"max_hp": 114.0,
+"name": "Водяной элементаль",
+"reach_ft": 5.0,
+"speed_ft": 30.0
+}, {
+"armor_class": 13.0,
+"attack_bonus": 6.0,
+"damage_bonus": 3.0,
+"damage_dice": "2d6",
+"damage_type": "fire",
+"initiative_bonus": 3.0,
+"level": 5.0,
+"max_hp": 93.0,
+"name": "Огненный элементаль",
+"reach_ft": 5.0,
+"speed_ft": 50.0
+}, {
+"armor_class": 17.0,
+"attack_bonus": 8.0,
+"damage_bonus": 5.0,
+"damage_dice": "2d8",
+"damage_type": "bludgeoning",
+"initiative_bonus": -1.0,
+"level": 5.0,
+"max_hp": 147.0,
+"name": "Земляной элементаль",
+"reach_ft": 10.0,
+"speed_ft": 30.0
+}])
+
+[sub_resource type="Resource" id="Resource_jbnjf"]
+script = ExtResource("6_ltoqs")
+
+[resource]
+script = ExtResource("4_1mqbi")
+id = &"elemental_gem"
+display_name = "Самоцвет элементаля"
+display_name_en = "Elemental Gem"
+description = "Действием вы разбиваете самоцвет, и рядом появляется элементаль — воздушный, водяной, огненный или земляной — на 1 час. Самоцвет расходуется. Настройка не требуется. Тип элементаля случаен."
+category = 3
+subcategory = &"wondrous"
+tags = Array[StringName]([&"magical"])
+rarity = 1
+value_cp = 20000
+requirements = SubResource("Resource_mfmlg")
+use = SubResource("Resource_jbnjf")
+magic = SubResource("Resource_jrmma")
+summon = SubResource("Resource_v4s7s")

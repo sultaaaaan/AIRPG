@@ -228,6 +228,44 @@ func _ready() -> void:
 		_expect(service.active_count(local, &"bag_of_tricks"), 0, "long rest dismisses summons")
 		_expect(bag_instance.charges, 3, "long rest restores bag charges")
 
+	# --- Elemental Gem: one of four elemental stat blocks -----------------
+	local.server_add_item(&"elemental_gem", "Самоцвет элементаля", 1)
+	var gem_uid := _uid_for(local, &"elemental_gem")
+	var gem_definition := ItemDatabase.find(&"elemental_gem")
+	if gem_uid <= 0 or gem_definition == null or gem_definition.summon == null:
+		_fail("elemental_gem is missing from the inventory or definitions")
+		_finish()
+		return
+	var gem_variants := {}
+	for entry in gem_definition.summon.random_table:
+		gem_variants[str(entry.get("name", ""))] = int(entry.get("max_hp", 0))
+	_expect(gem_variants.size(), 4, "elemental gem has four variants")
+
+	if not local.use_item(gem_uid, null):
+		_fail("elemental gem should summon an elemental")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var elemental := _first_summon()
+	if elemental == null:
+		_fail("elemental gem did not create a summon")
+	else:
+		if not gem_variants.has(elemental.display_name):
+			_fail("elemental gem summoned unknown variant '%s'" % elemental.display_name)
+		else:
+			_expect(
+				elemental.max_hp,
+				gem_variants[elemental.display_name],
+				"elemental gem variant HP"
+			)
+		_expect(
+			local.inventory.get_item_count(&"elemental_gem"),
+			0,
+			"elemental gem is consumed"
+		)
+		service.despawn_for_owner(local, &"test")
+		await get_tree().process_frame
+		_expect(service.total_active(), 0, "elemental gem summon is cleaned up")
+
 	_finish()
 
 

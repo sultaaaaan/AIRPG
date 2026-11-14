@@ -1506,6 +1506,16 @@ func _smoke_summons() -> void:
 		rolled_names[str(variant.get("name", ""))] = true
 	_expect(rolled_names.size(), 8, "summon: every bag variant can be rolled")
 
+	var gem := ItemDatabase.find(&"elemental_gem")
+	if gem == null or gem.summon == null:
+		_fail("summon: elemental_gem is missing a profile")
+		return
+	for problem in gem.summon.validate():
+		_fail("elemental gem summon: %s" % problem)
+	_expect(gem.summon.random_table.size(), 4, "summon: elemental gem has four variants")
+	_expect(gem.summon.max_active, 1, "summon: elemental gem active limit")
+	_expect(gem.use != null and gem.use.consumes, true, "summon: elemental gem is consumed")
+
 
 ## Timed transformation data and the item-effect path used by potions.
 func _smoke_transformations() -> void:
