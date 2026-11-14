@@ -762,6 +762,11 @@ data/items/*.tres                     # сгенерированные опре�
   `condition` поддерживает `source: "target"` для Philter of Love и
   необязательный спасбросок `save_dc`/`save_ability`. Иммунитеты к состояниям
   проверяются в `apply_*` всех статусов, а не только у `restrained`/`paralyzed`.
+- Движение: `jump` и `Creature.jump_multiplier` (Ring of Jumping). Урон от
+  падения считает `PlayerCharacter._apply_fall_damage` (`1d6` за 10 футов,
+  максимум `20d6`); клиент отправляет скорость приземления, сервер применяет
+  урон. `magic.feather_fall` отменяет его. `passive_perception` пересчитывается
+  из `magic.bonuses` при смене экипировки (Eyes of the Eagle).
 - Пассивные свойства: `MagicProfile.immunities`, `attacker_disadvantage`,
   `initiative_advantage`; `EquipmentState` собирает их с надетых и настроенных
   предметов. Инициатива с преимуществом учитывается CombatManager.

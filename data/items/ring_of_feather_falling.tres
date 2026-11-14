@@ -8,6 +8,7 @@
 [sub_resource type="Resource" id="Resource_a27fa"]
 script = ExtResource("2_fiag5")
 requires_attunement = true
+feather_fall = true
 
 [sub_resource type="Resource" id="Resource_q8uvg"]
 script = ExtResource("3_jdg32")
@@ -17,7 +18,7 @@ script = ExtResource("4_fha8m")
 id = &"ring_of_feather_falling"
 display_name = "Кольцо падения пёрышком"
 display_name_en = "Ring of Feather Falling"
-description = "При падении снижает скорость до 60 футов за раунд и полностью снимает урон от падения. Требует настройки. Механика пока не реализована."
+description = "Полностью снимает урон от падения. Требует настройки."
 category = 3
 subcategory = &"ring"
 tags = Array[StringName]([&"magical"])

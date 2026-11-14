@@ -43,6 +43,7 @@ var character: Dictionary = {}
 ## Derived character stats, filled from `character.derived`.
 var hero_class: String = ""
 var passive_perception: int = 10
+var _base_passive_perception: int = 10
 var skills: Dictionary = {}
 var ability_scores: Dictionary = {}
 var proficiency_bonus_value: int = 2
@@ -155,7 +156,8 @@ func _apply_character_stats(preserve_hp: bool = true) -> void:
 		current_hp = mini(max_hp, current_hp + maxi(0, max_hp - old_max))
 	else:
 		current_hp = max_hp
-	passive_perception = int(derived.get("passive_perception", 10))
+	_base_passive_perception = int(derived.get("passive_perception", 10))
+	passive_perception = _base_passive_perception
 	speed_ft = int(derived.get("speed_ft", 30))
 	initiative_bonus = int(derived.get("initiative", 0))
 	move_speed = float(speed_ft) * 0.2
@@ -337,6 +339,7 @@ func _physics_process(delta: float) -> void:
 
 	var can_move := can_move_in_combat()
 	var flying := is_flying()
+	var was_on_floor := is_on_floor()
 	var current_speed := _effective_move_speed()
 	if flying:
 		# Flight suspends gravity. Space ascends, Shift descends, otherwise hover.
@@ -351,7 +354,7 @@ func _physics_process(delta: float) -> void:
 		if not is_on_floor():
 			velocity.y -= _gravity * delta
 		if can_move and Input.is_action_just_pressed("jump") and is_on_floor():
-			velocity.y = jump_velocity
+			velocity.y = jump_velocity * jump_multiplier()
 
 	# Fixed camera: W always moves up the screen (-Z), A/D across the screen.
 	var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_back") if can_move else Vector2.ZERO
@@ -368,9 +371,14 @@ func _physics_process(delta: float) -> void:
 		rotation.y = lerp_angle(rotation.y, target_yaw, minf(1.0, turn_speed * delta))
 
 	var before_move := global_position
+	var landing_speed := 0.0
+	if not flying and not was_on_floor and velocity.y < 0.0:
+		landing_speed = -velocity.y
 	move_and_slide()
 	if in_combat:
 		spend_movement(_flat_distance_to(before_move))
+	if not flying and not was_on_floor and is_on_floor() and landing_speed > 0.0:
+		_request_fall_damage(landing_speed)
 
 	_sync_timer += delta
 	if _sync_timer >= 1.0 / sync_rate:
@@ -1066,6 +1074,51 @@ func modify_incoming_damage(amount: int, damage_type: StringName = &"") -> int:
 	return maxi(1, ceili(float(amount) * multiplier))
 
 
+## Server helper for falling. The client owns movement, so it sends the landing
+## speed; the server applies the damage and keeps HP authoritative.
+func _request_fall_damage(fall_speed: float) -> void:
+	if fall_speed <= 0.0:
+		return
+	if _is_server_context():
+		_apply_fall_damage(fall_speed)
+	elif multiplayer.has_multiplayer_peer():
+		_fall_damage_request.rpc_id(1, fall_speed)
+
+
+@rpc("any_peer", "reliable")
+func _fall_damage_request(fall_speed: float) -> void:
+	if not multiplayer.is_server() or not is_alive:
+		return
+	var sender := multiplayer.get_remote_sender_id()
+	if sender != 0 and sender != get_multiplayer_authority():
+		return
+	_apply_fall_damage(fall_speed)
+
+
+## 1d6 bludgeoning per 10 feet (2 world units), capped at 20d6. Feather Fall
+## cancels the damage entirely; flight suspends it.
+func _apply_fall_damage(fall_speed: float) -> void:
+	if not _is_server_context() or not is_alive or fall_speed <= 0.0:
+		return
+	if is_flying():
+		return
+	if has_feather_fall():
+		_notify_attacker("Падение смягчено.", true)
+		return
+	var distance := (fall_speed * fall_speed) / (2.0 * maxf(0.1, _gravity))
+	var tens := mini(20, floori(distance / 2.0))
+	if tens <= 0:
+		return
+	var total := 0
+	for _index in tens:
+		total += _rng.randi_range(1, 6)
+	total = modify_incoming_damage(total, &"bludgeoning")
+	if total <= 0:
+		return
+	receive_damage.rpc(total)
+	_notify_attacker("Падение: %d урона." % total, false)
+
+
 # --- transformations --------------------------------------------------------
 
 ## The profile currently applied, or null. Clients resolve it from the synced id.
@@ -1304,6 +1357,8 @@ func _refresh_equipment_cache() -> void:
 	off_hand_id = equipment.equipped_def_id(ItemTypes.Slot.OFF_HAND, inventory)
 	off_hand_weapon = WeaponTable.get_weapon(off_hand_id) \
 		if WeaponTable.has_weapon(off_hand_id) else {}
+	passive_perception = _base_passive_perception \
+		+ equipment.total_bonus(&"passive_perception", inventory, _equipment_context())
 
 
 func _equipment_context() -> Dictionary:
@@ -2010,6 +2065,10 @@ func _roll_attack_d20(target: Creature) -> int:
 		return first
 	var second := _rng.randi_range(1, 20)
 	return maxi(first, second) if advantage else mini(first, second)
+
+
+func has_feather_fall() -> bool:
+	return equipment.has_feather_fall(inventory)
 
 
 func has_status_immunity(condition: StringName) -> bool:

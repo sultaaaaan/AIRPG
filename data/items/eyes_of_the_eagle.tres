@@ -6,9 +6,16 @@
 [ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_f551h"]
 
 [sub_resource type="Resource" id="Resource_g03av"]
-script = ExtResource("2_sebyp")
+script = ExtResource("1_rqmr0")
+stat = &"passive_perception"
+value = 5
+source = &"eyes_of_the_eagle"
 
 [sub_resource type="Resource" id="Resource_ggonl"]
+script = ExtResource("2_sebyp")
+bonuses = Array[ExtResource("1_rqmr0")]([SubResource("Resource_g03av")])
+
+[sub_resource type="Resource" id="Resource_57661"]
 script = ExtResource("3_c1rtl")
 
 [resource]
@@ -16,7 +23,7 @@ script = ExtResource("4_f551h")
 id = &"eyes_of_the_eagle"
 display_name = "Глаза орла"
 display_name_en = "Eyes of the Eagle"
-description = "Дают преимущество на проверки Мудрости (Восприятие), основанные на зрении, и позволяют различать мелкие детали на расстоянии. Настройка не требуется. Механика пока не реализована."
+description = "Дают +5 к пассивному Восприятию; преимущество на активные проверки Восприятия пока не моделируется. Настройка не требуется."
 category = 3
 subcategory = &"wondrous"
 tags = Array[StringName]([&"magical"])
@@ -24,5 +31,5 @@ rarity = 1
 weight_lb = 0.2
 value_cp = 40000
 equip_slots = Array[int]([1])
-requirements = SubResource("Resource_ggonl")
-magic = SubResource("Resource_g03av")
+requirements = SubResource("Resource_57661")
+magic = SubResource("Resource_ggonl")

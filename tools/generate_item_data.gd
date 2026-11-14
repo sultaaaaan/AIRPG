@@ -243,6 +243,7 @@ func _magic(value: Dictionary, item_id: StringName) -> MagicProfile:
 	out.on_hit_charge_damage_type = StringName(
 		str(value.get("on_hit_charge_damage_type", ""))
 	)
+	out.feather_fall = bool(value.get("feather_fall", false))
 
 	var bonuses: Array[BonusEntry] = []
 	for raw in value.get("bonuses", []):

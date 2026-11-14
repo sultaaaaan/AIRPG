@@ -265,6 +265,13 @@ func has_initiative_advantage(inventory: Inventory) -> bool:
 	return false
 
 
+func has_feather_fall(inventory: Inventory) -> bool:
+	for definition in _active_magics(inventory):
+		if definition.magic.feather_fall:
+			return true
+	return false
+
+
 ## Equipped, attuned magic definitions in slot order.
 func _active_magics(inventory: Inventory) -> Array[ItemDefinition]:
 	var out: Array[ItemDefinition] = []

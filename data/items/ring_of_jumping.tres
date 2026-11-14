@@ -1,23 +1,34 @@
 [gd_resource type="Resource" script_class="ItemDefinition" format=3]
 
-[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_blg2w"]
-[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_k13hq"]
-[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_2l8vt"]
-[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_q1tbx"]
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_k13hq"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_2l8vt"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_q1tbx"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_nh1cw"]
+[ext_resource type="Script" path="res://scripts/items/item_use_profile.gd" id="5_5xvrt"]
 
-[sub_resource type="Resource" id="Resource_nh1cw"]
-script = ExtResource("2_k13hq")
+[sub_resource type="Resource" id="Resource_l34t8"]
+script = ExtResource("2_2l8vt")
 requires_attunement = true
 
-[sub_resource type="Resource" id="Resource_5xvrt"]
-script = ExtResource("3_2l8vt")
+[sub_resource type="Resource" id="Resource_o8vm3"]
+script = ExtResource("3_q1tbx")
+
+[sub_resource type="Resource" id="Resource_4cqk8"]
+script = ExtResource("5_5xvrt")
+effects = Array[Dictionary]([{
+"apply_to": "self",
+"duration": 60.0,
+"multiplier": 3.0,
+"type": "jump"
+}])
+consumes = false
 
 [resource]
-script = ExtResource("4_q1tbx")
+script = ExtResource("4_nh1cw")
 id = &"ring_of_jumping"
 display_name = "Кольцо прыжков"
 display_name_en = "Ring of Jumping"
-description = "Позволяет накладывать «Прыжок» только на себя. Требует настройки. Механика пока не реализована."
+description = "Действием усиливает ваш прыжок втрое на 1 минуту. Требует настройки."
 category = 3
 subcategory = &"ring"
 tags = Array[StringName]([&"magical"])
@@ -25,5 +36,6 @@ rarity = 1
 weight_lb = 0.1
 value_cp = 40000
 equip_slots = Array[int]([7, 8])
-requirements = SubResource("Resource_5xvrt")
-magic = SubResource("Resource_nh1cw")
+requirements = SubResource("Resource_o8vm3")
+use = SubResource("Resource_4cqk8")
+magic = SubResource("Resource_l34t8")

@@ -43,6 +43,7 @@ func _initialize() -> void:
 	_smoke_random_effects()
 	_smoke_data_only_item_effects()
 	_smoke_temporary_item_buffs()
+	_smoke_movement_items()
 	_smoke_transformations()
 	_smoke_rest_controller()
 	_smoke_weight_and_loot()
@@ -1986,6 +1987,62 @@ func _smoke_temporary_item_buffs() -> void:
 	_expect(user.has_timed_resistance(&"fire"), true, "potion of resistance applies")
 	user.free()
 	target.free()
+
+
+## D4: jump multiplier, feather fall and passive perception from equipment.
+func _smoke_movement_items() -> void:
+	var jumping := ItemDatabase.find(&"ring_of_jumping")
+	if jumping == null or jumping.use == null:
+		_fail("D4: ring_of_jumping is missing use")
+	else:
+		_expect(jumping.use.effects.size(), 1, "ring of jumping has one effect")
+		if jumping.use.effects.size() == 1:
+			var effect := jumping.use.effects[0]
+			_expect(StringName(str(effect.get("type", ""))), &"jump", "ring of jumping effect type")
+			_expect(is_equal_approx(float(effect.get("multiplier", 0.0)), 3.0), true, "ring jump multiplier")
+
+	var feather := ItemDatabase.find(&"ring_of_feather_falling")
+	if feather == null or feather.magic == null:
+		_fail("D4: ring_of_feather_falling is missing magic")
+	else:
+		_expect(feather.magic.feather_fall, true, "ring of feather falling is passive")
+
+	var eagle := ItemDatabase.find(&"eyes_of_the_eagle")
+	if eagle == null or eagle.magic == null:
+		_fail("D4: eyes_of_the_eagle is missing magic")
+	else:
+		var found := false
+		for bonus in eagle.magic.bonuses:
+			if bonus != null and bonus.stat == &"passive_perception":
+				found = bonus.value == 5
+		_expect(found, true, "eyes of the eagle add five passive perception")
+
+	var creature := Creature.new()
+	creature.apply_jump_boost(3.0, 60.0)
+	_expect(is_equal_approx(creature.jump_multiplier(), 3.0), true, "jump boost applied")
+	creature._tick_statuses(61.0)
+	_expect(is_equal_approx(creature.jump_multiplier(), 1.0), true, "jump boost expires")
+	creature.free()
+
+	var inventory := Inventory.new()
+	inventory.setup([], 0, 9_000_000)
+	inventory.add_item(&"ring_of_feather_falling", "", 1)
+	inventory.add_item(&"eyes_of_the_eagle", "", 1)
+	var equipment := EquipmentState.new()
+	var fighter := _fighter_context()
+	var feather_uid := _uid_of(inventory, &"ring_of_feather_falling")
+	equipment.equip(inventory.find_uid(feather_uid), ItemTypes.Slot.RING_1, inventory, fighter)
+	_expect(equipment.has_feather_fall(inventory), false, "feather fall needs attunement")
+	_expect(equipment.attune(inventory.find_uid(feather_uid), inventory), true, "feather ring attuned")
+	_expect(equipment.has_feather_fall(inventory), true, "attuned ring prevents fall damage")
+
+	var eagle_uid := _uid_of(inventory, &"eyes_of_the_eagle")
+	equipment.equip(inventory.find_uid(eagle_uid), ItemTypes.Slot.HEAD, inventory, fighter)
+	_expect(
+		equipment.total_bonus(&"passive_perception", inventory, fighter),
+		5,
+		"eyes of the eagle passive perception bonus"
+	)
 
 
 ## Timed transformation data and the item-effect path used by potions.

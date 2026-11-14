@@ -52,6 +52,8 @@ const KNOWN_ON_HIT_TRIGGERS := [&"hit", &"crit"]
 @export var on_hit_max_charges: int = 0
 @export var on_hit_charge_dice: String = ""
 @export var on_hit_charge_damage_type: StringName = &""
+## Ring of Feather Falling and similar items: ignore fall damage.
+@export var feather_fall: bool = false
 
 
 func validate() -> PackedStringArray:

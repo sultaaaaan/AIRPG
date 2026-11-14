@@ -10,6 +10,7 @@ extends RefCounted
 ##   {"type": "resistance", "damage_type": "fire", "duration": 3600.0}
 ##   {"type": "status_immunity", "condition": "restrained", "duration": 28800.0}
 ##   {"type": "weapon_bonus", "attack": 3, "damage": 3, "duration": 60.0}
+##   {"type": "jump", "multiplier": 3.0, "duration": 60.0}
 ##   {"type": "clear_condition", "condition": "poisoned"}
 ##   {"type": "spell", "spell": "fear"}
 ##
@@ -24,7 +25,7 @@ const KNOWN_EFFECTS := [
 	&"heal", &"damage", &"condition", &"flight",
 	&"temp_hp", &"invulnerability", &"haste", &"strength_override",
 	&"transform", &"resistance", &"status_immunity", &"weapon_bonus",
-	&"clear_condition",
+	&"jump", &"clear_condition",
 ]
 
 
@@ -187,6 +188,13 @@ static func apply_effects(
 				notes.append("оружие %+d/%+d на %.0f с" % [
 					weapon_attack, weapon_damage, weapon_duration,
 				])
+			&"jump":
+				if subject == null:
+					return {"ok": false, "text": "Нужна цель для прыжка."}
+				var jump_value := maxf(1.0, float(effect.get("multiplier", 3.0)))
+				var jump_duration := maxf(0.0, float(effect.get("duration", 60.0)))
+				subject.apply_jump_boost(jump_value, jump_duration)
+				notes.append("прыжок x%.1f на %.0f с" % [jump_value, jump_duration])
 			&"clear_condition":
 				if subject == null:
 					return {"ok": false, "text": "Нужна цель для снятия состояния."}

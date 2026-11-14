@@ -1,6 +1,6 @@
 # Handoff — data-only effects of items
 
-Статус на 2026-11-14: батчи **D1–D3** закрыты. В SRD-манифесте по-прежнему
+Статус на 2026-11-14: батчи **D1–D3** закрыты, **D4** закрыт частично. В SRD-манифесте по-прежнему
 **446 предметов / 428 covered / 0 pending**; работа идёт не над новым контентом,
 а над механикой уже существующих предметов.
 
@@ -13,7 +13,7 @@
 Описание такого предмета обычно заканчивается словами «Механика пока не
 реализована».
 
-Сейчас таких магических предметов **69**. Обычное оружие и броня без магии в
+Сейчас таких магических предметов **66**. Обычное оружие и броня без магии в
 этот счёт не входят: у них механика задаётся профилями `weapon`/`armor`.
 
 ## D1 — закрыто: предметы на существующих примитивах
@@ -79,17 +79,36 @@
 - `potion_of_water_breathing` — нет системы дыхания/утопления;
 - `potion_of_climbing` — нет скорости лазания и проверок Атлетики.
 
-### D4. Движение и восприятие (12+ предметов)
+### D4. Движение и восприятие — ✅ частично закрыто
 
-`boots_of_elvenkind`, `boots_of_striding_and_springing`,
-`slippers_of_spider_climbing`, `gloves_of_swimming_and_climbing`,
-`goggles_of_night`, `eyes_of_the_eagle`, `ring_of_swimming`,
-`ring_of_water_walking`, `ring_of_jumping`, `ring_of_feather_falling`,
-`potion_of_climbing`, `potion_of_water_breathing`.
+Сделано:
 
-Это вертикальный срез: нужны скорости плавания/лазания, тёмное зрение,
-дыхание под водой, прыжок и урон от падения. Без них предметы останутся
-текстом.
+- `ring_of_jumping` — эффект `jump`: множитель прыжка x3 на 1 минуту.
+- `ring_of_feather_falling` — пассивный `magic.feather_fall`; новый серверный
+  урон от падения (`1d6` за каждые 10 футов, максимум `20d6`) полностью
+  отменяется.
+- `eyes_of_the_eagle` — `+5` к пассивному Восприятию через
+  `magic.bonuses.stat = passive_perception`; число пересчитывается при смене
+  экипировки.
+
+Новый слой: `Creature.jump_multiplier`, `jump_boost_time`, урон от падения в
+`PlayerCharacter._apply_fall_damage` с клиентским запросом на сервер,
+`EquipmentState.has_feather_fall`, бонус `passive_perception`.
+
+Отложено в **D4b — окружение и восприятие**:
+
+- `boots_of_elvenkind`, `gloves_of_thievery`, `eyes_of_the_eagle` (активные
+  проверки) — нет проверок Скрытности/Восприятия;
+- `boots_of_striding_and_springing` — скорость уже 30 у всех видов, длинный
+  прыжок не моделируется;
+- `slippers_of_spider_climbing`, `gloves_of_swimming_and_climbing`,
+  `potion_of_climbing` — нет лазания по стенам;
+- `ring_of_swimming`, `ring_of_water_walking`, `potion_of_water_breathing` —
+  нет воды, плавания и утопления;
+- `goggles_of_night` — нет темноты и системы освещения.
+
+Для D4b нужен отдельный вертикальный срез: вода/плавание, лазание, темнота
+и проверки навыков. Без него эти предметы останутся текстом.
 
 ### D5. Утилита, поиск и детекция (15+ предметов)
 

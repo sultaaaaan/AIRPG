@@ -620,7 +620,7 @@
     "id": "ring_of_feather_falling",
     "name": "Кольцо падения пёрышком",
     "name_en": "Ring of Feather Falling",
-    "description": "При падении снижает скорость до 60 футов за раунд и полностью снимает урон от падения. Требует настройки. Механика пока не реализована.",
+    "description": "Полностью снимает урон от падения. Требует настройки.",
     "category": "magic_item",
     "subcategory": "ring",
     "tags": ["magical"],
@@ -634,6 +634,7 @@
       "requires_attunement": true,
       "charges_max": 0,
       "recharge": "none",
+      "feather_fall": true,
       "bonuses": []
     }
   },
@@ -788,7 +789,7 @@
     "id": "ring_of_jumping",
     "name": "Кольцо прыжков",
     "name_en": "Ring of Jumping",
-    "description": "Позволяет накладывать «Прыжок» только на себя. Требует настройки. Механика пока не реализована.",
+    "description": "Действием усиливает ваш прыжок втрое на 1 минуту. Требует настройки.",
     "category": "magic_item",
     "subcategory": "ring",
     "tags": ["magical"],
@@ -798,6 +799,20 @@
     "max_stack": 1,
     "equip_slots": ["ring_1", "ring_2"],
     "requirements": { "proficiency": [] },
+    "use": {
+      "action": "action",
+      "target": "self",
+      "effects": [
+        {
+          "type": "jump",
+          "multiplier": 3.0,
+          "duration": 60.0,
+          "apply_to": "self"
+        }
+      ],
+      "consumes": false,
+      "charges_cost": 0
+    },
     "magic": {
       "requires_attunement": true,
       "charges_max": 0,
@@ -1148,7 +1163,7 @@
     "id": "eyes_of_the_eagle",
     "name": "Глаза орла",
     "name_en": "Eyes of the Eagle",
-    "description": "Дают преимущество на проверки Мудрости (Восприятие), основанные на зрении, и позволяют различать мелкие детали на расстоянии. Настройка не требуется. Механика пока не реализована.",
+    "description": "Дают +5 к пассивному Восприятию; преимущество на активные проверки Восприятия пока не моделируется. Настройка не требуется.",
     "category": "magic_item",
     "subcategory": "wondrous",
     "tags": ["magical"],
@@ -1162,7 +1177,9 @@
       "requires_attunement": false,
       "charges_max": 0,
       "recharge": "none",
-      "bonuses": []
+      "bonuses": [
+        { "stat": "passive_perception", "value": 5 }
+      ]
     }
   },
   {

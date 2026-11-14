@@ -320,14 +320,16 @@ godot --headless --path . res://tools/UiSmoke.tscn
   Stone of Good Luck, Sentinel Shield и Weapon of Warning.
 - ✅ **Зелья силы великанов.** `strength_override` с `value` и `duration`.
   Шесть зелий устанавливают Силу 21/23/23/25/27/29 на 1 час.
-- ✅ **Data-only батчи D1–D3.** D1: `boots_of_speed`, `boots_of_levitation`,
+- ✅ **Data-only батчи D1–D4.** D1: `boots_of_speed`, `boots_of_levitation`,
   `ring_of_warmth`, полная таблица `wand_of_wonder` и `apply_to: "self"` для
   случайных таблиц. D2: срабатывания при попадании (`staff_of_striking`,
   `staff_of_withering`, `sword_of_life_stealing`, `sword_of_sharpness`).
   D3: временные сопротивления, иммунитеты, бонус оружию, очарование и снятие
   отравления (`potion_of_resistance`, `oil_of_sharpness`,
   `oil_of_slipperiness`, `philter_of_love`, `potion_of_vitality`).
-  Осталось 69 data-only магических предметов, разбитых на D4–D7 в
+  D4 (частично): `ring_of_jumping`, `ring_of_feather_falling`,
+  `eyes_of_the_eagle` и серверный урон от падения.
+  Осталось 66 data-only магических предметов, разбитых на D4b–D7 в
   `docs/plans/data-only-item-effects.md`.
 - Дальше: добивать data-only предметы по плану, добавлять новые
   заклинания в каталог и балансировать существующие эффекты.

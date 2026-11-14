@@ -130,6 +130,9 @@ var timed_immunities: Dictionary = {}
 var timed_weapon_attack_bonus: int = 0
 var timed_weapon_damage_bonus: int = 0
 var timed_weapon_bonus_time: float = 0.0
+## Timed jump multiplier from Ring of Jumping.
+var jump_multiplier_value: float = 1.0
+var jump_boost_time: float = 0.0
 ## Timed transformation state. The profile itself is resolved by id from
 ## TransformationCatalog on every peer; only id + time travel over the network.
 var transform_id: StringName = &""
@@ -234,6 +237,11 @@ func _tick_statuses(amount: float) -> void:
 		if timed_weapon_bonus_time <= 0.0:
 			timed_weapon_attack_bonus = 0
 			timed_weapon_damage_bonus = 0
+		changed = true
+	if jump_boost_time > 0.0:
+		jump_boost_time = maxf(0.0, jump_boost_time - amount)
+		if jump_boost_time <= 0.0:
+			jump_multiplier_value = 1.0
 		changed = true
 	if transform_time > 0.0:
 		transform_time = maxf(0.0, transform_time - amount)
@@ -956,10 +964,32 @@ func clear_weapon_bonus() -> void:
 	status_changed.emit()
 
 
+func apply_jump_boost(multiplier: float, duration: float) -> void:
+	if not _is_server_context() or not is_alive or multiplier <= 1.0 or duration <= 0.0:
+		return
+	jump_multiplier_value = maxf(jump_multiplier_value, multiplier)
+	jump_boost_time = maxf(jump_boost_time, duration)
+	status_changed.emit()
+	_broadcast_status()
+
+
+func jump_multiplier() -> float:
+	return jump_multiplier_value if jump_boost_time > 0.0 else 1.0
+
+
+func clear_jump_boost() -> void:
+	if jump_boost_time <= 0.0:
+		return
+	jump_boost_time = 0.0
+	jump_multiplier_value = 1.0
+	status_changed.emit()
+
+
 func clear_timed_buffs() -> void:
 	clear_timed_resistances()
 	clear_timed_immunities()
 	clear_weapon_bonus()
+	clear_jump_boost()
 
 
 func clear_transformation(restore_hp: bool = true) -> void:
@@ -1061,6 +1091,8 @@ func _broadcast_status() -> void:
 		"weapon_bonus_attack": timed_weapon_attack_bonus,
 		"weapon_bonus_damage": timed_weapon_damage_bonus,
 		"weapon_bonus_time": timed_weapon_bonus_time,
+		"jump_multiplier": jump_multiplier_value,
+		"jump_boost_time": jump_boost_time,
 		"transform_id": transform_id,
 		"transform_beast": transform_beast,
 		"transform_time": transform_time,
@@ -1108,6 +1140,8 @@ func _status_sync(state: Dictionary) -> void:
 	timed_weapon_attack_bonus = int(state.get("weapon_bonus_attack", 0))
 	timed_weapon_damage_bonus = int(state.get("weapon_bonus_damage", 0))
 	timed_weapon_bonus_time = maxf(0.0, float(state.get("weapon_bonus_time", 0.0)))
+	jump_multiplier_value = maxf(1.0, float(state.get("jump_multiplier", 1.0)))
+	jump_boost_time = maxf(0.0, float(state.get("jump_boost_time", 0.0)))
 	var previous_id := transform_id
 	var previous_beast := transform_beast
 	transform_id = StringName(str(state.get("transform_id", "")))

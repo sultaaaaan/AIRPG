@@ -263,6 +263,37 @@ func _ready() -> void:
 		_fail("timed immunity should block restrained")
 	local.clear_timed_immunities()
 
+	# Ring of Jumping and Eyes of the Eagle.
+	local.apply_jump_boost(3.0, 60.0)
+	if not is_equal_approx(local.jump_multiplier(), 3.0):
+		_fail("ring of jumping should triple the jump multiplier")
+	local.clear_jump_boost()
+	var base_perception := local.passive_perception
+	local.server_add_item(&"eyes_of_the_eagle", "Глаза орла", 1)
+	local.request_equip_slot(_uid_for(local, &"eyes_of_the_eagle"), ItemCatalog.Slot.HEAD)
+	await get_tree().process_frame
+	if local.passive_perception != base_perception + 5:
+		_fail("eyes of the eagle should add five passive perception")
+
+	# Fall damage and Ring of Feather Falling.
+	local.server_add_item(&"ring_of_feather_falling", "Кольцо падения пёрышком", 1)
+	var feather_uid := _uid_for(local, &"ring_of_feather_falling")
+	local.request_equip_slot(feather_uid, ItemCatalog.Slot.RING_1)
+	await get_tree().process_frame
+	if not local.equipment.attune(local.inventory.find_uid(feather_uid), local.inventory):
+		_fail("ring of feather falling should attune")
+	local.set_hp_local(local.max_hp)
+	var pre_fall_hp := local.current_hp
+	local._apply_fall_damage(20.0)
+	if local.current_hp != pre_fall_hp:
+		_fail("ring of feather falling should prevent fall damage")
+	local.equipment.unequip(ItemCatalog.Slot.RING_1)
+	local.set_hp_local(local.max_hp)
+	local._apply_fall_damage(7.0)
+	if local.current_hp >= local.max_hp:
+		_fail("a fall should deal bludgeoning damage")
+	local.set_hp_local(local.max_hp)
+
 	local.server_add_item(&"boots_of_the_winterlands", "Сапоги зимних земель", 1)
 	var resistance_uid := _uid_for(local, &"boots_of_the_winterlands")
 	local.request_equip_slot(resistance_uid, ItemCatalog.Slot.BOOTS)
