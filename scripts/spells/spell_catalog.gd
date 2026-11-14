@@ -102,6 +102,34 @@ static func _sort_before(first: SpellDefinition, second: SpellDefinition) -> boo
 	return String(first.id) < String(second.id)
 
 
+static func _class_data(character: Dictionary) -> ClassData:
+	var derived: Variant = character.get("derived", {})
+	var derived_class := ""
+	if derived is Dictionary:
+		derived_class = str(derived.get("class_id", ""))
+	return ClassRepository.find(StringName(str(character.get("class", derived_class))))
+
+
+## Cantrips a character may know. Approximated from the level-1 class table
+## plus one extra cantrip at level 4, the 2024 cantrip step.
+static func cantrip_limit(character: Dictionary) -> int:
+	var class_data := _class_data(character)
+	if class_data == null or class_data.spellcasting == null:
+		return 0
+	var level := maxi(1, int(character.get("level", 1)))
+	return maxi(0, class_data.spellcasting.cantrips_known + (1 if level >= 4 else 0))
+
+
+## Levelled spells a character may prepare/known. Approximated as the level-1
+## prepared count plus one per level after the first.
+static func spell_limit(character: Dictionary) -> int:
+	var class_data := _class_data(character)
+	if class_data == null or class_data.spellcasting == null:
+		return 0
+	var level := maxi(1, int(character.get("level", 1)))
+	return maxi(1, class_data.spellcasting.spells_prepared + (level - 1))
+
+
 static func clear_cache() -> void:
 	_cache.clear()
 	_by_id.clear()

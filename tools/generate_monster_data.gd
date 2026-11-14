@@ -105,6 +105,9 @@ func _build(data: Dictionary) -> MonsterDefinition:
 	out.leash_range_ft = maxi(1, int(data.get("leash_range_ft", 120)))
 	out.regeneration_hp = maxi(0, int(data.get("regeneration_hp", 0)))
 	out.regeneration_blockers = _string_names(data.get("regeneration_blockers", []))
+	out.spells = _string_names(data.get("spells", []))
+	out.spell_save_dc = int(data.get("spell_save_dc", 0))
+	out.spell_attack_bonus = int(data.get("spell_attack_bonus", 0))
 	out.scene_path = str(data.get("scene_path", MonsterDefinition.DEFAULT_SCENE))
 
 	for trait_data in _array(data.get("traits", [])):

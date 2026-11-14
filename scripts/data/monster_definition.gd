@@ -63,6 +63,12 @@ const DEFAULT_SCENE: String = "res://scenes/monsters/Monster.tscn"
 ## Damage types that prevent regeneration for that turn.
 @export var regeneration_blockers: Array[StringName] = []
 
+@export_group("Spellcasting")
+## Spell ids the creature can cast on its turn; first usable spell wins.
+@export var spells: Array[StringName] = []
+@export var spell_save_dc: int = 0
+@export var spell_attack_bonus: int = 0
+
 
 func ability_score(key: StringName) -> int:
 	return int(abilities.get(String(key), abilities.get(key, 10)))
@@ -177,6 +183,14 @@ func validate() -> PackedStringArray:
 		problems.append("monster '%s' regeneration_hp cannot be negative" % id)
 	if regeneration_hp > 0 and regeneration_blockers.is_empty():
 		problems.append("monster '%s' regenerates without blockers" % id)
+	if not spells.is_empty():
+		if spell_save_dc < 8 or spell_save_dc > 30:
+			problems.append("monster '%s' spell_save_dc is out of range" % id)
+		if spell_attack_bonus < 0:
+			problems.append("monster '%s' spell_attack_bonus cannot be negative" % id)
+		for spell_id in spells:
+			if SpellCatalog.find(spell_id) == null:
+				problems.append("monster '%s' references unknown spell '%s'" % [id, spell_id])
 
 	var seen := {}
 	var melee := 0

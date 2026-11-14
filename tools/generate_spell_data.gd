@@ -105,6 +105,10 @@ func _build(data: Dictionary) -> SpellDefinition:
 	out.area_shape = _area_shape(str(data.get("area_shape", "none")))
 	out.area_size_ft = maxi(0, int(data.get("area_size_ft", 0)))
 	out.area_width_ft = maxi(5, int(data.get("area_width_ft", 5)))
+	out.attack_count = maxi(1, int(data.get("attack_count", 1)))
+	out.upcast_attacks = maxi(0, int(data.get("upcast_attacks", 0)))
+	out.utility_kind = StringName(str(data.get("utility_kind", "")))
+	out.utility_speed_ft = maxi(0, int(data.get("utility_speed_ft", 0)))
 	return out
 
 

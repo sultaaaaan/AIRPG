@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="SpellDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/spells/spell_definition.gd" id="1_kpkjv"]
+
+[resource]
+script = ExtResource("1_kpkjv")
+id = &"poison_spray"
+display_name = "Ядовитые брызги"
+display_name_en = "Poison Spray"
+description = "Спасбросок Телосложения против КС заклинаний: 1d12 урона ядом, дистанция 10 фт."
+school = &"conjuration"
+classes = Array[StringName]([&"druid", &"sorcerer", &"warlock", &"wizard"])
+order = 60
+range_ft = 10
+components = Array[StringName]([&"verbal", &"somatic"])
+effect = 2
+dice_faces = 12
+damage_type = &"poison"
+save_ability = &"constitution"
+half_on_save = false

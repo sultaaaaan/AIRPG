@@ -326,5 +326,33 @@
       {"id": "sting", "name": "Жало", "kind": "melee", "attack_bonus": 4, "reach_ft": 5, "damage_dice": "1d8", "damage_bonus": 2, "damage_type": "piercing", "save_ability": "constitution", "save_dc": 12, "condition": "poisoned", "condition_duration": 6.0, "description": "Удар жалом; при провале спасброска Тел. КС 12 цель отравлена."}
     ],
     "ai_profile": "melee"
+  },
+  {
+    "id": "priest",
+    "display_name": "Жрец",
+    "display_name_en": "Priest",
+    "size": "medium",
+    "creature_kind": "humanoid",
+    "cr": "2",
+    "xp": 450,
+    "level": 2,
+    "max_hp": 27,
+    "armor_class": 13,
+    "speed_ft": 30,
+    "abilities": {"strength": 10, "dexterity": 10, "constitution": 12, "intelligence": 13, "wisdom": 16, "charisma": 13},
+    "saves": {},
+    "skills": {"medicine": 7, "perception": 5, "religion": 5},
+    "senses": {"passive_perception": 15},
+    "languages": ["common"],
+    "spells": ["guiding_bolt", "sacred_flame"],
+    "spell_save_dc": 13,
+    "spell_attack_bonus": 5,
+    "traits": [
+      {"id": "divine_eminence", "name": "Божественное величие", "description": "Бонусным действием добавляет 2d6 к урону дубиной. Бонусные действия монстров не моделируются.", "mechanical": false}
+    ],
+    "actions": [
+      {"id": "mace", "name": "Дубина", "kind": "melee", "attack_bonus": 2, "reach_ft": 5, "damage_dice": "1d6", "damage_bonus": 0, "damage_type": "bludgeoning", "description": "Удар дубиной."}
+    ],
+    "ai_profile": "ranged"
   }
 ]

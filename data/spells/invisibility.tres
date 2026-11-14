@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="SpellDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/spells/spell_definition.gd" id="1_y0k62"]
+
+[resource]
+script = ExtResource("1_y0k62")
+id = &"invisibility"
+display_name = "Невидимость"
+display_name_en = "Invisibility"
+description = "Концентрация до 1 минуты. Заклинатель становится невидимым; невидимость прерывается атакой. Укрытия и скрытность не моделируются."
+school = &"illusion"
+level = 2
+classes = Array[StringName]([&"bard", &"sorcerer", &"wizard"])
+order = 30
+range_ft = 5
+components = Array[StringName]([&"verbal", &"somatic", &"material"])
+material = "ресница в смоле"
+duration_sec = 60.0
+concentration = true
+effect = 5
+utility_kind = &"invisible"

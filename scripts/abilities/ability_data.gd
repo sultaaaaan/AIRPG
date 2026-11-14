@@ -148,6 +148,12 @@ enum EffectKind {
 @export var spell_area_shape: int = 0
 @export_range(0, 120, 5) var spell_area_size_ft: int = 0
 @export_range(5, 60, 5) var spell_area_width_ft: int = 5
+## Attack spells that roll several rays per cast.
+@export_range(1, 10, 1) var spell_attack_count: int = 1
+@export_range(0, 10, 1) var spell_upcast_attacks: int = 0
+## Self-only utility effect: "invisible" or "flight".
+@export var spell_utility_kind: StringName = &""
+@export_range(0, 120, 5) var spell_utility_speed_ft: int = 0
 
 
 ## Cheap sanity check used by the content validator.

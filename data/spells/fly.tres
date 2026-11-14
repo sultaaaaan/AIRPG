@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="SpellDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/spells/spell_definition.gd" id="1_iivxg"]
+
+[resource]
+script = ExtResource("1_iivxg")
+id = &"fly"
+display_name = "Полёт"
+display_name_en = "Fly"
+description = "Концентрация до 1 минуты. Заклинатель получает скорость полёта 60 фт. Вертикальная дистанция и укрытия не моделируются."
+school = &"transmutation"
+level = 3
+classes = Array[StringName]([&"sorcerer", &"warlock", &"wizard"])
+order = 40
+range_ft = 5
+components = Array[StringName]([&"verbal", &"somatic", &"material"])
+material = "перо птицы"
+duration_sec = 60.0
+concentration = true
+effect = 5
+utility_kind = &"flight"
+utility_speed_ft = 60

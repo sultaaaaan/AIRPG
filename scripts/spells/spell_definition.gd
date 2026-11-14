@@ -93,6 +93,18 @@ const COMPONENT_NAMES := {
 @export var condition: StringName = &""
 @export_range(0.0, 600.0, 0.1) var condition_duration: float = 0.0
 
+@export_group("Attack count")
+## Scorching Ray and similar spells make several attack rolls per cast.
+@export_range(1, 10, 1) var attack_count: int = 1
+## Extra attacks per slot level above the spell's own.
+@export_range(0, 10, 1) var upcast_attacks: int = 0
+
+@export_group("Utility")
+## Self-only utility effect: "invisible" or "flight".
+@export var utility_kind: StringName = &""
+## Flight speed for utility_kind = "flight".
+@export_range(0, 120, 5) var utility_speed_ft: int = 0
+
 @export_group("Area")
 ## NONE means a single-target spell. Range 0 means the area starts at the caster.
 @export var area_shape: AreaShape = AreaShape.NONE
@@ -149,6 +161,12 @@ func validate() -> PackedStringArray:
 		problems.append("spell '%s' concentrates without a duration" % id)
 	if upcast_dice < 0:
 		problems.append("spell '%s' upcast_dice cannot be negative" % id)
+	if attack_count < 1:
+		problems.append("spell '%s' attack_count must be at least 1" % id)
+	if upcast_attacks < 0:
+		problems.append("spell '%s' upcast_attacks cannot be negative" % id)
+	if upcast_attacks > 0 and effect != Effect.ATTACK:
+		problems.append("spell '%s' upcast_attacks only works on attack spells" % id)
 	if is_area():
 		if area_size_ft < 5:
 			problems.append("spell '%s' area has no size" % id)

@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="SpellDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/spells/spell_definition.gd" id="1_molsk"]
+
+[resource]
+script = ExtResource("1_molsk")
+id = &"lightning_bolt"
+display_name = "Молния"
+display_name_en = "Lightning Bolt"
+description = "Линия 100 фт от заклинателя шириной 5 фт. Спасбросок Ловкости: 8d6 электричества, при успехе половина. Воспламенение не моделируется. Ячейка выше 3 уровня добавляет 1d6."
+level = 3
+classes = Array[StringName]([&"sorcerer", &"wizard"])
+order = 50
+range_ft = 0
+components = Array[StringName]([&"verbal", &"somatic", &"material"])
+material = "кусочек меха и янтарная палочка"
+effect = 2
+dice_count = 8
+damage_type = &"lightning"
+upcast_dice = 1
+save_ability = &"dexterity"
+area_shape = 3
+area_size_ft = 100

@@ -106,6 +106,13 @@ var control_locked: bool = false
 var selected_spell_id: StringName = &""
 var selected_spell_slot: int = 0
 var selected_spell_is_area: bool = false
+## Server-authoritative prepared/known lists. Empty before the first sync on a
+## client; the server fills them from the character's class list.
+var prepared_cantrips: Array[StringName] = []
+var prepared_spells: Array[StringName] = []
+var prepared_ready: bool = false
+
+signal prepared_changed
 
 var _last_attack_ms: int = -ATTACK_COOLDOWN_MS
 var _rng := RandomNumberGenerator.new()
@@ -242,6 +249,8 @@ func _setup_abilities() -> void:
 	for key in ability_scores:
 		modifiers[str(key)] = ability_modifier_for(StringName(str(key)))
 	abilities.setup(AbilityCatalog.for_character(character), level, slots, modifiers)
+	if _is_server_context():
+		_initialize_prepared_spells()
 
 
 ## Client -> server: re-validate and apply a changed character build (level-up).
@@ -541,6 +550,100 @@ func request_use_ability(ability_id: StringName, slot_level: int = 0) -> void:
 		request_ability.rpc_id(1, ability_id, slot_level)
 
 
+# --- prepared spells --------------------------------------------------------
+
+func _initialize_prepared_spells() -> void:
+	prepared_cantrips.clear()
+	prepared_spells.clear()
+	var cantrip_limit := SpellCatalog.cantrip_limit(character)
+	var spell_limit := SpellCatalog.spell_limit(character)
+	for spell in SpellCatalog.for_character(character):
+		if spell.is_cantrip():
+			if prepared_cantrips.size() < cantrip_limit:
+				prepared_cantrips.append(spell.id)
+		elif prepared_spells.size() < spell_limit:
+			prepared_spells.append(spell.id)
+	prepared_ready = true
+	_broadcast_prepared_state()
+
+
+func is_spell_prepared(spell_id: StringName) -> bool:
+	var spell := SpellCatalog.find(spell_id)
+	if spell == null:
+		return true
+	if not prepared_ready:
+		return true
+	if spell.is_cantrip():
+		return prepared_cantrips.has(spell_id)
+	return prepared_spells.has(spell_id)
+
+
+func prepared_limit_for(spell_id: StringName) -> int:
+	var spell := SpellCatalog.find(spell_id)
+	if spell == null:
+		return 0
+	return SpellCatalog.cantrip_limit(character) if spell.is_cantrip() \
+		else SpellCatalog.spell_limit(character)
+
+
+func request_prepare_spell(spell_id: StringName, should_prepare: bool) -> void:
+	if not _is_authority() or not is_alive:
+		return
+	if multiplayer.is_server():
+		_server_prepare_spell(spell_id, should_prepare)
+	else:
+		_request_prepare_spell.rpc_id(1, spell_id, should_prepare)
+
+
+@rpc("any_peer", "reliable")
+func _request_prepare_spell(spell_id: StringName, should_prepare: bool) -> void:
+	if not multiplayer.is_server() or not is_alive:
+		return
+	var sender := multiplayer.get_remote_sender_id()
+	if sender != 0 and sender != get_multiplayer_authority():
+		return
+	_server_prepare_spell(spell_id, should_prepare)
+
+
+func _server_prepare_spell(spell_id: StringName, should_prepare: bool) -> void:
+	var spell := SpellCatalog.find(spell_id)
+	if spell == null:
+		return
+	var class_id := StringName(str(character.get("class", "")))
+	if not spell.classes.has(class_id):
+		_notify_attacker("Это заклинание не из списка класса.", false)
+		return
+	var list := prepared_cantrips if spell.is_cantrip() else prepared_spells
+	if should_prepare:
+		if list.has(spell_id):
+			return
+		if list.size() >= prepared_limit_for(spell_id):
+			_notify_attacker("Лимит подготовленных заклинаний исчерпан.", false)
+			return
+		list.append(spell_id)
+	else:
+		list.erase(spell_id)
+	_broadcast_prepared_state()
+
+
+func _broadcast_prepared_state() -> void:
+	prepared_changed.emit()
+	if multiplayer.has_multiplayer_peer() and not multiplayer.get_peers().is_empty():
+		_prepared_sync.rpc(prepared_cantrips, prepared_spells)
+
+
+@rpc("authority", "call_local", "reliable")
+func _prepared_sync(cantrips: Array, spells: Array) -> void:
+	prepared_cantrips.clear()
+	for spell_id in cantrips:
+		prepared_cantrips.append(StringName(str(spell_id)))
+	prepared_spells.clear()
+	for spell_id in spells:
+		prepared_spells.append(StringName(str(spell_id)))
+	prepared_ready = true
+	prepared_changed.emit()
+
+
 # --- turn-based combat intent ------------------------------------------------
 
 ## Called by the combat HUD when the player picks an action before targeting.
@@ -679,6 +782,9 @@ func combat_cast_area_spell(
 	var ability := abilities.find(spell_id)
 	if ability == null or ability.effect_kind != AbilityData.EffectKind.SPELL_SAVE_DAMAGE \
 			or ability.spell_area_shape == SpellDefinition.AreaShape.NONE:
+		return false
+	if not is_spell_prepared(spell_id):
+		_notify_attacker("Это заклинание не подготовлено.", false)
 		return false
 	var result := abilities.try_activate(spell_id, slot_level)
 	if not bool(result.get("ok", false)):
@@ -1109,6 +1215,9 @@ func combat_use_ability(
 	var requested := abilities.find(ability_id)
 	if requested == null:
 		return false
+	if requested.is_spell and not is_spell_prepared(ability_id):
+		_notify_attacker("Это заклинание не подготовлено.", false)
+		return false
 	if requested.effect_kind == AbilityData.EffectKind.TURN_UNDEAD \
 			and _find_turn_targets(requested).is_empty():
 		_notify_attacker("В радиусе нет нежити.", false)
@@ -1193,12 +1302,23 @@ func spell_attack_bonus(ability: AbilityData) -> int:
 		+ equipment.total_bonus(&"spell_attack", inventory, _equipment_context())
 
 
-## Server-side ranged spell attack. The action/slot is already spent by
-## AbilityComponent, so a miss still consumes the resource.
+## Server-side ranged spell attack. Multi-ray spells (Scorching Ray) roll each
+## ray separately; the action/slot is already spent by AbilityComponent.
 func _resolve_spell_attack(ability: AbilityData, target: Creature, slot_level: int = -1) -> void:
 	if target == null:
 		_notify_attacker("Нужна цель заклинания.", false)
 		return
+	var base_slot := maxi(1, ability.spell_slot_level)
+	var used_slot := slot_level if slot_level > 0 else base_slot
+	var attacks := ability.spell_attack_count \
+		+ maxi(0, used_slot - base_slot) * ability.spell_upcast_attacks
+	for _index in maxi(1, attacks):
+		if not target.is_alive:
+			break
+		_spell_attack_once(ability, target, slot_level)
+
+
+func _spell_attack_once(ability: AbilityData, target: Creature, slot_level: int) -> void:
 	if is_invisible() and invisible_break_on_attack:
 		break_invisibility()
 	var damage_type := _spell_damage_type(ability)
@@ -1355,6 +1475,14 @@ func _resolve_spell_condition(ability: AbilityData, target: Creature, _slot_leve
 
 
 func _resolve_spell_utility(ability: AbilityData) -> void:
+	var duration := ability.spell_duration_sec
+	match ability.spell_utility_kind:
+		&"invisible":
+			apply_invisible(duration, true, false)
+		&"flight":
+			apply_flight(duration, ability.spell_utility_speed_ft)
+		_:
+			pass
 	_notify_attacker("«%s»: эффект активен." % ability.display_name, true)
 
 

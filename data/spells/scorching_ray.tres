@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="SpellDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/spells/spell_definition.gd" id="1_js1gg"]
+
+[resource]
+script = ExtResource("1_js1gg")
+id = &"scorching_ray"
+display_name = "Палящий луч"
+display_name_en = "Scorching Ray"
+description = "Три луча, каждый — отдельная атака заклинанием по 2d6 огня. Ячейка выше 2 круга добавляет один луч. Дальность 120 фт."
+level = 2
+classes = Array[StringName]([&"sorcerer", &"wizard"])
+order = 45
+range_ft = 120
+components = Array[StringName]([&"verbal", &"somatic"])
+dice_count = 2
+attack_count = 3
+upcast_attacks = 1

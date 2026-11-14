@@ -138,6 +138,26 @@ func _run() -> void:
 		_expect(griffon.global_position.y > 0.6, true, "flying monsters hover above the ground")
 		game.world_master.despawn_creature(griffon)
 
+	# --- caster monsters (D4) -------------------------------------------
+	var priest_def := MonsterCatalog.find(&"priest")
+	_expect(priest_def != null, true, "the catalog has a caster monster")
+	if priest_def != null:
+		_expect(priest_def.spells.has(&"guiding_bolt"), true, "the priest knows Guiding Bolt")
+		_expect(priest_def.spell_save_dc, 13, "the priest has a spell save DC")
+		var priest_result: Dictionary = game.world_master.spawn_creature("priest", Vector3(85.0, 0.05, 0.0))
+		var priest := priest_result.get("creature") as MonsterCreature
+		if priest != null:
+			local.saves = {"wisdom": -100}
+			var priest_hp := local.current_hp
+			var spell_landed := false
+			for _attempt in 5:
+				priest.cast_spell_on(&"sacred_flame", local)
+				if local.current_hp < priest_hp:
+					spell_landed = true
+					break
+			_expect(spell_landed, true, "a monster spell damages the target")
+			game.world_master.despawn_creature(priest)
+
 	master.run("despawn Master2")
 	master.run("despawn Master3")
 

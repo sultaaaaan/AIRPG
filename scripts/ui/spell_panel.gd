@@ -32,6 +32,8 @@ func bind_player(hero: PlayerCharacter) -> void:
 	_player = hero
 	if _player != null and not _player.abilities_changed.is_connected(_refresh):
 		_player.abilities_changed.connect(_refresh)
+	if _player != null and not _player.prepared_changed.is_connected(_refresh):
+		_player.prepared_changed.connect(_refresh)
 	if visible:
 		_refresh()
 
@@ -154,7 +156,12 @@ func _refresh() -> void:
 	if concentration != &"":
 		var spell := SpellCatalog.find(concentration)
 		concentration_text = spell.display_name if spell != null else String(concentration)
-	_status.text = "Ячейки: %s · Концентрация: %s" % [slots, concentration_text]
+	var cantrip_cap := SpellCatalog.cantrip_limit(_player.character)
+	var spell_cap := SpellCatalog.spell_limit(_player.character)
+	_status.text = "Ячейки: %s · Заговоры %d/%d · Заклинания %d/%d · Концентрация: %s" % [
+		slots, _player.prepared_cantrips.size(), cantrip_cap,
+		_player.prepared_spells.size(), spell_cap, concentration_text,
+	]
 
 	var previous := _slot_select.get_selected_id()
 	_slot_select.clear()
@@ -176,6 +183,14 @@ func _refresh() -> void:
 	for spell in spells:
 		if _player.abilities.find(spell.id) == null:
 			continue
+		var row := HBoxContainer.new()
+		var prepared := _player.is_spell_prepared(spell.id)
+		var check := CheckBox.new()
+		check.button_pressed = prepared
+		check.tooltip_text = "Подготовлено (лимит %d)" % _player.prepared_limit_for(spell.id)
+		check.toggled.connect(_on_prepare_toggled.bind(spell.id))
+		row.add_child(check)
+
 		var button := Button.new()
 		var range_text := "касание" if spell.range_ft <= 5 else "%d фт" % spell.range_ft
 		var area_text := ""
@@ -185,13 +200,19 @@ func _refresh() -> void:
 			spell.display_name, spell.level_text(), range_text, area_text,
 		]
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		button.tooltip_text = "%s\n%s" % [spell.description, spell.components_text()]
+		button.disabled = not prepared
 		button.pressed.connect(_on_spell_pressed.bind(spell))
-		_list.add_child(button)
+		row.add_child(button)
+		_list.add_child(row)
 
 
 func _on_spell_pressed(spell: SpellDefinition) -> void:
 	if _player == null or not is_instance_valid(_player):
+		return
+	if not _player.is_spell_prepared(spell.id):
+		_append_log("Сначала подготовьте «%s»." % spell.display_name)
 		return
 	var slot_level := _cast_slot_for(spell)
 	if spell.is_area():
@@ -220,6 +241,12 @@ func _cast_immediately(spell: SpellDefinition, slot_level: int) -> void:
 	else:
 		_player.request_spell_cast(spell.id, null, slot_level)
 	_append_log("«%s» сотворено." % spell.display_name)
+
+
+func _on_prepare_toggled(pressed: bool, spell_id: StringName) -> void:
+	if _player == null or not is_instance_valid(_player):
+		return
+	_player.request_prepare_spell(spell_id, pressed)
 
 
 func _append_log(text: String) -> void:

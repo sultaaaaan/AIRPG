@@ -187,6 +187,8 @@ func take_combat_turn(_combat: Node) -> void:
 		return
 
 	var behavior := int(profile.get("behavior", AIProfile.Behavior.MELEE))
+	if _try_cast_spell(target):
+		return
 	if behavior == AIProfile.Behavior.COWARD \
 			and float(current_hp) / float(maxi(1, max_hp)) <= float(profile.get("flee_hp_ratio", 0.35)):
 		await _move_away_from(target.global_position)
@@ -195,6 +197,91 @@ func take_combat_turn(_combat: Node) -> void:
 		await _ranged_turn(target, profile)
 		return
 	await _melee_turn(target)
+
+
+## A caster monster uses the first spell that can reach the target; otherwise it
+## falls back to its weapon. Area spells are not cast by monsters yet.
+func _try_cast_spell(target: Creature) -> bool:
+	if definition == null or definition.spells.is_empty():
+		return false
+	for spell_id in definition.spells:
+		var spell := SpellCatalog.find(spell_id)
+		if spell == null or spell.is_area():
+			continue
+		if spell.effect != SpellDefinition.Effect.ATTACK \
+				and spell.effect != SpellDefinition.Effect.AUTO_DAMAGE \
+				and spell.effect != SpellDefinition.Effect.SAVE_DAMAGE:
+			continue
+		if spell.range_ft > 0 \
+				and _flat_distance(target.global_position) > float(spell.range_ft) * 0.2 + 0.2:
+			continue
+		if not spend_action():
+			return false
+		_cast_monster_spell(spell, target)
+		return true
+	return false
+
+
+func _cast_monster_spell(spell: SpellDefinition, target: Creature) -> void:
+	var damage_type := spell.damage_type
+	_play_projectile(
+		global_position + Vector3(0.0, 1.1, 0.0),
+		target.global_position + Vector3(0.0, 1.0, 0.0),
+		_projectile_color(damage_type)
+	)
+	match spell.effect:
+		SpellDefinition.Effect.ATTACK:
+			var natural := _rng.randi_range(1, 20)
+			var total := natural + definition.spell_attack_bonus
+			var ac := target.armor_class_against(false)
+			if natural == 1 or (natural != 20 and total < ac):
+				target.notify_combat("%s: «%s» промахивается (%d против КД %d)." % [
+					display_name, spell.display_name, total, ac,
+				], false)
+				return
+			var critical := natural == 20 and not target.is_crit_immune()
+			var damage := _roll_monster_spell_damage(spell, critical)
+			damage = target.modify_incoming_damage(damage, damage_type)
+			_apply_damage(target, damage, damage_type)
+			target.notify_combat("%s: «%s» по «%s» — %d урона." % [
+				display_name, spell.display_name, target.get_display_name(), damage,
+			], false)
+		SpellDefinition.Effect.AUTO_DAMAGE:
+			var damage := _roll_monster_spell_damage(spell, false)
+			damage = target.modify_incoming_damage(damage, damage_type)
+			_apply_damage(target, damage, damage_type)
+			target.notify_combat("%s: «%s» по «%s» — %d урона." % [
+				display_name, spell.display_name, target.get_display_name(), damage,
+			], false)
+		SpellDefinition.Effect.SAVE_DAMAGE:
+			var save := target.roll_saving_throw(spell.save_ability, definition.spell_save_dc, _rng)
+			var saved := bool(save.get("success", false))
+			var damage := _roll_monster_spell_damage(spell, false)
+			if saved:
+				damage = floori(damage * 0.5) if spell.half_on_save else 0
+			damage = target.modify_incoming_damage(damage, damage_type)
+			_apply_damage(target, damage, damage_type)
+			target.notify_combat("%s: «%s» — спасбросок %d против КС %d, %s, %d урона." % [
+				display_name, spell.display_name, int(save.get("total", 0)),
+				definition.spell_save_dc, "успех" if saved else "провал", damage,
+			], false)
+
+
+func _roll_monster_spell_damage(spell: SpellDefinition, critical: bool) -> int:
+	var rolls := spell.dice_count * (2 if critical else 1)
+	var total := spell.flat_damage
+	for _index in rolls:
+		total += _rng.randi_range(1, maxi(1, spell.dice_faces))
+	return maxi(1, total)
+
+
+## Test/debug helper: casts a known spell without spending the AI action.
+func cast_spell_on(spell_id: StringName, target: Creature) -> bool:
+	var spell := SpellCatalog.find(spell_id)
+	if spell == null or target == null or not target.is_alive:
+		return false
+	_cast_monster_spell(spell, target)
+	return true
 
 
 func _melee_turn(target: Creature) -> void:

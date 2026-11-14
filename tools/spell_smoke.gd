@@ -12,26 +12,26 @@ func _ready() -> void:
 
 
 func _run() -> void:
-	_expect(SpellCatalog.load_all().size(), 16, "spell catalog loads the D1/D2/D3 batch")
+	_expect(SpellCatalog.load_all().size(), 23, "spell catalog loads the D1-D4 batch")
 	_expect(SpellCatalog.find(&"fire_bolt") != null, true, "Fire Bolt is a spell")
 	_expect(AbilityCatalog.find(&"fire_bolt") == null, true, "Fire Bolt no longer lives in data/abilities")
 
 	var wizard_abilities := AbilityCatalog.for_character({"class": "wizard", "level": 1})
-	_expect(wizard_abilities.size(), 6, "wizard gets six spells at level 1")
+	_expect(wizard_abilities.size(), 9, "wizard gets nine spells at level 1")
 	if not wizard_abilities.is_empty():
 		_expect(wizard_abilities[0].id, &"fire_bolt", "Fire Bolt is the wizard's first spell")
 		_expect(wizard_abilities[0].at_will, true, "Fire Bolt is a cantrip")
 		_expect(wizard_abilities[0].spell_ability, &"intelligence", "wizard casts with Intelligence")
 
 	var sorcerer_abilities := AbilityCatalog.for_character({"class": "sorcerer", "level": 1})
-	_expect(sorcerer_abilities.size(), 5, "sorcerer gets five spells")
+	_expect(sorcerer_abilities.size(), 7, "sorcerer gets seven spells at level 1")
 	if not sorcerer_abilities.is_empty():
 		_expect(sorcerer_abilities[0].id, &"magic_missile", "Magic Missile is the sorcerer's first spell")
 		_expect(sorcerer_abilities[0].spell_slot_level, 1, "Magic Missile spends a level-1 slot")
 		_expect(sorcerer_abilities[0].spell_upcast_dice, 1, "Magic Missile upcasts with one die")
 
 	var cleric_abilities := AbilityCatalog.for_character({"class": "cleric", "level": 1})
-	_expect(cleric_abilities.size(), 6, "cleric gets six spells at level 1")
+	_expect(cleric_abilities.size(), 7, "cleric gets seven spells at level 1")
 	var sacred_spell := SpellCatalog.find(&"sacred_flame")
 	var cure_spell := SpellCatalog.find(&"cure_wounds")
 	var hold_spell := SpellCatalog.find(&"hold_person")
@@ -126,7 +126,7 @@ func _run() -> void:
 	_expect(panel != null, true, "Game.tscn has a spell panel")
 	if panel != null:
 		panel.open()
-		_expect(panel.spell_button_count(), 8, "the wizard sees eight spells at level 3")
+		_expect(panel.spell_button_count(), 13, "the wizard sees thirteen class spells at level 3")
 		_expect(panel.status_text().contains("Ячейки"), true, "the panel shows the slot strip")
 		panel.select_slot(1)
 		_expect(panel.selected_slot_level(), 1, "the upcast selector keeps the chosen slot")
@@ -175,6 +175,40 @@ func _run() -> void:
 		_expect(template.active, true, "the cone template becomes active")
 		template.clear()
 		_expect(template.active, false, "the template clears after casting")
+
+	# --- prepared list and attack-count spells (D4) ----------------------
+	_expect(local.is_spell_prepared(&"magic_missile"), true, "Magic Missile is prepared by default")
+	_expect(local.is_spell_prepared(&"invisibility"), false, "Invisibility exceeds the default prepared list")
+	local.request_prepare_spell(&"thunderwave", false)
+	local.request_prepare_spell(&"invisibility", true)
+	_expect(local.is_spell_prepared(&"invisibility"), true, "an emptied slot lets Invisibility be prepared")
+
+	var scorching := local.abilities.find(&"scorching_ray")
+	_expect(scorching != null, true, "the wizard knows Scorching Ray")
+	if scorching != null:
+		local.request_prepare_spell(&"chromatic_orb", false)
+		local.request_prepare_spell(&"scorching_ray", true)
+		_expect(local.is_spell_prepared(&"scorching_ray"), true, "Scorching Ray can be prepared")
+		_expect(scorching.spell_attack_count, 3, "Scorching Ray makes three attacks")
+		var old_ac := dummy.armor_class
+		dummy.armor_class = -100
+		var ray_hp := dummy.current_hp
+		local.combat_use_ability(&"scorching_ray", dummy, 2)
+		_expect(dummy.current_hp < ray_hp, true, "Scorching Ray damages the target")
+		dummy.armor_class = old_ac
+
+	var invisibility := SpellAdapter.to_ability(SpellCatalog.find(&"invisibility"), &"wizard")
+	local._resolve_spell_utility(invisibility)
+	_expect(local.is_invisible(), true, "Invisibility applies the invisible state")
+	var fly := SpellAdapter.to_ability(SpellCatalog.find(&"fly"), &"wizard")
+	local._resolve_spell_utility(fly)
+	_expect(local.has_flight(), true, "Fly grants a fly speed")
+
+	var line_targets := SpellArea.creatures_in_area(
+		get_tree(), local.global_position, dummy.global_position,
+		SpellDefinition.AreaShape.LINE, 100, 5, local, true
+	)
+	_expect(line_targets.has(dummy), true, "the line test includes the dummy")
 
 
 func _wizard_draft() -> CharacterDraft:

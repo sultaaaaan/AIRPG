@@ -70,6 +70,10 @@ static func to_ability(spell: SpellDefinition, class_id: StringName) -> AbilityD
 	ability.spell_area_shape = spell.area_shape
 	ability.spell_area_size_ft = spell.area_size_ft
 	ability.spell_area_width_ft = spell.area_width_ft
+	ability.spell_attack_count = spell.attack_count
+	ability.spell_upcast_attacks = spell.upcast_attacks
+	ability.spell_utility_kind = spell.utility_kind
+	ability.spell_utility_speed_ft = spell.utility_speed_ft
 	ability.requires_target = spell.effect != SpellDefinition.Effect.UTILITY and not spell.is_area()
 	return ability
 
