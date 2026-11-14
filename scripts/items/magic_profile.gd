@@ -30,6 +30,10 @@ const KNOWN_ON_HIT_TRIGGERS := [&"hit", &"crit"]
 @export var bonuses: Array[BonusEntry] = []
 ## Damage types this item grants resistance to while equipped and attuned.
 @export var resistances: Array[StringName] = []
+## Damage types this item makes the wearer vulnerable to (double damage).
+@export var vulnerabilities: Array[StringName] = []
+## Adamantine armor: critical hits against the wearer become normal hits.
+@export var crit_immunity: bool = false
 ## Extra on-hit damage dice, e.g. "2d6" for Flame Tongue.
 @export var bonus_damage_dice: String = ""
 ## Empty means "same as the weapon's damage type".
@@ -69,6 +73,9 @@ func validate() -> PackedStringArray:
 	for damage_type in resistances:
 		if damage_type not in KNOWN_DAMAGE_TYPES:
 			problems.append("magic.resistances has unknown damage type '%s'" % damage_type)
+	for damage_type in vulnerabilities:
+		if damage_type not in KNOWN_DAMAGE_TYPES:
+			problems.append("magic.vulnerabilities has unknown damage type '%s'" % damage_type)
 	if not bonus_damage_dice.is_empty():
 		var parts := bonus_damage_dice.split("d", false, 1)
 		if parts.size() != 2 or int(parts[0]) <= 0 or int(parts[1]) <= 0:

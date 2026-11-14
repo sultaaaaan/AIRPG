@@ -234,6 +234,8 @@ func _magic(value: Dictionary, item_id: StringName) -> MagicProfile:
 	out.binds_on_pickup = bool(value.get("binds_on_pickup", false))
 	out.cursed = bool(value.get("cursed", false))
 	out.resistances = _string_name_array(value.get("resistances", []))
+	out.vulnerabilities = _string_name_array(value.get("vulnerabilities", []))
+	out.crit_immunity = bool(value.get("crit_immunity", false))
 	out.activated_effects = _dictionary_array(value.get("activated_effects", []))
 	out.on_hit_effects = _dictionary_array(value.get("on_hit_effects", []))
 	out.on_hit_trigger = StringName(str(value.get("on_hit_trigger", "hit")))

@@ -288,6 +288,8 @@ func _ready() -> void:
 	if local.current_hp != pre_fall_hp:
 		_fail("ring of feather falling should prevent fall damage")
 	local.equipment.unequip(ItemCatalog.Slot.RING_1)
+	local.equipment.unattune(feather_uid)
+	local.server_remove_item(&"ring_of_feather_falling", 1)
 	local.set_hp_local(local.max_hp)
 	local._apply_fall_damage(7.0)
 	if local.current_hp >= local.max_hp:
@@ -307,6 +309,36 @@ func _ready() -> void:
 		_fail("attuned boots should halve cold damage")
 	if local.modify_incoming_damage(10, &"fire") != 10:
 		_fail("boots of the winterlands should not resist fire")
+
+	# Armor of Vulnerability and Adamantine: vulnerability doubles, resistance
+	# halves, and critical hits become normal.
+	local.server_add_item(&"armor_of_vulnerability", "Доспех уязвимости", 1)
+	var vulnerable_uid := _uid_for(local, &"armor_of_vulnerability")
+	local.request_equip_slot(vulnerable_uid, ItemCatalog.Slot.ARMOR)
+	await get_tree().process_frame
+	if not local.equipment.attune(
+		local.inventory.find_uid(vulnerable_uid), local.inventory
+	):
+		_fail("armor of vulnerability should attune")
+	await get_tree().process_frame
+	if local.modify_incoming_damage(10, &"piercing") != 20:
+		_fail("armor of vulnerability should double piercing damage")
+	if local.modify_incoming_damage(10, &"slashing") != 5:
+		_fail("armor of vulnerability should halve slashing damage")
+
+	local.equipment.unattune(vulnerable_uid)
+	local.equipment.unequip(ItemCatalog.Slot.ARMOR)
+	local.server_remove_item(&"armor_of_vulnerability", 1)
+	local.server_add_item(&"adamantine_chain_mail", "Адамантиновая кольчуга", 1)
+	local.request_equip_slot(
+		_uid_for(local, &"adamantine_chain_mail"), ItemCatalog.Slot.ARMOR
+	)
+	await get_tree().process_frame
+	if not local.is_crit_immune():
+		_fail("adamantine armor should stop critical hits (armor=%s, owned=%d)" % [
+			local.equipment.equipped_def_id(ItemCatalog.Slot.ARMOR, local.inventory),
+			local.inventory.get_item_count(&"adamantine_chain_mail"),
+		])
 
 	local.apply_invisible(60.0, true, true)
 	await get_tree().process_frame

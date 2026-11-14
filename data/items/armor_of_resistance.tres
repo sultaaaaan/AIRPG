@@ -17,6 +17,7 @@ doff_time = "1 минута"
 [sub_resource type="Resource" id="Resource_4un7m"]
 script = ExtResource("3_cdld0")
 requires_attunement = true
+resistances = Array[StringName]([&"fire"])
 
 [sub_resource type="Resource" id="Resource_mhw7r"]
 script = ExtResource("4_e3rm6")
@@ -27,7 +28,7 @@ script = ExtResource("5_h7mjw")
 id = &"armor_of_resistance"
 display_name = "Доспех сопротивления"
 display_name_en = "Armor of Resistance"
-description = "Даёт сопротивление одному типу урона, пока вы носите доспех. Требует настройки. Механика пока не реализована."
+description = "Даёт сопротивление огню, пока вы носите доспех; в прототипе тип фиксирован. Требует настройки."
 category = 1
 subcategory = &"medium"
 tags = Array[StringName]([&"magical"])

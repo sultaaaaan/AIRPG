@@ -1066,8 +1066,15 @@ func modify_incoming_damage(amount: int, damage_type: StringName = &"") -> int:
 	if amount <= 0:
 		return 0
 	var multiplier := abilities.incoming_damage_multiplier()
-	if has_timed_resistance(damage_type) \
-			or equipment.has_resistance(damage_type, inventory):
+	var resistant := has_timed_resistance(damage_type) \
+		or equipment.has_resistance(damage_type, inventory)
+	var vulnerable := equipment.has_vulnerability(damage_type, inventory)
+	if vulnerable and (resistant or multiplier <= 0.5):
+		# Resistance and vulnerability cancel, including Rage resistance.
+		multiplier = 1.0
+	elif vulnerable:
+		multiplier = 2.0
+	elif resistant:
 		multiplier = minf(multiplier, 0.5)
 	if is_invulnerable():
 		multiplier = minf(multiplier, 0.5)
@@ -2013,6 +2020,9 @@ func perform_attack(target: Creature) -> void:
 	# A paralyzed target is automatically critically hit by melee attacks.
 	if melee and target.is_paralyzed():
 		critical = true
+	# Adamantine armor and similar effects turn the critical into a normal hit.
+	if critical and target.is_crit_immune():
+		critical = false
 	# Smite is declared before the hit roll but only spends its slot on a hit.
 	var smite_damage := 0
 	if beast == null and melee and abilities.has_smite():
@@ -2036,7 +2046,9 @@ func perform_attack(target: Creature) -> void:
 			damage += bonus_damage
 	# Charged weapon properties (Staff of Striking/Withering, Sword of Life
 	# Stealing/Sharpness) add damage and may apply self-buffs such as temp HP.
-	var on_hit := _apply_weapon_on_hit(target, natural == 20, critical)
+	var on_hit := _apply_weapon_on_hit(
+		target, natural == 20 and not target.is_crit_immune(), critical
+	)
 	damage += int(on_hit.get("damage", 0))
 	target.receive_damage.rpc(damage)
 	if critical and target is PlayerCharacter:
@@ -2069,6 +2081,10 @@ func _roll_attack_d20(target: Creature) -> int:
 
 func has_feather_fall() -> bool:
 	return equipment.has_feather_fall(inventory)
+
+
+func is_crit_immune() -> bool:
+	return equipment.has_crit_immunity(inventory)
 
 
 func has_status_immunity(condition: StringName) -> bool:

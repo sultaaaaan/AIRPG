@@ -44,6 +44,7 @@ func _initialize() -> void:
 	_smoke_data_only_item_effects()
 	_smoke_temporary_item_buffs()
 	_smoke_movement_items()
+	_smoke_defensive_armor()
 	_smoke_transformations()
 	_smoke_rest_controller()
 	_smoke_weight_and_loot()
@@ -2043,6 +2044,70 @@ func _smoke_movement_items() -> void:
 		5,
 		"eyes of the eagle passive perception bonus"
 	)
+
+
+## D6: adamantine critical immunity, mithral profile, resistance/vulnerability.
+func _smoke_defensive_armor() -> void:
+	var adamantine := ItemDatabase.find(&"adamantine_chain_mail")
+	if adamantine == null or adamantine.magic == null:
+		_fail("D6: adamantine chain mail is missing magic")
+	else:
+		_expect(adamantine.magic.crit_immunity, true, "adamantine stops critical hits")
+
+	var mithral := ItemDatabase.find(&"mithral_chain_mail")
+	if mithral == null or mithral.armor == null:
+		_fail("D6: mithral chain mail is missing armor")
+	else:
+		_expect(mithral.armor.strength_req, 0, "mithral has no strength requirement")
+		_expect(mithral.armor.stealth_disadvantage, false, "mithral has no stealth penalty")
+
+	var resistance := ItemDatabase.find(&"armor_of_resistance")
+	if resistance == null or resistance.magic == null:
+		_fail("D6: armor of resistance is missing magic")
+	else:
+		_expect(&"fire" in resistance.magic.resistances, true, "armor of resistance resists fire")
+
+	var vulnerability := ItemDatabase.find(&"armor_of_vulnerability")
+	if vulnerability == null or vulnerability.magic == null:
+		_fail("D6: armor of vulnerability is missing magic")
+	else:
+		_expect(&"slashing" in vulnerability.magic.resistances, true, "armor resists slashing")
+		_expect(&"piercing" in vulnerability.magic.vulnerabilities, true, "armor vulnerable to piercing")
+		_expect(&"bludgeoning" in vulnerability.magic.vulnerabilities, true, "armor vulnerable to bludgeoning")
+
+	var inventory := Inventory.new()
+	inventory.setup([], 0, 9_000_000)
+	for item_id in [
+		&"adamantine_chain_mail", &"armor_of_resistance", &"armor_of_vulnerability",
+	]:
+		inventory.add_item(item_id, "", 1)
+	var equipment := EquipmentState.new()
+	var fighter := _fighter_context()
+	var adamantine_uid := _uid_of(inventory, &"adamantine_chain_mail")
+	equipment.equip(
+		inventory.find_uid(adamantine_uid), ItemTypes.Slot.ARMOR, inventory, fighter
+	)
+	_expect(equipment.has_crit_immunity(inventory), true, "adamantine crit immunity applies")
+
+	equipment.clear()
+	var resistance_uid := _uid_of(inventory, &"armor_of_resistance")
+	equipment.equip(
+		inventory.find_uid(resistance_uid), ItemTypes.Slot.ARMOR, inventory, fighter
+	)
+	_expect(equipment.has_resistance(&"fire", inventory), false, "resistance armor needs attunement")
+	_expect(equipment.attune(inventory.find_uid(resistance_uid), inventory), true, "resistance armor attuned")
+	_expect(equipment.has_resistance(&"fire", inventory), true, "resistance armor works")
+
+	equipment.clear()
+	var vulnerability_uid := _uid_of(inventory, &"armor_of_vulnerability")
+	equipment.equip(
+		inventory.find_uid(vulnerability_uid), ItemTypes.Slot.ARMOR, inventory, fighter
+	)
+	_expect(equipment.attune(inventory.find_uid(vulnerability_uid), inventory), true, "vulnerability armor attuned")
+	_expect(equipment.has_resistance(&"slashing", inventory), true, "vulnerability armor resists slashing")
+	_expect(equipment.has_vulnerability(&"piercing", inventory), true, "vulnerability armor is pierced")
+	_expect(equipment.has_vulnerability(&"bludgeoning", inventory), true, "vulnerability armor is crushed")
+	_expect(equipment.has_vulnerability(&"fire", inventory), false, "vulnerability armor ignores fire")
 
 
 ## Timed transformation data and the item-effect path used by potions.

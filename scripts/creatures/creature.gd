@@ -1220,6 +1220,11 @@ func has_status_immunity(condition: StringName) -> bool:
 	return has_timed_status_immunity(condition)
 
 
+## Adamantine armor and similar effects.
+func is_crit_immune() -> bool:
+	return false
+
+
 func has_attacker_disadvantage() -> bool:
 	return false
 

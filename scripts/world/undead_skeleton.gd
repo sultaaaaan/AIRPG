@@ -238,6 +238,8 @@ func _attack(target: Creature) -> void:
 		target.notify_combat("Скелет промахнулся: %d против КД %d." % [total, target.armor_class], false)
 		return
 	var critical := natural == 20 or target.is_paralyzed()
+	if critical and target.is_crit_immune():
+		critical = false
 	var damage := damage_bonus
 	var dice := damage_dice * (2 if critical else 1)
 	for _index in dice:

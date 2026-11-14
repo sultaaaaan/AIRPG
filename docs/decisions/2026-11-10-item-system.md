@@ -767,6 +767,10 @@ data/items/*.tres                     # сгенерированные опре�
   максимум `20d6`); клиент отправляет скорость приземления, сервер применяет
   урон. `magic.feather_fall` отменяет его. `passive_perception` пересчитывается
   из `magic.bonuses` при смене экипировки (Eyes of the Eagle).
+- Защита: `MagicProfile.vulnerabilities` удваивает урон, `crit_immunity`
+  отменяет критические попадания (Adamantine), а `is_crit_immune` проверяется
+  в атаках игрока, скелета и призывов. `EquipmentState.has_vulnerability`
+  и `has_crit_immunity` работают только для надетых и настроенных предметов.
 - Пассивные свойства: `MagicProfile.immunities`, `attacker_disadvantage`,
   `initiative_advantage`; `EquipmentState` собирает их с надетых и настроенных
   предметов. Инициатива с преимуществом учитывается CombatManager.

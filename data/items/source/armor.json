@@ -476,6 +476,7 @@
       "requires_attunement": false,
       "charges_max": 0,
       "recharge": "none",
+      "crit_immunity": true,
       "bonuses": []
     }
   },
@@ -907,7 +908,7 @@
     "id": "armor_of_resistance",
     "name": "Доспех сопротивления",
     "name_en": "Armor of Resistance",
-    "description": "Даёт сопротивление одному типу урона, пока вы носите доспех. Требует настройки. Механика пока не реализована.",
+    "description": "Даёт сопротивление огню, пока вы носите доспех; в прототипе тип фиксирован. Требует настройки.",
     "category": "armor",
     "subcategory": "medium",
     "tags": ["magical"],
@@ -930,6 +931,7 @@
       "requires_attunement": true,
       "charges_max": 0,
       "recharge": "none",
+      "resistances": ["fire"],
       "bonuses": []
     }
   },
@@ -937,7 +939,7 @@
     "id": "armor_of_vulnerability",
     "name": "Доспех уязвимости",
     "name_en": "Armor of Vulnerability",
-    "description": "Даёт сопротивление одному из дробящего, колющего или рубящего урона, но накладывает уязвимость к двум другим. Проклят. Требует настройки. Механика пока не реализована.",
+    "description": "Даёт сопротивление рубящему урону, но накладывает уязвимость к дробящему и колющему. В прототипе типы фиксированы. Проклят. Требует настройки.",
     "category": "armor",
     "subcategory": "heavy",
     "tags": ["magical"],
@@ -961,6 +963,8 @@
       "charges_max": 0,
       "recharge": "none",
       "cursed": true,
+      "resistances": ["slashing"],
+      "vulnerabilities": ["piercing", "bludgeoning"],
       "bonuses": []
     }
   }

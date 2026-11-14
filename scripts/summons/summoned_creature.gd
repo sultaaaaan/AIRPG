@@ -262,6 +262,8 @@ func _attack(target: Creature) -> void:
 		return
 
 	var critical := natural == 20 or target.is_paralyzed()
+	if critical and target.is_crit_immune():
+		critical = false
 	var damage := damage_bonus + _roll_damage(critical)
 	damage = target.modify_incoming_damage(damage, damage_type)
 	_apply_damage(target, damage)

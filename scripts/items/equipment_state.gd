@@ -244,6 +244,24 @@ func has_resistance(damage_type: StringName, inventory: Inventory) -> bool:
 	return false
 
 
+## True when any equipped, attuned item makes the wearer vulnerable.
+func has_vulnerability(damage_type: StringName, inventory: Inventory) -> bool:
+	if damage_type == &"":
+		return false
+	for definition in _active_magics(inventory):
+		if damage_type in definition.magic.vulnerabilities:
+			return true
+	return false
+
+
+## Adamantine armor turns critical hits into normal hits.
+func has_crit_immunity(inventory: Inventory) -> bool:
+	for definition in _active_magics(inventory):
+		if definition.magic.crit_immunity:
+			return true
+	return false
+
+
 func has_immunity(condition: StringName, inventory: Inventory) -> bool:
 	for definition in _active_magics(inventory):
 		if condition in definition.magic.immunities:
