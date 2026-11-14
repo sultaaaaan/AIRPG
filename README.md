@@ -296,6 +296,10 @@
   существах и на земле. Necklace of Adaptation даёт дыхание под водой,
   Rod of Alertness — преимущество на инициативу и +5 к пассивному Восприятию,
   Trident of Fish Command накладывает «Дружбу с животными» только на зверей.
+- Высокоуровневые: Ring of Resistance даёт сопротивление огню, Rod of
+  Resurrection лечит за 1 из 5 зарядов, Ring of Animal Influence накладывает
+  «Дружбу с животными», Robe of the Archmagi даёт КД 15 + Ловкость и +2 к КС
+  заклинаний, Ring of Djinni Summoning призывает джинна на 1 час.
 - Защита: Adamantine Chain Mail отменяет критические попадания, Armor of
   Resistance даёт сопротивление огню, Armor of Vulnerability — сопротивление
   рубящему и уязвимость к дробящему/колющему (уязвимость удваивает урон,

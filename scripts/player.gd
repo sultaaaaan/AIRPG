@@ -1042,7 +1042,8 @@ func _resolve_divine_spark(ability: AbilityData, amount: int, target: Creature =
 
 func spell_save_dc_for(ability: AbilityData) -> int:
 	var ability_key := ability.dc_ability if ability.dc_ability != &"" else &"wisdom"
-	return 8 + proficiency_bonus_value + ability_modifier_for(ability_key)
+	return 8 + proficiency_bonus_value + ability_modifier_for(ability_key) \
+		+ equipment.total_bonus(&"spell_save_dc", inventory, _equipment_context())
 
 
 ## Every undead within the ability's range.

@@ -266,6 +266,32 @@ func _ready() -> void:
 		await get_tree().process_frame
 		_expect(service.total_active(), 0, "elemental gem summon is cleaned up")
 
+	# --- Ring of Djinni Summoning: one legendary ally --------------------
+	local.server_add_item(&"ring_of_djinni_summoning", "Кольцо вызова джинна", 1)
+	var djinni_uid := _uid_for(local, &"ring_of_djinni_summoning")
+	var djinni_instance := local.inventory.find_uid(djinni_uid)
+	if djinni_instance == null:
+		_fail("ring of djinni summoning was not added")
+	else:
+		if not local.equipment.attune(djinni_instance, local.inventory):
+			_fail("ring of djinni summoning should attune")
+		if not local.use_item(djinni_uid, null):
+			_fail("ring of djinni summoning should summon")
+		await get_tree().process_frame
+		await get_tree().process_frame
+		var djinni := _first_summon()
+		if djinni == null:
+			_fail("ring of djinni summoning created no ally")
+		else:
+			_expect(djinni.display_name, "Джинн", "djinni name")
+			_expect(djinni.max_hp, 161, "djinni HP")
+			_expect(djinni.armor_class, 17, "djinni AC")
+			_expect(djinni.innate_fly_speed_ft, 90, "djinni fly speed")
+			_expect(djinni_instance.charges, 0, "djinni ring spends its charge")
+			service.despawn_for_owner(local, &"test")
+			await get_tree().process_frame
+			_expect(service.total_active(), 0, "djinni is cleaned up")
+
 	_finish()
 
 

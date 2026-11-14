@@ -781,6 +781,11 @@ data/items/*.tres                     # сгенерированные опре�
   сообщает дистанцию; `detect_magic` сканирует инвентари существ и
   `ItemPickup` на земле. `condition` понимает `requires_kind` (Trident of Fish
   Command), а `save_dc`/`save_ability` уже применяются к состояниям.
+- Высокоуровневые: `MagicProfile.unarmored_ac_base` даёт Robe of the Archmagi
+  КД 15 + Ловкость без доспеха; `spell_save_dc` из `magic.bonuses`
+  прибавляется в `spell_save_dc_for`. `Rod of Resurrection` использует
+  `spell: heal`, а `Ring of Djinni Summoning` — обычный `summon`-профиль
+  с джинном на 1 час и одним зарядом в день.
 - Пассивные свойства: `MagicProfile.immunities`, `attacker_disadvantage`,
   `initiative_advantage`; `EquipmentState` собирает их с надетых и настроенных
   предметов. Инициатива с преимуществом учитывается CombatManager.

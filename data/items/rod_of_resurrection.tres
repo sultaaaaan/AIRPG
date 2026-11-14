@@ -1,30 +1,43 @@
 [gd_resource type="Resource" script_class="ItemDefinition" format=3]
 
-[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_7wklr"]
-[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_fkegu"]
-[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_ep5al"]
-[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_pv15y"]
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_fkegu"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_ep5al"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_pv15y"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_bjqlp"]
+[ext_resource type="Script" path="res://scripts/items/item_use_profile.gd" id="5_s5ddk"]
 
-[sub_resource type="Resource" id="Resource_bjqlp"]
-script = ExtResource("2_fkegu")
+[sub_resource type="Resource" id="Resource_78agp"]
+script = ExtResource("2_ep5al")
 requires_attunement = true
 charges_max = 5
 recharge = 1
 
-[sub_resource type="Resource" id="Resource_s5ddk"]
-script = ExtResource("3_ep5al")
+[sub_resource type="Resource" id="Resource_mp70l"]
+script = ExtResource("3_pv15y")
+
+[sub_resource type="Resource" id="Resource_aqtuu"]
+script = ExtResource("5_s5ddk")
+target = 1
+effects = Array[Dictionary]([{
+"spell": "heal",
+"type": "spell"
+}])
+consumes = false
+charges_cost = 1
+range_ft = 5
 
 [resource]
-script = ExtResource("4_pv15y")
+script = ExtResource("4_bjqlp")
 id = &"rod_of_resurrection"
 display_name = "Стержень воскрешения"
 display_name_en = "Rod of Resurrection"
-description = "5 зарядов, 1 восстанавливается на рассвете. Позволяет наложить «Лечение» (1 заряд) или «Воскрешение» (5 зарядов). Требует настройки. Механика пока не реализована."
+description = "5 зарядов, 1 восстанавливается на рассвете. «Лечение» стоит 1 заряд; «Воскрешение» пока не моделируется. Требует настройки."
 category = 3
 subcategory = &"rod"
 tags = Array[StringName]([&"magical"])
 rarity = 4
 weight_lb = 2.0
 value_cp = 20000000
-requirements = SubResource("Resource_s5ddk")
-magic = SubResource("Resource_bjqlp")
+requirements = SubResource("Resource_mp70l")
+use = SubResource("Resource_aqtuu")
+magic = SubResource("Resource_78agp")

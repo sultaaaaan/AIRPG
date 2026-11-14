@@ -47,6 +47,7 @@ func _initialize() -> void:
 	_smoke_defensive_armor()
 	_smoke_water_and_climb_items()
 	_smoke_detection_items()
+	_smoke_high_tier_items()
 	_smoke_transformations()
 	_smoke_rest_controller()
 	_smoke_weight_and_loot()
@@ -2357,6 +2358,93 @@ func _smoke_detection_items() -> void:
 	caster.free()
 	beast.free()
 	humanoid.free()
+
+
+## D7: high-tier items that reuse resistance, healing, summon and AC/DC data.
+func _smoke_high_tier_items() -> void:
+	var resistance := ItemDatabase.find(&"ring_of_resistance")
+	if resistance == null or resistance.magic == null:
+		_fail("D7: ring_of_resistance is missing magic")
+	else:
+		_expect(&"fire" in resistance.magic.resistances, true, "ring of resistance resists fire")
+
+	var resurrection := ItemDatabase.find(&"rod_of_resurrection")
+	if resurrection == null or resurrection.use == null or resurrection.magic == null:
+		_fail("D7: rod_of_resurrection is missing use or magic")
+	else:
+		_expect(resurrection.magic.charges_max, 5, "rod of resurrection charges")
+		_expect(resurrection.use.charges_cost, 1, "rod heal cost")
+		_expect(resurrection.use.effects.size(), 1, "rod has one effect")
+		if resurrection.use.effects.size() == 1:
+			_expect(
+				StringName(str(resurrection.use.effects[0].get("spell", ""))),
+				&"heal",
+				"rod casts heal"
+			)
+
+	var animals := ItemDatabase.find(&"ring_of_animal_influence")
+	if animals == null or animals.use == null or animals.magic == null:
+		_fail("D7: ring_of_animal_influence is missing use or magic")
+	else:
+		_expect(animals.magic.charges_max, 3, "animal ring charges")
+		_expect(animals.use.charges_cost, 1, "animal ring cost")
+		if animals.use.effects.size() == 1:
+			var effect := animals.use.effects[0]
+			_expect(StringName(str(effect.get("spell", ""))), &"animal_friendship", "animal ring spell")
+			_expect(StringName(str(effect.get("requires_kind", ""))), &"beast", "animal ring targets beasts")
+			_expect(int(effect.get("save_dc", 0)), 13, "animal ring save DC")
+
+	var robe := ItemDatabase.find(&"robe_of_the_archmagi")
+	if robe == null or robe.magic == null:
+		_fail("D7: robe_of_the_archmagi is missing magic")
+	else:
+		_expect(robe.magic.unarmored_ac_base, 15, "robe base AC")
+		var dc_bonus := 0
+		for bonus in robe.magic.bonuses:
+			if bonus != null and bonus.stat == &"spell_save_dc":
+				dc_bonus = bonus.value
+		_expect(dc_bonus, 2, "robe spell save DC bonus")
+
+	var djinni := ItemDatabase.find(&"ring_of_djinni_summoning")
+	if djinni == null or djinni.summon == null or djinni.use == null:
+		_fail("D7: ring_of_djinni_summoning is missing summon or use")
+	else:
+		_expect(djinni.use.charges_cost, 1, "djinni ring cost")
+		_expect(djinni.summon.max_active, 1, "one djinni at a time")
+		_expect(djinni.summon.stat_int(&"max_hp", 0), 161, "djinni HP")
+		_expect(djinni.summon.stat_int(&"armor_class", 0), 17, "djinni AC")
+		_expect(djinni.summon.stat_int(&"fly_speed_ft", 0), 90, "djinni fly speed")
+
+	var inventory := Inventory.new()
+	inventory.setup([], 0, 9_000_000)
+	inventory.add_item(&"robe_of_the_archmagi", "", 1)
+	inventory.add_item(&"ring_of_resistance", "", 1)
+	var equipment := EquipmentState.new()
+	var fighter := _fighter_context()
+	var robe_uid := _uid_of(inventory, &"robe_of_the_archmagi")
+	equipment.equip(
+		inventory.find_uid(robe_uid), ItemTypes.Slot.CLOTHING, inventory, fighter
+	)
+	_expect(equipment.attune(inventory.find_uid(robe_uid), inventory), true, "robe attuned")
+	_expect(
+		equipment.armor_class(2, 0, true, inventory, fighter),
+		17,
+		"robe gives 15 + Dex AC"
+	)
+	_expect(
+		equipment.total_bonus(&"spell_save_dc", inventory, fighter),
+		2,
+		"robe spell save DC bonus applies"
+	)
+
+	var ring_equipment := EquipmentState.new()
+	ring_equipment.equip(
+		inventory.find_uid(_uid_of(inventory, &"ring_of_resistance")),
+		ItemTypes.Slot.RING_1,
+		inventory,
+		fighter
+	)
+	_expect(ring_equipment.has_resistance(&"fire", inventory), true, "ring resistance applies")
 
 
 ## Timed transformation data and the item-effect path used by potions.

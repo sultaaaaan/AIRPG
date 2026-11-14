@@ -340,6 +340,14 @@ func speed_floor_ft(inventory: Inventory) -> int:
 	return best
 
 
+func _unarmored_ac_base(inventory: Inventory) -> int:
+	var best := 0
+	for definition in _active_magics(inventory):
+		if definition.magic.unarmored_ac_base > best:
+			best = definition.magic.unarmored_ac_base
+	return best
+
+
 ## Equipped, attuned magic definitions in slot order.
 func _active_magics(inventory: Inventory) -> Array[ItemDefinition]:
 	var out: Array[ItemDefinition] = []
@@ -379,6 +387,10 @@ func armor_class(
 		unarmored_modifier,
 		allows_shield
 	)
+	var magic_unarmored := _unarmored_ac_base(inventory)
+	if magic_unarmored > 0 and not ItemCatalog.is_body_armor(armor_id):
+		var shield_bonus := 2 if has_shield else 0
+		base = maxi(base, magic_unarmored + dex_modifier + shield_bonus)
 	var condition_penalty := 0
 	if armor_instance != null and armor_instance.condition == ItemTypes.Condition.DAMAGED:
 		condition_penalty += 1

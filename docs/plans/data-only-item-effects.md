@@ -1,6 +1,6 @@
 # Handoff — data-only effects of items
 
-Статус на 2026-11-14: батчи **D1–D4b** закрыты, **D5** и **D6** закрыты частично. В SRD-манифесте по-прежнему
+Статус на 2026-11-14: батчи **D1–D4b** закрыты, **D5–D7** закрыты частично. В SRD-манифесте по-прежнему
 **446 предметов / 428 covered / 0 pending**; работа идёт не над новым контентом,
 а над механикой уже существующих предметов.
 
@@ -13,7 +13,7 @@
 Описание такого предмета обычно заканчивается словами «Механика пока не
 реализована».
 
-Сейчас таких магических предметов **49**. Обычное оружие и броня без магии в
+Сейчас таких магических предметов **44**. Обычное оружие и броня без магии в
 этот счёт не входят: у них механика задаётся профилями `weapon`/`armor`.
 `mithral_chain_mail` тоже считается закрытым: его свойства уже заданы
 `ArmorProfile`.
@@ -178,18 +178,30 @@
   дальнобойные атакующие и отдельный контекст «дальнобойная атака»; сейчас
   дальнобойных монстров нет.
 
-### D7. Высокоуровневые предметы (10+ предметов)
+### D7. Высокоуровневые предметы — ✅ частично закрыто
 
-`ring_of_resistance` и `armor_of_resistance` (выбор типа урона),
-`ring_of_djinni_summoning`, `ring_of_shooting_stars`,
-`ring_of_elemental_command`, `ring_of_spell_storing`,
-`ring_of_three_wishes`, `rod_of_resurrection`, `rod_of_security`,
-`staff_of_swarming_insects`, `dragon_orb`, `robe_of_the_archmagi`,
-`talisman_of_pure_good`, `talisman_of_ultimate_evil`,
-`sphere_of_annihilation`, `talisman_of_the_sphere`, `mysterious_deck`.
+Сделано:
 
-Здесь нужны выбор эффекта, «Желание», воскрешение, разлом и таблицы карт.
-Их лучше делать после мастера мира или отдельными большими срезами.
+- `ring_of_resistance` — сопротивление огню (тип фиксирован в прототипе).
+- `rod_of_resurrection` — «Лечение» за 1 из 5 зарядов; «Воскрешение» пока не
+  моделируется.
+- `ring_of_animal_influence` — «Дружба с животными» (СЛ 13) на зверя; «Страх»
+  и «Разговор с животными» пока не моделируются.
+- `robe_of_the_archmagi` — без доспеха КД 15 + Ловкость и +2 к КС заклинаний;
+  преимущество на спасброски от магии и +2 к атаке заклинаний пока не
+  моделируются.
+- `ring_of_djinni_summoning` — призывает джинна (161 HP, КД 17, полёт 90) на
+  1 час; 1 заряд в день, концентрация и 24-часовой кулдаун упрощены.
+
+Осталось:
+
+- `ring_of_shooting_stars`, `ring_of_elemental_command`,
+  `ring_of_spell_storing`, `ring_of_three_wishes` — выбор режима/заклинаний;
+- `rod_of_security`, `staff_of_swarming_insects`, `dragon_orb`,
+  `talisman_of_pure_good`, `talisman_of_ultimate_evil`,
+  `sphere_of_annihilation`, `talisman_of_the_sphere`, `mysterious_deck` —
+  большие отдельные срезы (демиплан, разлом, карты, ауры);
+- `armor_of_resistance` уже закрыт в D6.
 
 ## Правила батча
 

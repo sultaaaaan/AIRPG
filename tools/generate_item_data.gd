@@ -254,6 +254,7 @@ func _magic(value: Dictionary, item_id: StringName) -> MagicProfile:
 	out.water_breathing = bool(value.get("water_breathing", false))
 	out.darkvision_bonus_ft = int(value.get("darkvision_bonus_ft", 0))
 	out.speed_floor_ft = int(value.get("speed_floor_ft", 0))
+	out.unarmored_ac_base = int(value.get("unarmored_ac_base", 0))
 
 	var bonuses: Array[BonusEntry] = []
 	for raw in value.get("bonuses", []):

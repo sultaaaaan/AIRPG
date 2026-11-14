@@ -337,8 +337,10 @@ godot --headless --path . res://tools/UiSmoke.tscn
   `necklace_of_adaptation`, `rod_of_alertness`, `trident_of_fish_command`.
   D6 (частично): `adamantine_chain_mail`, `mithral_chain_mail`,
   `armor_of_resistance`, `armor_of_vulnerability`, уязвимость и иммунитет
-  к критам. Осталось 49 data-only магических предмета, разбитых на D7 и
-  остатки D5/D6 в `docs/plans/data-only-item-effects.md`.
+  к критам. D7 (частично): `ring_of_resistance`, `rod_of_resurrection`,
+  `ring_of_animal_influence`, `robe_of_the_archmagi`,
+  `ring_of_djinni_summoning`. Осталось 44 data-only магических предмета,
+  разбитых на остатки D5–D7 в `docs/plans/data-only-item-effects.md`.
 - Дальше: добивать data-only предметы по плану, добавлять новые
   заклинания в каталог и балансировать существующие эффекты.
 - Тесты: `validate_data.gd` проверяет данные сопротивлений, невидимость, полёт,

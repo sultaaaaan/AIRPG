@@ -480,7 +480,7 @@
     "id": "ring_of_animal_influence",
     "name": "Кольцо влияния на животных",
     "name_en": "Ring of Animal Influence",
-    "description": "3 заряда, восстановление 1d3 на рассвете. Позволяет наложить «Дружбу с животными», «Страх» (только звери) или «Разговор с животными», СЛ 13. Механика пока не реализована.",
+    "description": "3 заряда, восстановление 1d3 на рассвете. Позволяет наложить «Дружбу с животными» (СЛ 13) на зверя; «Страх» и «Разговор с животными» пока не моделируются.",
     "category": "magic_item",
     "subcategory": "ring",
     "tags": ["magical"],
@@ -490,6 +490,22 @@
     "max_stack": 1,
     "equip_slots": ["ring_1", "ring_2"],
     "requirements": { "proficiency": [] },
+    "use": {
+      "action": "action",
+      "target": "creature",
+      "range_ft": 30,
+      "effects": [
+        {
+          "type": "spell",
+          "spell": "animal_friendship",
+          "save_dc": 13,
+          "save_ability": "wisdom",
+          "requires_kind": "beast"
+        }
+      ],
+      "consumes": false,
+      "charges_cost": 1
+    },
     "magic": {
       "requires_attunement": false,
       "charges_max": 3,
@@ -578,7 +594,7 @@
     "id": "ring_of_djinni_summoning",
     "name": "Кольцо вызова джинна",
     "name_en": "Ring of Djinni Summoning",
-    "description": "Действием магии вызывает джинна на срок до 1 часа при концентрации. После ухода джинна нельзя вызывать 24 часа. Требует настройки. Механика пока не реализована.",
+    "description": "1 заряд, восстановление на рассвете. Действием вызывает джинна на 1 час. Концентрация и 24-часовой кулдаун упрощены. Требует настройки.",
     "category": "magic_item",
     "subcategory": "ring",
     "tags": ["magical"],
@@ -588,10 +604,41 @@
     "max_stack": 1,
     "equip_slots": ["ring_1", "ring_2"],
     "requirements": { "proficiency": [] },
+    "use": {
+      "action": "action",
+      "target": "self",
+      "effects": [],
+      "consumes": false,
+      "charges_cost": 1
+    },
+    "summon": {
+      "scene": "res://scenes/summons/SummonedBeast.tscn",
+      "display_name": "Джинн",
+      "duration_sec": 3600.0,
+      "max_active": 1,
+      "spawn_count": 1,
+      "faction": "players",
+      "controllable": false,
+      "despawn_on_death": true,
+      "stats": {
+        "creature_kind": "elemental",
+        "max_hp": 161,
+        "armor_class": 17,
+        "speed_ft": 30,
+        "fly_speed_ft": 90,
+        "attack_bonus": 7,
+        "damage_dice": "2d6",
+        "damage_bonus": 4,
+        "damage_type": "slashing",
+        "reach_ft": 5,
+        "level": 11,
+        "initiative_bonus": 2
+      }
+    },
     "magic": {
       "requires_attunement": true,
-      "charges_max": 0,
-      "recharge": "none",
+      "charges_max": 1,
+      "recharge": "dawn",
       "bonuses": []
     }
   },
@@ -770,7 +817,7 @@
     "id": "ring_of_resistance",
     "name": "Кольцо сопротивления",
     "name_en": "Ring of Resistance",
-    "description": "Даёт сопротивление одному типу урона; тип определяет камень в кольце. Настройка не требуется. Механика пока не реализована.",
+    "description": "Даёт сопротивление огню; в прототипе тип фиксирован. Настройка не требуется.",
     "category": "magic_item",
     "subcategory": "ring",
     "tags": ["magical"],
@@ -784,6 +831,7 @@
       "requires_attunement": false,
       "charges_max": 0,
       "recharge": "none",
+      "resistances": ["fire"],
       "bonuses": []
     }
   },
@@ -1976,7 +2024,7 @@
     "id": "rod_of_resurrection",
     "name": "Стержень воскрешения",
     "name_en": "Rod of Resurrection",
-    "description": "5 зарядов, 1 восстанавливается на рассвете. Позволяет наложить «Лечение» (1 заряд) или «Воскрешение» (5 зарядов). Требует настройки. Механика пока не реализована.",
+    "description": "5 зарядов, 1 восстанавливается на рассвете. «Лечение» стоит 1 заряд; «Воскрешение» пока не моделируется. Требует настройки.",
     "category": "magic_item",
     "subcategory": "rod",
     "tags": ["magical"],
@@ -1986,6 +2034,16 @@
     "max_stack": 1,
     "equip_slots": [],
     "requirements": { "proficiency": [] },
+    "use": {
+      "action": "action",
+      "target": "creature",
+      "range_ft": 5,
+      "effects": [
+        { "type": "spell", "spell": "heal" }
+      ],
+      "consumes": false,
+      "charges_cost": 1
+    },
     "magic": {
       "requires_attunement": true,
       "charges_max": 5,
@@ -2938,7 +2996,7 @@
     "id": "robe_of_the_archmagi",
     "name": "Мантия архимага",
     "name_en": "Robe of the Archmagi",
-    "description": "Без доспеха базовый КД 15 + Ловкость; преимущество на спасброски от магии; +2 к КС и атаке заклинаний. Требует настройки. Механика пока не реализована.",
+    "description": "Без доспеха базовый КД 15 + Ловкость; +2 к КС заклинаний. Преимущество на спасброски от магии и +2 к атаке заклинаний пока не моделируются. Требует настройки.",
     "category": "magic_item",
     "subcategory": "wondrous",
     "tags": ["magical"],
@@ -2952,7 +3010,10 @@
       "requires_attunement": true,
       "charges_max": 0,
       "recharge": "none",
-      "bonuses": []
+      "unarmored_ac_base": 15,
+      "bonuses": [
+        { "stat": "spell_save_dc", "value": 2 }
+      ]
     }
   },
   {

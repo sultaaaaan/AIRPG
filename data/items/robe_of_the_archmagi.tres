@@ -6,10 +6,18 @@
 [ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_ql0ba"]
 
 [sub_resource type="Resource" id="Resource_b8g0w"]
-script = ExtResource("2_uyegj")
-requires_attunement = true
+script = ExtResource("1_tuemk")
+stat = &"spell_save_dc"
+value = 2
+source = &"robe_of_the_archmagi"
 
 [sub_resource type="Resource" id="Resource_ksjxw"]
+script = ExtResource("2_uyegj")
+requires_attunement = true
+bonuses = Array[ExtResource("1_tuemk")]([SubResource("Resource_b8g0w")])
+unarmored_ac_base = 15
+
+[sub_resource type="Resource" id="Resource_0sgu0"]
 script = ExtResource("3_0rbf1")
 
 [resource]
@@ -17,7 +25,7 @@ script = ExtResource("4_ql0ba")
 id = &"robe_of_the_archmagi"
 display_name = "Мантия архимага"
 display_name_en = "Robe of the Archmagi"
-description = "Без доспеха базовый КД 15 + Ловкость; преимущество на спасброски от магии; +2 к КС и атаке заклинаний. Требует настройки. Механика пока не реализована."
+description = "Без доспеха базовый КД 15 + Ловкость; +2 к КС заклинаний. Преимущество на спасброски от магии и +2 к атаке заклинаний пока не моделируются. Требует настройки."
 category = 3
 subcategory = &"wondrous"
 tags = Array[StringName]([&"magical"])
@@ -25,5 +33,5 @@ rarity = 4
 weight_lb = 2.0
 value_cp = 20000000
 equip_slots = Array[int]([9])
-requirements = SubResource("Resource_ksjxw")
-magic = SubResource("Resource_b8g0w")
+requirements = SubResource("Resource_0sgu0")
+magic = SubResource("Resource_ksjxw")

@@ -67,6 +67,8 @@ const KNOWN_ON_HIT_TRIGGERS := [&"hit", &"crit"]
 @export var water_breathing: bool = false
 @export var darkvision_bonus_ft: int = 0
 @export var speed_floor_ft: int = 0
+## Robe of the Archmagi: base AC while not wearing body armor, before Dex.
+@export var unarmored_ac_base: int = 0
 
 
 func validate() -> PackedStringArray:
@@ -107,6 +109,8 @@ func validate() -> PackedStringArray:
 		problems.append("magic.darkvision_bonus_ft cannot be negative")
 	if speed_floor_ft < 0:
 		problems.append("magic.speed_floor_ft cannot be negative")
+	if unarmored_ac_base < 0:
+		problems.append("magic.unarmored_ac_base cannot be negative")
 	if on_hit_charge_cost < 0:
 		problems.append("magic.on_hit_charge_cost cannot be negative")
 	if on_hit_max_charges < 0:

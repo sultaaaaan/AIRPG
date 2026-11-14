@@ -7,6 +7,7 @@
 
 [sub_resource type="Resource" id="Resource_epym3"]
 script = ExtResource("2_ymira")
+resistances = Array[StringName]([&"fire"])
 
 [sub_resource type="Resource" id="Resource_mmgv2"]
 script = ExtResource("3_jwdqw")
@@ -16,7 +17,7 @@ script = ExtResource("4_y0o7e")
 id = &"ring_of_resistance"
 display_name = "Кольцо сопротивления"
 display_name_en = "Ring of Resistance"
-description = "Даёт сопротивление одному типу урона; тип определяет камень в кольце. Настройка не требуется. Механика пока не реализована."
+description = "Даёт сопротивление огню; в прототипе тип фиксирован. Настройка не требуется."
 category = 3
 subcategory = &"ring"
 tags = Array[StringName]([&"magical"])

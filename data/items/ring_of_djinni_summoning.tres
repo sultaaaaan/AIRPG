@@ -1,23 +1,50 @@
 [gd_resource type="Resource" script_class="ItemDefinition" format=3]
 
-[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_6qtqx"]
-[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_bktc4"]
-[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_gtb12"]
-[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_onveg"]
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_gtb12"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_onveg"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_36e1i"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_tv6f7"]
+[ext_resource type="Script" path="res://scripts/summons/summon_profile.gd" id="5_u3qlk"]
+[ext_resource type="Script" path="res://scripts/items/item_use_profile.gd" id="6_y3j5y"]
 
-[sub_resource type="Resource" id="Resource_36e1i"]
-script = ExtResource("2_bktc4")
+[sub_resource type="Resource" id="Resource_tjmg1"]
+script = ExtResource("2_onveg")
 requires_attunement = true
+charges_max = 1
+recharge = 1
 
-[sub_resource type="Resource" id="Resource_tv6f7"]
-script = ExtResource("3_gtb12")
+[sub_resource type="Resource" id="Resource_tpfau"]
+script = ExtResource("3_36e1i")
+
+[sub_resource type="Resource" id="Resource_qkfi4"]
+script = ExtResource("5_u3qlk")
+display_name = "Джинн"
+stats = {
+"armor_class": 17.0,
+"attack_bonus": 7.0,
+"creature_kind": "elemental",
+"damage_bonus": 4.0,
+"damage_dice": "2d6",
+"damage_type": "slashing",
+"fly_speed_ft": 90.0,
+"initiative_bonus": 2.0,
+"level": 11.0,
+"max_hp": 161.0,
+"reach_ft": 5.0,
+"speed_ft": 30.0
+}
+
+[sub_resource type="Resource" id="Resource_unesi"]
+script = ExtResource("6_y3j5y")
+consumes = false
+charges_cost = 1
 
 [resource]
-script = ExtResource("4_onveg")
+script = ExtResource("4_tv6f7")
 id = &"ring_of_djinni_summoning"
 display_name = "Кольцо вызова джинна"
 display_name_en = "Ring of Djinni Summoning"
-description = "Действием магии вызывает джинна на срок до 1 часа при концентрации. После ухода джинна нельзя вызывать 24 часа. Требует настройки. Механика пока не реализована."
+description = "1 заряд, восстановление на рассвете. Действием вызывает джинна на 1 час. Концентрация и 24-часовой кулдаун упрощены. Требует настройки."
 category = 3
 subcategory = &"ring"
 tags = Array[StringName]([&"magical"])
@@ -25,5 +52,7 @@ rarity = 4
 weight_lb = 0.1
 value_cp = 20000000
 equip_slots = Array[int]([7, 8])
-requirements = SubResource("Resource_tv6f7")
-magic = SubResource("Resource_36e1i")
+requirements = SubResource("Resource_tpfau")
+use = SubResource("Resource_unesi")
+magic = SubResource("Resource_tjmg1")
+summon = SubResource("Resource_qkfi4")
