@@ -1,11 +1,11 @@
 # Handoff — summons and transformations
 
-Статус на 2026-11-14: предметы SRD закрыты (**445 определений, 427 covered,
+Статус на 2026-11-14: предметы SRD закрыты (**446 определений, 428 covered,
 0 pending**), текущая `Game.tscn` — тестовый полигон механик. Скелет на спавне
-убран; `CombatFlowSmoke` создаёт его сам. **S1, S2, S3a, S3b, T1, T2 и T3
-закрыты**: `staff_of_the_python`, `bag_of_tricks`, `elemental_gem` и девять
-фигурок создают союзников через `SummonService`, зелья дают газообразную
-форму/рост/уменьшение, жезл и свиток — полный Polymorph.
+убран; `CombatFlowSmoke` создаёт его сам. **S1, S2, S3a, S3b, S3c, T1, T2 и T3
+закрыты**: `staff_of_the_python`, `bag_of_tricks`, `elemental_gem`, девять
+фигурок и сумка бобов создают союзников через `SummonService`, зелья дают
+газообразную форму/рост/уменьшение, жезл и свиток — полный Polymorph.
 
 Оставшиеся этапы — в `docs/plans/remaining-stages.md`.
 
@@ -55,15 +55,17 @@
 - `spell`-алиасы через `SpellEffectCatalog`;
 - бонусные кости оружия;
 - пассивные `immunities`, `attacker_disadvantage`, `initiative_advantage`;
-- призыв союзников через `summon`-профиль: `staff_of_the_python`, `bag_of_tricks`;
+- призыв союзников через `summon`-профиль: `staff_of_the_python`, `bag_of_tricks`,
+  девять фигурок и триент из `bag_of_beans`;
+- случайные таблицы предметов через `RandomEffectTable`: `bag_of_beans` бросает
+  d100 и разрешает исходы текстом, эффектами или призывом;
 - врождённый полёт призывов через `Creature.innate_fly_speed_ft` и
   `fly_speed_ft` в статблоке: фигурки и воздушный элементаль парят над землёй.
 
 ### Чего ещё нет
 
-- призывов из бобов (S3c);
-- превращений и смены статблока;
 - ручного управления призывами игроком;
+- полной механики остальных исходов Bag of Beans;
 - полноценного мастера мира (это позже, после механик).
 
 ---
@@ -206,10 +208,12 @@ S1 реализован именно так: `ItemDefinition.summon` храни�
   расходуется при использовании.
 - 9 фигурок чудесной силы — фиксированные статблоки, один заряд до рассвета,
   не расходуются; Golden Lions создают пару одним использованием.
+- `bag_of_beans` — 9 зарядов, d100-таблица SRD; триент (11–20) создаётся через
+  `SummonService`, остальные исходы сообщаются текстом; сажать можно только на
+  земле.
 
 Позже добавить (сейчас отсутствуют):
 
-- `bag_of_beans`;
 - `robe_of_useful_items`;
 - `bag_of_devouring`.
 
@@ -229,6 +233,8 @@ S1 реализован именно так: `ItemDefinition.summon` храни�
 - данные `SummonProfile` валидируются в `validate_data`.
 - `FigurineSmoke`: заряд до рассвета, переиспользование, пара Golden Lions и
   возврат заряда длинным отдыхом.
+- `BagOfBeansSmoke`: бросок d100, триент, data-only исход, посадка только на
+  земле и конечные заряды.
 
 Мультиплеерный тест — по возможности отдельно (два peer'а), иначе проверить
 payload/spawn-функцию без реальной сети.
@@ -367,9 +373,9 @@ T1 реализован: профили лежат в `data/transformations/` и
    Самый маленький вертикальный срез. Спавн, бой, таймер, деспавн.
 2. ✅ **S2. Bag of Tricks.**
    Случайная таблица, 3 использования в день, несколько вариантов статов.
-3. 🟡 **S3. Дополнительные призывы.**
+3. ✅ **S3. Дополнительные призывы.**
    Figurine, Elemental Gem, Bag of Beans — контент после отладки сервиса.
-   Elemental Gem и Figurine закрыты; Bag of Beans остаётся.
+   Elemental Gem, Figurine и Bag of Beans закрыты.
 4. ✅ **T1. Gaseous Form.**
    Простой статус без замены статблока.
 5. ✅ **T2. Growth / Diminution.**
@@ -431,6 +437,12 @@ T1 реализован: профили лежат в `data/transformations/` и
 
 & 'H:\Godot\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe' `
   --headless --path . res://tools/SummonSmoke.tscn
+
+& 'H:\Godot\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe' `
+  --headless --path . res://tools/FigurineSmoke.tscn
+
+& 'H:\Godot\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe' `
+  --headless --path . res://tools/BagOfBeansSmoke.tscn
 
 & 'H:\Godot\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe' `
   --headless --path . res://tools/TransformationSmoke.tscn

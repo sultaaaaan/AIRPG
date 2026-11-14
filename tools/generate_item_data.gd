@@ -114,6 +114,8 @@ func _build_definition(data: Dictionary) -> ItemDefinition:
 		definition.use = _use(data["use"])
 	if data.get("summon") is Dictionary:
 		definition.summon = _summon(data["summon"], item_id)
+	if data.get("random_effect") is Dictionary:
+		definition.random_effect = _random_effect(data["random_effect"])
 	if data.get("magic") is Dictionary:
 		var magic_data: Dictionary = data["magic"]
 		definition.magic = _magic(magic_data, definition.id)
@@ -219,6 +221,7 @@ func _use(value: Dictionary) -> ItemUseProfile:
 	out.range_ft = int(value.get("range_ft", 0))
 	out.spell_level = int(value.get("spell_level", 0))
 	out.save_dc = int(value.get("save_dc", 0))
+	out.requires_ground = bool(value.get("requires_ground", false))
 	return out
 
 
@@ -274,6 +277,26 @@ func _summon(value: Dictionary, _item_id: StringName) -> SummonProfile:
 	var stats: Variant = value.get("stats", {})
 	out.stats = stats.duplicate(true) if stats is Dictionary else {}
 	out.random_table = _dictionary_array(value.get("random_table", []))
+	return out
+
+
+func _random_effect(value: Dictionary) -> RandomEffectTable:
+	var out := RandomEffectTable.new()
+	out.dice = str(value.get("dice", "1d100"))
+	out.fallback_text = str(value.get("fallback_text", "Эффект пока не механизирован."))
+	var entries: Array[RandomEffectEntry] = []
+	for raw in value.get("entries", []):
+		if not (raw is Dictionary):
+			continue
+		var entry := RandomEffectEntry.new()
+		entry.min_roll = int(raw.get("min", 1))
+		entry.max_roll = int(raw.get("max", 1))
+		entry.text = str(raw.get("text", ""))
+		entry.effects = _dictionary_array(raw.get("effects", []))
+		if raw.get("summon") is Dictionary:
+			entry.summon = _summon(raw["summon"], &"")
+		entries.append(entry)
+	out.entries = entries
 	return out
 
 

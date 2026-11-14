@@ -10,6 +10,8 @@ extends Resource
 @export var range_ft: int = 0
 @export var spell_level: int = 0
 @export var save_dc: int = 0
+## True when the item must be used from the ground (planting, burying, etc.).
+@export var requires_ground: bool = false
 
 
 func validate() -> PackedStringArray:

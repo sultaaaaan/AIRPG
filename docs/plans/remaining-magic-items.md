@@ -1,12 +1,12 @@
 # Handoff — remaining magic items
 
-Статус на 2026-11-14: **445 предметов**, SRD-манифест **427 covered / 0 pending**.
+Статус на 2026-11-14: **446 предметов**, SRD-манифест **428 covered / 0 pending**.
 Все под-батчи SRD закрыты. Следующие крупные подсистемы — призывы и
 превращения; для них подготовлен отдельный handoff:
 `docs/plans/summons-and-transformations.md`. S1 (посох питона), S2 (Bag of
-Tricks), S3a (Elemental Gem), S3b (Figurine of Wondrous Power), T1 (Gaseous
-Form), T2 (Growth / Diminution) и T3 (Polymorph) закрыты;
-следующая крупная задача — мастер мира (S3c Bag of Beans опционален). Крафт, отдых, экипировка,
+Tricks), S3a (Elemental Gem), S3b (Figurine of Wondrous Power), S3c (Bag of
+Beans), T1 (Gaseous Form), T2 (Growth / Diminution) и T3 (Polymorph) закрыты;
+следующая крупная задача — мастер мира. Крафт, отдых, экипировка,
 использование, контейнеры, прочность и ремонт уже работают. Этот файл — точка
 входа для новой сессии.
 
@@ -262,7 +262,7 @@ godot --headless --path . res://tools/UiSmoke.tscn
    шлемы, подвески, верёвка, летающие предметы). Механику получили
    `periapt_of_health`, `circlet_of_blasting` и `pipes_of_haunting`; остальные
    data-only. Позже в тот же covered-батч добавлены 9 фигурок чудесной силы
-   (445 предметов, 427 covered).
+   и сумка бобов (446 предметов, 428 covered).
 3. ✅ **Weapons/armor** — закрыто: 30 предметов (Adamantine/Mithral, Elven Chain,
    Glamoured Studded Leather, Dragon Scale Mail, Dwarven Plate, Sentinel и
    Spellguard Shield, Flame Tongue, Frost Brand, Sun Blade, Dragon/Giant Slayer,

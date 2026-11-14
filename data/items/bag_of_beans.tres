@@ -1,0 +1,134 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_2810d"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_yrvgf"]
+[ext_resource type="Script" path="res://scripts/items/random_effect_entry.gd" id="3_ytb66"]
+[ext_resource type="Script" path="res://scripts/summons/summon_profile.gd" id="4_07p3c"]
+[ext_resource type="Script" path="res://scripts/items/random_effect_table.gd" id="5_ehy1t"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="6_hnfhq"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="7_8w8xw"]
+[ext_resource type="Script" path="res://scripts/items/item_use_profile.gd" id="8_8lqxj"]
+
+[sub_resource type="Resource" id="Resource_ujk1v"]
+script = ExtResource("2_yrvgf")
+charges_max = 9
+
+[sub_resource type="Resource" id="Resource_0yfpl"]
+script = ExtResource("3_ytb66")
+text = "Прорастают 5d4 тоадстулов. Съевший делает проверку: нечёт — спасбросок Телосложения СЛ 15 или 5d6 урона ядом и отравление на 1 час; чёт — 5d6 временных HP на 1 час. Поедание пока не механизировано."
+
+[sub_resource type="Resource" id="Resource_o6lbn"]
+script = ExtResource("3_ytb66")
+min_roll = 2
+max_roll = 10
+text = "Из земли бьёт гейзер (вода, пиво, чай, уксус, вино или масло) на 30 футов вверх на 1d4 минуты. Визуал не моделируется."
+
+[sub_resource type="Resource" id="Resource_e012q"]
+script = ExtResource("4_07p3c")
+display_name = "Триент"
+duration_sec = 0.0
+stats = {
+"armor_class": 16.0,
+"attack_bonus": 7.0,
+"creature_kind": "plant",
+"damage_bonus": 4.0,
+"damage_dice": "3d6",
+"damage_type": "bludgeoning",
+"initiative_bonus": 0.0,
+"level": 9.0,
+"max_hp": 138.0,
+"reach_ft": 10.0,
+"speed_ft": 30.0
+}
+
+[sub_resource type="Resource" id="Resource_gdvnk"]
+script = ExtResource("3_ytb66")
+min_roll = 11
+max_roll = 20
+text = "Прорастает триент. В SRD его мировоззрение зависит от броска; здесь он всегда союзник."
+summon = SubResource("Resource_e012q")
+
+[sub_resource type="Resource" id="Resource_bcn3o"]
+script = ExtResource("3_ytb66")
+min_roll = 21
+max_roll = 30
+text = "Поднимается каменная статуя в вашем облике и угрожает вам; через 24 часа замирает. Угрозы и розыск не моделируются."
+
+[sub_resource type="Resource" id="Resource_m7g4i"]
+script = ExtResource("3_ytb66")
+min_roll = 31
+max_roll = 40
+text = "Появляется костёр с зелёным пламенем и горит 24 часа. Огонь и поджог не моделируются."
+
+[sub_resource type="Resource" id="Resource_qanhr"]
+script = ExtResource("3_ytb66")
+min_roll = 41
+max_roll = 50
+text = "Прорастают три гриба-крикуна. Их крик не моделируется."
+
+[sub_resource type="Resource" id="Resource_k4mcy"]
+script = ExtResource("3_ytb66")
+min_roll = 51
+max_roll = 60
+text = "Вылезают 1d4+4 ярко-розовых жабы. При касании жаба превращается в монстра на 1 минуту. Превращение не моделируется."
+
+[sub_resource type="Resource" id="Resource_kqnly"]
+script = ExtResource("3_ytb66")
+min_roll = 61
+max_roll = 70
+text = "Из-под земли вырывается голодный булетт и атакует. Спавн врага не моделируется."
+
+[sub_resource type="Resource" id="Resource_5nr12"]
+script = ExtResource("3_ytb66")
+min_roll = 71
+max_roll = 80
+text = "Вырастает фруктовое дерево с 1d10+20 плодами; 1d8 из них — случайные зелья. Дерево исчезает через час. Лут не создаётся."
+
+[sub_resource type="Resource" id="Resource_8bh4n"]
+script = ExtResource("3_ytb66")
+min_roll = 81
+max_roll = 90
+text = "Появляется гнездо с 1d4+3 радужными яйцами. Съевший делает спасбросок Телосложения СЛ 20: успех — +1 к низшей характеристике, провал — 10d6 урона силой. Поедание не моделируется."
+
+[sub_resource type="Resource" id="Resource_mnndn"]
+script = ExtResource("3_ytb66")
+min_roll = 91
+max_roll = 95
+text = "Из земли поднимается пирамида с усыпальницей и мумией внутри. Сцена и нежить не моделируются."
+
+[sub_resource type="Resource" id="Resource_4qrk3"]
+script = ExtResource("3_ytb66")
+min_roll = 96
+max_roll = 100
+text = "Прорастает гигантский бобовый стебель; верх ведёт туда, куда решит мастер. Переход не моделируется."
+
+[sub_resource type="Resource" id="Resource_16qpb"]
+script = ExtResource("5_ehy1t")
+fallback_text = "Боб прорастает, но этот исход пока не механизирован."
+entries = Array[ExtResource("3_ytb66")]([SubResource("Resource_0yfpl"), SubResource("Resource_o6lbn"), SubResource("Resource_gdvnk"), SubResource("Resource_bcn3o"), SubResource("Resource_m7g4i"), SubResource("Resource_qanhr"), SubResource("Resource_k4mcy"), SubResource("Resource_kqnly"), SubResource("Resource_5nr12"), SubResource("Resource_8bh4n"), SubResource("Resource_mnndn"), SubResource("Resource_4qrk3")])
+
+[sub_resource type="Resource" id="Resource_8bwut"]
+script = ExtResource("6_hnfhq")
+
+[sub_resource type="Resource" id="Resource_f00ih"]
+script = ExtResource("8_8lqxj")
+consumes = false
+charges_cost = 1
+requires_ground = true
+
+[resource]
+script = ExtResource("7_8w8xw")
+id = &"bag_of_beans"
+display_name = "Сумка бобов"
+display_name_en = "Bag of Beans"
+description = "В сумке 3d4 сухих бобов (в этой реализации — 9 зарядов). Действием вы сажаете боб в землю и поливаете его; заряд тратится, и через минуту (в игре — сразу) из земли появляется эффект по d100. Механизирован только триент-союзник; остальные исходы описаны текстом. Бобы не восстанавливаются. Настройка не требуется."
+category = 3
+subcategory = &"wondrous"
+tags = Array[StringName]([&"magical"])
+rarity = 2
+weight_lb = 0.5
+value_cp = 400000
+requirements = SubResource("Resource_8bwut")
+use = SubResource("Resource_f00ih")
+magic = SubResource("Resource_ujk1v")
+random_effect = SubResource("Resource_16qpb")

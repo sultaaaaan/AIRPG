@@ -40,6 +40,7 @@ func _initialize() -> void:
 	_smoke_strength_override()
 	_smoke_summons()
 	_smoke_figurines()
+	_smoke_random_effects()
 	_smoke_transformations()
 	_smoke_rest_controller()
 	_smoke_weight_and_loot()
@@ -1584,6 +1585,41 @@ func _smoke_figurines() -> void:
 			"figurine: %s fly speed" % item_id
 		)
 	_expect(expected.size(), 9, "figurines: nine SRD figurines")
+
+
+## Bag of Beans: the d100 table covers 1-100, spends beans permanently and
+## only the treant row creates a creature.
+func _smoke_random_effects() -> void:
+	var bag := ItemDatabase.find(&"bag_of_beans")
+	if bag == null or bag.random_effect == null or bag.use == null or bag.magic == null:
+		_fail("random_effect: bag_of_beans is missing its table, use or magic profile")
+		return
+	for problem in bag.random_effect.validate():
+		_fail("bag of beans table: %s" % problem)
+	_expect(bag.magic.charges_max, 9, "bag of beans has nine charges")
+	_expect(bag.magic.recharge, ItemTypes.Recharge.NONE, "bag of beans never recharges")
+	_expect(bag.use.charges_cost, 1, "bag of beans spends one bean")
+	_expect(bag.use.consumes, false, "bag of beans stays in the inventory")
+	_expect(bag.use.requires_ground, true, "bag of beans must be planted in the ground")
+	_expect(bag.random_effect.entries.size(), 12, "bag of beans has twelve SRD rows")
+
+	for roll in range(1, 101):
+		if bag.random_effect.find_entry(roll) == null:
+			_fail("bag of beans table has no row for roll %d" % roll)
+			break
+	var toadstools := bag.random_effect.find_entry(1)
+	_expect(toadstools != null and toadstools.text.contains("тоадстул"), true, "roll 01 grows toadstools")
+	var treant := bag.random_effect.find_entry(15)
+	_expect(treant != null and treant.summon != null, true, "roll 11-20 summons a treant")
+	if treant != null and treant.summon != null:
+		_expect(int(treant.summon.stats.get("max_hp", 0)), 138, "treant HP")
+		_expect(int(treant.summon.stats.get("armor_class", 0)), 16, "treant AC")
+		_expect(treant.summon.duration_sec, 0.0, "treant stays until removed")
+		_expect(treant.summon.max_active, 1, "one treant at a time")
+	var campfire := bag.random_effect.find_entry(35)
+	_expect(campfire != null and campfire.text.contains("костёр"), true, "roll 31-40 lights a campfire")
+	var beanstalk := bag.random_effect.find_entry(100)
+	_expect(beanstalk != null and beanstalk.text.contains("стебель"), true, "roll 100 grows a beanstalk")
 
 
 ## Timed transformation data and the item-effect path used by potions.

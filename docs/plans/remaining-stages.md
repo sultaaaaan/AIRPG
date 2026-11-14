@@ -1,9 +1,9 @@
 # Handoff — оставшиеся этапы
 
-Статус на 2026-11-14: **445 предметов**, SRD-манифест **427 covered / 0 pending**.
-Закрыты S1, S2, S3a (Elemental Gem), S3b (Figurine of Wondrous Power), T1, T2, T3.
-Этот файл — точка входа для следующей сессии: что осталось, в каком порядке
-делать и где смотреть код.
+Статус на 2026-11-14: **446 предметов**, SRD-манифест **428 covered / 0 pending**.
+Закрыты S1, S2, S3a (Elemental Gem), S3b (Figurine of Wondrous Power),
+S3c (Bag of Beans), T1, T2, T3. Этот файл — точка входа для следующей сессии:
+что осталось, в каком порядке делать и где смотреть код.
 
 ## Быстрый старт новой сессии
 
@@ -31,7 +31,7 @@
 | Подсистема | Где | Что важно |
 |---|---|---|
 | Призывы | `scripts/summons/*.gd`, `scenes/summons/SummonedBeast.tscn` | `SummonProfile`, `SummonService`, `SummonedCreature`, `Game/SummonSpawner` |
-| Призывы-предметы | `data/items/source/*.json` | `staff_of_the_python`, `bag_of_tricks` (8 зверей), `elemental_gem` (4 элементаля), 9 фигурок |
+| Призывы-предметы | `data/items/source/*.json` | `staff_of_the_python`, `bag_of_tricks` (8 зверей), `elemental_gem` (4 элементаля), 9 фигурок, `bag_of_beans` |
 | Превращения | `scripts/transformations/*.gd`, `data/transformations/*.tres` | `TransformationProfile`, `TransformationCatalog`, `TransformationService` |
 | Звери Polymorph | `scripts/transformations/beast_*.gd`, `data/beasts/*.tres` | `BeastProfile`, `BeastCatalog`, 4 зверя |
 | Предметы превращений | `data/items/source/consumables.json`, `magic_items.json` | gaseous form, growth/diminution, wand/scroll of polymorph |
@@ -39,9 +39,10 @@
 | Состояние существа | `scripts/creatures/creature.gd` | HP/КД, статусы, `transform_id`/`transform_beast`/`transform_time`, снимок Polymorph |
 | Игрок | `scripts/player.gd` | скорость/КД/размер/атака/визуал под превращением, запрет атак и способностей |
 
-Проверки: `validate_data` (445 предметов, 427 covered), `CombatFlowSmoke`,
-`SummonSmoke`, `FigurineSmoke`, `TransformationSmoke`, `UiSmoke`, `AbilitySmoke`,
-`profile_io_smoke` — все зелёные. Генераторы идемпотентны.
+Проверки: `validate_data` (446 предметов, 428 covered), `CombatFlowSmoke`,
+`SummonSmoke`, `FigurineSmoke`, `BagOfBeansSmoke`, `TransformationSmoke`,
+`UiSmoke`, `AbilitySmoke`, `profile_io_smoke` — все зелёные. Генераторы
+идемпотентны.
 
 ## 2. Батчи: закрытые и оставшиеся
 
@@ -79,28 +80,20 @@
   лимит `max_active`, возврат заряда длинным отдыхом; `validate_data` проверяет
   все 9 статблоков и конфигурацию зарядов.
 
-### S3c. Bag of Beans
+### S3c. Bag of Beans — ✅ закрыто
 
-Сложнее остальных: d100-таблица эффектов, из которых только часть — призывы.
-
-Рекомендуемый подход:
-
-1. Не пытаться закрыть все 100 строк. Сделать честный срез:
-   - 3d4 боба (можно `charges_max: 9` или отдельный счётчик);
-   - посадка/полив боба тратит заряд;
-   - поддержать 3–4 исхода: росток тоадстулов (data-only), призыв триента
-     через `SummonService`, костёр (data-only), гигантский бобовый стебель
-     (data-only);
-   - остальные строки — в `description` как «пока без механики».
-2. Для d100 нужен небольшой `RandomEffectTable` (JSON → Resource) или
-   отдельный обработчик в `ItemEffectResolver`. Не смешивать с
-   `SummonProfile` — таблица не только про призывы.
-3. Добавить `bag_of_beans` в манифест.
-4. Тест: боб тратится, выпадает один из поддержанных исходов, данные
-   валидируются.
-
-Если нужен полный d100 — лучше делать после мастера мира: часть исходов
-требует сцен, объектов и решений мастера.
+- `bag_of_beans`: 9 зарядов (`charges_max: 9`, `recharge: "none"`), посадка
+  только на земле (`use.requires_ground`). Бобы — конечный ресурс, отдых их не
+  восстанавливает.
+- `RandomEffectTable` / `RandomEffectEntry` — новый data-слой, встроенный в
+  `ItemDefinition.random_effect`; 12 строк SRD покрывают 1–100, диапазоны
+  проверяются на пересечения.
+- Механизирован триент (11–20) через `SummonService`: 138 HP, КД 16, 3d6+4,
+  бессрочный союзник, `max_active: 1`. Остальные исходы сообщаются текстом.
+- `BagOfBeansSmoke`: боб тратится, триент создаётся, data-only исход
+  возвращает текст, в воздухе посадка запрещена, длинный отдых бобы не
+  восстанавливает.
+- Полный d100 с объектами, сценами и спасбросками — после мастера мира.
 
 ### M1. Мастер мира — серверный фундамент
 
@@ -158,12 +151,10 @@
 
 ## 3. Рекомендуемый порядок
 
-1. **S3c Bag of Beans** — новый random-effect слой, если нужен полный d100;
-   иначе оставить data-only и идти к мастеру.
-2. **M1 World master foundation** — дизайн через `godot-grill`, затем серверный
+1. **M1 World master foundation** — дизайн через `godot-grill`, затем серверный
    API и smoke.
-3. **M2 Console/UI**.
-4. **M3 Narration/LLM**.
+2. **M2 Console/UI**.
+3. **M3 Narration/LLM**.
 
 Не смешивать контент и мастер в одном коммите.
 
@@ -192,6 +183,9 @@
 
 & 'H:\Godot\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe' `
   --headless --path . res://tools/FigurineSmoke.tscn
+
+& 'H:\Godot\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe' `
+  --headless --path . res://tools/BagOfBeansSmoke.tscn
 
 & 'H:\Godot\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe' `
   --headless --path . res://tools/TransformationSmoke.tscn
@@ -247,8 +241,11 @@ if ($before -eq $after) { "IDEMPOTENT" } else { "CHANGED" }
 - T2: длительность `reduce` — 1 час, в SRD 1d4 часа.
 - UI: жезл/свиток Polymorph применяются к цели только в бою через выбор цели.
 - Мультиплеер: тесты headless, без реального второго peer'а.
-- Счётчики: 445 предметов, 427 covered; при добавлении бобов обновить
+- Счётчики: 446 предметов, 428 covered; при добавлении контента обновить
   README, decision-doc и оба handoff-файла.
+- Bag of Beans: из d100 механизирован только триент; остальные исходы —
+  текст без объектов, сцен, спасбросков и визуала. Задержка «через минуту» и
+  случайные 3d4 заменены мгновенным эффектом и фиксированными 9 зарядами.
 - Фигурки: реальные кулдауны в днях и спецэффекты не механизированы;
   у Ivory Goats поддержана только боевая форма terror; выбор формы/варианта
   игроком отсутствует; Golden Lions создают пару одним использованием.
@@ -257,7 +254,7 @@ if ($before -eq $after) { "IDEMPOTENT" } else { "CHANGED" }
 
 ## 7. Критерий готовности следующей сессии
 
-- Выбран один батч (S3c или M1) и не смешан с другими.
+- Выбран один батч (M1) и не смешан с другими.
 - Данные сгенерированы, `validate_data` зелёный.
 - Новый smoke (или расширенный существующий) проверяет вертикальный срез.
 - Все старые smoke-тесты зелёные.

@@ -21,6 +21,7 @@ extends Resource
 @export var use: ItemUseProfile
 @export var magic: MagicProfile
 @export var summon: SummonProfile
+@export var random_effect: RandomEffectTable
 @export var container: ContainerProfile
 @export var icon_path: String = ""
 
@@ -74,6 +75,10 @@ func validate() -> PackedStringArray:
 		if use == null:
 			problems.append("summon requires a use profile")
 		problems.append_array(summon.validate())
+	if random_effect != null:
+		if use == null:
+			problems.append("random_effect requires a use profile")
+		problems.append_array(random_effect.validate())
 	if container != null:
 		problems.append_array(container.validate())
 

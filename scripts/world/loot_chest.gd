@@ -30,6 +30,7 @@ const CHEST_LOOT := {
 	&"supplies": [
 		[&"healers_kit", "Набор целителя", 1],
 		[&"potion_of_flying", "Зелье полёта", 1],
+		[&"bag_of_beans", "Сумка бобов", 1],
 		[&"rope", "Верёвка", 1],
 		[&"oil", "Масло", 2],
 		[&"dagger", "Кинжал", 1],

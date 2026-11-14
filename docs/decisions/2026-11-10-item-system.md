@@ -15,9 +15,10 @@
 |---|---|---|
 | Каталог | `scripts/items/item_catalog.gd` | Фасад над `ItemDatabase`; старые списки — fallback для неизвестных id |
 | Оружие | `scripts/character/weapon_table.gd` | Фасад над `WeaponProfile`; `WEAPONS` остаётся fallback |
-| Определения | `scripts/items/item_database.gd`, `data/items/*.tres` | 445 предметов из JSON; экземпляры, uid, заряды и использование работают |
+| Определения | `scripts/items/item_database.gd`, `data/items/*.tres` | 446 предметов из JSON; экземпляры, uid, заряды и использование работают |
 | Крафт | `scripts/crafting/crafting_catalog.gd`, `data/recipes/recipes.json` | Рецепты, инструменты, проверка материалов и места |
 | Использование | `scripts/items/item_effect_resolver.gd` | heal/damage/condition; расход предмета или заряда; идентификация |
+| Случайные эффекты | `scripts/items/random_effect_table.gd`, `random_effect_entry.gd` | `bag_of_beans`: d100, текст, эффекты и призыв |
 | Экономика | `scripts/items/item_format.gd`, `inventory.gd` | `balance_cp`, вес, грузоподъёмность, стоимость, лут-таблица |
 | Инвентарь | `scripts/items/inventory.gd` | `Array[ItemInstance]`, uid, payload v2, заряды, прочность и состояние |
 | Экипировка | `scripts/player.gd` (`EquipmentState`) | Слоты хранят `uid`; двуручное оружие, требования и бонусы проверяются |
@@ -368,6 +369,18 @@ func armor_class(base: Dictionary) -> int
 `proficiency: Array[StringName]`, `strength`, `class_ids`, `species_ids`,
 `level`, `alignment`. Пустое поле = без ограничения. Проверка только на сервере.
 
+### `RandomEffectTable`
+
+`RandomEffectTable` / `RandomEffectEntry` — встроенная в `ItemDefinition`
+таблица случайных исходов. Поля: `dice` (`1d100`), `fallback_text`, `entries`;
+строка — `min_roll`, `max_roll`, `text`, `effects`, `summon` (`SummonProfile`).
+Валидатор проверяет формат костей, границы 1..faces, непустой текст и
+пересечения диапазонов. `Player._use_random_effect_item` бросает кость,
+применяет эффекты через `ItemEffectResolver` и при необходимости зовёт
+`SummonService`. Таблица не смешивается с `SummonProfile`: призыв — только
+один из возможных исходов. Первое применение — `bag_of_beans` (12 строк SRD,
+триент-призыв). `use.requires_ground` запрещает посадку боба в воздухе.
+
 ### Бонусы и суммирование
 
 `BonusEntry` — небольшая `Resource` (или словарь в `MagicProfile`): `stat`
@@ -589,10 +602,10 @@ data/items/*.tres                     # сгенерированные опре�
 
 ### Фаза 1 — данные без изменения поведения
 
-**Выполнено.** 445 определений покрывают текущие id.
+**Выполнено.** 446 определений покрывают текущие id.
 
 - Добавлены `item_types.gd`, `item_definition.gd` и профили, `item_database.gd`.
-- JSON-источники и генератор; сгенерированы `.tres` для 445 текущих id.
+- JSON-источники и генератор; сгенерированы `.tres` для 446 текущих id.
 - `ItemCatalog` и `WeaponTable` читают `ItemDatabase`; старые таблицы остались
   fallback для неизвестных id.
 - `validate_data.gd` проверяет определения, стартовые id и совпадение
@@ -610,14 +623,14 @@ data/items/*.tres                     # сгенерированные опре�
 
 - `data/items/srd_manifest.json` фиксирует покрытие: **40** оружий и боеприпасов,
   **12** доспехов и щитов, **79** позиций снаряжения, **42** инструмента,
-  **10** торговых товаров, **24** позиции транспорта/упряжи и **217** магических
-  предметов — всего 427 записей.
+  **10** торговых товаров, **24** позиции транспорта/упряжи и **218** магических
+  предметов — всего 428 записей.
 - Магия: +1/+2/+3 оружие, броня и щиты, наручи защиты, сумки хранения, жезлы
   магических снарядов/огня/молний, посохи лечения/огня/холода, обруч интеллекта,
   рукавицы силы огра, пояс силы великана, зелья лечения, свитки, кольца SRD,
   wondrous-предметы, магические оружия/доспехи, жезлы/посохи/стержни,
-  17 зелий/масел с 11 свитками, девять фигурок чудесной силы, а также Dragon Orb
-  и оставшиеся легендарные
+  17 зелий/масел с 11 свитками, девять фигурок чудесной силы, сумка бобов,
+  а также Dragon Orb и оставшиеся легендарные
   предметы (Vorpal Sword, Hammer of Thunderbolts, Armor of Invulnerability,
   Robe of the Archmagi, Talisman-предметы, Sphere of Annihilation и другие).
 - Числовые бонусы, лечение, урон, испуг и set-бонусы применяются. Заклинания,
@@ -629,7 +642,7 @@ data/items/*.tres                     # сгенерированные опре�
   и «Сила 20» у Thunderous Greatclub.
 - `data/items/SRD_LICENSE.md` содержит атрибуцию CC BY 4.0.
 - `validate_data` проверяет, что каждая covered-запись манифеста есть в
-  `ItemDatabase`; генератор идемпотентен для 445 `.tres`.
+  `ItemDatabase`; генератор идемпотентен для 446 `.tres`.
 
 Критерий батча: каждая covered-запись манифеста имеет определение; стартовые id
 резолвятся; числа legacy-оружия не изменились.
@@ -749,7 +762,7 @@ data/items/*.tres                     # сгенерированные опре�
 - UI: кнопка «Использовать» для расходников и заряженных предметов; для
   предметов с целью выбирается цель ЛКМ в бою.
 - Добавлены зелье лечения, свиток лечения, алхимический огонь и жезл лечения
-  (3 заряда, восстановление на рассвете). Всего 445 определений.
+  (3 заряда, восстановление на рассвете). Всего 446 определений.
 - Идентификация: неизвестный экземпляр показывает `custom_name`, скрывает
   описание и может быть опознан кнопкой «Опознать»; прототип не требует
   действия или предмета.
@@ -821,7 +834,7 @@ data/items/*.tres                     # сгенерированные опре�
 | Валидность всех определений и манифеста SRD | `tools/validate_data.gd` / `tools/validate_item_data.gd` |
 | SRD manifest: covered-записи существуют | `validate_data.gd` |
 | Каждый стартовый id резолвится | `validate_data.gd` |
-| 445 определений и совпадение `WeaponTable` с legacy-числами | `validate_data.gd` |
+| 446 определений и совпадение `WeaponTable` с legacy-числами | `validate_data.gd` |
 | Идемпотентность генератора | прогон дважды, `git diff --exit-code` |
 | Стеки: слияние, разделение, разное состояние | `validate_data.gd` |
 | Экземпляры: uid, перенос, split, v1/v2 payload | `validate_data.gd` |
@@ -842,6 +855,7 @@ data/items/*.tres                     # сгенерированные опре�
 | Иконки: fallback при отсутствии файла | `UiSmoke` |
 | Регрессия UI/боя | `UiSmoke`, `CombatFlowSmoke`, `AbilitySmoke` |
 | Фигурки: заряд до рассвета, переиспользование, пара львов | `validate_data.gd` / `FigurineSmoke` |
+| Bag of Beans: d100, триент, посадка и конечные заряды | `validate_data.gd` / `BagOfBeansSmoke` |
 
 ## Риски
 
@@ -870,6 +884,6 @@ data/items/*.tres                     # сгенерированные опре�
 
 ## Следующий шаг
 
-SRD 1b закрыт: 445 определений, 427 covered, pending нет. Дальше — S3c
-(Bag of Beans) и мастер мира по `docs/plans/remaining-stages.md`; сопротивления,
-невидимость, полёт и заклинания уже реализованы.
+SRD 1b закрыт: 446 определений, 428 covered, pending нет. Дальше — мастер мира
+по `docs/plans/remaining-stages.md`; сопротивления, невидимость, полёт,
+заклинания, фигурки и сумка бобов уже реализованы.

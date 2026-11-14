@@ -566,12 +566,17 @@ func use_item(uid: int, target: Creature) -> bool:
 			and _flat_distance_to(resolved.global_position) > float(use.range_ft) * 0.2:
 		_notify_attacker("Цель вне дистанции предмета.", false)
 		return false
+	if use.requires_ground and (not is_on_floor() or is_flying()):
+		_notify_attacker("Предмет нужно использовать на земле.", false)
+		return false
 	if use.charges_cost > 0 and instance.charges < use.charges_cost:
 		_notify_attacker("У предмета не хватает зарядов.", false)
 		return false
 
 	var result: Dictionary
-	if definition.summon != null:
+	if definition.random_effect != null:
+		result = _use_random_effect_item(definition, instance)
+	elif definition.summon != null:
 		# Summoning needs the scene tree and the spawner, so it is resolved by
 		# the arena service instead of the static ItemEffectResolver.
 		result = _use_summon_item(definition, instance)
@@ -607,12 +612,50 @@ func use_item(uid: int, target: Creature) -> bool:
 ## The service owns the per-item limit (`max_active`), so a bag that allows
 ## three creatures is not blocked after the first one.
 func _use_summon_item(definition: ItemDefinition, instance: ItemInstance) -> Dictionary:
+	return _request_item_summons(definition.summon, definition.id, instance.uid)
+
+
+## Rolls the item's random table, applies its structured effects and, when the
+## row calls for an ally, asks the arena SummonService for it.
+func _use_random_effect_item(definition: ItemDefinition, instance: ItemInstance) -> Dictionary:
+	var resolved := definition.random_effect.resolve(_rng)
+	var entry: RandomEffectEntry = resolved.get("entry")
+	var roll := int(resolved.get("roll", 0))
+	if entry == null:
+		return {
+			"ok": true,
+			"text": "Боб (%d): %s" % [roll, definition.random_effect.fallback_text],
+		}
+
+	var parts := PackedStringArray(["Боб (%d): %s" % [roll, entry.text]])
+	if not entry.effects.is_empty():
+		var applied := ItemEffectResolver.apply_effects(
+			definition.display_name, entry.effects, self, self, _rng
+		)
+		if not bool(applied.get("ok", false)):
+			return applied
+		var effect_text := str(applied.get("text", ""))
+		if not effect_text.is_empty():
+			parts.append(effect_text)
+	if entry.summon != null:
+		var summoned := _request_item_summons(entry.summon, definition.id, instance.uid)
+		if bool(summoned.get("ok", false)):
+			parts.append(str(summoned.get("text", "")))
+		else:
+			parts.append("Призыв не удался: %s" % str(summoned.get("text", "")))
+	return {"ok": true, "text": "\n".join(parts)}
+
+
+func _request_item_summons(
+	profile: SummonProfile, item_id: StringName, source_uid: int
+) -> Dictionary:
 	var service := get_tree().get_first_node_in_group(SummonService.SERVICE_GROUP) as SummonService
 	if service == null:
 		return {"ok": false, "text": "Призыв недоступен в этой сцене."}
-	var profile := definition.summon
+	if profile == null:
+		return {"ok": false, "text": "У предмета нет профиля призыва."}
 	var spawn_count := maxi(1, profile.spawn_count)
-	var free_slots := profile.max_active - service.active_count(self, definition.id)
+	var free_slots := profile.max_active - service.active_count(self, item_id)
 	if free_slots < spawn_count:
 		return {"ok": false, "text": "Этот призыв уже действует."}
 
@@ -620,7 +663,7 @@ func _use_summon_item(definition: ItemDefinition, instance: ItemInstance) -> Dic
 	# still owns the per-item limit; this loop only asks it N times.
 	var spawned: Array[Node] = []
 	for _index in spawn_count:
-		var result := service.request_summon(profile, self, definition.id, instance.uid)
+		var result := service.request_summon(profile, self, item_id, source_uid)
 		if not bool(result.get("ok", false)):
 			for summon in spawned:
 				service.despawn(summon, &"partial")
