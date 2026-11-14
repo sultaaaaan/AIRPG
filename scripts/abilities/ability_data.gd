@@ -144,6 +144,10 @@ enum EffectKind {
 @export_range(0.0, 600.0, 0.1) var spell_duration_sec: float = 0.0
 ## Flat healing added before the dice (rare).
 @export_range(0, 50, 1) var spell_heal_flat: int = 0
+## SpellDefinition.AreaShape mirror; 0 means single-target.
+@export var spell_area_shape: int = 0
+@export_range(0, 120, 5) var spell_area_size_ft: int = 0
+@export_range(5, 60, 5) var spell_area_width_ft: int = 5
 
 
 ## Cheap sanity check used by the content validator.

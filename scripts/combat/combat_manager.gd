@@ -354,6 +354,55 @@ func request_attack(attacker_name: String, target_name: String) -> void:
 
 
 @rpc("any_peer", "reliable")
+func request_area_spell(
+	attacker_name: String, ability_id: StringName, point: Vector3, slot_level: int = 0
+) -> void:
+	if not _is_server_context():
+		return
+	var attacker := _find_creature(attacker_name)
+	if attacker == null or not (attacker is PlayerCharacter) or not _validate_sender(attacker):
+		return
+	var actor := attacker as PlayerCharacter
+	if not active:
+		attacker.notify_combat("Бой не идёт.", false)
+		return
+	if current_creature() != attacker or not attacker.is_alive:
+		attacker.notify_combat("Сейчас не ваш ход.", false)
+		return
+	var ability := actor.abilities.find(ability_id)
+	if ability == null or ability.spell_area_shape == SpellDefinition.AreaShape.NONE:
+		return
+	if ability.range_ft > 0 \
+			and attacker._flat_distance_to(point) > float(ability.range_ft) * 0.2 + 1.0:
+		attacker.notify_combat("Точка вне дистанции заклинания.", false)
+		return
+
+	match ability.action_cost:
+		AbilityData.ActionCost.ACTION:
+			if not attacker.action_available:
+				attacker.notify_combat("Действие уже потрачено.", false)
+				return
+		AbilityData.ActionCost.BONUS:
+			if not attacker.bonus_available:
+				attacker.notify_combat("Бонусное действие уже потрачено.", false)
+				return
+		_:
+			pass
+
+	if not actor.combat_cast_area_spell(ability_id, point, slot_level):
+		return
+
+	match ability.action_cost:
+		AbilityData.ActionCost.ACTION:
+			attacker.spend_action()
+		AbilityData.ActionCost.BONUS:
+			attacker.spend_bonus()
+		_:
+			pass
+	_publish_state()
+
+
+@rpc("any_peer", "reliable")
 func request_ability(
 	attacker_name: String, ability_id: StringName, target_name: String, slot_level: int = 0
 ) -> void:

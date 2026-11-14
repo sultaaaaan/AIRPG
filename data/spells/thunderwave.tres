@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="SpellDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/spells/spell_definition.gd" id="1_5esjw"]
+
+[resource]
+script = ExtResource("1_5esjw")
+id = &"thunderwave"
+display_name = "Волна грома"
+display_name_en = "Thunderwave"
+description = "Куб 15 фт от заклинателя. Спасбросок Телосложения: 2d8 урона звуком, при успехе половина. Отталкивание на 10 фт не моделируется. Ячейка выше 1 уровня добавляет 1d8."
+level = 1
+classes = Array[StringName]([&"wizard", &"sorcerer", &"bard", &"druid"])
+order = 90
+range_ft = 0
+components = Array[StringName]([&"verbal", &"somatic"])
+effect = 2
+dice_count = 2
+dice_faces = 8
+damage_type = &"thunder"
+upcast_dice = 1
+save_ability = &"constitution"
+area_shape = 4
+area_size_ft = 15

@@ -178,7 +178,12 @@ func _refresh() -> void:
 			continue
 		var button := Button.new()
 		var range_text := "касание" if spell.range_ft <= 5 else "%d фт" % spell.range_ft
-		button.text = "%s · %s · %s" % [spell.display_name, spell.level_text(), range_text]
+		var area_text := ""
+		if spell.is_area():
+			area_text = " · область %d фт" % spell.area_size_ft
+		button.text = "%s · %s · %s%s" % [
+			spell.display_name, spell.level_text(), range_text, area_text,
+		]
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		button.tooltip_text = "%s\n%s" % [spell.description, spell.components_text()]
 		button.pressed.connect(_on_spell_pressed.bind(spell))
@@ -189,6 +194,11 @@ func _on_spell_pressed(spell: SpellDefinition) -> void:
 	if _player == null or not is_instance_valid(_player):
 		return
 	var slot_level := _cast_slot_for(spell)
+	if spell.is_area():
+		_player.begin_spell_targeting(spell.id, slot_level, true)
+		close()
+		_append_log("Выберите точку для «%s»." % spell.display_name)
+		return
 	if spell.effect == SpellDefinition.Effect.UTILITY:
 		_cast_immediately(spell, slot_level)
 		return

@@ -102,6 +102,9 @@ func _build(data: Dictionary) -> SpellDefinition:
 	out.half_on_save = bool(data.get("half_on_save", true))
 	out.condition = StringName(str(data.get("condition", "")))
 	out.condition_duration = maxf(0.0, float(data.get("condition_duration", 0.0)))
+	out.area_shape = _area_shape(str(data.get("area_shape", "none")))
+	out.area_size_ft = maxi(0, int(data.get("area_size_ft", 0)))
+	out.area_width_ft = maxi(5, int(data.get("area_width_ft", 5)))
 	return out
 
 
@@ -129,6 +132,20 @@ func _effect(value: String) -> SpellDefinition.Effect:
 			return SpellDefinition.Effect.UTILITY
 		_:
 			return SpellDefinition.Effect.ATTACK
+
+
+func _area_shape(value: String) -> SpellDefinition.AreaShape:
+	match value.to_lower():
+		"sphere":
+			return SpellDefinition.AreaShape.SPHERE
+		"cone":
+			return SpellDefinition.AreaShape.CONE
+		"line":
+			return SpellDefinition.AreaShape.LINE
+		"cube":
+			return SpellDefinition.AreaShape.CUBE
+		_:
+			return SpellDefinition.AreaShape.NONE
 
 
 func _first_class(spell: SpellDefinition) -> StringName:

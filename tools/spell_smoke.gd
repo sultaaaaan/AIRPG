@@ -12,19 +12,19 @@ func _ready() -> void:
 
 
 func _run() -> void:
-	_expect(SpellCatalog.load_all().size(), 12, "spell catalog loads the D1/D2 batch")
+	_expect(SpellCatalog.load_all().size(), 16, "spell catalog loads the D1/D2/D3 batch")
 	_expect(SpellCatalog.find(&"fire_bolt") != null, true, "Fire Bolt is a spell")
 	_expect(AbilityCatalog.find(&"fire_bolt") == null, true, "Fire Bolt no longer lives in data/abilities")
 
 	var wizard_abilities := AbilityCatalog.for_character({"class": "wizard", "level": 1})
-	_expect(wizard_abilities.size(), 4, "wizard gets four spells at level 1")
+	_expect(wizard_abilities.size(), 6, "wizard gets six spells at level 1")
 	if not wizard_abilities.is_empty():
 		_expect(wizard_abilities[0].id, &"fire_bolt", "Fire Bolt is the wizard's first spell")
 		_expect(wizard_abilities[0].at_will, true, "Fire Bolt is a cantrip")
 		_expect(wizard_abilities[0].spell_ability, &"intelligence", "wizard casts with Intelligence")
 
 	var sorcerer_abilities := AbilityCatalog.for_character({"class": "sorcerer", "level": 1})
-	_expect(sorcerer_abilities.size(), 3, "sorcerer gets three spells")
+	_expect(sorcerer_abilities.size(), 5, "sorcerer gets five spells")
 	if not sorcerer_abilities.is_empty():
 		_expect(sorcerer_abilities[0].id, &"magic_missile", "Magic Missile is the sorcerer's first spell")
 		_expect(sorcerer_abilities[0].spell_slot_level, 1, "Magic Missile spends a level-1 slot")
@@ -39,6 +39,11 @@ func _run() -> void:
 	_expect(cure_spell != null and cure_spell.effect == SpellDefinition.Effect.HEAL, true, "Cure Wounds is a heal spell")
 	_expect(hold_spell != null and hold_spell.condition == &"paralyzed", true, "Hold Person applies paralyzed")
 	_expect(hold_spell != null and hold_spell.concentration, true, "Hold Person needs concentration")
+	var burning_spell := SpellCatalog.find(&"burning_hands")
+	_expect(burning_spell != null and burning_spell.area_shape == SpellDefinition.AreaShape.CONE, true, "Burning Hands is a cone")
+	var fireball_spell := SpellCatalog.find(&"fireball")
+	_expect(fireball_spell != null and fireball_spell.area_shape == SpellDefinition.AreaShape.SPHERE, true, "Fireball is a sphere")
+	_expect(fireball_spell.area_size_ft, 20, "Fireball radius is 20 feet")
 
 	var sacred_ability := SpellAdapter.to_ability(sacred_spell, &"cleric")
 	var cure_ability := SpellAdapter.to_ability(cure_spell, &"cleric")
@@ -121,7 +126,7 @@ func _run() -> void:
 	_expect(panel != null, true, "Game.tscn has a spell panel")
 	if panel != null:
 		panel.open()
-		_expect(panel.spell_button_count(), 5, "the wizard sees five spells at level 3")
+		_expect(panel.spell_button_count(), 8, "the wizard sees eight spells at level 3")
 		_expect(panel.status_text().contains("Ячейки"), true, "the panel shows the slot strip")
 		panel.select_slot(1)
 		_expect(panel.selected_slot_level(), 1, "the upcast selector keeps the chosen slot")
@@ -132,6 +137,44 @@ func _run() -> void:
 		local.cast_selected_spell(dummy)
 		_expect(dummy.current_hp < hp_before_cast, true, "the panel-chosen spell damages the target")
 		_expect(local.abilities.spell_slot_count(1), level_1_before - 1, "the panel cast spends a slot")
+
+	# --- area spells (D3) -------------------------------------------------
+	var burning_ability := local.abilities.find(&"burning_hands")
+	_expect(burning_ability != null, true, "the wizard knows Burning Hands")
+	_expect(burning_ability.spell_area_shape, SpellDefinition.AreaShape.CONE, "Burning Hands carries its cone")
+	if burning_ability != null:
+		var targets := SpellArea.creatures_in_area(
+			get_tree(), local.global_position, dummy.global_position,
+			burning_ability.spell_area_shape, burning_ability.spell_area_size_ft,
+			burning_ability.spell_area_width_ft, local, true
+		)
+		_expect(targets.has(dummy), true, "the cone contains the dummy")
+
+		var area_hp := dummy.current_hp
+		dummy.saves = {"dexterity": -100}
+		var area_before := local.abilities.spell_slot_count(1)
+		_expect(local.combat_cast_area_spell(&"burning_hands", dummy.global_position, 1), true, "Burning Hands casts as an area")
+		_expect(dummy.current_hp < area_hp, true, "Burning Hands damages every target in the cone")
+		_expect(local.abilities.spell_slot_count(1), area_before - 1, "an area cast spends one slot")
+
+		var sphere_targets := SpellArea.creatures_in_area(
+			get_tree(), local.global_position, dummy.global_position,
+			SpellDefinition.AreaShape.SPHERE, 20, 5, local, false
+		)
+		_expect(sphere_targets.has(dummy), true, "the sphere test includes the dummy")
+		var cube_targets := SpellArea.creatures_in_area(
+			get_tree(), local.global_position, local.global_position,
+			SpellDefinition.AreaShape.CUBE, 15, 5, local, true
+		)
+		_expect(cube_targets.has(dummy), true, "the self-cube test includes a nearby target")
+
+	var template: SpellTemplate = game.spell_template
+	_expect(template != null, true, "Game creates the area template")
+	if template != null and burning_ability != null:
+		template.show_for(burning_ability, local.global_position, dummy.global_position)
+		_expect(template.active, true, "the cone template becomes active")
+		template.clear()
+		_expect(template.active, false, "the template clears after casting")
 
 
 func _wizard_draft() -> CharacterDraft:

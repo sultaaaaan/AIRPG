@@ -67,6 +67,10 @@ static func to_ability(spell: SpellDefinition, class_id: StringName) -> AbilityD
 	ability.spell_condition_duration = spell.condition_duration
 	ability.spell_concentration = spell.concentration
 	ability.spell_duration_sec = spell.duration_sec
+	ability.spell_area_shape = spell.area_shape
+	ability.spell_area_size_ft = spell.area_size_ft
+	ability.spell_area_width_ft = spell.area_width_ft
+	ability.requires_target = spell.effect != SpellDefinition.Effect.UTILITY and not spell.is_area()
 	return ability
 
 

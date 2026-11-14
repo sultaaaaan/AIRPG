@@ -105,6 +105,7 @@ var control_locked: bool = false
 ## Selected spell waiting for a target click (set by the spell panel).
 var selected_spell_id: StringName = &""
 var selected_spell_slot: int = 0
+var selected_spell_is_area: bool = false
 
 var _last_attack_ms: int = -ATTACK_COOLDOWN_MS
 var _rng := RandomNumberGenerator.new()
@@ -548,24 +549,38 @@ func select_action(action_id: StringName) -> void:
 
 
 ## Spell panel: choose a spell and wait for the player to click a target.
-func begin_spell_targeting(spell_id: StringName, slot_level: int = 0) -> void:
+func begin_spell_targeting(
+	spell_id: StringName, slot_level: int = 0, is_area: bool = false
+) -> void:
 	selected_action = &""
 	selected_spell_id = spell_id
 	selected_spell_slot = slot_level
+	selected_spell_is_area = is_area
 
 
 func clear_spell_targeting() -> void:
 	selected_spell_id = &""
 	selected_spell_slot = 0
+	selected_spell_is_area = false
 
 
 func cast_selected_spell(target: Creature) -> void:
-	if selected_spell_id == &"":
+	if selected_spell_id == &"" or selected_spell_is_area:
 		return
 	var spell_id := selected_spell_id
 	var slot_level := selected_spell_slot
 	clear_spell_targeting()
 	request_spell_cast(spell_id, target, slot_level)
+
+
+## Area spells are aimed at a ground point instead of a creature.
+func cast_selected_area(point: Vector3) -> void:
+	if selected_spell_id == &"" or not selected_spell_is_area:
+		return
+	var spell_id := selected_spell_id
+	var slot_level := selected_spell_slot
+	clear_spell_targeting()
+	request_area_spell_cast(spell_id, point, slot_level)
 
 
 ## Casts a spell with an optional target outside combat. In combat the same
@@ -607,6 +622,92 @@ func _server_cast_out_of_combat(
 				target = node as Creature
 				break
 	combat_use_ability(spell_id, target, slot_level)
+
+
+func request_combat_area(spell_id: StringName, point: Vector3, slot_level: int = 0) -> void:
+	if not _is_authority() or not is_alive:
+		return
+	var manager = get_combat_manager()
+	if manager == null:
+		return
+	if multiplayer.is_server():
+		manager.request_area_spell(str(name), spell_id, point, slot_level)
+	else:
+		manager.request_area_spell.rpc_id(1, str(name), spell_id, point, slot_level)
+
+
+func request_area_spell_cast(
+	spell_id: StringName, point: Vector3, slot_level: int = 0
+) -> void:
+	if not _is_authority() or not is_alive:
+		return
+	if in_combat:
+		request_combat_area(spell_id, point, slot_level)
+		return
+	if multiplayer.is_server():
+		_server_cast_area_out_of_combat(spell_id, point, slot_level)
+	else:
+		_request_area_spell_cast.rpc_id(1, spell_id, point, slot_level)
+
+
+@rpc("any_peer", "reliable")
+func _request_area_spell_cast(spell_id: StringName, point: Vector3, slot_level: int) -> void:
+	if not multiplayer.is_server() or not is_alive:
+		return
+	var sender := multiplayer.get_remote_sender_id()
+	if sender != 0 and sender != get_multiplayer_authority():
+		return
+	_server_cast_area_out_of_combat(spell_id, point, slot_level)
+
+
+func _server_cast_area_out_of_combat(
+	spell_id: StringName, point: Vector3, slot_level: int
+) -> void:
+	combat_cast_area_spell(spell_id, point, slot_level)
+
+
+## Server-only: spends the slot and applies a save-based area spell to every
+## creature in the shape. The CombatManager spends the action in combat.
+func combat_cast_area_spell(
+	spell_id: StringName, point: Vector3, slot_level: int = 0
+) -> bool:
+	if not _is_server_context() or not is_alive:
+		return false
+	if not can_use_abilities_now():
+		_notify_attacker("В этой форме нельзя использовать способности.", false)
+		return false
+	var ability := abilities.find(spell_id)
+	if ability == null or ability.effect_kind != AbilityData.EffectKind.SPELL_SAVE_DAMAGE \
+			or ability.spell_area_shape == SpellDefinition.AreaShape.NONE:
+		return false
+	var result := abilities.try_activate(spell_id, slot_level)
+	if not bool(result.get("ok", false)):
+		_notify_attacker(_ability_failure_text(String(result.get("reason", ""))), false)
+		return false
+	var used_slot := int(result.get("slot_level", slot_level))
+	var targets := SpellArea.creatures_in_area(
+		get_tree(),
+		global_position,
+		point,
+		ability.spell_area_shape,
+		ability.spell_area_size_ft,
+		ability.spell_area_width_ft,
+		self,
+		ability.range_ft <= 0
+	)
+	var total_damage := 0
+	for target in targets:
+		total_damage += _spell_save_damage(ability, target, used_slot)
+	_notify_attacker(
+		"«%s»: затронуто %d, суммарно %d урона." % [
+			ability.display_name, targets.size(), total_damage,
+		],
+		true
+	)
+	if multiplayer.has_multiplayer_peer() and not multiplayer.get_peers().is_empty():
+		play_ability.rpc(ability.id)
+	_broadcast_ability_state()
+	return true
 
 
 ## LMB on a target after an action was selected.
@@ -1160,9 +1261,13 @@ func _roll_spell_damage(ability: AbilityData, critical: bool, slot_level: int = 
 
 ## Saving-throw spell: the target rolls, then takes full, half or no damage.
 func _resolve_spell_save(ability: AbilityData, target: Creature, slot_level: int = -1) -> void:
-	if target == null:
-		_notify_attacker("Нужно выбрать цель.", false)
-		return
+	_spell_save_damage(ability, target, slot_level)
+
+
+## Shared single-target save damage; returns the damage actually applied.
+func _spell_save_damage(ability: AbilityData, target: Creature, slot_level: int = -1) -> int:
+	if target == null or not target.is_alive:
+		return 0
 	var dc := spell_save_dc_for(ability)
 	var save_ability := ability.spell_save_ability
 	if save_ability == &"":
@@ -1178,12 +1283,14 @@ func _resolve_spell_save(ability: AbilityData, target: Creature, slot_level: int
 		target.note_damage_type(damage_type)
 		target.receive_damage.rpc(damage)
 	_notify_attacker(
-		"«%s»: спасбросок %s %d против КС %d — %s, %d урона." % [
-			ability.display_name, save_ability, int(save.get("total", 0)), dc,
+		"«%s»: «%s» — спасбросок %d против КС %d, %s, %d урона." % [
+			ability.display_name, target.get_display_name(),
+			int(save.get("total", 0)), dc,
 			"успех" if saved else "провал", damage,
 		],
 		true
 	)
+	return damage
 
 
 ## Healing spell: dice + spellcasting modifier, capped by the target's maximum.

@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="SpellDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/spells/spell_definition.gd" id="1_0kgil"]
+
+[resource]
+script = ExtResource("1_0kgil")
+id = &"fireball"
+display_name = "Огненный шар"
+display_name_en = "Fireball"
+description = "Сфера радиусом 20 фт в пределах 150 фт. Спасбросок Ловкости: 8d6 огня, при успехе половина. Воспламенение предметов не моделируется. Ячейка выше 3 уровня добавляет 1d6."
+level = 3
+classes = Array[StringName]([&"wizard", &"sorcerer"])
+order = 30
+range_ft = 150
+components = Array[StringName]([&"verbal", &"somatic", &"material"])
+material = "гуано летучей мыши и сера"
+effect = 2
+dice_count = 8
+upcast_dice = 1
+save_ability = &"dexterity"
+area_shape = 1
+area_size_ft = 20

@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="SpellDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/spells/spell_definition.gd" id="1_5xx2t"]
+
+[resource]
+script = ExtResource("1_5xx2t")
+id = &"burning_hands"
+display_name = "Горящие руки"
+display_name_en = "Burning Hands"
+description = "Конус 15 фт от заклинателя. Спасбросок Ловкости против КС заклинаний: 3d6 огня, при успехе половина. Ячейка выше 1 уровня добавляет 1d6. Горючие предметы не поджигаются."
+level = 1
+classes = Array[StringName]([&"wizard", &"sorcerer"])
+order = 80
+range_ft = 0
+components = Array[StringName]([&"verbal", &"somatic"])
+effect = 2
+dice_count = 3
+upcast_dice = 1
+save_ability = &"dexterity"
+area_shape = 2
+area_size_ft = 15

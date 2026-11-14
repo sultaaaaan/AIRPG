@@ -3001,7 +3001,7 @@ func _smoke_abilities() -> void:
 		_expect(barbarian_abilities[0].id, &"rage", "barbarian gets Rage")
 
 	var wizard_abilities := AbilityCatalog.for_character({"class": "wizard", "level": 1})
-	_expect(wizard_abilities.size(), 4, "wizard gets Fire Bolt, Magic Missile, Ray of Frost and Chromatic Orb")
+	_expect(wizard_abilities.size(), 6, "wizard gets six spells at level 1")
 	if not wizard_abilities.is_empty():
 		_expect(wizard_abilities[0].id, &"fire_bolt", "wizard ability is Fire Bolt")
 		_expect(wizard_abilities[0].at_will, true, "fire bolt is at will")
@@ -3010,7 +3010,7 @@ func _smoke_abilities() -> void:
 	if not warlock_abilities.is_empty():
 		_expect(warlock_abilities[0].id, &"eldritch_blast", "warlock ability is Eldritch Blast")
 	var sorcerer_abilities := AbilityCatalog.for_character({"class": "sorcerer", "level": 1})
-	_expect(sorcerer_abilities.size(), 3, "sorcerer gets Magic Missile, Ray of Frost and Chromatic Orb")
+	_expect(sorcerer_abilities.size(), 5, "sorcerer gets five spells at level 1")
 	if not sorcerer_abilities.is_empty():
 		_expect(sorcerer_abilities[0].id, &"magic_missile", "sorcerer ability is Magic Missile")
 		_expect(sorcerer_abilities[0].spell_slot_level, 1, "magic missile spends a slot")

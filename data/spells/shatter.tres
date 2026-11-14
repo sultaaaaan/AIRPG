@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="SpellDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/spells/spell_definition.gd" id="1_kwmiw"]
+
+[resource]
+script = ExtResource("1_kwmiw")
+id = &"shatter"
+display_name = "Дребезги"
+display_name_en = "Shatter"
+description = "Сфера радиусом 10 фт в пределах 60 фт. Спасбросок Телосложения: 3d8 урона звуком, при успехе половина. Двойной урон по нежити и конструктам не моделируется. Ячейка выше 2 уровня добавляет 1d8."
+level = 2
+classes = Array[StringName]([&"wizard", &"sorcerer", &"warlock", &"bard"])
+order = 20
+range_ft = 60
+components = Array[StringName]([&"verbal", &"somatic", &"material"])
+material = "осколок слюды"
+effect = 2
+dice_count = 3
+dice_faces = 8
+damage_type = &"thunder"
+upcast_dice = 1
+save_ability = &"constitution"
+area_shape = 1
+area_size_ft = 10

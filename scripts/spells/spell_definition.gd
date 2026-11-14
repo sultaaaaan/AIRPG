@@ -22,6 +22,14 @@ enum CastTime {
 	REACTION,
 }
 
+enum AreaShape {
+	NONE,
+	SPHERE,
+	CONE,
+	LINE,
+	CUBE,
+}
+
 const SCHOOLS := [
 	&"abjuration", &"conjuration", &"divination", &"enchantment",
 	&"evocation", &"illusion", &"necromancy", &"transmutation",
@@ -85,6 +93,18 @@ const COMPONENT_NAMES := {
 @export var condition: StringName = &""
 @export_range(0.0, 600.0, 0.1) var condition_duration: float = 0.0
 
+@export_group("Area")
+## NONE means a single-target spell. Range 0 means the area starts at the caster.
+@export var area_shape: AreaShape = AreaShape.NONE
+## Radius for a sphere, length for a cone/line, side for a cube.
+@export_range(0, 120, 5) var area_size_ft: int = 0
+## Width of a line; other shapes ignore it.
+@export_range(5, 60, 5) var area_width_ft: int = 5
+
+
+func is_area() -> bool:
+	return area_shape != AreaShape.NONE
+
 
 func is_cantrip() -> bool:
 	return level == 0
@@ -129,6 +149,13 @@ func validate() -> PackedStringArray:
 		problems.append("spell '%s' concentrates without a duration" % id)
 	if upcast_dice < 0:
 		problems.append("spell '%s' upcast_dice cannot be negative" % id)
+	if is_area():
+		if area_size_ft < 5:
+			problems.append("spell '%s' area has no size" % id)
+		if effect != Effect.SAVE_DAMAGE:
+			problems.append("spell '%s' area effects are only implemented for save spells" % id)
+		if area_shape == AreaShape.LINE and area_width_ft < 5:
+			problems.append("spell '%s' line has no width" % id)
 
 	match effect:
 		Effect.ATTACK, Effect.AUTO_DAMAGE:

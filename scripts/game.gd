@@ -17,6 +17,7 @@ const MASTER_CAMERA_MAX_HEIGHT := 70.0
 
 var master_mode: bool = false
 var master_camera: Camera3D = null
+var spell_template: SpellTemplate = null
 
 @onready var spawner: MultiplayerSpawner = $MultiplayerSpawner
 @onready var players_root: Node3D = $Players
@@ -58,6 +59,9 @@ func _ready() -> void:
 	# Fixed Hades-style angle: ~58 degrees down, no yaw.
 	arena_camera.rotation_degrees = Vector3(-58.0, 0.0, 0.0)
 	_ensure_master_camera()
+	spell_template = SpellTemplate.new()
+	spell_template.name = "SpellTemplate"
+	add_child(spell_template)
 	master_panel.bind(self)
 	_add_spell_button()
 	NetworkManager.players_updated.connect(_on_players_updated)
@@ -89,6 +93,9 @@ func _process(delta: float) -> void:
 		interact_hint.text = ""
 		nearby_panel.set_pickups([])
 		return
+	if spell_template != null and spell_template.active \
+			and _local_player.selected_spell_id == &"":
+		spell_template.clear()
 	if _local_player != _stats_player:
 		_bind_stats(_local_player)
 	_refresh_level_up_button()
@@ -397,6 +404,17 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 		return
 
+	if is_instance_valid(_local_player) and _local_player.selected_spell_id != &"" \
+			and _local_player.selected_spell_is_area:
+		if event is InputEventMouseMotion:
+			_update_area_preview(event.position)
+			return
+		if event is InputEventMouseButton and event.pressed \
+				and event.button_index == MOUSE_BUTTON_LEFT:
+			if _try_area_spell_click(event.position):
+				get_viewport().set_input_as_handled()
+			return
+
 	if event is InputEventMouseButton and event.pressed \
 			and event.button_index == MOUSE_BUTTON_LEFT:
 		if is_instance_valid(_local_player) and _local_player.selected_spell_id != &"":
@@ -453,6 +471,39 @@ func _try_spell_click(screen_position: Vector2) -> bool:
 		return false
 	_local_player.cast_selected_spell(creature)
 	return true
+
+
+func _update_area_preview(screen_position: Vector2) -> void:
+	if spell_template == null or not is_instance_valid(_local_player):
+		return
+	var point: Variant = _ground_point_at(screen_position)
+	if point == null:
+		return
+	var ability := _local_player.abilities.find(_local_player.selected_spell_id)
+	spell_template.show_for(ability, _local_player.global_position, point)
+
+
+func _try_area_spell_click(screen_position: Vector2) -> bool:
+	var point: Variant = _ground_point_at(screen_position)
+	if point == null or not is_instance_valid(_local_player):
+		return false
+	_local_player.cast_selected_area(point)
+	if spell_template != null:
+		spell_template.clear()
+	return true
+
+
+## Ground point under the cursor, or null when the ray hits nothing.
+func _ground_point_at(screen_position: Vector2) -> Variant:
+	var camera := _active_camera()
+	var from := camera.project_ray_origin(screen_position)
+	var to := from + camera.project_ray_normal(screen_position) * 300.0
+	var query := PhysicsRayQueryParameters3D.create(from, to, 1)
+	var hit := camera.get_world_3d().direct_space_state.intersect_ray(query)
+	if hit.is_empty():
+		return null
+	var point: Vector3 = hit.get("position", Vector3.ZERO)
+	return point + Vector3(0.0, 0.1, 0.0)
 
 
 func _add_spell_button() -> void:
