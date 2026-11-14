@@ -1503,6 +1503,34 @@ func _smoke_transformations() -> void:
 	_expect(profile.fly_speed_ft, 10, "transformation: gaseous flight")
 	_expect(is_equal_approx(profile.visual_alpha, 0.35), true, "transformation: gaseous alpha")
 
+	var enlarge := TransformationCatalog.find(&"enlarge")
+	if enlarge == null:
+		_fail("transformation: enlarge is missing")
+	else:
+		_expect(enlarge.size, &"large", "transformation: enlarge size")
+		_expect(is_equal_approx(enlarge.scale, 1.25), true, "transformation: enlarge scale")
+		_expect(enlarge.damage_bonus_dice, "1d4", "transformation: enlarge damage dice")
+		_expect(enlarge.duration_sec, 600.0, "transformation: enlarge duration")
+		_expect(enlarge.can_attack, true, "transformation: enlarge keeps attacks")
+
+	var reduce := TransformationCatalog.find(&"reduce")
+	if reduce == null:
+		_fail("transformation: reduce is missing")
+	else:
+		_expect(reduce.size, &"small", "transformation: reduce size")
+		_expect(is_equal_approx(reduce.scale, 0.75), true, "transformation: reduce scale")
+		_expect(reduce.damage_bonus_dice, "-1d4", "transformation: reduce damage dice")
+		_expect(reduce.duration_sec, 3600.0, "transformation: reduce duration")
+
+	var growth := ItemDatabase.find(&"potion_of_growth")
+	_expect(growth != null and growth.use != null, true, "transformation: growth potion is usable")
+	var diminution := ItemDatabase.find(&"potion_of_diminution")
+	_expect(
+		diminution != null and diminution.use != null,
+		true,
+		"transformation: diminution potion exists and is usable"
+	)
+
 	var target := Creature.new()
 	get_root().add_child(target)
 	var result := TransformationService.apply(target, profile)

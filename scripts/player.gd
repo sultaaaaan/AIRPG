@@ -48,6 +48,8 @@ var ability_scores: Dictionary = {}
 var proficiency_bonus_value: int = 2
 var armor_training: Array = []
 var weapon_training: Array = []
+## Species size from the character payload; transformations may override it.
+var base_size: StringName = &"medium"
 
 ## Combat state. The server owns damage and death; the owner only sends input.
 const ATTACK_COOLDOWN_MS: int = 600
@@ -176,6 +178,9 @@ func _apply_character_stats(preserve_hp: bool = true) -> void:
 		weapon_training = weapons_value
 	unarmored_defense_ability = StringName(str(derived.get("unarmored_defense_ability", "")))
 	unarmored_defense_allows_shield = bool(derived.get("unarmored_defense_allows_shield", true))
+	base_size = StringName(str(derived.get("size", character.get("size", "medium"))))
+	if base_size == &"":
+		base_size = &"medium"
 
 	var hero_name := str(character.get("name", "")).strip_edges()
 	if not hero_name.is_empty():
@@ -1002,6 +1007,17 @@ func transformation_profile() -> TransformationProfile:
 func transformation_ac_bonus() -> int:
 	var profile := transformation_profile()
 	return profile.ac_bonus if profile != null else 0
+
+
+## Rules size used by the game; a transformation can change it.
+func resolved_size() -> StringName:
+	var profile := transformation_profile()
+	return profile.size if profile != null else base_size
+
+
+func transformation_damage_bonus_dice() -> String:
+	var profile := transformation_profile()
+	return profile.damage_bonus_dice if profile != null else ""
 
 
 func can_attack_now() -> bool:
@@ -2050,8 +2066,11 @@ func roll_damage(critical: bool = false) -> int:
 	for _index in count:
 		total += _rng.randi_range(1, int(weapon.get("faces", 1)))
 	var profile := transformation_profile()
-	if profile != null and not is_equal_approx(profile.damage_multiplier, 1.0):
-		return maxi(0, int(floor(float(total) * profile.damage_multiplier)))
+	if profile != null:
+		if not profile.damage_bonus_dice.is_empty():
+			total += _roll_signed_dice(profile.damage_bonus_dice, 2 if critical else 1)
+		if not is_equal_approx(profile.damage_multiplier, 1.0):
+			return maxi(0, int(floor(float(total) * profile.damage_multiplier)))
 	return maxi(1, total)
 
 
@@ -2093,6 +2112,18 @@ func _roll_dice_text(dice: String) -> int:
 	for _index in count:
 		total += _rng.randi_range(1, faces)
 	return total
+
+
+## Rolls "1d4" or "-1d4"; `rolls` doubles all dice on a critical hit.
+func _roll_signed_dice(dice: String, rolls: int = 1) -> int:
+	var text := dice.strip_edges()
+	var negative := text.begins_with("-")
+	if negative:
+		text = text.substr(1)
+	var total := 0
+	for _index in maxi(0, rolls):
+		total += _roll_dice_text(text)
+	return -total if negative else total
 
 
 ## Character-sheet API for scripts/tests; only this peer may change its HP.

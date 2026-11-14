@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="TransformationProfile" format=3]
+
+[ext_resource type="Script" path="res://scripts/transformations/transformation_profile.gd" id="1_hu5jg"]
+
+[resource]
+script = ExtResource("1_hu5jg")
+id = &"reduce"
+display_name = "Уменьшение"
+size = &"small"
+scale = 0.75
+damage_bonus_dice = "-1d4"

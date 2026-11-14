@@ -11,7 +11,40 @@
     "can_use_abilities": false,
     "ac_bonus": 0,
     "damage_multiplier": 0.0,
+    "damage_bonus_dice": "",
     "visual_alpha": 0.35,
+    "end_on_damage": false
+  },
+  {
+    "id": "enlarge",
+    "display_name": "Увеличение",
+    "duration_sec": 600,
+    "size": "large",
+    "scale": 1.25,
+    "speed_ft": 0,
+    "fly_speed_ft": 0,
+    "can_attack": true,
+    "can_use_abilities": true,
+    "ac_bonus": 0,
+    "damage_multiplier": 1.0,
+    "damage_bonus_dice": "1d4",
+    "visual_alpha": 1.0,
+    "end_on_damage": false
+  },
+  {
+    "id": "reduce",
+    "display_name": "Уменьшение",
+    "duration_sec": 3600,
+    "size": "small",
+    "scale": 0.75,
+    "speed_ft": 0,
+    "fly_speed_ft": 0,
+    "can_attack": true,
+    "can_use_abilities": true,
+    "ac_bonus": 0,
+    "damage_multiplier": 1.0,
+    "damage_bonus_dice": "-1d4",
+    "visual_alpha": 1.0,
     "end_on_damage": false
   }
 ]

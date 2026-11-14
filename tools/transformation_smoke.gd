@@ -149,6 +149,62 @@ func _ready() -> void:
 	_expect(victim.is_transformed(), false, "death clears the transformation")
 	victim.queue_free()
 
+	# --- growth / diminution: size, scale and weapon dice -----------------
+	local.server_add_item(&"potion_of_growth", "Зелье роста", 1)
+	local.server_add_item(&"potion_of_diminution", "Зелье уменьшения", 1)
+	var growth_uid := _uid_for(local, &"potion_of_growth")
+	var diminution_uid := _uid_for(local, &"potion_of_diminution")
+	if growth_uid <= 0 or diminution_uid <= 0:
+		_fail("growth/diminution potions are missing")
+		_finish()
+		return
+
+	var base_size := local.resolved_size()
+	_expect(base_size, &"medium", "dwarf base size is medium")
+	var base_max_damage := 0
+	for _index in 20:
+		base_max_damage = maxi(base_max_damage, local.roll_damage(false))
+
+	if not local.use_item(growth_uid, null):
+		_fail("potion of growth should apply")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_expect(local.is_transformed(), true, "growth transformation active")
+	_expect(local.resolved_size(), &"large", "growth size is large")
+	_expect(is_equal_approx(local.body.scale.x, 1.25), true, "growth scale applied")
+	_expect(local.transformation_damage_bonus_dice(), "1d4", "growth damage dice")
+	_expect(local.can_attack_now(), true, "growth keeps attacks")
+	_expect(local.can_use_abilities_now(), true, "growth keeps abilities")
+	_expect(local.is_flying(), false, "growth does not grant flight")
+
+	var grown_max_damage := 0
+	for _index in 40:
+		grown_max_damage = maxi(grown_max_damage, local.roll_damage(false))
+	if grown_max_damage <= base_max_damage:
+		_fail("growth should add 1d4 to weapon damage")
+
+	local.transform_time = 0.05
+	for _index in 20:
+		await get_tree().process_frame
+		if not local.is_transformed():
+			break
+	_expect(local.is_transformed(), false, "growth expires")
+	_expect(local.resolved_size(), base_size, "size returns after growth")
+	_expect(is_equal_approx(local.body.scale.x, 1.0), true, "scale returns after growth")
+
+	if not local.use_item(diminution_uid, null):
+		_fail("potion of diminution should apply")
+	await get_tree().process_frame
+	_expect(local.is_transformed(), true, "diminution transformation active")
+	_expect(local.resolved_size(), &"small", "diminution size is small")
+	_expect(is_equal_approx(local.body.scale.x, 0.75), true, "diminution scale applied")
+	_expect(local.transformation_damage_bonus_dice(), "-1d4", "diminution damage dice")
+	_expect(local.can_attack_now(), true, "diminution keeps attacks")
+	TransformationService.remove(local)
+	await get_tree().process_frame
+	_expect(local.is_transformed(), false, "diminution can be removed")
+	_expect(local.resolved_size(), base_size, "size returns after diminution")
+
 	_finish()
 
 

@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="TransformationProfile" format=3]
+
+[ext_resource type="Script" path="res://scripts/transformations/transformation_profile.gd" id="1_g2iuk"]
+
+[resource]
+script = ExtResource("1_g2iuk")
+id = &"enlarge"
+display_name = "Увеличение"
+duration_sec = 600.0
+size = &"large"
+scale = 1.25
+damage_bonus_dice = "1d4"

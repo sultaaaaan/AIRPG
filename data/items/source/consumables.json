@@ -229,7 +229,7 @@
     "id": "potion_of_growth",
     "name": "Зелье роста",
     "name_en": "Potion of Growth",
-    "description": "Даёт эффект увеличения «Уменьшения/увеличения» на 10 минут без концентрации. Механика пока не реализована.",
+    "description": "Бонусным действием даёт «Увеличение» на 10 минут: размер large, масштаб 1.25, +1d4 к урону оружия. Тратится.",
     "category": "consumable",
     "subcategory": "potion",
     "tags": ["magical", "consumable"],
@@ -237,7 +237,37 @@
     "weight_lb": 0.5,
     "value_cp": 15000,
     "max_stack": 5,
-    "equip_slots": []
+    "equip_slots": [],
+    "use": {
+      "action": "bonus",
+      "target": "self",
+      "effects": [
+        { "type": "transform", "transform": "enlarge", "duration": 600 }
+      ],
+      "consumes": true
+    }
+  },
+  {
+    "id": "potion_of_diminution",
+    "name": "Зелье уменьшения",
+    "name_en": "Potion of Diminution",
+    "description": "Бонусным действием даёт «Уменьшение» на 1 час: размер small, масштаб 0.75, −1d4 к урону оружия. Тратится.",
+    "category": "consumable",
+    "subcategory": "potion",
+    "tags": ["magical", "consumable"],
+    "rarity": "rare",
+    "weight_lb": 0.5,
+    "value_cp": 45000,
+    "max_stack": 5,
+    "equip_slots": [],
+    "use": {
+      "action": "bonus",
+      "target": "self",
+      "effects": [
+        { "type": "transform", "transform": "reduce", "duration": 3600 }
+      ],
+      "consumes": true
+    }
   },
   {
     "id": "potion_of_water_breathing",

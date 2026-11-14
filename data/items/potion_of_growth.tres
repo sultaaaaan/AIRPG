@@ -1,17 +1,27 @@
 [gd_resource type="Resource" script_class="ItemDefinition" format=3]
 
-[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_ij7wk"]
-[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_2uqie"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_2uqie"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_1t8r5"]
+[ext_resource type="Script" path="res://scripts/items/item_use_profile.gd" id="3_yjsdv"]
 
-[sub_resource type="Resource" id="Resource_1t8r5"]
-script = ExtResource("1_ij7wk")
+[sub_resource type="Resource" id="Resource_sr1s2"]
+script = ExtResource("1_2uqie")
+
+[sub_resource type="Resource" id="Resource_7wfrc"]
+script = ExtResource("3_yjsdv")
+action = 1
+effects = Array[Dictionary]([{
+"duration": 600.0,
+"transform": "enlarge",
+"type": "transform"
+}])
 
 [resource]
-script = ExtResource("2_2uqie")
+script = ExtResource("2_1t8r5")
 id = &"potion_of_growth"
 display_name = "Зелье роста"
 display_name_en = "Potion of Growth"
-description = "Даёт эффект увеличения «Уменьшения/увеличения» на 10 минут без концентрации. Механика пока не реализована."
+description = "Бонусным действием даёт «Увеличение» на 10 минут: размер large, масштаб 1.25, +1d4 к урону оружия. Тратится."
 category = 2
 subcategory = &"potion"
 tags = Array[StringName]([&"magical", &"consumable"])
@@ -19,4 +29,5 @@ rarity = 1
 weight_lb = 0.5
 value_cp = 15000
 max_stack = 5
-requirements = SubResource("Resource_1t8r5")
+requirements = SubResource("Resource_sr1s2")
+use = SubResource("Resource_7wfrc")

@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_4ahnc"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_8nrrp"]
+[ext_resource type="Script" path="res://scripts/items/item_use_profile.gd" id="3_ian51"]
+
+[sub_resource type="Resource" id="Resource_avxx7"]
+script = ExtResource("1_4ahnc")
+
+[sub_resource type="Resource" id="Resource_41mgh"]
+script = ExtResource("3_ian51")
+action = 1
+effects = Array[Dictionary]([{
+"duration": 3600.0,
+"transform": "reduce",
+"type": "transform"
+}])
+
+[resource]
+script = ExtResource("2_8nrrp")
+id = &"potion_of_diminution"
+display_name = "Зелье уменьшения"
+display_name_en = "Potion of Diminution"
+description = "Бонусным действием даёт «Уменьшение» на 1 час: размер small, масштаб 0.75, −1d4 к урону оружия. Тратится."
+category = 2
+subcategory = &"potion"
+tags = Array[StringName]([&"magical", &"consumable"])
+rarity = 2
+weight_lb = 0.5
+value_cp = 45000
+max_stack = 5
+requirements = SubResource("Resource_avxx7")
+use = SubResource("Resource_41mgh")

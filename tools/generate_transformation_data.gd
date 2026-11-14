@@ -73,6 +73,7 @@ func _build(data: Dictionary) -> TransformationProfile:
 	out.can_use_abilities = bool(data.get("can_use_abilities", true))
 	out.ac_bonus = int(data.get("ac_bonus", 0))
 	out.damage_multiplier = maxf(0.0, float(data.get("damage_multiplier", 1.0)))
+	out.damage_bonus_dice = str(data.get("damage_bonus_dice", "")).strip_edges()
 	out.visual_alpha = clampf(float(data.get("visual_alpha", 1.0)), 0.0, 1.0)
 	out.end_on_damage = bool(data.get("end_on_damage", false))
 	return out

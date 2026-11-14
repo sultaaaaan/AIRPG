@@ -1,10 +1,11 @@
 # Handoff — summons and transformations
 
-Статус на 2026-11-11: предметы SRD закрыты (**433 определения, 415 covered,
+Статус на 2026-11-14: предметы SRD закрыты (**434 определения, 416 covered,
 0 pending**), текущая `Game.tscn` — тестовый полигон механик. Скелет на спавне
-убран; `CombatFlowSmoke` создаёт его сам. **S1, S2 и T1 закрыты**:
+убран; `CombatFlowSmoke` создаёт его сам. **S1, S2, T1 и T2 закрыты**:
 `staff_of_the_python` и `bag_of_tricks` создают союзников через `SummonService`,
-`potion_of_gaseous_form` накладывает превращение.
+`potion_of_gaseous_form`/`potion_of_growth`/`potion_of_diminution` накладывают
+превращения.
 
 Проект — приключенческая RPG с мастером мира и игроками. Мастер пока не
 реализуется: сначала доводятся механики. Поэтому призывы и превращения стоит
@@ -19,7 +20,7 @@
 1. Прочитай этот файл.
 2. Прогони `validate_data.gd`, `CombatFlowSmoke`, `SummonSmoke` и
    `TransformationSmoke` — убедись, что база зелёная.
-3. Начни с **T2** (Growth / Diminution), не смешивая с призывами.
+3. Начни с **T3** (Polymorph), не смешивая с призывами.
 4. Один батч — один коммит. После каждого батча — генератор, валидатор, smoke.
 
 ---
@@ -266,10 +267,16 @@ payload/spawn-функцию без реальной сети.
   "duration_sec": 600,
   "size": "large",
   "scale": 1.25,
-  "damage_bonus_dice": "1d4",
-  "speed_multiplier": 1.0
+  "speed_ft": 0,
+  "can_attack": true,
+  "damage_multiplier": 1.0,
+  "damage_bonus_dice": "1d4"
 }
 ```
+
+Для `reduce` те же поля, `size: "small"`, `scale: 0.75` и
+`damage_bonus_dice: "-1d4"`. Отрицательные кости вычитаются из урона оружия и
+удваиваются на критическом попадании вместе с остальными костями.
 
 Для `polymorph` нужен отдельный `BeastProfile` со статблоком и атакой; это
 уже не просто модификатор.
@@ -322,11 +329,12 @@ T1 реализован: профили лежат в `data/transformations/` и
 - Нельзя атаковать и использовать способности; полёт 10 фт; визуал полупрозрачный.
 - Тест: применить, проверить запрет атаки/полёт/снятие.
 
-**Батч T2 — Growth / Diminution**
+**Батч T2 — Growth / Diminution** ✅
 
-- `potion_of_growth`: `transform: enlarge`, 10 минут.
-- Добавить отсутствующий `potion_of_diminution`: `transform: reduce`, 1 час.
-- Размер/масштаб, +1d4/−1d4 к урону оружия, скорость.
+- `potion_of_growth`: `transform: enlarge`, 10 минут, размер large, +1d4 к урону.
+- `potion_of_diminution`: `transform: reduce`, 1 час, размер small, −1d4 к урону;
+  предмет добавлен в SRD-манифест.
+- Размер/масштаб, +1d4/−1d4 к урону оружия; скорость не меняется.
 - Тест: размер, урон, снятие.
 
 **Батч T3 — Polymorph**
@@ -349,7 +357,7 @@ T1 реализован: профили лежат в `data/transformations/` и
    Figurine, Elemental Gem, Bag of Beans — контент после отладки сервиса.
 4. ✅ **T1. Gaseous Form.**
    Простой статус без замены статблока.
-5. **T2. Growth / Diminution.**
+5. ✅ **T2. Growth / Diminution.**
    Размер, масштаб, урон.
 6. **T3. Polymorph.**
    Полный статблок; самый крупный и рискованный батч.
