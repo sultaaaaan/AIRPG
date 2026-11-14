@@ -1,0 +1,594 @@
+class_name MonsterCreature
+extends Creature
+## Data-driven SRD monster.
+##
+## The stat block is a `MonsterDefinition` resolved by id on every peer; this
+## node applies it before entering the tree, so clients build the same creature.
+## Combat movement uses the same direct seek/flee steering as the skeleton and
+## summons: the arena is open, so a NavigationAgent3D would add cost without
+## changing the result.
+##
+## Limits of the first pass: ranged attacks have no projectile visual, monster
+## ammunition is not tracked, and traits that are not marked mechanical are
+## description only.
+
+const GRAVITY: float = 20.0
+const SYNC_RATE: float = 15.0
+const REMOTE_SMOOTHING: float = 12.0
+
+const KIND_COLORS := {
+	&"undead": Color(0.82, 0.8, 0.7),
+	&"humanoid": Color(0.72, 0.55, 0.4),
+	&"beast": Color(0.55, 0.45, 0.3),
+	&"monstrosity": Color(0.5, 0.35, 0.5),
+	&"dragon": Color(0.7, 0.2, 0.2),
+	&"fiend": Color(0.6, 0.15, 0.25),
+	&"celestial": Color(0.9, 0.85, 0.5),
+	&"fey": Color(0.45, 0.8, 0.55),
+	&"giant": Color(0.6, 0.5, 0.35),
+	&"elemental": Color(0.3, 0.6, 0.85),
+	&"construct": Color(0.6, 0.6, 0.65),
+	&"ooze": Color(0.4, 0.7, 0.3),
+	&"plant": Color(0.35, 0.6, 0.3),
+	&"aberration": Color(0.55, 0.3, 0.6),
+	&"other": Color(0.7, 0.7, 0.7),
+}
+
+@export var definition_id: StringName = &""
+
+var definition: MonsterDefinition = null
+var _action_by_id: Dictionary = {}
+var _move_speed: float = 2.6
+var _spawn_position: Vector3 = Vector3.ZERO
+var _aggro_units: float = 6.0
+var _rng := RandomNumberGenerator.new()
+
+var _sync_timer: float = 0.0
+var _vitals_timer: float = 0.0
+var _remote_position: Vector3 = Vector3.ZERO
+var _remote_yaw: float = 0.0
+var _has_remote_target: bool = false
+var _time_since_sync: float = 0.0
+
+var _material: StandardMaterial3D
+
+@onready var body: MeshInstance3D = $Body
+@onready var name_label: Label3D = $NameLabel
+@onready var health_label: Label3D = $HealthLabel
+@onready var state_label: Label3D = $StateLabel
+
+
+## Called by the spawner on every peer, before the node is added to the tree.
+func setup_from_payload(data: Dictionary) -> void:
+	definition_id = StringName(str(data.get("definition_id", "")))
+	definition = MonsterCatalog.find(definition_id)
+	_spawn_position = data.get("position", Vector3.ZERO)
+	_apply_definition(str(data.get("display_name", "")))
+
+
+func _apply_definition(name_override: String = "") -> void:
+	if definition == null:
+		push_error("MonsterCreature: unknown monster '%s'" % definition_id)
+		display_name = "Неизвестное существо"
+		nickname = display_name
+		return
+
+	display_name = name_override.strip_edges()
+	if display_name.is_empty():
+		display_name = definition.display_name
+	nickname = display_name
+	creature_kind = _kind_from_key(definition.creature_kind)
+	faction = Faction.MONSTERS
+	combat_target = true
+
+	max_hp = maxi(1, definition.max_hp)
+	armor_class = maxi(1, definition.armor_class)
+	speed_ft = maxi(0, definition.speed_ft)
+	innate_fly_speed_ft = maxi(0, definition.fly_speed_ft)
+	level = maxi(1, definition.level)
+	initiative_bonus = definition.initiative_bonus()
+	saves = definition.saves.duplicate()
+	_move_speed = maxf(1.0, float(maxi(speed_ft, innate_fly_speed_ft)) * 0.2)
+
+	_action_by_id.clear()
+	for action in definition.actions:
+		if action != null:
+			_action_by_id[action.id] = action
+
+	var profile := AIProfile.get_profile(definition.ai_profile)
+	var aggro_ft := definition.aggro_range_ft
+	if aggro_ft <= 0:
+		aggro_ft = int(profile.get("aggro_range_ft", 30))
+	_aggro_units = float(aggro_ft) * 0.2
+
+
+func _ready() -> void:
+	if definition == null:
+		definition = MonsterCatalog.find(definition_id)
+		_apply_definition()
+	super._ready()
+	add_to_group("monsters")
+	_rng.randomize()
+	status_changed.connect(_on_status_changed)
+	scale = Vector3.ONE * (definition.size_scale() if definition != null else 1.0)
+
+	_material = StandardMaterial3D.new()
+	var kind_key := StringName(str(definition.creature_kind)) if definition != null else &"other"
+	_material.albedo_color = KIND_COLORS.get(kind_key, KIND_COLORS[&"other"])
+	_material.roughness = 0.85
+	if body != null:
+		body.material_override = _material
+	if name_label != null:
+		name_label.text = display_name
+	global_position = _spawn_position if _spawn_position != Vector3.ZERO else global_position
+	_remote_position = global_position
+	_update_labels()
+
+
+# --- server AI --------------------------------------------------------------
+
+func _physics_process(delta: float) -> void:
+	if not _is_server_context() or not is_alive or in_combat:
+		return
+	_apply_gravity(delta)
+	move_and_slide()
+	_sync_tick(delta)
+
+	var manager = get_combat_manager()
+	if manager == null or manager.active:
+		return
+	var target := find_nearest_hostile(_aggro_units)
+	if target != null:
+		manager.start_combat(self, target)
+
+
+func take_combat_turn(_combat: Node) -> void:
+	if not is_alive or not is_current_turn or is_incapacitated():
+		return
+	if definition == null:
+		return
+
+	var profile := AIProfile.get_profile(definition.ai_profile)
+	var target := find_nearest_hostile(float(profile.get("aggro_range_ft", 30)) * 0.2)
+	if target == null:
+		await get_tree().process_frame
+		return
+
+	var behavior := int(profile.get("behavior", AIProfile.Behavior.MELEE))
+	if behavior == AIProfile.Behavior.COWARD \
+			and float(current_hp) / float(maxi(1, max_hp)) <= float(profile.get("flee_hp_ratio", 0.35)):
+		await _move_away_from(target.global_position)
+		return
+	if behavior == AIProfile.Behavior.RANGED:
+		await _ranged_turn(target, profile)
+		return
+	await _melee_turn(target)
+
+
+func _melee_turn(target: Creature) -> void:
+	var reach := definition.primary_melee()
+	if reach == null:
+		return
+	var stop := _reach_units(reach)
+	await _move_into_range(target, stop)
+	if not is_alive or not action_available:
+		return
+	if _flat_distance(target.global_position) > stop + 0.2:
+		return
+	if not spend_action():
+		return
+	var sequence := definition.multiattack_action()
+	_perform_action(sequence if sequence != null else reach, target)
+
+
+func _ranged_turn(target: Creature, profile: Dictionary) -> void:
+	var attack := definition.primary_ranged()
+	if attack == null:
+		await _melee_turn(target)
+		return
+	var min_units := float(profile.get("min_range_ft", 15)) * 0.2
+	var normal_units := float(attack.range_normal_ft) * 0.2
+	var distance := _flat_distance(target.global_position)
+	if distance < min_units:
+		await _move_away_from(target.global_position)
+		distance = _flat_distance(target.global_position)
+	elif distance > normal_units * 0.9:
+		await _move_into_range(target, normal_units * 0.9)
+		distance = _flat_distance(target.global_position)
+	if not is_alive or not action_available:
+		return
+	if distance > float(attack.range_long_ft) * 0.2 + 0.2:
+		return
+	if not spend_action():
+		return
+	_perform_action(attack, target)
+
+
+func _perform_action(action: MonsterAction, target: Creature) -> void:
+	if action == null or target == null or not target.is_alive:
+		return
+	if action.kind == MonsterAction.Kind.MULTIATTACK:
+		for action_id in action.multiattack:
+			var step: MonsterAction = _action_by_id.get(action_id, null)
+			if step == null or not target.is_alive:
+				continue
+			_attack_with(step, target)
+		return
+	_attack_with(action, target)
+
+
+func _attack_with(action: MonsterAction, target: Creature) -> void:
+	if action == null or target == null or not target.is_alive:
+		return
+	if is_invisible() and invisible_break_on_attack:
+		break_invisibility()
+
+	var ranged := action.kind == MonsterAction.Kind.RANGED
+	var distance := _flat_distance(target.global_position)
+	if ranged and distance > float(action.range_long_ft) * 0.2 + 0.2:
+		return
+
+	var natural := _rng.randi_range(1, 20)
+	var advantage := target.is_restrained() or _has_pack_advantage(target)
+	var disadvantage := is_poisoned()
+	if ranged and distance > float(action.range_normal_ft) * 0.2:
+		disadvantage = true
+	if advantage != disadvantage:
+		var second := _rng.randi_range(1, 20)
+		natural = maxi(natural, second) if advantage else mini(natural, second)
+
+	var total := natural + action.attack_bonus
+	var hit := natural != 1 and (natural == 20 or total >= target.armor_class_against(ranged))
+	if not hit:
+		target.notify_combat(
+			"%s промахивается: %d против КД %d." % [
+				display_name, total, target.armor_class_against(ranged),
+			],
+			false
+		)
+		return
+
+	var critical := natural == 20 or target.is_paralyzed()
+	if critical and target.is_crit_immune():
+		critical = false
+	var damage := action.damage_bonus + _roll_damage(action.damage_dice, critical)
+	damage = target.modify_incoming_damage(damage, action.damage_type, ranged)
+	_apply_damage(target, damage)
+	if action.condition != &"":
+		_apply_on_hit_condition(action, target)
+
+	var verb := "Критический удар" if critical else "Попадание"
+	if damage > 0:
+		target.notify_combat(
+			"%s: %s по «%s» — %d урона." % [
+				display_name, verb, target.get_display_name(), damage,
+			],
+			false
+		)
+	else:
+		target.notify_combat(
+			"%s: %s по «%s»." % [display_name, verb, target.get_display_name()],
+			false
+		)
+
+
+func _apply_on_hit_condition(action: MonsterAction, target: Creature) -> void:
+	if action.save_ability != &"":
+		var save := target.roll_saving_throw(action.save_ability, action.save_dc, _rng)
+		if bool(save.get("success", false)):
+			target.notify_combat(
+				"«%s» сопротивляется эффекту «%s»." % [target.get_display_name(), action.name],
+				false
+			)
+			return
+	match action.condition:
+		&"paralyzed":
+			target.apply_paralyzed(action.condition_duration)
+		&"restrained":
+			target.apply_restrained(action.condition_duration)
+		&"poisoned":
+			target.apply_poisoned(action.condition_duration)
+		&"stunned":
+			target.apply_stunned(action.condition_duration)
+		&"frightened":
+			target.apply_frightened(action.condition_duration, global_position)
+		&"charmed":
+			target.apply_charmed(action.condition_duration, self)
+		_:
+			return
+	target.notify_combat(
+		"«%s» под эффектом «%s»." % [target.get_display_name(), action.name],
+		false
+	)
+
+
+func _has_pack_advantage(target: Creature) -> bool:
+	if definition == null or not definition.has_trait(&"pack_tactics"):
+		return false
+	for node in get_tree().get_nodes_in_group("creatures"):
+		if node == self or not (node is Creature):
+			continue
+		var ally := node as Creature
+		if not ally.is_alive or ally.is_incapacitated():
+			continue
+		if not ally.is_hostile_to(target):
+			continue
+		if ally._flat_distance_to(target.global_position) <= 1.0:
+			return true
+	return false
+
+
+func _roll_damage(dice: String, critical: bool) -> int:
+	var parts := dice.split("d", false, 1)
+	if parts.size() != 2:
+		return 0
+	var count := maxi(0, int(parts[0])) * (2 if critical else 1)
+	var faces := maxi(1, int(parts[1]))
+	var total := 0
+	for _index in count:
+		total += _rng.randi_range(1, faces)
+	return total
+
+
+func _apply_damage(target: Creature, amount: int) -> void:
+	if target == null or amount <= 0:
+		return
+	if _has_peers(target):
+		target.receive_damage.rpc(amount)
+	else:
+		target.receive_damage(amount)
+
+
+# --- master control ---------------------------------------------------------
+
+func master_attack(target: Creature) -> bool:
+	if not is_alive or target == null or not target.is_alive or definition == null:
+		return false
+	if not action_available:
+		return false
+	var reach := definition.primary_melee()
+	if reach == null:
+		return false
+	if _flat_distance(target.global_position) > _reach_units(reach) + 0.2:
+		return false
+	if not spend_action():
+		return false
+	var sequence := definition.multiattack_action()
+	_perform_action(sequence if sequence != null else reach, target)
+	return true
+
+
+func master_teleport(position: Vector3) -> void:
+	super.master_teleport(position)
+	if multiplayer.has_multiplayer_peer() \
+			and not (multiplayer.multiplayer_peer is OfflineMultiplayerPeer):
+		_sync_state.rpc(global_position, rotation.y)
+
+
+# --- damage, death ----------------------------------------------------------
+
+func modify_incoming_damage(
+	amount: int, damage_type: StringName = &"", _ranged: bool = false
+) -> int:
+	if definition == null:
+		return maxi(0, amount)
+	var damage := maxi(0, amount)
+	if damage_type != &"" and definition.immunities.has(damage_type):
+		return 0
+	if damage_type != &"" and definition.resistances.has(damage_type):
+		damage = floori(damage * 0.5)
+	if damage_type != &"" and definition.vulnerabilities.has(damage_type):
+		damage *= 2
+	return damage
+
+
+func has_status_immunity(condition: StringName) -> bool:
+	if definition != null and definition.condition_immunities.has(condition):
+		return true
+	return super.has_status_immunity(condition)
+
+
+func _on_vitals_changed() -> void:
+	_update_labels()
+
+
+func _on_alive_changed(alive: bool) -> void:
+	if is_instance_valid(body):
+		body.visible = alive
+	if is_instance_valid(name_label):
+		name_label.visible = alive
+	if is_instance_valid(health_label):
+		health_label.visible = alive
+	if is_instance_valid(state_label):
+		state_label.visible = alive
+	if not alive:
+		_stop_horizontal()
+		velocity = Vector3.ZERO
+	_update_labels()
+
+
+func _on_death() -> void:
+	_sync_vitals()
+
+
+func _on_status_changed() -> void:
+	if not is_instance_valid(body):
+		return
+	var shown := is_alive and not is_invisible()
+	body.visible = shown
+	name_label.visible = shown
+	health_label.visible = shown
+	state_label.visible = shown
+	_update_labels()
+
+
+# --- movement helpers -------------------------------------------------------
+
+func _reach_units(action: MonsterAction) -> float:
+	return maxf(1.6, float(action.reach_ft) * 0.2 + 0.9)
+
+
+func _move_into_range(target: Creature, stop_distance: float) -> void:
+	while movement_left > 0.05 and is_alive:
+		if _flat_distance(target.global_position) <= stop_distance * 0.9:
+			break
+		var direction := target.global_position - global_position
+		direction.y = 0.0
+		if direction.length_squared() < 0.001:
+			break
+		direction = direction.normalized()
+		velocity.x = direction.x * _move_speed
+		velocity.z = direction.z * _move_speed
+		_face_towards(target.global_position, get_physics_process_delta_time())
+		var before := global_position
+		_apply_gravity(get_physics_process_delta_time())
+		move_and_slide()
+		var moved := _flat_distance(before)
+		spend_movement(moved)
+		_sync_tick(get_physics_process_delta_time())
+		if moved < 0.001:
+			break
+		await get_tree().physics_frame
+	_stop_horizontal()
+
+
+func _move_away_from(point: Vector3) -> void:
+	while movement_left > 0.05 and is_alive:
+		var away := global_position - point
+		away.y = 0.0
+		if away.length_squared() < 0.01:
+			away = -global_transform.basis.z
+		away = away.normalized()
+		velocity.x = away.x * _move_speed
+		velocity.z = away.z * _move_speed
+		_face_towards(global_position + away, get_physics_process_delta_time())
+		var before := global_position
+		_apply_gravity(get_physics_process_delta_time())
+		move_and_slide()
+		var moved := _flat_distance(before)
+		spend_movement(moved)
+		_sync_tick(get_physics_process_delta_time())
+		if moved < 0.001:
+			break
+		await get_tree().physics_frame
+	_stop_horizontal()
+
+
+func _face_towards(point: Vector3, delta: float) -> void:
+	var direction := point - global_position
+	direction.y = 0.0
+	if direction.length_squared() < 0.0001:
+		return
+	var target_yaw := atan2(-direction.x, -direction.z)
+	rotation.y = lerp_angle(rotation.y, target_yaw, minf(1.0, 10.0 * delta))
+
+
+func _stop_horizontal() -> void:
+	velocity.x = 0.0
+	velocity.z = 0.0
+
+
+func _apply_gravity(delta: float) -> void:
+	if not is_on_floor():
+		velocity.y -= GRAVITY * delta
+	else:
+		velocity.y = 0.0
+
+
+func _flat_distance(point: Vector3) -> float:
+	return Vector2(global_position.x, global_position.z).distance_to(Vector2(point.x, point.z))
+
+
+func get_respawn_position() -> Vector3:
+	return _spawn_position
+
+
+# --- multiplayer sync -------------------------------------------------------
+
+func _sync_tick(delta: float) -> void:
+	_sync_timer += delta
+	_vitals_timer += delta
+	if _vitals_timer >= 2.0:
+		_vitals_timer = 0.0
+		_sync_vitals()
+	if _sync_timer < 1.0 / SYNC_RATE:
+		return
+	_sync_timer = 0.0
+	if _has_peers(self):
+		_sync_state.rpc(global_position, rotation.y)
+
+
+@rpc("authority", "call_local", "unreliable_ordered", 1)
+func _sync_state(new_position: Vector3, yaw: float) -> void:
+	if _is_server_context():
+		return
+	_remote_position = new_position
+	_remote_yaw = yaw
+	_has_remote_target = true
+	_time_since_sync = 0.0
+
+
+@rpc("authority", "call_local", "reliable")
+func _vitals_sync(hp: int) -> void:
+	if _is_server_context():
+		return
+	current_hp = clampi(hp, 0, max_hp)
+	health_changed.emit(current_hp, max_hp)
+	_update_labels()
+
+
+func _sync_vitals() -> void:
+	if not _is_server_context():
+		return
+	if _has_peers(self):
+		_vitals_sync.rpc(current_hp)
+
+
+func _remote_tick(delta: float) -> void:
+	if not _has_remote_target:
+		return
+	_time_since_sync += delta
+	var predicted := _remote_position
+	predicted.y = global_position.y
+	var weight := minf(1.0, REMOTE_SMOOTHING * delta)
+	global_position = global_position.lerp(predicted, weight)
+	rotation.y = lerp_angle(rotation.y, _remote_yaw, weight)
+
+
+func _process(delta: float) -> void:
+	super._process(delta)
+	if _is_server_context():
+		return
+	_remote_tick(delta)
+
+
+# --- helpers ----------------------------------------------------------------
+
+func _kind_from_key(key: StringName) -> int:
+	for kind in Creature.KIND_KEYS:
+		if Creature.KIND_KEYS[kind] == key:
+			return kind
+	return Creature.Kind.OTHER
+
+
+func _has_peers(node: Node) -> bool:
+	return node.multiplayer.has_multiplayer_peer() \
+		and not node.multiplayer.get_peers().is_empty()
+
+
+func _update_labels() -> void:
+	if not is_instance_valid(health_label):
+		return
+	health_label.text = vitals_line()
+	if not is_alive:
+		state_label.text = "ПОВЕРЖЕН"
+	elif is_paralyzed():
+		state_label.text = "ПАРАЛИЗОВАН %.0f" % paralyzed_time
+	elif is_restrained():
+		state_label.text = "СВЯЗАН %.0f" % restrained_time
+	elif is_poisoned():
+		state_label.text = "ОТРАВЛЕН %.0f" % poisoned_time
+	elif is_frightened():
+		state_label.text = "ИСПУГАН %.0f" % frightened_time
+	else:
+		state_label.text = ""

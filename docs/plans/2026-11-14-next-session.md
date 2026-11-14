@@ -6,9 +6,10 @@
 data-only предметов: **33 осталось** (D9a закрыт). Дальний бой R1 закрыт:
 оружие, боеприпасы и три дальнобойных заклинания.
 
-**M1 (мастер мира) закрыт 2026-11-14.** Следующий крупный этап — B (монстры
-SRD CR 0–5) по `docs/plans/2026-11-14-vision-roadmap.md`; data-only предметы
-больше не приоритет и не смешиваются с мастером.
+**M1 (мастер мира) закрыт 2026-11-14.** B1 (каркас монстров + CR 0–1,
+27 видов) тоже закрыт. Следующие этапы — B2 (CR 2–3), B3 (CR 4–5), затем C
+(панели мастера) по `docs/plans/2026-11-14-vision-roadmap.md`; data-only
+предметы больше не приоритет и не смешиваются с мастером.
 
 ## Быстрый старт
 
@@ -32,7 +33,7 @@ SRD CR 0–5) по `docs/plans/2026-11-14-vision-roadmap.md`; data-only пред
 ```text
 CombatFlowSmoke, TestArenaSmoke, UiSmoke, AbilitySmoke,
 TransformationSmoke, SummonSmoke, FigurineSmoke,
-BagOfBeansSmoke, WorldMasterSmoke, profile_io_smoke
+BagOfBeansSmoke, WorldMasterSmoke, MonsterSmoke, profile_io_smoke
 ```
 
 Генератор после правок данных:
@@ -96,6 +97,10 @@ BagOfBeansSmoke, WorldMasterSmoke, profile_io_smoke
   серверные операции `spawn`, `despawn`, `possess`, `release`, `attack`,
   `teleport`, `give`, `fight`, `endfight`, `note`, `list`; `Creature.master_controlled`
   останавливает AI на ходу существа; `PlayerCharacter.master_teleport_at`.
+- Монстры (B1): `MonsterDefinition`/`MonsterAction`/`MonsterTrait`,
+  `MonsterCatalog`, `MonsterCreature`, `AIProfile`; JSON → `.tres` генератор,
+  `validate_monster_data`, `MonsterSmoke`; 27 видов CR 0–1, сопротивления,
+  мультиатака, Pack Tactics, дальний AI.
 
 ## Осталось 33 data-only предмета
 
@@ -149,11 +154,12 @@ divination/чтения мыслей.
 
 Порядок крупных этапов задаёт `docs/plans/2026-11-14-vision-roadmap.md`.
 
-1. **B — монстры SRD CR 0–5 + AI-профили.** JSON → `MonsterDefinition.tres` →
-   генератор → `validate_data`; батчи по CR 0–1, 2–3, 4–5. Это контент для
-   мастера и следующая ценность после M1.
-2. **C — режим мастера:** свободная камера, палитра спавна, инспектор,
-   панель боя и заметки. Только после B, чтобы палитре было что показывать.
+1. **B2 / B3 — остаток монстров SRD.** B1 закрыт (каркас + CR 0–1, 27 видов):
+   `data/monsters/source/monsters_cr0_1.json`, генератор и
+   `validate_monster_data` зелёные. Добавить CR 2–3 и CR 4–5 теми же файлами,
+   перегенерировать и прогнать `MonsterSmoke`.
+2. **C — режим мастера:** свободная камера, палитра спавна (уже есть каталог),
+   инспектор, панель боя и заметки.
 3. **D — заклинания 0–3 круга** как данные.
 4. **E — сохранения сессий.**
 

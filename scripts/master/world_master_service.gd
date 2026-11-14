@@ -17,10 +17,9 @@ signal creature_despawned(creature: Creature)
 
 const SERVICE_GROUP: StringName = &"world_master"
 
-## Spawnable ids for M1. Stage B (monster catalog) replaces this table.
-const SPAWNABLE := {
-	"skeleton": "res://scenes/UndeadSkeleton.tscn",
-}
+## Non-catalog spawnables kept for scenes that are not data-driven yet.
+## Monsters resolve through `MonsterCatalog` first.
+const SPAWNABLE := {}
 
 @export var spawner_path: NodePath = ^"../MasterSpawner"
 @export var spawns_path: NodePath = ^"../MasterSpawns"
@@ -132,11 +131,17 @@ func spawn_creature(type_id: String, position: Variant, display_name: String = "
 		return _failure("Спавн выполняет только сервер.")
 	if not (position is Vector3):
 		return _failure("Некорректная позиция спавна.")
-	if not SPAWNABLE.has(type_id):
-		var names := PackedStringArray()
-		for key in SPAWNABLE:
-			names.append(str(key))
-		return _failure("Неизвестный тип «%s». Доступно: %s." % [type_id, ", ".join(names)])
+	var spawn := _resolve_spawn(type_id)
+	if spawn.is_empty():
+		var ids := MonsterCatalog.ids()
+		var sample := PackedStringArray()
+		for index in mini(8, ids.size()):
+			sample.append(ids[index])
+		return _failure(
+			"Неизвестный тип «%s». В каталоге %d видов, например: %s." % [
+				type_id, ids.size(), ", ".join(sample),
+			]
+		)
 	if _spawner == null or _spawns_root == null:
 		return _failure("Спавн недоступен в этой сцене.")
 
@@ -150,12 +155,13 @@ func spawn_creature(type_id: String, position: Variant, display_name: String = "
 
 	var label := display_name.strip_edges()
 	if label.is_empty():
-		label = "Скелет" if type_id == "skeleton" else type_id.capitalize()
+		label = str(spawn.get("default_name", type_id.capitalize()))
 	var point := position as Vector3
 	var payload := {
 		"id": spawn_id,
 		"name": node_name,
-		"scene": str(SPAWNABLE[type_id]),
+		"scene": str(spawn.get("scene", "")),
+		"definition_id": str(spawn.get("definition_id", "")),
 		"display_name": label,
 		"position": point,
 	}
@@ -437,12 +443,33 @@ func _spawn_master_node(data: Dictionary) -> Node:
 		node.queue_free()
 		return null
 	node.name = str(data.get("name", "Master"))
-	creature.display_name = str(data.get("display_name", "Существо"))
-	creature.nickname = creature.display_name
 	var point: Variant = data.get("position", Vector3.ZERO)
+	if creature is MonsterCreature:
+		(creature as MonsterCreature).setup_from_payload(data)
+	else:
+		creature.display_name = str(data.get("display_name", "Существо"))
+		creature.nickname = creature.display_name
 	if point is Vector3:
 		node.position = point
 	return creature
+
+
+## Resolves a spawn id to a scene and optional definition id.
+func _resolve_spawn(type_id: String) -> Dictionary:
+	var monster := MonsterCatalog.find(StringName(type_id))
+	if monster != null:
+		return {
+			"scene": monster.scene_path,
+			"definition_id": String(type_id),
+			"default_name": monster.display_name,
+		}
+	if SPAWNABLE.has(type_id):
+		return {
+			"scene": str(SPAWNABLE[type_id]),
+			"definition_id": "",
+			"default_name": type_id.capitalize(),
+		}
+	return {}
 
 
 # --- helpers ----------------------------------------------------------------

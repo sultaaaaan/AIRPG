@@ -1,0 +1,58 @@
+[gd_resource type="Resource" script_class="MonsterDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/monster_action.gd" id="1_5qyc2"]
+[ext_resource type="Script" path="res://scripts/data/monster_definition.gd" id="2_syahj"]
+[ext_resource type="Script" path="res://scripts/data/monster_trait.gd" id="3_webv6"]
+
+[sub_resource type="Resource" id="Resource_8u60m"]
+script = ExtResource("1_5qyc2")
+id = &"bite"
+name = "Укус"
+attack_bonus = 4
+damage_dice = "2d4"
+damage_bonus = 2
+damage_type = &"piercing"
+description = "Укус; сбивание с ног не моделируется."
+
+[sub_resource type="Resource" id="Resource_1ovui"]
+script = ExtResource("3_webv6")
+id = &"keen_hearing_and_smell"
+name = "Острый слух и нюх"
+description = "Преимущество на проверки Восприятия по слуху и запаху. Не моделируется."
+
+[sub_resource type="Resource" id="Resource_63niu"]
+script = ExtResource("3_webv6")
+id = &"pack_tactics"
+name = "Тактика стаи"
+description = "Преимущество на атаку, если союзник находится в 5 фт от цели и не выведен из строя."
+mechanical = true
+
+[resource]
+script = ExtResource("2_syahj")
+id = &"wolf"
+display_name = "Волк"
+display_name_en = "Wolf"
+creature_kind = &"beast"
+cr = "1/4"
+xp = 50
+max_hp = 11
+armor_class = 13
+speed_ft = 40
+abilities = {
+"charisma": 6.0,
+"constitution": 12.0,
+"dexterity": 15.0,
+"intelligence": 3.0,
+"strength": 12.0,
+"wisdom": 12.0
+}
+skills = {
+"perception": 3.0,
+"stealth": 4.0
+}
+senses = {
+"passive_perception": 13.0
+}
+traits = Array[ExtResource("3_webv6")]([SubResource("Resource_1ovui"), SubResource("Resource_63niu")])
+actions = Array[ExtResource("1_5qyc2")]([SubResource("Resource_8u60m")])
+ai_profile = &"pack"

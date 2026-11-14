@@ -1,0 +1,56 @@
+[gd_resource type="Resource" script_class="MonsterDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/monster_action.gd" id="1_kgtqu"]
+[ext_resource type="Script" path="res://scripts/data/monster_definition.gd" id="2_0feho"]
+[ext_resource type="Script" path="res://scripts/data/monster_trait.gd" id="3_8fmh0"]
+
+[sub_resource type="Resource" id="Resource_25kj1"]
+script = ExtResource("1_kgtqu")
+id = &"claws"
+name = "Когти"
+attack_bonus = 4
+damage_dice = "2d4"
+damage_bonus = 2
+damage_type = &"slashing"
+save_ability = &"constitution"
+save_dc = 10
+condition = &"paralyzed"
+condition_duration = 6.0
+description = "Когти; при провале спасброска Тел. КС 10 цель парализована."
+
+[sub_resource type="Resource" id="Resource_efuky"]
+script = ExtResource("1_kgtqu")
+id = &"bite"
+name = "Укус"
+attack_bonus = 2
+damage_bonus = 2
+damage_type = &"piercing"
+description = "Укус упыря."
+
+[resource]
+script = ExtResource("2_0feho")
+id = &"ghoul"
+display_name = "Упырь"
+display_name_en = "Ghoul"
+creature_kind = &"undead"
+cr = "1"
+xp = 200
+level = 2
+max_hp = 22
+armor_class = 12
+abilities = {
+"charisma": 6.0,
+"constitution": 10.0,
+"dexterity": 15.0,
+"intelligence": 7.0,
+"strength": 13.0,
+"wisdom": 10.0
+}
+senses = {
+"darkvision_ft": 60.0,
+"passive_perception": 10.0
+}
+languages = Array[StringName]([&"common"])
+immunities = Array[StringName]([&"poison"])
+condition_immunities = Array[StringName]([&"charmed", &"poisoned"])
+actions = Array[ExtResource("1_kgtqu")]([SubResource("Resource_25kj1"), SubResource("Resource_efuky")])

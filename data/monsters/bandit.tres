@@ -1,0 +1,51 @@
+[gd_resource type="Resource" script_class="MonsterDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/monster_action.gd" id="1_0n77v"]
+[ext_resource type="Script" path="res://scripts/data/monster_definition.gd" id="2_5hutm"]
+[ext_resource type="Script" path="res://scripts/data/monster_trait.gd" id="3_78w7w"]
+
+[sub_resource type="Resource" id="Resource_ajosv"]
+script = ExtResource("1_0n77v")
+id = &"scimitar"
+name = "Ятаган"
+attack_bonus = 3
+damage_bonus = 1
+damage_type = &"slashing"
+description = "Рукопашная атака ятаганом."
+
+[sub_resource type="Resource" id="Resource_5dlma"]
+script = ExtResource("1_0n77v")
+id = &"crossbow"
+name = "Лёгкий арбалет"
+kind = 1
+attack_bonus = 3
+range_normal_ft = 80
+range_long_ft = 320
+damage_dice = "1d8"
+damage_bonus = 1
+damage_type = &"piercing"
+description = "Дальняя атака; боеприпасы не отслеживаются."
+
+[resource]
+script = ExtResource("2_5hutm")
+id = &"bandit"
+display_name = "Бандит"
+display_name_en = "Bandit"
+cr = "1/8"
+xp = 25
+max_hp = 11
+armor_class = 12
+abilities = {
+"charisma": 10.0,
+"constitution": 12.0,
+"dexterity": 12.0,
+"intelligence": 10.0,
+"strength": 11.0,
+"wisdom": 10.0
+}
+senses = {
+"passive_perception": 10.0
+}
+languages = Array[StringName]([&"common"])
+actions = Array[ExtResource("1_0n77v")]([SubResource("Resource_ajosv"), SubResource("Resource_5dlma")])
+ai_profile = &"ranged"

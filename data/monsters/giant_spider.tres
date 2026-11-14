@@ -1,0 +1,85 @@
+[gd_resource type="Resource" script_class="MonsterDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/monster_action.gd" id="1_05x7u"]
+[ext_resource type="Script" path="res://scripts/data/monster_definition.gd" id="2_lklsm"]
+[ext_resource type="Script" path="res://scripts/data/monster_trait.gd" id="3_rb4q6"]
+
+[sub_resource type="Resource" id="Resource_nbsmn"]
+script = ExtResource("1_05x7u")
+id = &"bite"
+name = "Укус"
+attack_bonus = 5
+damage_dice = "1d8"
+damage_bonus = 3
+damage_type = &"piercing"
+save_ability = &"constitution"
+save_dc = 11
+condition = &"poisoned"
+condition_duration = 6.0
+description = "Укус; при провале спасброска Тел. КС 11 цель отравлена."
+
+[sub_resource type="Resource" id="Resource_xpooi"]
+script = ExtResource("1_05x7u")
+id = &"web"
+name = "Паутина"
+kind = 1
+attack_bonus = 5
+range_normal_ft = 30
+range_long_ft = 60
+damage_dice = ""
+damage_type = &""
+save_ability = &"strength"
+save_dc = 11
+condition = &"restrained"
+condition_duration = 6.0
+description = "Дальняя атака паутиной; при провале спасброска Сил. КС 11 цель связана. Высвобождение не моделируется."
+
+[sub_resource type="Resource" id="Resource_qq5in"]
+script = ExtResource("3_rb4q6")
+id = &"spider_climb"
+name = "Паучье лазание"
+description = "Паук лазает по стенам и потолку. Лазание в бою пока не моделируется."
+
+[sub_resource type="Resource" id="Resource_cx2ph"]
+script = ExtResource("3_rb4q6")
+id = &"web_sense"
+name = "Чутьё паутины"
+description = "Паук знает о существах в своей паутине. Паутина не создаётся."
+
+[sub_resource type="Resource" id="Resource_44jir"]
+script = ExtResource("3_rb4q6")
+id = &"web_walker"
+name = "Ходок по паутине"
+description = "Паук игнорирует ограничения паутины. Паутина не создаётся."
+
+[resource]
+script = ExtResource("2_lklsm")
+id = &"giant_spider"
+display_name = "Гигантский паук"
+display_name_en = "Giant Spider"
+size = &"large"
+creature_kind = &"beast"
+cr = "1"
+xp = 200
+level = 2
+max_hp = 26
+armor_class = 14
+climb_speed_ft = 30
+abilities = {
+"charisma": 4.0,
+"constitution": 12.0,
+"dexterity": 16.0,
+"intelligence": 2.0,
+"strength": 14.0,
+"wisdom": 11.0
+}
+skills = {
+"stealth": 7.0
+}
+senses = {
+"blindsight_ft": 10.0,
+"darkvision_ft": 60.0,
+"passive_perception": 10.0
+}
+traits = Array[ExtResource("3_rb4q6")]([SubResource("Resource_qq5in"), SubResource("Resource_cx2ph"), SubResource("Resource_44jir")])
+actions = Array[ExtResource("1_05x7u")]([SubResource("Resource_nbsmn"), SubResource("Resource_xpooi")])

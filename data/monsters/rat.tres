@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="MonsterDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/monster_action.gd" id="1_fni7a"]
+[ext_resource type="Script" path="res://scripts/data/monster_definition.gd" id="2_hngus"]
+[ext_resource type="Script" path="res://scripts/data/monster_trait.gd" id="3_n6r7x"]
+
+[sub_resource type="Resource" id="Resource_mesl4"]
+script = ExtResource("1_fni7a")
+id = &"bite"
+name = "Укус"
+damage_dice = "1d1"
+damage_type = &"piercing"
+description = "Укус на 1 урон."
+
+[sub_resource type="Resource" id="Resource_c5wld"]
+script = ExtResource("3_n6r7x")
+id = &"keen_smell"
+name = "Острое обоняние"
+description = "Преимущество на проверки Восприятия по запаху. Проверки по запаху пока не моделируются."
+
+[resource]
+script = ExtResource("2_hngus")
+id = &"rat"
+display_name = "Крыса"
+display_name_en = "Rat"
+size = &"tiny"
+creature_kind = &"beast"
+xp = 10
+speed_ft = 20
+abilities = {
+"charisma": 4.0,
+"constitution": 9.0,
+"dexterity": 11.0,
+"intelligence": 2.0,
+"strength": 2.0,
+"wisdom": 10.0
+}
+senses = {
+"darkvision_ft": 30.0,
+"passive_perception": 10.0
+}
+traits = Array[ExtResource("3_n6r7x")]([SubResource("Resource_c5wld")])
+actions = Array[ExtResource("1_fni7a")]([SubResource("Resource_mesl4")])

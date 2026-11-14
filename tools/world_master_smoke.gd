@@ -132,6 +132,9 @@ func _test_service() -> void:
 	_expect(bool(attack.get("ok", false)), true, "master attack resolves: %s" % attack.get("text", ""))
 	_expect(skeleton.action_available, false, "master attack spends the action")
 
+	# Move the skeleton out of aggro before ending combat, otherwise it starts
+	# the fight again on the next physics tick.
+	master.run("teleport Master1 20 0")
 	_expect(bool(master.run("endfight").get("ok", false)), true, "endfight succeeds")
 	await get_tree().process_frame
 	_expect(combat.active, false, "combat is finished")

@@ -1,0 +1,52 @@
+[gd_resource type="Resource" script_class="MonsterDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/monster_action.gd" id="1_xqt35"]
+[ext_resource type="Script" path="res://scripts/data/monster_definition.gd" id="2_cien4"]
+[ext_resource type="Script" path="res://scripts/data/monster_trait.gd" id="3_c3et3"]
+
+[sub_resource type="Resource" id="Resource_fq5ae"]
+script = ExtResource("1_xqt35")
+id = &"bite"
+name = "Укус"
+damage_dice = "1d4"
+damage_bonus = -2
+damage_type = &"piercing"
+description = "Укус на 1 урон."
+
+[sub_resource type="Resource" id="Resource_ai47v"]
+script = ExtResource("3_c3et3")
+id = &"echolocation"
+name = "Эхолокация"
+description = "Слепое зрение 60 фт. Вне этого радиуса мышь не видит."
+
+[sub_resource type="Resource" id="Resource_yqf1x"]
+script = ExtResource("3_c3et3")
+id = &"keen_hearing"
+name = "Острый слух"
+description = "Преимущество на проверки Восприятия по слуху. Проверки по слуху пока не моделируются."
+
+[resource]
+script = ExtResource("2_cien4")
+id = &"bat"
+display_name = "Летучая мышь"
+display_name_en = "Bat"
+size = &"tiny"
+creature_kind = &"beast"
+xp = 10
+armor_class = 12
+speed_ft = 5
+fly_speed_ft = 30
+abilities = {
+"charisma": 4.0,
+"constitution": 8.0,
+"dexterity": 15.0,
+"intelligence": 2.0,
+"strength": 2.0,
+"wisdom": 12.0
+}
+senses = {
+"blindsight_ft": 60.0,
+"passive_perception": 11.0
+}
+traits = Array[ExtResource("3_c3et3")]([SubResource("Resource_ai47v"), SubResource("Resource_yqf1x")])
+actions = Array[ExtResource("1_xqt35")]([SubResource("Resource_fq5ae")])

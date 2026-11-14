@@ -1,0 +1,49 @@
+[gd_resource type="Resource" script_class="MonsterDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/monster_action.gd" id="1_y8qij"]
+[ext_resource type="Script" path="res://scripts/data/monster_definition.gd" id="2_qpsf0"]
+[ext_resource type="Script" path="res://scripts/data/monster_trait.gd" id="3_y2463"]
+
+[sub_resource type="Resource" id="Resource_l1ehe"]
+script = ExtResource("1_y8qij")
+id = &"greataxe"
+name = "Секира"
+attack_bonus = 5
+damage_dice = "1d12"
+damage_bonus = 3
+damage_type = &"slashing"
+description = "Тяжёлый удар секирой."
+
+[sub_resource type="Resource" id="Resource_o5pbw"]
+script = ExtResource("3_y2463")
+id = &"aggressive"
+name = "Агрессивность"
+description = "Бонусным действием орк может рвануть к врагу. Бонусные действия монстров пока не моделируются."
+
+[resource]
+script = ExtResource("2_qpsf0")
+id = &"orc"
+display_name = "Орк"
+display_name_en = "Orc"
+cr = "1/2"
+xp = 100
+max_hp = 15
+armor_class = 13
+abilities = {
+"charisma": 10.0,
+"constitution": 16.0,
+"dexterity": 12.0,
+"intelligence": 7.0,
+"strength": 16.0,
+"wisdom": 11.0
+}
+skills = {
+"intimidation": 2.0
+}
+senses = {
+"darkvision_ft": 60.0,
+"passive_perception": 10.0
+}
+languages = Array[StringName]([&"common", &"orc"])
+traits = Array[ExtResource("3_y2463")]([SubResource("Resource_o5pbw")])
+actions = Array[ExtResource("1_y8qij")]([SubResource("Resource_l1ehe")])

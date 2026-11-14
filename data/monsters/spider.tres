@@ -1,0 +1,59 @@
+[gd_resource type="Resource" script_class="MonsterDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/monster_action.gd" id="1_8yuit"]
+[ext_resource type="Script" path="res://scripts/data/monster_definition.gd" id="2_o4pa0"]
+[ext_resource type="Script" path="res://scripts/data/monster_trait.gd" id="3_5okeu"]
+
+[sub_resource type="Resource" id="Resource_h1vw0"]
+script = ExtResource("1_8yuit")
+id = &"bite"
+name = "Укус"
+attack_bonus = 4
+damage_dice = "1d1"
+damage_type = &"piercing"
+save_ability = &"constitution"
+save_dc = 9
+condition = &"poisoned"
+condition_duration = 6.0
+description = "Укус; при провале спасброска Тел. КС 9 цель отравлена."
+
+[sub_resource type="Resource" id="Resource_hcw6b"]
+script = ExtResource("3_5okeu")
+id = &"spider_climb"
+name = "Паучье лазание"
+description = "Паук лазает по стенам и потолку. Лазание по стенам в бою пока не моделируется."
+
+[sub_resource type="Resource" id="Resource_pr1lm"]
+script = ExtResource("3_5okeu")
+id = &"web_sense"
+name = "Чутьё паутины"
+description = "Паук знает местоположение существ, касающихся его паутины. Паутина не создаётся."
+
+[resource]
+script = ExtResource("2_o4pa0")
+id = &"spider"
+display_name = "Паук"
+display_name_en = "Spider"
+size = &"tiny"
+creature_kind = &"beast"
+xp = 10
+armor_class = 12
+speed_ft = 20
+climb_speed_ft = 20
+abilities = {
+"charisma": 2.0,
+"constitution": 8.0,
+"dexterity": 14.0,
+"intelligence": 1.0,
+"strength": 2.0,
+"wisdom": 10.0
+}
+skills = {
+"stealth": 4.0
+}
+senses = {
+"darkvision_ft": 30.0,
+"passive_perception": 10.0
+}
+traits = Array[ExtResource("3_5okeu")]([SubResource("Resource_hcw6b"), SubResource("Resource_pr1lm")])
+actions = Array[ExtResource("1_8yuit")]([SubResource("Resource_h1vw0")])

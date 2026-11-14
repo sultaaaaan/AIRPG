@@ -1,0 +1,51 @@
+[gd_resource type="Resource" script_class="MonsterDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/monster_action.gd" id="1_pdyek"]
+[ext_resource type="Script" path="res://scripts/data/monster_definition.gd" id="2_ntyqf"]
+[ext_resource type="Script" path="res://scripts/data/monster_trait.gd" id="3_2u86q"]
+
+[sub_resource type="Resource" id="Resource_4f7wj"]
+script = ExtResource("1_pdyek")
+id = &"slam"
+name = "Удар"
+attack_bonus = 3
+damage_bonus = 1
+description = "Тяжёлый удар рукой."
+
+[sub_resource type="Resource" id="Resource_xw2j2"]
+script = ExtResource("3_2u86q")
+id = &"undead_fortitude"
+name = "Стойкость нежити"
+description = "Зомби может остаться с 1 HP после урона. Не моделируется."
+
+[resource]
+script = ExtResource("2_ntyqf")
+id = &"zombie"
+display_name = "Зомби"
+display_name_en = "Zombie"
+creature_kind = &"undead"
+cr = "1/4"
+xp = 50
+max_hp = 22
+armor_class = 8
+speed_ft = 20
+abilities = {
+"charisma": 5.0,
+"constitution": 16.0,
+"dexterity": 6.0,
+"intelligence": 3.0,
+"strength": 13.0,
+"wisdom": 6.0
+}
+saves = {
+"wisdom": 0.0
+}
+senses = {
+"darkvision_ft": 60.0,
+"passive_perception": 8.0
+}
+languages = Array[StringName]([&"understands_common"])
+immunities = Array[StringName]([&"poison"])
+condition_immunities = Array[StringName]([&"poisoned"])
+traits = Array[ExtResource("3_2u86q")]([SubResource("Resource_xw2j2")])
+actions = Array[ExtResource("1_pdyek")]([SubResource("Resource_4f7wj")])

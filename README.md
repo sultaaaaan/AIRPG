@@ -77,6 +77,29 @@ note <существо> <текст>        list        help
 
 Проверка: `godot --headless --path . res://tools/WorldMasterSmoke.tscn`.
 
+## Монстры
+
+`MonsterCatalog` загружает `data/monsters/*.tres`, собранные генератором из
+`data/monsters/source/*.json`. Мастер спавнит по id: `spawn goblin 5 0`.
+Сейчас в каталоге 27 видов CR 0–1.
+
+- Статблок: HP, КД, скорости, шесть характеристик, спасброски, навыки,
+  чувства, языки, сопротивления/иммунитеты/уязвимости, черты и действия.
+- Действия: рукопашные, дальние и мультиатака; эффекты с спасброском.
+- AI-профили: `melee`, `pack`, `ranged`, `coward`.
+- Механизированы броски атаки, криты, мультиатака, Pack Tactics,
+  сопротивления/иммунитеты и состояния `paralyzed`, `restrained`, `poisoned`,
+  `stunned`, `frightened`, `charmed`. Черты без `mechanical` — только текст.
+- Визуал — общий меш, цвет по типу существа, масштаб по размеру.
+
+Проверки:
+
+```bash
+godot --headless --path . --script res://tools/generate_monster_data.gd
+godot --headless --path . --script res://tools/validate_monster_data.gd
+godot --headless --path . res://tools/MonsterSmoke.tscn
+```
+
 ## Создание персонажа
 
 Шесть вкладок: **Класс**, **Предыстория**, **Вид**, **Хар-ки**, **Навыки**,
@@ -525,6 +548,18 @@ note <существо> <текст>        list        help
 | `scripts/game.gd` | Арена, спавн, камера, HUD, ЛКМ-таргетинг |
 | `scripts/master/master_command.gd` | Чистый парсер команд мастера: грамматика, ошибки, `help` |
 | `scripts/master/world_master_service.gd` | Серверные операции мастера: спавн, вселение, бой, телепорт, предметы, заметки |
+| `scripts/data/monster_definition.gd` | Ресурс статблока: характеристики, HP/КД, скорости, черты, действия, AI |
+| `scripts/data/monster_action.gd` | Атака/мультиатака: бонус, дистанция, кости, спасбросок, условие |
+| `scripts/data/monster_trait.gd` | Черта статблока с флагом `mechanical` |
+| `scripts/data/monster_catalog.gd` | Загрузка `data/monsters/*.tres` и фильтр по CR |
+| `scripts/creatures/monster_creature.gd` | Generic-монстр: статблок, AI, атаки, сопротивления, синхронизация |
+| `scripts/creatures/ai_profile.gd` | Профили поведения: melee, pack, ranged, coward |
+| `scenes/monsters/Monster.tscn` | Визуал generic-монстра |
+| `tools/generate_monster_data.gd` | JSON → `.tres`, удаление устаревших файлов |
+| `tools/validate_monster_data.gd` | Валидатор статблоков и источников |
+| `tools/monster_smoke.gd/.tscn` | E2E: каталог, спавн, статы, сопротивления, melee/ranged AI |
+| `data/monsters/source/*.json` | Источники статблоков |
+| `data/monsters/*.tres` | Сгенерированные статблоки |
 | `tools/world_master_smoke.gd/.tscn` | E2E мастера: парсер, права, спавн, вселение, атака, бой, заметки |
 | `scripts/player.gd` | `PlayerCharacter extends Creature`: движение, сеть, способности, бой |
 | `scripts/pause_menu.gd` | Esc-меню паузы |
@@ -552,6 +587,7 @@ note <существо> <текст>        list        help
 | `docs/decisions/2026-11-10-item-system.md` | Решения и план системы предметов: определения, экземпляры, отдых, сеть |
 | `docs/decisions/2026-11-14-project-vision.md` | Решения о замысле игры, роли мастера, сессиях и контенте v1 |
 | `docs/decisions/2026-11-14-world-master-m1.md` | Решения реализации M1: спавнер, права, вселение, телепорт |
+| `docs/decisions/2026-11-14-monster-system.md` | Решения по статблокам, действиям, AI и сопротивлениям монстров |
 | `docs/plans/2026-11-14-vision-roadmap.md` | Видение игры и этапы A–I до v1.0 |
 | `docs/plans/remaining-magic-items.md` | Handoff по SRD magic items: батчи закрыты, счётчики и правила данных |
 | `docs/plans/remaining-stages.md` | Handoff новой сессии: остаток S3, мастер мира и порядок работ |
@@ -650,6 +686,10 @@ godot --headless --path . res://tools/TransformationSmoke.tscn
 
 # Мастер мира M1: парсер, права, спавн, вселение, атака, телепорт и заметки
 godot --headless --path . res://tools/WorldMasterSmoke.tscn
+
+# Монстры: каталог, спавн, статы, сопротивления и AI
+godot --headless --path . --script res://tools/validate_monster_data.gd
+godot --headless --path . res://tools/MonsterSmoke.tscn
 ```
 
 ## Ограничения
@@ -663,6 +703,12 @@ godot --headless --path . res://tools/WorldMasterSmoke.tscn
   начала хода, AI не прерывается посреди уже начатого хода. Заметки мастера не
   сохраняются, `summon`/`transform` не обёрнуты, клиенты не видят флаг
   управления мастера.
+- Монстры B1: нет снарядов и боеприпасов у дальних атак, бонусных и легендарных
+  действий, заклинаний, `prone`, истощения и захвата. Физические сопротивления
+  (дробящий/колющий/рубящий от немагического оружия) не включены: в уроне нет
+  флага магического оружия. Черты без `mechanical` — только описание.
+  `UndeadSkeleton` остаётся для старых сцен, мастер спавнит data-driven
+  `skeleton`.
 - Подбор работает с заранее расставленными предметами и выброшенными вещами;
   обмен между игроками отсутствует. Выброс — только кнопкой, перетаскивание в
   мир не поддерживается. Сундуки общие, их стартовый лут фиксирован. Слоты

@@ -1,0 +1,715 @@
+[
+  {
+    "id": "bat",
+    "display_name": "Летучая мышь",
+    "display_name_en": "Bat",
+    "size": "tiny",
+    "creature_kind": "beast",
+    "cr": "0",
+    "xp": 10,
+    "level": 1,
+    "max_hp": 1,
+    "armor_class": 12,
+    "speed_ft": 5,
+    "fly_speed_ft": 30,
+    "abilities": {"strength": 2, "dexterity": 15, "constitution": 8, "intelligence": 2, "wisdom": 12, "charisma": 4},
+    "saves": {},
+    "skills": {},
+    "senses": {"blindsight_ft": 60, "passive_perception": 11},
+    "languages": [],
+    "traits": [
+      {"id": "echolocation", "name": "Эхолокация", "description": "Слепое зрение 60 фт. Вне этого радиуса мышь не видит.", "mechanical": false},
+      {"id": "keen_hearing", "name": "Острый слух", "description": "Преимущество на проверки Восприятия по слуху. Проверки по слуху пока не моделируются.", "mechanical": false}
+    ],
+    "actions": [
+      {"id": "bite", "name": "Укус", "kind": "melee", "attack_bonus": 0, "reach_ft": 5, "damage_dice": "1d4", "damage_bonus": -2, "damage_type": "piercing", "description": "Укус на 1 урон."}
+    ],
+    "ai_profile": "melee"
+  },
+  {
+    "id": "giant_fire_beetle",
+    "display_name": "Гигантский огненный жук",
+    "display_name_en": "Giant Fire Beetle",
+    "size": "small",
+    "creature_kind": "beast",
+    "cr": "0",
+    "xp": 10,
+    "level": 1,
+    "max_hp": 4,
+    "armor_class": 13,
+    "speed_ft": 30,
+    "abilities": {"strength": 8, "dexterity": 10, "constitution": 12, "intelligence": 1, "wisdom": 7, "charisma": 3},
+    "saves": {},
+    "skills": {},
+    "senses": {"blindsight_ft": 30, "passive_perception": 8},
+    "languages": [],
+    "traits": [
+      {"id": "illumination", "name": "Свечение", "description": "Жук испускает свет в радиусе 10 фт. Свет не влияет на видимость в этой версии.", "mechanical": false}
+    ],
+    "actions": [
+      {"id": "bite", "name": "Укус", "kind": "melee", "attack_bonus": 1, "reach_ft": 5, "damage_dice": "1d6", "damage_bonus": 0, "damage_type": "fire", "description": "Огненный укус."}
+    ],
+    "ai_profile": "melee"
+  },
+  {
+    "id": "hyena",
+    "display_name": "Гиена",
+    "display_name_en": "Hyena",
+    "size": "medium",
+    "creature_kind": "beast",
+    "cr": "0",
+    "xp": 10,
+    "level": 1,
+    "max_hp": 5,
+    "armor_class": 11,
+    "speed_ft": 50,
+    "abilities": {"strength": 14, "dexterity": 13, "constitution": 12, "intelligence": 2, "wisdom": 12, "charisma": 5},
+    "saves": {},
+    "skills": {"perception": 3},
+    "senses": {"passive_perception": 13},
+    "languages": [],
+    "traits": [
+      {"id": "pack_tactics", "name": "Тактика стаи", "description": "Преимущество на атаку, если союзник находится в 5 фт от цели и не выведен из строя.", "mechanical": true}
+    ],
+    "actions": [
+      {"id": "bite", "name": "Укус", "kind": "melee", "attack_bonus": 2, "reach_ft": 5, "damage_dice": "1d6", "damage_bonus": 2, "damage_type": "piercing", "description": "Укус гиены."}
+    ],
+    "ai_profile": "pack"
+  },
+  {
+    "id": "rat",
+    "display_name": "Крыса",
+    "display_name_en": "Rat",
+    "size": "tiny",
+    "creature_kind": "beast",
+    "cr": "0",
+    "xp": 10,
+    "level": 1,
+    "max_hp": 1,
+    "armor_class": 10,
+    "speed_ft": 20,
+    "abilities": {"strength": 2, "dexterity": 11, "constitution": 9, "intelligence": 2, "wisdom": 10, "charisma": 4},
+    "saves": {},
+    "skills": {},
+    "senses": {"darkvision_ft": 30, "passive_perception": 10},
+    "languages": [],
+    "traits": [
+      {"id": "keen_smell", "name": "Острое обоняние", "description": "Преимущество на проверки Восприятия по запаху. Проверки по запаху пока не моделируются.", "mechanical": false}
+    ],
+    "actions": [
+      {"id": "bite", "name": "Укус", "kind": "melee", "attack_bonus": 0, "reach_ft": 5, "damage_dice": "1d1", "damage_bonus": 0, "damage_type": "piercing", "description": "Укус на 1 урон."}
+    ],
+    "ai_profile": "melee"
+  },
+  {
+    "id": "spider",
+    "display_name": "Паук",
+    "display_name_en": "Spider",
+    "size": "tiny",
+    "creature_kind": "beast",
+    "cr": "0",
+    "xp": 10,
+    "level": 1,
+    "max_hp": 1,
+    "armor_class": 12,
+    "speed_ft": 20,
+    "climb_speed_ft": 20,
+    "abilities": {"strength": 2, "dexterity": 14, "constitution": 8, "intelligence": 1, "wisdom": 10, "charisma": 2},
+    "saves": {},
+    "skills": {"stealth": 4},
+    "senses": {"darkvision_ft": 30, "passive_perception": 10},
+    "languages": [],
+    "traits": [
+      {"id": "spider_climb", "name": "Паучье лазание", "description": "Паук лазает по стенам и потолку. Лазание по стенам в бою пока не моделируется.", "mechanical": false},
+      {"id": "web_sense", "name": "Чутьё паутины", "description": "Паук знает местоположение существ, касающихся его паутины. Паутина не создаётся.", "mechanical": false}
+    ],
+    "actions": [
+      {"id": "bite", "name": "Укус", "kind": "melee", "attack_bonus": 4, "reach_ft": 5, "damage_dice": "1d1", "damage_bonus": 0, "damage_type": "piercing", "save_ability": "constitution", "save_dc": 9, "condition": "poisoned", "condition_duration": 6.0, "description": "Укус; при провале спасброска Тел. КС 9 цель отравлена."}
+    ],
+    "ai_profile": "melee"
+  },
+
+  {
+    "id": "bandit",
+    "display_name": "Бандит",
+    "display_name_en": "Bandit",
+    "size": "medium",
+    "creature_kind": "humanoid",
+    "cr": "1/8",
+    "xp": 25,
+    "level": 1,
+    "max_hp": 11,
+    "armor_class": 12,
+    "speed_ft": 30,
+    "abilities": {"strength": 11, "dexterity": 12, "constitution": 12, "intelligence": 10, "wisdom": 10, "charisma": 10},
+    "saves": {},
+    "skills": {},
+    "senses": {"passive_perception": 10},
+    "languages": ["common"],
+    "traits": [],
+    "actions": [
+      {"id": "scimitar", "name": "Ятаган", "kind": "melee", "attack_bonus": 3, "reach_ft": 5, "damage_dice": "1d6", "damage_bonus": 1, "damage_type": "slashing", "description": "Рукопашная атака ятаганом."},
+      {"id": "crossbow", "name": "Лёгкий арбалет", "kind": "ranged", "attack_bonus": 3, "range_normal_ft": 80, "range_long_ft": 320, "damage_dice": "1d8", "damage_bonus": 1, "damage_type": "piercing", "description": "Дальняя атака; боеприпасы не отслеживаются."}
+    ],
+    "ai_profile": "ranged"
+  },
+  {
+    "id": "cultist",
+    "display_name": "Сектант",
+    "display_name_en": "Cultist",
+    "size": "medium",
+    "creature_kind": "humanoid",
+    "cr": "1/8",
+    "xp": 25,
+    "level": 1,
+    "max_hp": 9,
+    "armor_class": 12,
+    "speed_ft": 30,
+    "abilities": {"strength": 11, "dexterity": 12, "constitution": 10, "intelligence": 10, "wisdom": 11, "charisma": 8},
+    "saves": {},
+    "skills": {"deception": 1, "religion": 2},
+    "senses": {"passive_perception": 10},
+    "languages": ["common"],
+    "traits": [
+      {"id": "dark_devotion", "name": "Тёмная преданность", "description": "Преимущество на спасброски от очарования и страха. Спасброски от очарования пока не моделируются.", "mechanical": false}
+    ],
+    "actions": [
+      {"id": "scimitar", "name": "Ятаган", "kind": "melee", "attack_bonus": 3, "reach_ft": 5, "damage_dice": "1d6", "damage_bonus": 1, "damage_type": "slashing", "description": "Рукопашная атака ятаганом."}
+    ],
+    "ai_profile": "melee"
+  },
+  {
+    "id": "guard",
+    "display_name": "Стражник",
+    "display_name_en": "Guard",
+    "size": "medium",
+    "creature_kind": "humanoid",
+    "cr": "1/8",
+    "xp": 25,
+    "level": 1,
+    "max_hp": 11,
+    "armor_class": 16,
+    "speed_ft": 30,
+    "abilities": {"strength": 13, "dexterity": 12, "constitution": 12, "intelligence": 10, "wisdom": 11, "charisma": 10},
+    "saves": {},
+    "skills": {"perception": 2},
+    "senses": {"passive_perception": 12},
+    "languages": ["common"],
+    "traits": [],
+    "actions": [
+      {"id": "spear", "name": "Копьё", "kind": "melee", "attack_bonus": 3, "reach_ft": 5, "damage_dice": "1d6", "damage_bonus": 1, "damage_type": "piercing", "description": "Укол копьём; двуручный хват не моделируется."}
+    ],
+    "ai_profile": "melee"
+  },
+  {
+    "id": "kobold",
+    "display_name": "Кобольд",
+    "display_name_en": "Kobold",
+    "size": "small",
+    "creature_kind": "humanoid",
+    "cr": "1/8",
+    "xp": 25,
+    "level": 1,
+    "max_hp": 5,
+    "armor_class": 12,
+    "speed_ft": 30,
+    "abilities": {"strength": 7, "dexterity": 15, "constitution": 9, "intelligence": 8, "wisdom": 7, "charisma": 8},
+    "saves": {},
+    "skills": {},
+    "senses": {"darkvision_ft": 60, "passive_perception": 8},
+    "languages": ["common", "draconic"],
+    "traits": [
+      {"id": "pack_tactics", "name": "Тактика стаи", "description": "Преимущество на атаку, если союзник находится в 5 фт от цели и не выведен из строя.", "mechanical": true},
+      {"id": "sunlight_sensitivity", "name": "Светочувствительность", "description": "Помеха на атаки и Восприятие при прямом солнечном свете. Освещение в бою пока не моделируется.", "mechanical": false}
+    ],
+    "actions": [
+      {"id": "dagger", "name": "Кинжал", "kind": "melee", "attack_bonus": 4, "reach_ft": 5, "damage_dice": "1d4", "damage_bonus": 2, "damage_type": "piercing", "description": "Удар кинжалом."}
+    ],
+    "ai_profile": "pack"
+  },
+  {
+    "id": "stirge",
+    "display_name": "Кровосос",
+    "display_name_en": "Stirge",
+    "size": "tiny",
+    "creature_kind": "beast",
+    "cr": "1/8",
+    "xp": 25,
+    "level": 1,
+    "max_hp": 2,
+    "armor_class": 14,
+    "speed_ft": 10,
+    "fly_speed_ft": 40,
+    "abilities": {"strength": 4, "dexterity": 16, "constitution": 11, "intelligence": 2, "wisdom": 8, "charisma": 6},
+    "saves": {},
+    "skills": {},
+    "senses": {"darkvision_ft": 60, "passive_perception": 9},
+    "languages": [],
+    "traits": [],
+    "actions": [
+      {"id": "blood_drain", "name": "Высасывание крови", "kind": "melee", "attack_bonus": 5, "reach_ft": 5, "damage_dice": "1d4", "damage_bonus": 3, "damage_type": "piercing", "description": "Присасывание; повторное высасывание крови каждый ход не моделируется."}
+    ],
+    "ai_profile": "melee"
+  },
+
+  {
+    "id": "boar",
+    "display_name": "Кабан",
+    "display_name_en": "Boar",
+    "size": "medium",
+    "creature_kind": "beast",
+    "cr": "1/4",
+    "xp": 50,
+    "level": 1,
+    "max_hp": 11,
+    "armor_class": 11,
+    "speed_ft": 40,
+    "abilities": {"strength": 13, "dexterity": 11, "constitution": 12, "intelligence": 2, "wisdom": 9, "charisma": 5},
+    "saves": {},
+    "skills": {},
+    "senses": {"passive_perception": 9},
+    "languages": [],
+    "traits": [
+      {"id": "charge", "name": "Натиск", "description": "Разбег и дополнительный урон при натиске не моделируются.", "mechanical": false},
+      {"id": "relentless", "name": "Неукротимость", "description": "Кабан может остаться с 1 HP вместо падения. Не моделируется.", "mechanical": false}
+    ],
+    "actions": [
+      {"id": "tusks", "name": "Клыки", "kind": "melee", "attack_bonus": 3, "reach_ft": 5, "damage_dice": "1d6", "damage_bonus": 1, "damage_type": "slashing", "description": "Удар клыками."}
+    ],
+    "ai_profile": "melee"
+  },
+  {
+    "id": "goblin",
+    "display_name": "Гоблин",
+    "display_name_en": "Goblin",
+    "size": "small",
+    "creature_kind": "humanoid",
+    "cr": "1/4",
+    "xp": 50,
+    "level": 1,
+    "max_hp": 7,
+    "armor_class": 15,
+    "speed_ft": 30,
+    "abilities": {"strength": 8, "dexterity": 14, "constitution": 10, "intelligence": 10, "wisdom": 8, "charisma": 8},
+    "saves": {},
+    "skills": {"stealth": 6},
+    "senses": {"darkvision_ft": 60, "passive_perception": 9},
+    "languages": ["common", "goblin"],
+    "traits": [
+      {"id": "nimble_escape", "name": "Ловкий уход", "description": "Бонусным действием гоблин может Отойти или Спрятаться. Бонусные действия монстров пока не моделируются.", "mechanical": false}
+    ],
+    "actions": [
+      {"id": "scimitar", "name": "Ятаган", "kind": "melee", "attack_bonus": 4, "reach_ft": 5, "damage_dice": "1d6", "damage_bonus": 2, "damage_type": "slashing", "description": "Рукопашная атака ятаганом."}
+    ],
+    "ai_profile": "pack"
+  },
+  {
+    "id": "giant_bat",
+    "display_name": "Гигантская летучая мышь",
+    "display_name_en": "Giant Bat",
+    "size": "large",
+    "creature_kind": "beast",
+    "cr": "1/4",
+    "xp": 50,
+    "level": 1,
+    "max_hp": 22,
+    "armor_class": 13,
+    "speed_ft": 10,
+    "fly_speed_ft": 60,
+    "abilities": {"strength": 15, "dexterity": 16, "constitution": 11, "intelligence": 2, "wisdom": 12, "charisma": 6},
+    "saves": {},
+    "skills": {},
+    "senses": {"blindsight_ft": 60, "passive_perception": 11},
+    "languages": [],
+    "traits": [
+      {"id": "echolocation", "name": "Эхолокация", "description": "Слепое зрение 60 фт. Вне этого радиуса мышь не видит.", "mechanical": false},
+      {"id": "keen_hearing", "name": "Острый слух", "description": "Преимущество на проверки Восприятия по слуху. Не моделируется.", "mechanical": false}
+    ],
+    "actions": [
+      {"id": "bite", "name": "Укус", "kind": "melee", "attack_bonus": 4, "reach_ft": 5, "damage_dice": "1d6", "damage_bonus": 2, "damage_type": "piercing", "description": "Укус гигантской мыши."}
+    ],
+    "ai_profile": "melee"
+  },
+  {
+    "id": "wolf",
+    "display_name": "Волк",
+    "display_name_en": "Wolf",
+    "size": "medium",
+    "creature_kind": "beast",
+    "cr": "1/4",
+    "xp": 50,
+    "level": 1,
+    "max_hp": 11,
+    "armor_class": 13,
+    "speed_ft": 40,
+    "abilities": {"strength": 12, "dexterity": 15, "constitution": 12, "intelligence": 3, "wisdom": 12, "charisma": 6},
+    "saves": {},
+    "skills": {"perception": 3, "stealth": 4},
+    "senses": {"passive_perception": 13},
+    "languages": [],
+    "traits": [
+      {"id": "keen_hearing_and_smell", "name": "Острый слух и нюх", "description": "Преимущество на проверки Восприятия по слуху и запаху. Не моделируется.", "mechanical": false},
+      {"id": "pack_tactics", "name": "Тактика стаи", "description": "Преимущество на атаку, если союзник находится в 5 фт от цели и не выведен из строя.", "mechanical": true}
+    ],
+    "actions": [
+      {"id": "bite", "name": "Укус", "kind": "melee", "attack_bonus": 4, "reach_ft": 5, "damage_dice": "2d4", "damage_bonus": 2, "damage_type": "piercing", "description": "Укус; сбивание с ног не моделируется."}
+    ],
+    "ai_profile": "pack"
+  },
+  {
+    "id": "skeleton",
+    "display_name": "Скелет",
+    "display_name_en": "Skeleton",
+    "size": "medium",
+    "creature_kind": "undead",
+    "cr": "1/4",
+    "xp": 50,
+    "level": 1,
+    "max_hp": 13,
+    "armor_class": 13,
+    "speed_ft": 30,
+    "abilities": {"strength": 10, "dexterity": 14, "constitution": 15, "intelligence": 6, "wisdom": 8, "charisma": 5},
+    "saves": {},
+    "skills": {},
+    "senses": {"darkvision_ft": 60, "passive_perception": 9},
+    "languages": ["understands_common"],
+    "vulnerabilities": ["bludgeoning"],
+    "immunities": ["poison"],
+    "condition_immunities": ["poisoned"],
+    "traits": [],
+    "actions": [
+      {"id": "shortsword", "name": "Короткий меч", "kind": "melee", "attack_bonus": 4, "reach_ft": 5, "damage_dice": "1d6", "damage_bonus": 2, "damage_type": "piercing", "description": "Рукопашная атака коротким мечом."},
+      {"id": "shortbow", "name": "Короткий лук", "kind": "ranged", "attack_bonus": 4, "range_normal_ft": 80, "range_long_ft": 320, "damage_dice": "1d6", "damage_bonus": 2, "damage_type": "piercing", "description": "Дальняя атака; боеприпасы не отслеживаются."}
+    ],
+    "ai_profile": "melee"
+  },
+  {
+    "id": "zombie",
+    "display_name": "Зомби",
+    "display_name_en": "Zombie",
+    "size": "medium",
+    "creature_kind": "undead",
+    "cr": "1/4",
+    "xp": 50,
+    "level": 1,
+    "max_hp": 22,
+    "armor_class": 8,
+    "speed_ft": 20,
+    "abilities": {"strength": 13, "dexterity": 6, "constitution": 16, "intelligence": 3, "wisdom": 6, "charisma": 5},
+    "saves": {"wisdom": 0},
+    "skills": {},
+    "senses": {"darkvision_ft": 60, "passive_perception": 8},
+    "languages": ["understands_common"],
+    "immunities": ["poison"],
+    "condition_immunities": ["poisoned"],
+    "traits": [
+      {"id": "undead_fortitude", "name": "Стойкость нежити", "description": "Зомби может остаться с 1 HP после урона. Не моделируется.", "mechanical": false}
+    ],
+    "actions": [
+      {"id": "slam", "name": "Удар", "kind": "melee", "attack_bonus": 3, "reach_ft": 5, "damage_dice": "1d6", "damage_bonus": 1, "damage_type": "bludgeoning", "description": "Тяжёлый удар рукой."}
+    ],
+    "ai_profile": "melee"
+  },
+
+  {
+    "id": "hobgoblin",
+    "display_name": "Хобгоблин",
+    "display_name_en": "Hobgoblin",
+    "size": "medium",
+    "creature_kind": "humanoid",
+    "cr": "1/2",
+    "xp": 100,
+    "level": 1,
+    "max_hp": 11,
+    "armor_class": 18,
+    "speed_ft": 30,
+    "abilities": {"strength": 13, "dexterity": 12, "constitution": 12, "intelligence": 10, "wisdom": 10, "charisma": 9},
+    "saves": {},
+    "skills": {},
+    "senses": {"darkvision_ft": 60, "passive_perception": 10},
+    "languages": ["common", "goblin"],
+    "traits": [
+      {"id": "martial_advantage", "name": "Боевое преимущество", "description": "Дополнительный урон, если рядом союзник. Не моделируется.", "mechanical": false}
+    ],
+    "actions": [
+      {"id": "longsword", "name": "Длинный меч", "kind": "melee", "attack_bonus": 3, "reach_ft": 5, "damage_dice": "1d8", "damage_bonus": 1, "damage_type": "slashing", "description": "Рукопашная атака длинным мечом."},
+      {"id": "longbow", "name": "Длинный лук", "kind": "ranged", "attack_bonus": 3, "range_normal_ft": 150, "range_long_ft": 600, "damage_dice": "1d8", "damage_bonus": 1, "damage_type": "piercing", "description": "Дальняя атака; боеприпасы не отслеживаются."}
+    ],
+    "ai_profile": "melee"
+  },
+  {
+    "id": "orc",
+    "display_name": "Орк",
+    "display_name_en": "Orc",
+    "size": "medium",
+    "creature_kind": "humanoid",
+    "cr": "1/2",
+    "xp": 100,
+    "level": 1,
+    "max_hp": 15,
+    "armor_class": 13,
+    "speed_ft": 30,
+    "abilities": {"strength": 16, "dexterity": 12, "constitution": 16, "intelligence": 7, "wisdom": 11, "charisma": 10},
+    "saves": {},
+    "skills": {"intimidation": 2},
+    "senses": {"darkvision_ft": 60, "passive_perception": 10},
+    "languages": ["common", "orc"],
+    "traits": [
+      {"id": "aggressive", "name": "Агрессивность", "description": "Бонусным действием орк может рвануть к врагу. Бонусные действия монстров пока не моделируются.", "mechanical": false}
+    ],
+    "actions": [
+      {"id": "greataxe", "name": "Секира", "kind": "melee", "attack_bonus": 5, "reach_ft": 5, "damage_dice": "1d12", "damage_bonus": 3, "damage_type": "slashing", "description": "Тяжёлый удар секирой."}
+    ],
+    "ai_profile": "melee"
+  },
+  {
+    "id": "scout",
+    "display_name": "Разведчик",
+    "display_name_en": "Scout",
+    "size": "medium",
+    "creature_kind": "humanoid",
+    "cr": "1/2",
+    "xp": 100,
+    "level": 1,
+    "max_hp": 16,
+    "armor_class": 13,
+    "speed_ft": 30,
+    "abilities": {"strength": 11, "dexterity": 14, "constitution": 12, "intelligence": 11, "wisdom": 13, "charisma": 11},
+    "saves": {},
+    "skills": {"nature": 4, "perception": 5, "stealth": 6, "survival": 5},
+    "senses": {"passive_perception": 15},
+    "languages": ["common"],
+    "traits": [
+      {"id": "keen_hearing_and_sight", "name": "Острый слух и зрение", "description": "Преимущество на проверки Восприятия по слуху и зрению. Не моделируется.", "mechanical": false}
+    ],
+    "actions": [
+      {"id": "multiattack", "name": "Мультиатака", "kind": "multiattack", "multiattack": ["shortsword", "shortsword"], "description": "Две рукопашные атаки или два выстрела."},
+      {"id": "shortsword", "name": "Короткий меч", "kind": "melee", "attack_bonus": 4, "reach_ft": 5, "damage_dice": "1d6", "damage_bonus": 2, "damage_type": "piercing", "description": "Рукопашная атака."},
+      {"id": "longbow", "name": "Длинный лук", "kind": "ranged", "attack_bonus": 4, "range_normal_ft": 150, "range_long_ft": 600, "damage_dice": "1d8", "damage_bonus": 2, "damage_type": "piercing", "description": "Дальняя атака; боеприпасы не отслеживаются."}
+    ],
+    "ai_profile": "melee"
+  },
+  {
+    "id": "black_bear",
+    "display_name": "Чёрный медведь",
+    "display_name_en": "Black Bear",
+    "size": "medium",
+    "creature_kind": "beast",
+    "cr": "1/2",
+    "xp": 100,
+    "level": 1,
+    "max_hp": 19,
+    "armor_class": 11,
+    "speed_ft": 40,
+    "climb_speed_ft": 30,
+    "abilities": {"strength": 15, "dexterity": 10, "constitution": 14, "intelligence": 2, "wisdom": 12, "charisma": 7},
+    "saves": {},
+    "skills": {},
+    "senses": {"passive_perception": 13},
+    "languages": [],
+    "traits": [
+      {"id": "keen_smell", "name": "Острое обоняние", "description": "Преимущество на проверки Восприятия по запаху. Не моделируется.", "mechanical": false}
+    ],
+    "actions": [
+      {"id": "multiattack", "name": "Мультиатака", "kind": "multiattack", "multiattack": ["bite", "claws"], "description": "Укус и удар когтями."},
+      {"id": "bite", "name": "Укус", "kind": "melee", "attack_bonus": 3, "reach_ft": 5, "damage_dice": "1d6", "damage_bonus": 2, "damage_type": "piercing", "description": "Укус."},
+      {"id": "claws", "name": "Когти", "kind": "melee", "attack_bonus": 3, "reach_ft": 5, "damage_dice": "2d4", "damage_bonus": 2, "damage_type": "slashing", "description": "Удар когтями."}
+    ],
+    "ai_profile": "melee"
+  },
+
+  {
+    "id": "bugbear",
+    "display_name": "Багбир",
+    "display_name_en": "Bugbear",
+    "size": "medium",
+    "creature_kind": "humanoid",
+    "cr": "1",
+    "xp": 200,
+    "level": 2,
+    "max_hp": 27,
+    "armor_class": 16,
+    "speed_ft": 30,
+    "abilities": {"strength": 15, "dexterity": 14, "constitution": 13, "intelligence": 8, "wisdom": 11, "charisma": 9},
+    "saves": {},
+    "skills": {"stealth": 6, "survival": 2},
+    "senses": {"darkvision_ft": 60, "passive_perception": 10},
+    "languages": ["common", "goblin"],
+    "traits": [
+      {"id": "brute", "name": "Громила", "description": "Дополнительная кость урона рукопашным оружием. Уже учтена в уроне моргенштерна.", "mechanical": false},
+      {"id": "surprise_attack", "name": "Внезапная атака", "description": "Дополнительный урон 2d6 при внезапности. Скрытность и внезапность не моделируются.", "mechanical": false}
+    ],
+    "actions": [
+      {"id": "morningstar", "name": "Моргенштерн", "kind": "melee", "attack_bonus": 4, "reach_ft": 5, "damage_dice": "2d8", "damage_bonus": 2, "damage_type": "piercing", "description": "Тяжёлый удар моргенштерном."},
+      {"id": "javelin", "name": "Дротик", "kind": "ranged", "attack_bonus": 4, "range_normal_ft": 30, "range_long_ft": 120, "damage_dice": "1d6", "damage_bonus": 2, "damage_type": "piercing", "description": "Метательное копьё; расход боеприпасов не отслеживается."}
+    ],
+    "ai_profile": "melee"
+  },
+  {
+    "id": "dire_wolf",
+    "display_name": "Лютый волк",
+    "display_name_en": "Dire Wolf",
+    "size": "large",
+    "creature_kind": "beast",
+    "cr": "1",
+    "xp": 200,
+    "level": 2,
+    "max_hp": 37,
+    "armor_class": 14,
+    "speed_ft": 50,
+    "abilities": {"strength": 17, "dexterity": 15, "constitution": 15, "intelligence": 3, "wisdom": 12, "charisma": 7},
+    "saves": {},
+    "skills": {"perception": 3, "stealth": 4},
+    "senses": {"passive_perception": 13},
+    "languages": [],
+    "traits": [
+      {"id": "keen_hearing_and_smell", "name": "Острый слух и нюх", "description": "Преимущество на проверки Восприятия по слуху и запаху. Не моделируется.", "mechanical": false},
+      {"id": "pack_tactics", "name": "Тактика стаи", "description": "Преимущество на атаку, если союзник находится в 5 фт от цели и не выведен из строя.", "mechanical": true}
+    ],
+    "actions": [
+      {"id": "bite", "name": "Укус", "kind": "melee", "attack_bonus": 5, "reach_ft": 5, "damage_dice": "2d6", "damage_bonus": 3, "damage_type": "piercing", "description": "Укус; сбивание с ног не моделируется."}
+    ],
+    "ai_profile": "pack"
+  },
+  {
+    "id": "ghoul",
+    "display_name": "Упырь",
+    "display_name_en": "Ghoul",
+    "size": "medium",
+    "creature_kind": "undead",
+    "cr": "1",
+    "xp": 200,
+    "level": 2,
+    "max_hp": 22,
+    "armor_class": 12,
+    "speed_ft": 30,
+    "abilities": {"strength": 13, "dexterity": 15, "constitution": 10, "intelligence": 7, "wisdom": 10, "charisma": 6},
+    "saves": {},
+    "skills": {},
+    "senses": {"darkvision_ft": 60, "passive_perception": 10},
+    "languages": ["common"],
+    "immunities": ["poison"],
+    "condition_immunities": ["charmed", "poisoned"],
+    "traits": [],
+    "actions": [
+      {"id": "claws", "name": "Когти", "kind": "melee", "attack_bonus": 4, "reach_ft": 5, "damage_dice": "2d4", "damage_bonus": 2, "damage_type": "slashing", "save_ability": "constitution", "save_dc": 10, "condition": "paralyzed", "condition_duration": 6.0, "description": "Когти; при провале спасброска Тел. КС 10 цель парализована."},
+      {"id": "bite", "name": "Укус", "kind": "melee", "attack_bonus": 2, "reach_ft": 5, "damage_dice": "1d6", "damage_bonus": 2, "damage_type": "piercing", "description": "Укус упыря."}
+    ],
+    "ai_profile": "melee"
+  },
+  {
+    "id": "giant_spider",
+    "display_name": "Гигантский паук",
+    "display_name_en": "Giant Spider",
+    "size": "large",
+    "creature_kind": "beast",
+    "cr": "1",
+    "xp": 200,
+    "level": 2,
+    "max_hp": 26,
+    "armor_class": 14,
+    "speed_ft": 30,
+    "climb_speed_ft": 30,
+    "abilities": {"strength": 14, "dexterity": 16, "constitution": 12, "intelligence": 2, "wisdom": 11, "charisma": 4},
+    "saves": {},
+    "skills": {"stealth": 7},
+    "senses": {"blindsight_ft": 10, "darkvision_ft": 60, "passive_perception": 10},
+    "languages": [],
+    "traits": [
+      {"id": "spider_climb", "name": "Паучье лазание", "description": "Паук лазает по стенам и потолку. Лазание в бою пока не моделируется.", "mechanical": false},
+      {"id": "web_sense", "name": "Чутьё паутины", "description": "Паук знает о существах в своей паутине. Паутина не создаётся.", "mechanical": false},
+      {"id": "web_walker", "name": "Ходок по паутине", "description": "Паук игнорирует ограничения паутины. Паутина не создаётся.", "mechanical": false}
+    ],
+    "actions": [
+      {"id": "bite", "name": "Укус", "kind": "melee", "attack_bonus": 5, "reach_ft": 5, "damage_dice": "1d8", "damage_bonus": 3, "damage_type": "piercing", "save_ability": "constitution", "save_dc": 11, "condition": "poisoned", "condition_duration": 6.0, "description": "Укус; при провале спасброска Тел. КС 11 цель отравлена."},
+      {"id": "web", "name": "Паутина", "kind": "ranged", "attack_bonus": 5, "range_normal_ft": 30, "range_long_ft": 60, "damage_dice": "", "damage_type": "", "save_ability": "strength", "save_dc": 11, "condition": "restrained", "condition_duration": 6.0, "description": "Дальняя атака паутиной; при провале спасброска Сил. КС 11 цель связана. Высвобождение не моделируется."}
+    ],
+    "ai_profile": "melee"
+  },
+  {
+    "id": "harpy",
+    "display_name": "Гарпия",
+    "display_name_en": "Harpy",
+    "size": "medium",
+    "creature_kind": "monstrosity",
+    "cr": "1",
+    "xp": 200,
+    "level": 2,
+    "max_hp": 38,
+    "armor_class": 11,
+    "speed_ft": 20,
+    "fly_speed_ft": 40,
+    "abilities": {"strength": 12, "dexterity": 13, "constitution": 12, "intelligence": 7, "wisdom": 10, "charisma": 13},
+    "saves": {},
+    "skills": {},
+    "senses": {"passive_perception": 10},
+    "languages": ["common"],
+    "traits": [
+      {"id": "luring_song", "name": "Манящая песня", "description": "Песня очаровывает существ. Очарование монстрами пока не моделируется.", "mechanical": false}
+    ],
+    "actions": [
+      {"id": "multiattack", "name": "Мультиатака", "kind": "multiattack", "multiattack": ["claws", "club"], "description": "Удар когтями и дубиной."},
+      {"id": "claws", "name": "Когти", "kind": "melee", "attack_bonus": 3, "reach_ft": 5, "damage_dice": "2d4", "damage_bonus": 1, "damage_type": "slashing", "description": "Удар когтями."},
+      {"id": "club", "name": "Дубина", "kind": "melee", "attack_bonus": 3, "reach_ft": 5, "damage_dice": "1d4", "damage_bonus": 1, "damage_type": "bludgeoning", "description": "Удар дубиной."}
+    ],
+    "ai_profile": "melee"
+  },
+  {
+    "id": "specter",
+    "display_name": "Призрак",
+    "display_name_en": "Specter",
+    "size": "medium",
+    "creature_kind": "undead",
+    "cr": "1",
+    "xp": 200,
+    "level": 2,
+    "max_hp": 22,
+    "armor_class": 12,
+    "speed_ft": 0,
+    "fly_speed_ft": 50,
+    "abilities": {"strength": 1, "dexterity": 14, "constitution": 11, "intelligence": 10, "wisdom": 10, "charisma": 11},
+    "saves": {},
+    "skills": {},
+    "senses": {"darkvision_ft": 60, "passive_perception": 10},
+    "languages": ["understands_common"],
+    "resistances": ["acid", "cold", "fire", "lightning", "thunder"],
+    "immunities": ["necrotic", "poison"],
+    "condition_immunities": ["charmed", "paralyzed", "poisoned", "restrained", "stunned"],
+    "traits": [
+      {"id": "incorporeal_movement", "name": "Призрачное движение", "description": "Призрак проходит сквозь существ и предметы. Коллизии призрака не отключены.", "mechanical": false},
+      {"id": "sunlight_sensitivity", "name": "Светочувствительность", "description": "Помеха на атаки и Восприятие при солнечном свете. Освещение в бою не моделируется.", "mechanical": false}
+    ],
+    "actions": [
+      {"id": "life_drain", "name": "Похищение жизни", "kind": "melee", "attack_bonus": 4, "reach_ft": 5, "damage_dice": "3d6", "damage_bonus": 0, "damage_type": "necrotic", "description": "Некротический урон; уменьшение максимума HP не моделируется."}
+    ],
+    "ai_profile": "melee"
+  },
+  {
+    "id": "brown_bear",
+    "display_name": "Бурый медведь",
+    "display_name_en": "Brown Bear",
+    "size": "large",
+    "creature_kind": "beast",
+    "cr": "1",
+    "xp": 200,
+    "level": 2,
+    "max_hp": 34,
+    "armor_class": 11,
+    "speed_ft": 40,
+    "climb_speed_ft": 30,
+    "abilities": {"strength": 19, "dexterity": 10, "constitution": 16, "intelligence": 2, "wisdom": 13, "charisma": 7},
+    "saves": {},
+    "skills": {},
+    "senses": {"passive_perception": 13},
+    "languages": [],
+    "traits": [
+      {"id": "keen_smell", "name": "Острое обоняние", "description": "Преимущество на проверки Восприятия по запаху. Не моделируется.", "mechanical": false}
+    ],
+    "actions": [
+      {"id": "multiattack", "name": "Мультиатака", "kind": "multiattack", "multiattack": ["bite", "claws"], "description": "Укус и удар когтями."},
+      {"id": "bite", "name": "Укус", "kind": "melee", "attack_bonus": 5, "reach_ft": 5, "damage_dice": "1d8", "damage_bonus": 4, "damage_type": "piercing", "description": "Укус."},
+      {"id": "claws", "name": "Когти", "kind": "melee", "attack_bonus": 5, "reach_ft": 5, "damage_dice": "2d6", "damage_bonus": 4, "damage_type": "slashing", "description": "Удар когтями."}
+    ],
+    "ai_profile": "melee"
+  }
+]

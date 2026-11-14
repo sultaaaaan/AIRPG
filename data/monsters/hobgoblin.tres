@@ -1,0 +1,59 @@
+[gd_resource type="Resource" script_class="MonsterDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/monster_action.gd" id="1_k2i2m"]
+[ext_resource type="Script" path="res://scripts/data/monster_definition.gd" id="2_su7tw"]
+[ext_resource type="Script" path="res://scripts/data/monster_trait.gd" id="3_atwcd"]
+
+[sub_resource type="Resource" id="Resource_if25u"]
+script = ExtResource("1_k2i2m")
+id = &"longsword"
+name = "Длинный меч"
+attack_bonus = 3
+damage_dice = "1d8"
+damage_bonus = 1
+damage_type = &"slashing"
+description = "Рукопашная атака длинным мечом."
+
+[sub_resource type="Resource" id="Resource_oqxfy"]
+script = ExtResource("1_k2i2m")
+id = &"longbow"
+name = "Длинный лук"
+kind = 1
+attack_bonus = 3
+range_normal_ft = 150
+range_long_ft = 600
+damage_dice = "1d8"
+damage_bonus = 1
+damage_type = &"piercing"
+description = "Дальняя атака; боеприпасы не отслеживаются."
+
+[sub_resource type="Resource" id="Resource_20ami"]
+script = ExtResource("3_atwcd")
+id = &"martial_advantage"
+name = "Боевое преимущество"
+description = "Дополнительный урон, если рядом союзник. Не моделируется."
+
+[resource]
+script = ExtResource("2_su7tw")
+id = &"hobgoblin"
+display_name = "Хобгоблин"
+display_name_en = "Hobgoblin"
+cr = "1/2"
+xp = 100
+max_hp = 11
+armor_class = 18
+abilities = {
+"charisma": 9.0,
+"constitution": 12.0,
+"dexterity": 12.0,
+"intelligence": 10.0,
+"strength": 13.0,
+"wisdom": 10.0
+}
+senses = {
+"darkvision_ft": 60.0,
+"passive_perception": 10.0
+}
+languages = Array[StringName]([&"common", &"goblin"])
+traits = Array[ExtResource("3_atwcd")]([SubResource("Resource_20ami")])
+actions = Array[ExtResource("1_k2i2m")]([SubResource("Resource_if25u"), SubResource("Resource_oqxfy")])

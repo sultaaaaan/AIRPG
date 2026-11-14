@@ -1,0 +1,69 @@
+[gd_resource type="Resource" script_class="MonsterDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/monster_action.gd" id="1_d33mw"]
+[ext_resource type="Script" path="res://scripts/data/monster_definition.gd" id="2_tu25v"]
+[ext_resource type="Script" path="res://scripts/data/monster_trait.gd" id="3_2ks0l"]
+
+[sub_resource type="Resource" id="Resource_7cgyo"]
+script = ExtResource("1_d33mw")
+id = &"morningstar"
+name = "Моргенштерн"
+attack_bonus = 4
+damage_dice = "2d8"
+damage_bonus = 2
+damage_type = &"piercing"
+description = "Тяжёлый удар моргенштерном."
+
+[sub_resource type="Resource" id="Resource_020kk"]
+script = ExtResource("1_d33mw")
+id = &"javelin"
+name = "Дротик"
+kind = 1
+attack_bonus = 4
+range_normal_ft = 30
+range_long_ft = 120
+damage_bonus = 2
+damage_type = &"piercing"
+description = "Метательное копьё; расход боеприпасов не отслеживается."
+
+[sub_resource type="Resource" id="Resource_d3i62"]
+script = ExtResource("3_2ks0l")
+id = &"brute"
+name = "Громила"
+description = "Дополнительная кость урона рукопашным оружием. Уже учтена в уроне моргенштерна."
+
+[sub_resource type="Resource" id="Resource_4wqma"]
+script = ExtResource("3_2ks0l")
+id = &"surprise_attack"
+name = "Внезапная атака"
+description = "Дополнительный урон 2d6 при внезапности. Скрытность и внезапность не моделируются."
+
+[resource]
+script = ExtResource("2_tu25v")
+id = &"bugbear"
+display_name = "Багбир"
+display_name_en = "Bugbear"
+cr = "1"
+xp = 200
+level = 2
+max_hp = 27
+armor_class = 16
+abilities = {
+"charisma": 9.0,
+"constitution": 13.0,
+"dexterity": 14.0,
+"intelligence": 8.0,
+"strength": 15.0,
+"wisdom": 11.0
+}
+skills = {
+"stealth": 6.0,
+"survival": 2.0
+}
+senses = {
+"darkvision_ft": 60.0,
+"passive_perception": 10.0
+}
+languages = Array[StringName]([&"common", &"goblin"])
+traits = Array[ExtResource("3_2ks0l")]([SubResource("Resource_d3i62"), SubResource("Resource_4wqma")])
+actions = Array[ExtResource("1_d33mw")]([SubResource("Resource_7cgyo"), SubResource("Resource_020kk")])

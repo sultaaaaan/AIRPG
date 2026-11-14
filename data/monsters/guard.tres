@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="MonsterDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/monster_action.gd" id="1_dx8dm"]
+[ext_resource type="Script" path="res://scripts/data/monster_definition.gd" id="2_i41np"]
+[ext_resource type="Script" path="res://scripts/data/monster_trait.gd" id="3_o4qfu"]
+
+[sub_resource type="Resource" id="Resource_pmuny"]
+script = ExtResource("1_dx8dm")
+id = &"spear"
+name = "Копьё"
+attack_bonus = 3
+damage_bonus = 1
+damage_type = &"piercing"
+description = "Укол копьём; двуручный хват не моделируется."
+
+[resource]
+script = ExtResource("2_i41np")
+id = &"guard"
+display_name = "Стражник"
+display_name_en = "Guard"
+cr = "1/8"
+xp = 25
+max_hp = 11
+armor_class = 16
+abilities = {
+"charisma": 10.0,
+"constitution": 12.0,
+"dexterity": 12.0,
+"intelligence": 10.0,
+"strength": 13.0,
+"wisdom": 11.0
+}
+skills = {
+"perception": 2.0
+}
+senses = {
+"passive_perception": 12.0
+}
+languages = Array[StringName]([&"common"])
+actions = Array[ExtResource("1_dx8dm")]([SubResource("Resource_pmuny")])

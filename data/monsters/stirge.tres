@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="MonsterDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/monster_action.gd" id="1_fduad"]
+[ext_resource type="Script" path="res://scripts/data/monster_definition.gd" id="2_fonr3"]
+[ext_resource type="Script" path="res://scripts/data/monster_trait.gd" id="3_hfwjd"]
+
+[sub_resource type="Resource" id="Resource_iiqph"]
+script = ExtResource("1_fduad")
+id = &"blood_drain"
+name = "Высасывание крови"
+attack_bonus = 5
+damage_dice = "1d4"
+damage_bonus = 3
+damage_type = &"piercing"
+description = "Присасывание; повторное высасывание крови каждый ход не моделируется."
+
+[resource]
+script = ExtResource("2_fonr3")
+id = &"stirge"
+display_name = "Кровосос"
+display_name_en = "Stirge"
+size = &"tiny"
+creature_kind = &"beast"
+cr = "1/8"
+xp = 25
+max_hp = 2
+armor_class = 14
+speed_ft = 10
+fly_speed_ft = 40
+abilities = {
+"charisma": 6.0,
+"constitution": 11.0,
+"dexterity": 16.0,
+"intelligence": 2.0,
+"strength": 4.0,
+"wisdom": 8.0
+}
+senses = {
+"darkvision_ft": 60.0,
+"passive_perception": 9.0
+}
+actions = Array[ExtResource("1_fduad")]([SubResource("Resource_iiqph")])

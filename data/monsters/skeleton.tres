@@ -1,0 +1,54 @@
+[gd_resource type="Resource" script_class="MonsterDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/monster_action.gd" id="1_fij3b"]
+[ext_resource type="Script" path="res://scripts/data/monster_definition.gd" id="2_62sm4"]
+[ext_resource type="Script" path="res://scripts/data/monster_trait.gd" id="3_wpfmc"]
+
+[sub_resource type="Resource" id="Resource_w5e5p"]
+script = ExtResource("1_fij3b")
+id = &"shortsword"
+name = "Короткий меч"
+attack_bonus = 4
+damage_bonus = 2
+damage_type = &"piercing"
+description = "Рукопашная атака коротким мечом."
+
+[sub_resource type="Resource" id="Resource_y211w"]
+script = ExtResource("1_fij3b")
+id = &"shortbow"
+name = "Короткий лук"
+kind = 1
+attack_bonus = 4
+range_normal_ft = 80
+range_long_ft = 320
+damage_bonus = 2
+damage_type = &"piercing"
+description = "Дальняя атака; боеприпасы не отслеживаются."
+
+[resource]
+script = ExtResource("2_62sm4")
+id = &"skeleton"
+display_name = "Скелет"
+display_name_en = "Skeleton"
+creature_kind = &"undead"
+cr = "1/4"
+xp = 50
+max_hp = 13
+armor_class = 13
+abilities = {
+"charisma": 5.0,
+"constitution": 15.0,
+"dexterity": 14.0,
+"intelligence": 6.0,
+"strength": 10.0,
+"wisdom": 8.0
+}
+senses = {
+"darkvision_ft": 60.0,
+"passive_perception": 9.0
+}
+languages = Array[StringName]([&"understands_common"])
+immunities = Array[StringName]([&"poison"])
+vulnerabilities = Array[StringName]([&"bludgeoning"])
+condition_immunities = Array[StringName]([&"poisoned"])
+actions = Array[ExtResource("1_fij3b")]([SubResource("Resource_w5e5p"), SubResource("Resource_y211w")])

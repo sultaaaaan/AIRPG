@@ -1,0 +1,71 @@
+[gd_resource type="Resource" script_class="MonsterDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/monster_action.gd" id="1_2gjhu"]
+[ext_resource type="Script" path="res://scripts/data/monster_definition.gd" id="2_2q02u"]
+[ext_resource type="Script" path="res://scripts/data/monster_trait.gd" id="3_7oux6"]
+
+[sub_resource type="Resource" id="Resource_r7pdo"]
+script = ExtResource("1_2gjhu")
+id = &"multiattack"
+name = "Мультиатака"
+kind = 2
+multiattack = Array[StringName]([&"shortsword", &"shortsword"])
+description = "Две рукопашные атаки или два выстрела."
+
+[sub_resource type="Resource" id="Resource_vnff4"]
+script = ExtResource("1_2gjhu")
+id = &"shortsword"
+name = "Короткий меч"
+attack_bonus = 4
+damage_bonus = 2
+damage_type = &"piercing"
+description = "Рукопашная атака."
+
+[sub_resource type="Resource" id="Resource_x2cxl"]
+script = ExtResource("1_2gjhu")
+id = &"longbow"
+name = "Длинный лук"
+kind = 1
+attack_bonus = 4
+range_normal_ft = 150
+range_long_ft = 600
+damage_dice = "1d8"
+damage_bonus = 2
+damage_type = &"piercing"
+description = "Дальняя атака; боеприпасы не отслеживаются."
+
+[sub_resource type="Resource" id="Resource_x03en"]
+script = ExtResource("3_7oux6")
+id = &"keen_hearing_and_sight"
+name = "Острый слух и зрение"
+description = "Преимущество на проверки Восприятия по слуху и зрению. Не моделируется."
+
+[resource]
+script = ExtResource("2_2q02u")
+id = &"scout"
+display_name = "Разведчик"
+display_name_en = "Scout"
+cr = "1/2"
+xp = 100
+max_hp = 16
+armor_class = 13
+abilities = {
+"charisma": 11.0,
+"constitution": 12.0,
+"dexterity": 14.0,
+"intelligence": 11.0,
+"strength": 11.0,
+"wisdom": 13.0
+}
+skills = {
+"nature": 4.0,
+"perception": 5.0,
+"stealth": 6.0,
+"survival": 5.0
+}
+senses = {
+"passive_perception": 15.0
+}
+languages = Array[StringName]([&"common"])
+traits = Array[ExtResource("3_7oux6")]([SubResource("Resource_x03en")])
+actions = Array[ExtResource("1_2gjhu")]([SubResource("Resource_r7pdo"), SubResource("Resource_vnff4"), SubResource("Resource_x2cxl")])

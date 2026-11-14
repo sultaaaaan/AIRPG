@@ -1,0 +1,67 @@
+[gd_resource type="Resource" script_class="MonsterDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/monster_action.gd" id="1_wyym6"]
+[ext_resource type="Script" path="res://scripts/data/monster_definition.gd" id="2_78sni"]
+[ext_resource type="Script" path="res://scripts/data/monster_trait.gd" id="3_xx1wy"]
+
+[sub_resource type="Resource" id="Resource_ujpqy"]
+script = ExtResource("1_wyym6")
+id = &"multiattack"
+name = "Мультиатака"
+kind = 2
+multiattack = Array[StringName]([&"bite", &"claws"])
+description = "Укус и удар когтями."
+
+[sub_resource type="Resource" id="Resource_64w8h"]
+script = ExtResource("1_wyym6")
+id = &"bite"
+name = "Укус"
+attack_bonus = 5
+damage_dice = "1d8"
+damage_bonus = 4
+damage_type = &"piercing"
+description = "Укус."
+
+[sub_resource type="Resource" id="Resource_2l82t"]
+script = ExtResource("1_wyym6")
+id = &"claws"
+name = "Когти"
+attack_bonus = 5
+damage_dice = "2d6"
+damage_bonus = 4
+damage_type = &"slashing"
+description = "Удар когтями."
+
+[sub_resource type="Resource" id="Resource_jg5ll"]
+script = ExtResource("3_xx1wy")
+id = &"keen_smell"
+name = "Острое обоняние"
+description = "Преимущество на проверки Восприятия по запаху. Не моделируется."
+
+[resource]
+script = ExtResource("2_78sni")
+id = &"brown_bear"
+display_name = "Бурый медведь"
+display_name_en = "Brown Bear"
+size = &"large"
+creature_kind = &"beast"
+cr = "1"
+xp = 200
+level = 2
+max_hp = 34
+armor_class = 11
+speed_ft = 40
+climb_speed_ft = 30
+abilities = {
+"charisma": 7.0,
+"constitution": 16.0,
+"dexterity": 10.0,
+"intelligence": 2.0,
+"strength": 19.0,
+"wisdom": 13.0
+}
+senses = {
+"passive_perception": 13.0
+}
+traits = Array[ExtResource("3_xx1wy")]([SubResource("Resource_jg5ll")])
+actions = Array[ExtResource("1_wyym6")]([SubResource("Resource_ujpqy"), SubResource("Resource_64w8h"), SubResource("Resource_2l82t")])

@@ -1,0 +1,51 @@
+[gd_resource type="Resource" script_class="MonsterDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/monster_action.gd" id="1_w7tkt"]
+[ext_resource type="Script" path="res://scripts/data/monster_definition.gd" id="2_61mgc"]
+[ext_resource type="Script" path="res://scripts/data/monster_trait.gd" id="3_eqdxk"]
+
+[sub_resource type="Resource" id="Resource_efouk"]
+script = ExtResource("1_w7tkt")
+id = &"tusks"
+name = "Клыки"
+attack_bonus = 3
+damage_bonus = 1
+damage_type = &"slashing"
+description = "Удар клыками."
+
+[sub_resource type="Resource" id="Resource_x66hr"]
+script = ExtResource("3_eqdxk")
+id = &"charge"
+name = "Натиск"
+description = "Разбег и дополнительный урон при натиске не моделируются."
+
+[sub_resource type="Resource" id="Resource_mv42u"]
+script = ExtResource("3_eqdxk")
+id = &"relentless"
+name = "Неукротимость"
+description = "Кабан может остаться с 1 HP вместо падения. Не моделируется."
+
+[resource]
+script = ExtResource("2_61mgc")
+id = &"boar"
+display_name = "Кабан"
+display_name_en = "Boar"
+creature_kind = &"beast"
+cr = "1/4"
+xp = 50
+max_hp = 11
+armor_class = 11
+speed_ft = 40
+abilities = {
+"charisma": 5.0,
+"constitution": 12.0,
+"dexterity": 11.0,
+"intelligence": 2.0,
+"strength": 13.0,
+"wisdom": 9.0
+}
+senses = {
+"passive_perception": 9.0
+}
+traits = Array[ExtResource("3_eqdxk")]([SubResource("Resource_x66hr"), SubResource("Resource_mv42u")])
+actions = Array[ExtResource("1_w7tkt")]([SubResource("Resource_efouk")])

@@ -1,0 +1,162 @@
+extends Node
+## Headless check of the data-driven monster layer.
+##
+##   godot --headless --path . res://tools/MonsterSmoke.tscn
+##
+## Covers the catalog, world-master spawn by id, stat application, permanent
+## resistances, melee AI and ranged AI.
+
+var _failures := 0
+
+
+func _ready() -> void:
+	await _run()
+	_finish()
+
+
+func _run() -> void:
+	PlayerProfile.persistence_enabled = false
+	InventoryPersistence.enabled = false
+	var draft := _fighter_draft()
+	PlayerProfile.draft = draft
+	NetworkManager.players = {1: "Тест"}
+	NetworkManager.characters = {1: draft.to_payload()}
+
+	var game: Node = (load("res://scenes/Game.tscn") as PackedScene).instantiate()
+	add_child(game)
+	await get_tree().process_frame
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+
+	var master := game.get_node_or_null("WorldMasterService") as WorldMasterService
+	var combat: CombatManager = game.combat_manager
+	var local: PlayerCharacter = game._local_player
+	if master == null or combat == null or local == null:
+		_fail("Game.tscn is missing the master service, combat manager or local player")
+		return
+
+	var goblin_def := MonsterCatalog.find(&"goblin")
+	var skeleton_def := MonsterCatalog.find(&"skeleton")
+	var bandit_def := MonsterCatalog.find(&"bandit")
+	if goblin_def == null or skeleton_def == null or bandit_def == null:
+		_fail("CR 0-1 catalog is missing goblin, skeleton or bandit")
+		return
+	_expect(MonsterCatalog.load_all().size() >= 20, true, "catalog loads the CR 0-1 batch")
+	_expect(goblin_def.has_trait(&"nimble_escape"), false, "non-mechanical traits stay description only")
+	_expect(MonsterCatalog.find(&"wolf").has_trait(&"pack_tactics"), true, "pack tactics is marked mechanical")
+
+	# --- spawn applies the stat block -----------------------------------
+	var spawned := master.run("spawn goblin 20 0")
+	_expect(bool(spawned.get("ok", false)), true, "goblin spawns: %s" % spawned.get("text", ""))
+	var goblin := master.find_creature("Master1") as MonsterCreature
+	if goblin == null:
+		_fail("spawned goblin is missing")
+		return
+	_expect(goblin.definition, goblin_def, "goblin resolves its definition")
+	_expect(goblin.max_hp, goblin_def.max_hp, "goblin HP comes from data")
+	_expect(goblin.armor_class, goblin_def.armor_class, "goblin AC comes from data")
+	_expect(goblin.creature_kind, Creature.Kind.HUMANOID, "goblin kind comes from data")
+	_expect(goblin.faction, Creature.Faction.MONSTERS, "spawned monsters are hostile")
+	_expect(is_equal_approx(goblin.scale.x, goblin_def.size_scale()), true, "size scaling is applied")
+
+	# --- permanent damage traits ----------------------------------------
+	var skeleton_spawn := master.run("spawn skeleton 60 0")
+	_expect(bool(skeleton_spawn.get("ok", false)), true, "skeleton spawns through the catalog")
+	var skeleton := master.find_creature("Master2") as MonsterCreature
+	if skeleton == null:
+		_fail("spawned skeleton is missing")
+		return
+	_expect(skeleton.modify_incoming_damage(10, &"bludgeoning"), 20, "skeleton is vulnerable to bludgeoning")
+	_expect(skeleton.modify_incoming_damage(10, &"poison"), 0, "skeleton is immune to poison")
+	_expect(skeleton.has_status_immunity(&"poisoned"), true, "skeleton is immune to the poisoned condition")
+
+	# --- melee AI --------------------------------------------------------
+	master.run("teleport Боец 19 0")
+	var ended: Array = []
+	combat.turn_ended.connect(func(creature: Creature) -> void: ended.append(creature))
+	var fight := master.run("fight Master1 Боец")
+	_expect(bool(fight.get("ok", false)), true, "melee fight starts: %s" % fight.get("text", ""))
+	await _force_monster_turn(combat, goblin)
+	var goblin_acted := await _wait_for(ended, goblin, 3.0)
+	_expect(goblin_acted, true, "goblin AI finishes its turn")
+	master.run("teleport Master1 40 0")
+	master.run("endfight")
+	await get_tree().process_frame
+	_expect(combat.active, false, "melee fight ends before the ranged test")
+
+	# --- ranged AI -------------------------------------------------------
+	master.run("despawn Master1")
+	await get_tree().process_frame
+	master.run("teleport Боец 22 0")
+	var bandit_spawn := master.run("spawn bandit 30 0")
+	_expect(bool(bandit_spawn.get("ok", false)), true, "bandit spawns: %s" % bandit_spawn.get("text", ""))
+	var bandit := master.find_creature("Master3")
+	var bandit_creature := bandit as MonsterCreature
+	if bandit_creature == null:
+		_fail("spawned bandit is missing")
+		return
+	_expect(bandit_creature.definition.primary_ranged() != null, true, "bandit has a ranged attack")
+
+	ended.clear()
+	var ranged_fight := master.run("fight %s Боец" % bandit_creature.name)
+	_expect(bool(ranged_fight.get("ok", false)), true, "ranged fight starts: %s" % ranged_fight.get("text", ""))
+	await _force_monster_turn(combat, bandit_creature)
+	var bandit_acted := await _wait_for(ended, bandit_creature, 3.0)
+	_expect(bandit_acted, true, "bandit AI finishes its turn at range")
+	master.run("teleport Master3 50 0")
+	master.run("endfight")
+	await get_tree().process_frame
+
+	master.run("despawn Master2")
+	master.run("despawn Master3")
+
+
+# --- harness ----------------------------------------------------------------
+
+func _force_monster_turn(combat: CombatManager, monster: Creature) -> void:
+	for _step in 8:
+		if not combat.active or combat.current_creature() == monster:
+			return
+		combat.end_turn()
+		await get_tree().process_frame
+
+
+func _wait_for(items: Array, value: Variant, timeout: float) -> bool:
+	var deadline := Time.get_ticks_msec() + int(timeout * 1000.0)
+	while Time.get_ticks_msec() < deadline:
+		if items.has(value):
+			return true
+		await get_tree().create_timer(0.05).timeout
+	return items.has(value)
+
+
+func _fighter_draft() -> CharacterDraft:
+	var draft := CharacterDraft.new()
+	draft.character_name = "Боец"
+	draft.class_data = ClassRepository.find(&"fighter")
+	draft.background = BackgroundRepository.find(&"soldier")
+	draft.species = SpeciesRepository.find(&"dwarf")
+	draft.apply_standard_array({
+		&"strength": 15, &"dexterity": 12, &"constitution": 14,
+		&"intelligence": 8, &"wisdom": 10, &"charisma": 13,
+	})
+	draft.background_targets = [&"strength", &"dexterity", &"constitution"]
+	draft.skill_choices = [&"athletics", &"perception"]
+	draft.select_option(&"fighting_style", &"dueling")
+	return draft
+
+
+func _expect(actual: Variant, expected: Variant, label: String) -> void:
+	if actual != expected:
+		_fail("%s (expected %s, got %s)" % [label, expected, actual])
+
+
+func _fail(message: String) -> void:
+	printerr("Monster smoke FAILED: %s" % message)
+	_failures += 1
+
+
+func _finish() -> void:
+	if _failures == 0:
+		print("Monster smoke OK")
+	get_tree().quit(0 if _failures == 0 else 1)

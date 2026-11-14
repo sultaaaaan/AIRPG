@@ -1,0 +1,66 @@
+[gd_resource type="Resource" script_class="MonsterDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/monster_action.gd" id="1_lqhqb"]
+[ext_resource type="Script" path="res://scripts/data/monster_definition.gd" id="2_o7glm"]
+[ext_resource type="Script" path="res://scripts/data/monster_trait.gd" id="3_wj6va"]
+
+[sub_resource type="Resource" id="Resource_sjlgo"]
+script = ExtResource("1_lqhqb")
+id = &"multiattack"
+name = "Мультиатака"
+kind = 2
+multiattack = Array[StringName]([&"claws", &"club"])
+description = "Удар когтями и дубиной."
+
+[sub_resource type="Resource" id="Resource_bl85n"]
+script = ExtResource("1_lqhqb")
+id = &"claws"
+name = "Когти"
+attack_bonus = 3
+damage_dice = "2d4"
+damage_bonus = 1
+damage_type = &"slashing"
+description = "Удар когтями."
+
+[sub_resource type="Resource" id="Resource_p3dyw"]
+script = ExtResource("1_lqhqb")
+id = &"club"
+name = "Дубина"
+attack_bonus = 3
+damage_dice = "1d4"
+damage_bonus = 1
+description = "Удар дубиной."
+
+[sub_resource type="Resource" id="Resource_iaw1y"]
+script = ExtResource("3_wj6va")
+id = &"luring_song"
+name = "Манящая песня"
+description = "Песня очаровывает существ. Очарование монстрами пока не моделируется."
+
+[resource]
+script = ExtResource("2_o7glm")
+id = &"harpy"
+display_name = "Гарпия"
+display_name_en = "Harpy"
+creature_kind = &"monstrosity"
+cr = "1"
+xp = 200
+level = 2
+max_hp = 38
+armor_class = 11
+speed_ft = 20
+fly_speed_ft = 40
+abilities = {
+"charisma": 13.0,
+"constitution": 12.0,
+"dexterity": 13.0,
+"intelligence": 7.0,
+"strength": 12.0,
+"wisdom": 10.0
+}
+senses = {
+"passive_perception": 10.0
+}
+languages = Array[StringName]([&"common"])
+traits = Array[ExtResource("3_wj6va")]([SubResource("Resource_iaw1y")])
+actions = Array[ExtResource("1_lqhqb")]([SubResource("Resource_sjlgo"), SubResource("Resource_bl85n"), SubResource("Resource_p3dyw")])
