@@ -575,7 +575,7 @@ func use_item(uid: int, target: Creature) -> bool:
 
 	var result: Dictionary
 	if definition.random_effect != null:
-		result = _use_random_effect_item(definition, instance)
+		result = _use_random_effect_item(definition, instance, resolved)
 	elif definition.summon != null:
 		# Summoning needs the scene tree and the spawner, so it is resolved by
 		# the arena service instead of the static ItemEffectResolver.
@@ -617,7 +617,9 @@ func _use_summon_item(definition: ItemDefinition, instance: ItemInstance) -> Dic
 
 ## Rolls the item's random table, applies its structured effects and, when the
 ## row calls for an ally, asks the arena SummonService for it.
-func _use_random_effect_item(definition: ItemDefinition, instance: ItemInstance) -> Dictionary:
+func _use_random_effect_item(
+	definition: ItemDefinition, instance: ItemInstance, target: Creature = null
+) -> Dictionary:
 	var resolved := definition.random_effect.resolve(_rng)
 	var entry: RandomEffectEntry = resolved.get("entry")
 	var roll := int(resolved.get("roll", 0))
@@ -630,7 +632,7 @@ func _use_random_effect_item(definition: ItemDefinition, instance: ItemInstance)
 	var parts := PackedStringArray(["Боб (%d): %s" % [roll, entry.text]])
 	if not entry.effects.is_empty():
 		var applied := ItemEffectResolver.apply_effects(
-			definition.display_name, entry.effects, self, self, _rng
+			definition.display_name, entry.effects, self, target, _rng
 		)
 		if not bool(applied.get("ok", false)):
 			return applied

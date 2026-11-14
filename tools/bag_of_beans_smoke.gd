@@ -85,7 +85,7 @@ func _ready() -> void:
 
 	# --- Data-only row still reports the rolled outcome -------------------
 	_expect(_seed_for_range(local, 31, 40), true, "found a seed for the campfire row")
-	var campfire := local._use_random_effect_item(bag_definition, bag_instance)
+	var campfire := local._use_random_effect_item(bag_definition, bag_instance, local)
 	_expect(bool(campfire.get("ok", false)), true, "campfire row resolves")
 	_expect(str(campfire.get("text", "")).contains("костёр"), true, "campfire row reports a campfire")
 

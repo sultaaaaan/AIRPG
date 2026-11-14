@@ -2,8 +2,10 @@
 
 Статус на 2026-11-14: **446 предметов**, SRD-манифест **428 covered / 0 pending**.
 Закрыты S1, S2, S3a (Elemental Gem), S3b (Figurine of Wondrous Power),
-S3c (Bag of Beans), T1, T2, T3. Этот файл — точка входа для следующей сессии:
-что осталось, в каком порядке делать и где смотреть код.
+S3c (Bag of Beans), T1, T2, T3. Начата механизация data-only предметов:
+батч D1 закрыт, остальные батчи и список предметов — в
+`docs/plans/data-only-item-effects.md`. Этот файл — точка входа для следующей
+сессии: что осталось, в каком порядке делать и где смотреть код.
 
 ## Быстрый старт новой сессии
 
@@ -152,10 +154,12 @@ S3c (Bag of Beans), T1, T2, T3. Этот файл — точка входа дл
 
 ## 3. Рекомендуемый порядок
 
-1. **M1 World master foundation** — дизайн через `godot-grill`, затем серверный
+1. **D2–D7 Data-only предметы** — по одному батчу из
+   `docs/plans/data-only-item-effects.md`; не смешивать с мастером мира.
+2. **M1 World master foundation** — дизайн через `godot-grill`, затем серверный
    API и smoke.
-2. **M2 Console/UI**.
-3. **M3 Narration/LLM**.
+3. **M2 Console/UI**.
+4. **M3 Narration/LLM**.
 
 Не смешивать контент и мастер в одном коммите.
 

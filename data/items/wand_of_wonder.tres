@@ -1,25 +1,223 @@
 [gd_resource type="Resource" script_class="ItemDefinition" format=3]
 
-[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_2gayj"]
-[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_l8w8a"]
-[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_2rodf"]
-[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_a35rs"]
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_a35rs"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_ff7ji"]
+[ext_resource type="Script" path="res://scripts/items/random_effect_entry.gd" id="3_onf4f"]
+[ext_resource type="Script" path="res://scripts/items/random_effect_table.gd" id="4_ssgel"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="5_llgjs"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="6_rm47l"]
+[ext_resource type="Script" path="res://scripts/items/item_use_profile.gd" id="7_0x5o8"]
 
-[sub_resource type="Resource" id="Resource_ff7ji"]
-script = ExtResource("2_l8w8a")
+[sub_resource type="Resource" id="Resource_esilp"]
+script = ExtResource("2_ff7ji")
 requires_attunement = true
 charges_max = 7
 recharge = 1
 
-[sub_resource type="Resource" id="Resource_onf4f"]
-script = ExtResource("3_2rodf")
+[sub_resource type="Resource" id="Resource_7nm51"]
+script = ExtResource("3_onf4f")
+max_roll = 4
+text = "Из выбранной точки разливается магическая тьма. Область тьмы пока не моделируется."
+
+[sub_resource type="Resource" id="Resource_0yplt"]
+script = ExtResource("3_onf4f")
+min_roll = 5
+max_roll = 8
+text = "В выбранной точке вспыхивает волшебный огонь. Подсветка целей пока не моделируется."
+
+[sub_resource type="Resource" id="Resource_uvaps"]
+script = ExtResource("3_onf4f")
+min_roll = 9
+max_roll = 12
+text = "В выбранной точке взрывается огненный шар."
+effects = Array[Dictionary]([{
+"damage_type": "fire",
+"dice": "8d6",
+"type": "damage"
+}])
+
+[sub_resource type="Resource" id="Resource_bi576"]
+script = ExtResource("3_onf4f")
+min_roll = 13
+max_roll = 16
+text = "Цели в выбранной области замедляются. Замедление пока не моделируется."
+
+[sub_resource type="Resource" id="Resource_gbbag"]
+script = ExtResource("3_onf4f")
+min_roll = 17
+max_roll = 20
+text = "В выбранной точке появляется облако зловонного газа. Облако пока не моделируется."
+
+[sub_resource type="Resource" id="Resource_xp7ye"]
+script = ExtResource("3_onf4f")
+min_roll = 21
+max_roll = 25
+text = "Вы оглушены до начала следующего хода, поражённые великолепием эффекта."
+effects = Array[Dictionary]([{
+"apply_to": "self",
+"condition": "stunned",
+"duration": 6.0,
+"type": "condition"
+}])
+
+[sub_resource type="Resource" id="Resource_am4qm"]
+script = ExtResource("3_onf4f")
+min_roll = 26
+max_roll = 30
+text = "От вас к выбранной точке дует порывистый ветер. Ветер пока не моделируется."
+
+[sub_resource type="Resource" id="Resource_oqp5y"]
+script = ExtResource("3_onf4f")
+min_roll = 31
+max_roll = 35
+text = "Вы получаете 1d6 психического урона."
+effects = Array[Dictionary]([{
+"apply_to": "self",
+"damage_type": "psychic",
+"dice": "1d6",
+"type": "damage"
+}])
+
+[sub_resource type="Resource" id="Resource_a6lr3"]
+script = ExtResource("3_onf4f")
+min_roll = 36
+max_roll = 40
+text = "Над выбранной точкой минуту идёт сильный дождь. Погода пока не моделируется."
+
+[sub_resource type="Resource" id="Resource_qxyym"]
+script = ExtResource("3_onf4f")
+min_roll = 41
+max_roll = 45
+text = "Выбранную область заполняет облако огромных бабочек. Облако пока не моделируется."
+
+[sub_resource type="Resource" id="Resource_lbcxv"]
+script = ExtResource("3_onf4f")
+min_roll = 46
+max_roll = 50
+text = "От вас к выбранной точке бьёт молния."
+effects = Array[Dictionary]([{
+"damage_type": "lightning",
+"dice": "8d6",
+"type": "damage"
+}])
+
+[sub_resource type="Resource" id="Resource_wgwoi"]
+script = ExtResource("3_onf4f")
+min_roll = 51
+max_roll = 55
+text = "Выбранное существо увеличивается, как от «Увеличения»."
+effects = Array[Dictionary]([{
+"duration": 60.0,
+"transform": "enlarge",
+"type": "transform"
+}])
+
+[sub_resource type="Resource" id="Resource_vqybo"]
+script = ExtResource("3_onf4f")
+min_roll = 56
+max_roll = 60
+text = "Рядом с выбранной точкой появляется магическое существо: носорог, слон или крыса. Призыв пока не моделируется."
+
+[sub_resource type="Resource" id="Resource_1iqwg"]
+script = ExtResource("3_onf4f")
+min_roll = 61
+max_roll = 64
+text = "Вокруг выбранной точки буйно разрастается трава. Растительность пока не моделируется."
+
+[sub_resource type="Resource" id="Resource_ws1ke"]
+script = ExtResource("3_onf4f")
+min_roll = 65
+max_roll = 68
+text = "Предмет поблизости исчезает в Эфирном плане. Изгнание предметов пока не моделируется."
+
+[sub_resource type="Resource" id="Resource_32m78"]
+script = ExtResource("3_onf4f")
+min_roll = 69
+max_roll = 72
+text = "Вы уменьшаетесь, как от «Уменьшения», на 1 минуту."
+effects = Array[Dictionary]([{
+"apply_to": "self",
+"duration": 60.0,
+"transform": "reduce",
+"type": "transform"
+}])
+
+[sub_resource type="Resource" id="Resource_txihy"]
+script = ExtResource("3_onf4f")
+min_roll = 73
+max_roll = 77
+text = "У выбранного существа вырастают листья. Косметический эффект пока не моделируется."
+
+[sub_resource type="Resource" id="Resource_q5rq1"]
+script = ExtResource("3_onf4f")
+min_roll = 78
+max_roll = 82
+text = "От вас расходится вспышка света; существа вокруг могут ослепнуть. Ослепление пока не моделируется."
+
+[sub_resource type="Resource" id="Resource_dbcg8"]
+script = ExtResource("3_onf4f")
+min_roll = 83
+max_roll = 87
+text = "Вы становитесь невидимы на 1 час."
+effects = Array[Dictionary]([{
+"apply_to": "self",
+"break_on_attack": true,
+"break_on_damage": true,
+"condition": "invisible",
+"duration": 3600.0,
+"type": "condition"
+}])
+
+[sub_resource type="Resource" id="Resource_s2bxm"]
+script = ExtResource("3_onf4f")
+min_roll = 88
+max_roll = 92
+text = "Из жезла вылетает поток самоцветов: 1d4×10 камней по 1 урону каждый."
+effects = Array[Dictionary]([{
+"damage_type": "bludgeoning",
+"dice": "10d4",
+"type": "damage"
+}])
+
+[sub_resource type="Resource" id="Resource_gc6jk"]
+script = ExtResource("3_onf4f")
+min_roll = 93
+max_roll = 97
+text = "Выбранное существо превращается в медведя, осу или лягушку. Превращение пока не моделируется."
+
+[sub_resource type="Resource" id="Resource_mhcty"]
+script = ExtResource("3_onf4f")
+min_roll = 98
+max_roll = 100
+text = "Выбранное существо опутано и начинает каменеть; окаменение пока не моделируется."
+effects = Array[Dictionary]([{
+"condition": "restrained",
+"duration": 12.0,
+"type": "condition"
+}])
+
+[sub_resource type="Resource" id="Resource_mj212"]
+script = ExtResource("4_ssgel")
+fallback_text = "Эффект жезла пока не механизирован."
+entries = Array[ExtResource("3_onf4f")]([SubResource("Resource_7nm51"), SubResource("Resource_0yplt"), SubResource("Resource_uvaps"), SubResource("Resource_bi576"), SubResource("Resource_gbbag"), SubResource("Resource_xp7ye"), SubResource("Resource_am4qm"), SubResource("Resource_oqp5y"), SubResource("Resource_a6lr3"), SubResource("Resource_qxyym"), SubResource("Resource_lbcxv"), SubResource("Resource_wgwoi"), SubResource("Resource_vqybo"), SubResource("Resource_1iqwg"), SubResource("Resource_ws1ke"), SubResource("Resource_32m78"), SubResource("Resource_txihy"), SubResource("Resource_q5rq1"), SubResource("Resource_dbcg8"), SubResource("Resource_s2bxm"), SubResource("Resource_gc6jk"), SubResource("Resource_mhcty")])
+
+[sub_resource type="Resource" id="Resource_lufm7"]
+script = ExtResource("5_llgjs")
+
+[sub_resource type="Resource" id="Resource_rhagk"]
+script = ExtResource("7_0x5o8")
+target = 1
+consumes = false
+charges_cost = 1
+range_ft = 120
+save_dc = 15
 
 [resource]
-script = ExtResource("4_a35rs")
+script = ExtResource("6_rm47l")
 id = &"wand_of_wonder"
 display_name = "Жезл чудес"
 display_name_en = "Wand of Wonder"
-description = "7 зарядов, восстановление 1d6+1 на рассвете. Действием магии вызывает случайный эффект по таблице (урон, свет, превращение и другое). Требует настройки. Механика пока не реализована."
+description = "7 зарядов, восстановление 1d6+1 на рассвете. Действием магии выберите существо в пределах 120 футов и бросьте d100: эффект может лечить, наносить урон, оглушать, превращать или создавать помехи. Требует настройки."
 category = 3
 subcategory = &"wand"
 tags = Array[StringName]([&"magical"])
@@ -27,5 +225,7 @@ rarity = 2
 weight_lb = 1.0
 value_cp = 400000
 equip_slots = Array[int]([10, 11])
-requirements = SubResource("Resource_onf4f")
-magic = SubResource("Resource_ff7ji")
+requirements = SubResource("Resource_lufm7")
+use = SubResource("Resource_rhagk")
+magic = SubResource("Resource_esilp")
+random_effect = SubResource("Resource_mj212")

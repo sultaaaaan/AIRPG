@@ -11,6 +11,8 @@ Beans), T1 (Gaseous Form), T2 (Growth / Diminution) и T3 (Polymorph) закры
 входа для новой сессии.
 
 Оставшиеся этапы — в `docs/plans/remaining-stages.md`.
+Текущая фаза — механизация data-only предметов; прогресс и батчи D1–D7 —
+в `docs/plans/data-only-item-effects.md`.
 
 ## Как начать новую сессию
 
@@ -318,7 +320,12 @@ godot --headless --path . res://tools/UiSmoke.tscn
   Stone of Good Luck, Sentinel Shield и Weapon of Warning.
 - ✅ **Зелья силы великанов.** `strength_override` с `value` и `duration`.
   Шесть зелий устанавливают Силу 21/23/23/25/27/29 на 1 час.
-- Дальше: добивать data-only предметы по мере надобности, добавлять новые
+- ✅ **Первый data-only батч (D1).** `boots_of_speed`, `boots_of_levitation`,
+  `ring_of_warmth` и полная таблица `wand_of_wonder`; у эффектов появился
+  `apply_to: "self"` для строк случайных таблиц. Осталось 77 data-only
+  магических предметов, разбитых на D2–D7 в
+  `docs/plans/data-only-item-effects.md`.
+- Дальше: добивать data-only предметы по плану, добавлять новые
   заклинания в каталог и балансировать существующие эффекты.
 - Тесты: `validate_data.gd` проверяет данные сопротивлений, невидимость, полёт,
   spell-каталог и очарование; `CombatFlowSmoke` — интеграцию с игроком,

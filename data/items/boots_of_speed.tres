@@ -1,23 +1,36 @@
 [gd_resource type="Resource" script_class="ItemDefinition" format=3]
 
-[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_l7dxm"]
-[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_dpvio"]
-[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_8mhu1"]
-[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_mea6y"]
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_dpvio"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_8mhu1"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_mea6y"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_7qdxs"]
+[ext_resource type="Script" path="res://scripts/items/item_use_profile.gd" id="5_6wpun"]
 
-[sub_resource type="Resource" id="Resource_7qdxs"]
-script = ExtResource("2_dpvio")
+[sub_resource type="Resource" id="Resource_6df3h"]
+script = ExtResource("2_8mhu1")
 requires_attunement = true
+charges_max = 1
+recharge = 1
 
-[sub_resource type="Resource" id="Resource_6wpun"]
-script = ExtResource("3_8mhu1")
+[sub_resource type="Resource" id="Resource_358f8"]
+script = ExtResource("3_mea6y")
+
+[sub_resource type="Resource" id="Resource_428b2"]
+script = ExtResource("5_6wpun")
+action = 1
+effects = Array[Dictionary]([{
+"duration": 600.0,
+"type": "haste"
+}])
+consumes = false
+charges_cost = 1
 
 [resource]
-script = ExtResource("4_mea6y")
+script = ExtResource("4_7qdxs")
 id = &"boots_of_speed"
 display_name = "Сапоги скорости"
 display_name_en = "Boots of Speed"
-description = "Бонусным действием удваивают скорость, а атаки по возможности по вам совершаются с помехой. Суммарно 10 минут, затем до длинного отдыха не работают. Требует настройки. Механика пока не реализована."
+description = "Бонусным действием на 10 минут удваивают скорость и дают +2 к КД; помеха атакам по вам заменена этим бонусом. Один заряд, восстанавливается на рассвете. Требует настройки."
 category = 3
 subcategory = &"wondrous"
 tags = Array[StringName]([&"magical"])
@@ -25,5 +38,6 @@ rarity = 2
 weight_lb = 1.0
 value_cp = 400000
 equip_slots = Array[int]([5])
-requirements = SubResource("Resource_6wpun")
-magic = SubResource("Resource_7qdxs")
+requirements = SubResource("Resource_358f8")
+use = SubResource("Resource_428b2")
+magic = SubResource("Resource_6df3h")

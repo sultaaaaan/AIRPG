@@ -28,4 +28,7 @@ func validate() -> PackedStringArray:
 		if not (effect is Dictionary) or str(effect.get("type", "")).is_empty():
 			problems.append("every use effect needs a type")
 			break
+		var apply_to := str(effect.get("apply_to", ""))
+		if not apply_to.is_empty() and apply_to != "self":
+			problems.append("use effect apply_to must be 'self' or empty")
 	return problems

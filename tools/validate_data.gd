@@ -41,6 +41,7 @@ func _initialize() -> void:
 	_smoke_summons()
 	_smoke_figurines()
 	_smoke_random_effects()
+	_smoke_data_only_item_effects()
 	_smoke_transformations()
 	_smoke_rest_controller()
 	_smoke_weight_and_loot()
@@ -1102,6 +1103,14 @@ func _smoke_damage_resistance() -> void:
 	var plain := EquipmentState.new()
 	_expect(plain.has_resistance(&"cold", inventory), false, "no equipment means no resistance")
 
+	inventory.add_item(&"ring_of_warmth", "", 1)
+	var warmth_uid := _uid_of(inventory, &"ring_of_warmth")
+	var warmth := EquipmentState.new()
+	warmth.equip(inventory.find_uid(warmth_uid), ItemTypes.Slot.RING_1, inventory, fighter)
+	_expect(warmth.has_resistance(&"cold", inventory), false, "ring of warmth needs attunement")
+	_expect(warmth.attune(inventory.find_uid(warmth_uid), inventory), true, "ring of warmth attuned")
+	_expect(warmth.has_resistance(&"cold", inventory), true, "ring of warmth resists cold")
+
 
 ## Timed invisibility status and the resolver path used by rings/cloaks/potions.
 func _smoke_invisibility() -> void:
@@ -1620,6 +1629,163 @@ func _smoke_random_effects() -> void:
 	_expect(campfire != null and campfire.text.contains("костёр"), true, "roll 31-40 lights a campfire")
 	var beanstalk := bag.random_effect.find_entry(100)
 	_expect(beanstalk != null and beanstalk.text.contains("стебель"), true, "roll 100 grows a beanstalk")
+
+
+## Data-only items converted to the existing status/effect primitives:
+## Boots of Speed/Levitation, Ring of Warmth and Wand of Wonder.
+func _smoke_data_only_item_effects() -> void:
+	var speed := ItemDatabase.find(&"boots_of_speed")
+	if speed == null or speed.use == null or speed.magic == null:
+		_fail("data-only: boots_of_speed is missing use or magic")
+	else:
+		_expect(speed.magic.charges_max, 1, "boots of speed has one charge")
+		_expect(speed.magic.recharge, ItemTypes.Recharge.DAWN, "boots of speed recharges at dawn")
+		_expect(speed.use.charges_cost, 1, "boots of speed spends one charge")
+		_expect(speed.use.target, ItemTypes.UseTarget.SELF, "boots of speed targets self")
+		_expect(speed.use.effects.size(), 1, "boots of speed has one effect")
+		if speed.use.effects.size() == 1:
+			_expect(
+				StringName(str(speed.use.effects[0].get("type", ""))),
+				&"haste",
+				"boots of speed applies haste"
+			)
+
+	var levitation := ItemDatabase.find(&"boots_of_levitation")
+	if levitation == null or levitation.use == null:
+		_fail("data-only: boots_of_levitation is missing use")
+	else:
+		_expect(levitation.use.target, ItemTypes.UseTarget.SELF, "boots of levitation targets self")
+		_expect(levitation.use.effects.size(), 1, "boots of levitation has one effect")
+		if levitation.use.effects.size() == 1:
+			_expect(
+				StringName(str(levitation.use.effects[0].get("type", ""))),
+				&"flight",
+				"boots of levitation applies flight"
+			)
+			_expect(
+				float(levitation.use.effects[0].get("duration", 0.0)),
+				600.0,
+				"boots of levitation lasts ten minutes"
+			)
+
+	var warmth := ItemDatabase.find(&"ring_of_warmth")
+	if warmth == null or warmth.magic == null:
+		_fail("data-only: ring_of_warmth is missing magic")
+	else:
+		_expect(&"cold" in warmth.magic.resistances, true, "ring of warmth resists cold")
+		_expect(
+			warmth.description.contains("Механика пока не реализована"),
+			false,
+			"ring of warmth no longer claims to lack mechanics"
+		)
+
+	# `apply_to: self` is what random tables use for "you are stunned".
+	var user := Creature.new()
+	var subject := Creature.new()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 31
+	var self_effect := ItemEffectResolver.apply_effects(
+		"Тест",
+		[{
+			"type": "condition",
+			"condition": "stunned",
+			"duration": 6.0,
+			"apply_to": "self",
+		}],
+		user,
+		subject,
+		rng
+	)
+	_expect(bool(self_effect.get("ok", false)), true, "apply_to self resolves")
+	_expect(user.is_stunned(), true, "apply_to self hits the user")
+	_expect(subject.is_stunned(), false, "apply_to self spares the target")
+	user.clear_stunned()
+
+	var target_effect := ItemEffectResolver.apply_effects(
+		"Тест",
+		[{ "type": "condition", "condition": "stunned", "duration": 6.0 }],
+		user,
+		subject,
+		rng
+	)
+	_expect(bool(target_effect.get("ok", false)), true, "default target effect resolves")
+	_expect(subject.is_stunned(), true, "default target effect hits the target")
+	_expect(user.is_stunned(), false, "default target effect spares the user")
+	subject.clear_stunned()
+	user.free()
+	subject.free()
+
+	var wand := ItemDatabase.find(&"wand_of_wonder")
+	if wand == null or wand.random_effect == null or wand.use == null or wand.magic == null:
+		_fail("data-only: wand_of_wonder is missing its table, use or magic profile")
+		return
+	for problem in wand.random_effect.validate():
+		_fail("wand of wonder table: %s" % problem)
+	_expect(wand.magic.charges_max, 7, "wand of wonder has seven charges")
+	_expect(wand.magic.recharge, ItemTypes.Recharge.DAWN, "wand of wonder recharges at dawn")
+	_expect(wand.use.charges_cost, 1, "wand of wonder spends one charge")
+	_expect(wand.use.target, ItemTypes.UseTarget.CREATURE, "wand of wonder targets a creature")
+	_expect(wand.use.range_ft, 120, "wand of wonder range")
+	for roll in range(1, 101):
+		if wand.random_effect.find_entry(roll) == null:
+			_fail("wand of wonder table has no row for roll %d" % roll)
+			break
+
+	var fireball := wand.random_effect.find_entry(10)
+	_expect(
+		fireball != null and _effect_type(fireball.effects, 0) == &"damage",
+		true,
+		"wand row 09-12 deals damage"
+	)
+	if fireball != null and fireball.effects.size() == 1:
+		_expect(str(fireball.effects[0].get("dice", "")), "8d6", "wand fireball dice")
+		_expect(
+			StringName(str(fireball.effects[0].get("damage_type", ""))),
+			&"fire",
+			"wand fireball damage type"
+		)
+	var stun := wand.random_effect.find_entry(23)
+	_expect(
+		stun != null and _effect_type(stun.effects, 0) == &"condition",
+		true,
+		"wand row 21-25 applies a condition"
+	)
+	if stun != null and stun.effects.size() == 1:
+		_expect(str(stun.effects[0].get("apply_to", "")), "self", "wand stun hits the user")
+		_expect(
+			StringName(str(stun.effects[0].get("condition", ""))),
+			&"stunned",
+			"wand stun condition"
+		)
+	var enlarge := wand.random_effect.find_entry(53)
+	_expect(_effect_type(enlarge.effects, 0) if enlarge else &"", &"transform", "wand enlarge row")
+	var shrink := wand.random_effect.find_entry(70)
+	if shrink != null and shrink.effects.size() == 1:
+		_expect(str(shrink.effects[0].get("apply_to", "")), "self", "wand shrink hits the user")
+	var invisibility := wand.random_effect.find_entry(85)
+	if invisibility != null and invisibility.effects.size() == 1:
+		_expect(
+			StringName(str(invisibility.effects[0].get("condition", ""))),
+			&"invisible",
+			"wand invisibility condition"
+		)
+		_expect(str(invisibility.effects[0].get("apply_to", "")), "self", "wand invisibility hits the user")
+	var gems := wand.random_effect.find_entry(90)
+	if gems != null and gems.effects.size() == 1:
+		_expect(str(gems.effects[0].get("dice", "")), "10d4", "wand gem damage dice")
+	var stone := wand.random_effect.find_entry(99)
+	if stone != null and stone.effects.size() == 1:
+		_expect(
+			StringName(str(stone.effects[0].get("condition", ""))),
+			&"restrained",
+			"wand row 98-100 restrains"
+		)
+
+
+func _effect_type(effects: Array[Dictionary], index: int) -> StringName:
+	if index < 0 or index >= effects.size():
+		return &""
+	return StringName(str(effects[index].get("type", "")))
 
 
 ## Timed transformation data and the item-effect path used by potions.

@@ -258,6 +258,15 @@
   (`invulnerability`) делит весь входящий урон пополам. Ускорение (`haste`)
   удваивает скорость и даёт +2 к КД. Работает у зелий героизма, неуязвимости
   и скорости.
+- `Wand of Wonder` использует общий слой `random_effect`: 7 зарядов, цель в
+  120 футах и таблица d100. Урон, лечение, оглушение, невидимость, опутанность
+  и превращения `enlarge`/`reduce` механизированы; строки без поддержки честно
+  сообщают текст. `apply_to: "self"` направляет эффект строки на пользователя,
+  даже если жезл нацелен на другое существо.
+- `Boots of Speed` дают `haste` на 10 минут за 1 заряд, `Boots of Levitation` —
+  полёт на 10 минут, `Ring of Warmth` — сопротивление холоду. Это первые
+  предметы, переведённые из data-only в рабочую механику; список оставшихся —
+  в `docs/plans/data-only-item-effects.md`.
 - Магическое оружие может добавлять кости урона (`bonus_damage`), в том числе
   только против определённых видов существ. Криты удваивают эти кости. Работает
   у Flame Tongue, Frost Brand, Holy Avenger, Dragon/Giant Slayer и других.
@@ -365,7 +374,7 @@
 | `scripts/items/item_definition.gd` | Ресурс типа предмета и профили оружия/брони/использования/магии |
 | `scripts/items/item_instance.gd` | Экземпляр предмета: uid, количество, заряды, прочность, состояние |
 | `scripts/items/equipment_state.gd` | Слоты по uid, требования, двуручное оружие, бонусы, attunement |
-| `scripts/items/item_effect_resolver.gd` | Серверные эффекты расходников: heal, damage, condition, flight, spell |
+| `scripts/items/item_effect_resolver.gd` | Серверные эффекты предметов: heal, damage, condition, flight, spell, `apply_to` |
 | `scripts/items/spell_effect_catalog.gd` | Именованные заклинания-алиасы для `effect: spell` |
 | `scripts/items/item_format.gd` | Форматирование веса и денег (ГП/СП/МП) |
 | `scripts/items/container_profile.gd` | Бонус слотов от рюкзаков, кошелей и колчанов |

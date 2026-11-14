@@ -1,0 +1,147 @@
+# Handoff — data-only effects of items
+
+Статус на 2026-11-14: батч **D1** закрыт. В SRD-манифесте по-прежнему
+**446 предметов / 428 covered / 0 pending**; работа идёт не над новым контентом,
+а над механикой уже существующих предметов.
+
+## Что считается data-only
+
+Предмет, у которого есть `description`, но нет ни одного исполняемого слоя:
+`use.effects`, `random_effect`, `summon`, `container`, `bonus_damage` или
+пассивных полей `magic` (`bonuses`, `resistances`, `immunities`,
+`attacker_disadvantage`, `initiative_advantage`, `activated_effects`).
+Описание такого предмета обычно заканчивается словами «Механика пока не
+реализована».
+
+Сейчас таких магических предметов **77**. Обычное оружие и броня без магии в
+этот счёт не входят: у них механика задаётся профилями `weapon`/`armor`.
+
+## D1 — закрыто: предметы на существующих примитивах
+
+- `boots_of_speed` — `haste` на 10 минут, 1 заряд, восстановление на рассвете.
+- `boots_of_levitation` — `flight` на 10 минут, без зарядов.
+- `ring_of_warmth` — пассивное сопротивление холоду (`magic.resistances`).
+- `wand_of_wonder` — полная таблица d100 через `random_effect`: 7 зарядов,
+  цель в 120 футах. Механизированы огненный шар, молния, психический урон,
+  самоцветы, оглушение, невидимость, опутанность, `enlarge` и `reduce`;
+  остальные строки сообщают текст. Строки, которые бьют по пользователю,
+  используют `apply_to: "self"`.
+- `ItemEffectResolver` получил необязательный ключ эффекта `apply_to`:
+  `"self"` направляет эффект на пользователя, значение по умолчанию — цель.
+- `PlayerCharacter._use_random_effect_item` теперь передаёт выбранную цель;
+  Bag of Beans (цель `self`) не изменился.
+
+Проверки: `validate_data` (таблица и `apply_to`), `BagOfBeansSmoke`,
+`CombatFlowSmoke`, `UiSmoke`, `TestArenaSmoke`.
+
+## Что осталось
+
+Порядок — рекомендация, не обязательство. Один батч — один коммит.
+
+### D2. Срабатывания при попадании (6 предметов)
+
+`staff_of_withering`, `sword_of_life_stealing`, `sword_of_sharpness`,
+`oathbow`, `dancing_sword`, `ammunition_of_slaying`.
+
+Нужен общий слой «при попадании/крите потратить заряд или применить эффект».
+Сейчас `magic.bonus_damage` работает всегда и не умеет тратить заряды.
+Для `sword_of_life_stealing` понадобятся временные HP от крита, для
+`dancing_sword` — отдельный управляемый призыв оружия.
+
+### D3. Временные баффы и сопротивления (6–8 предметов)
+
+`potion_of_resistance`, `oil_of_sharpness`, `oil_of_slipperiness`,
+`philter_of_love`, `potion_of_vitality`, `potion_of_water_breathing`,
+`potion_of_climbing`.
+
+Нужны новые эффекты: временное сопротивление, временный бонус оружию,
+иммунитет к `restrained`, спасбросок от `charmed`, снятие состояний и
+временное увеличение максимума HP. Для `potion_of_resistance` хорошо подходит
+тот же словарь эффектов с полем `damage_type`.
+
+### D4. Движение и восприятие (10+ предметов)
+
+`boots_of_elvenkind`, `boots_of_striding_and_springing`,
+`slippers_of_spider_climbing`, `gloves_of_swimming_and_climbing`,
+`goggles_of_night`, `eyes_of_the_eagle`, `ring_of_swimming`,
+`ring_of_water_walking`, `ring_of_jumping`, `ring_of_feather_falling`.
+
+Это вертикальный срез: нужны скорости плавания/лазания, тёмное зрение,
+прыжок и урон от падения. Без них предметы останутся текстом.
+
+### D5. Утилита, поиск и детекция (15+ предметов)
+
+`wand_of_enemy_detection`, `wand_of_magic_detection`, `wand_of_secrets`,
+`rod_of_alertness`, `lantern_of_revealing`, `rope_of_climbing`,
+`decanter_of_endless_water`, `immovable_rod`, `sending_stones`,
+`bead_of_nourishment`, `helm_of_comprehending_languages`, `hat_of_disguise`,
+`amulet_of_proof_against_detection_and_location`, `necklace_of_adaptation`,
+`periapt_of_wound_closure`, `ring_of_mind_shielding`, `ring_of_x_ray_vision`,
+`ring_of_telekinesis`.
+
+Большая часть — серверные сообщения и проверки навыков; в мире пока нет
+секретных дверей, ловушек, языков и болезней, поэтому сначала нужно решить,
+что именно они должны находить.
+
+### D6. Защита и реакции (8 предметов)
+
+`ring_of_evasion`, `ring_of_spell_turning`, `rod_of_absorption`,
+`arrow_catching_shield`, `shield_of_missile_attraction`,
+`armor_of_vulnerability`, `adamantine_chain_mail`, `mithral_chain_mail`,
+`spellguard_shield`.
+
+Нужны реакции, преимущество на спасброски от магии, уязвимость и отличие
+дальнобойных атак от ближних. `ring_of_evasion` без реакции не сделать честно.
+
+### D7. Высокоуровневые предметы (10+ предметов)
+
+`ring_of_resistance` и `armor_of_resistance` (выбор типа урона),
+`ring_of_djinni_summoning`, `ring_of_shooting_stars`,
+`ring_of_elemental_command`, `ring_of_spell_storing`,
+`ring_of_three_wishes`, `rod_of_resurrection`, `rod_of_security`,
+`staff_of_swarming_insects`, `dragon_orb`, `robe_of_the_archmagi`,
+`talisman_of_pure_good`, `talisman_of_ultimate_evil`,
+`sphere_of_annihilation`, `talisman_of_the_sphere`, `mysterious_deck`.
+
+Здесь нужны выбор эффекта, «Желание», воскрешение, разлом и таблицы карт.
+Их лучше делать после мастера мира или отдельными большими срезами.
+
+## Правила батча
+
+1. Сначала данные и существующие примитивы; новый код — только если без него
+   предмет нельзя честно механизировать.
+2. Не обещать в `description` того, чего нет. Если часть эффекта не
+   реализована, писать это прямо.
+3. Для случайных таблиц использовать `random_effect` и `apply_to`.
+4. После батча: генератор → `validate_data` → smoke → идемпотентность → доки.
+5. Не смешивать data-only с мастером мира и новым SRD-контентом.
+
+## Команды
+
+```powershell
+& 'H:\Godot\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe' `
+  --headless --path . --script res://tools/generate_item_data.gd
+
+& 'H:\Godot\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe' `
+  --headless --path . --script res://tools/validate_data.gd
+
+& 'H:\Godot\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe' `
+  --headless --path . res://tools/BagOfBeansSmoke.tscn
+
+& 'H:\Godot\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe' `
+  --headless --path . res://tools/CombatFlowSmoke.tscn
+
+& 'H:\Godot\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe' `
+  --headless --path . res://tools/UiSmoke.tscn
+
+& 'H:\Godot\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe' `
+  --headless --path . res://tools/TestArenaSmoke.tscn
+```
+
+## Ссылки
+
+- `docs/decisions/2026-11-10-item-system.md` — схема предметов и эффектов.
+- `docs/plans/remaining-magic-items.md` — SRD-батчи и правила контента.
+- `scripts/items/item_effect_resolver.gd` — исполняемые эффекты.
+- `scripts/items/random_effect_table.gd` — таблицы d100.
+- `scripts/items/magic_profile.gd` — пассивные поля магических предметов.

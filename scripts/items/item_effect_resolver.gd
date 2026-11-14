@@ -8,6 +8,10 @@ extends RefCounted
 ##   {"type": "condition", "condition": "frightened", "duration": 6.0}
 ##   {"type": "flight", "duration": 3600.0, "speed_ft": 30}
 ##   {"type": "spell", "spell": "fear"}
+##
+## `apply_to` is optional. Default is the selected target; `"self"` applies the
+## effect to the user even when the item was used on another creature. Random
+## tables use it for rows such as "you are stunned".
 
 const KNOWN_EFFECTS := [
 	&"heal", &"damage", &"condition", &"flight",
@@ -41,110 +45,116 @@ static func apply_effects(
 			continue
 		recognised = true
 
+		# `apply_to: self` lets a random table hit the user even when the item
+		# was aimed at another creature. Everything else keeps old behaviour:
+		# no target means "no target", except heal which falls back to the user.
+		var applies_to_self := str(effect.get("apply_to", "")) == "self"
+		var subject := user if applies_to_self else target
+
 		match kind:
 			&"heal":
-				var recipient := target if target != null else user
+				var recipient := subject if subject != null else user
 				var amount := _roll(effect, rng)
 				var actual := _apply_heal(recipient, amount)
 				healed += actual
 				notes.append("восстановлено %d HP" % actual)
 			&"damage":
-				if target == null:
+				if subject == null:
 					return {"ok": false, "text": "Нужна цель для урона."}
 				if user.is_invisible() and user.invisible_break_on_attack:
 					user.break_invisibility()
 				var amount := maxi(1, _roll(effect, rng))
 				var damage_type := StringName(str(effect.get("damage_type", "")))
-				var final_amount := target.modify_incoming_damage(amount, damage_type)
-				_apply_damage(target, final_amount)
+				var final_amount := subject.modify_incoming_damage(amount, damage_type)
+				_apply_damage(subject, final_amount)
 				damage += final_amount
 				notes.append("%d урона" % final_amount)
 			&"condition":
-				if target == null:
+				if subject == null:
 					return {"ok": false, "text": "Нужна цель для эффекта."}
 				var condition := StringName(str(effect.get("condition", "")))
 				var duration := maxf(0.0, float(effect.get("duration", 6.0)))
 				match condition:
 					&"frightened":
-						target.apply_frightened(duration, user.global_position)
+						subject.apply_frightened(duration, user.global_position)
 						notes.append("испуг на %.0f с" % duration)
 					&"turned":
-						target.apply_turned(duration, user.global_position)
+						subject.apply_turned(duration, user.global_position)
 						notes.append("изгнание на %.0f с" % duration)
 					&"invisible":
 						var break_on_attack := bool(effect.get("break_on_attack", false))
 						var break_on_damage := bool(effect.get("break_on_damage", false))
-						target.apply_invisible(duration, break_on_attack, break_on_damage)
+						subject.apply_invisible(duration, break_on_attack, break_on_damage)
 						notes.append("невидимость на %.0f с" % duration)
 					&"charmed":
-						target.apply_charmed(duration, user)
+						subject.apply_charmed(duration, user)
 						notes.append("очарование на %.0f с" % duration)
 					&"poisoned":
-						target.apply_poisoned(duration)
+						subject.apply_poisoned(duration)
 						notes.append("отравление на %.0f с" % duration)
 					&"restrained":
-						target.apply_restrained(duration)
+						subject.apply_restrained(duration)
 						notes.append("опутанность на %.0f с" % duration)
 					&"paralyzed":
-						target.apply_paralyzed(duration)
+						subject.apply_paralyzed(duration)
 						notes.append("паралич на %.0f с" % duration)
 					&"stunned":
-						target.apply_stunned(duration)
+						subject.apply_stunned(duration)
 						notes.append("оглушение на %.0f с" % duration)
 					_:
 						notes.append("неизвестный эффект")
 			&"flight":
-				if target == null:
+				if subject == null:
 					return {"ok": false, "text": "Нужна цель для полёта."}
 				var flight_duration := maxf(0.0, float(effect.get("duration", 3600.0)))
-				var flight_speed := int(effect.get("speed_ft", target.speed_ft))
-				target.apply_flight(flight_duration, flight_speed)
+				var flight_speed := int(effect.get("speed_ft", subject.speed_ft))
+				subject.apply_flight(flight_duration, flight_speed)
 				notes.append("полёт на %.0f с" % flight_duration)
 			&"temp_hp":
-				if target == null:
+				if subject == null:
 					return {"ok": false, "text": "Нужна цель для временных HP."}
 				var hp_amount := maxi(0, int(effect.get("amount", 0)))
 				var hp_duration := maxf(0.0, float(effect.get("duration", 3600.0)))
-				target.apply_temp_hp(hp_amount, hp_duration)
+				subject.apply_temp_hp(hp_amount, hp_duration)
 				notes.append("%d временных HP" % hp_amount)
 			&"invulnerability":
-				if target == null:
+				if subject == null:
 					return {"ok": false, "text": "Нужна цель для неуязвимости."}
 				var invuln_duration := maxf(0.0, float(effect.get("duration", 60.0)))
-				target.apply_invulnerability(invuln_duration)
+				subject.apply_invulnerability(invuln_duration)
 				notes.append("неуязвимость на %.0f с" % invuln_duration)
 			&"haste":
-				if target == null:
+				if subject == null:
 					return {"ok": false, "text": "Нужна цель для ускорения."}
 				var haste_duration := maxf(0.0, float(effect.get("duration", 60.0)))
-				target.apply_haste(haste_duration)
+				subject.apply_haste(haste_duration)
 				notes.append("ускорение на %.0f с" % haste_duration)
 			&"strength_override":
-				if target == null:
+				if subject == null:
 					return {"ok": false, "text": "Нужна цель для зелья силы."}
 				var strength_value := maxi(0, int(effect.get("value", 0)))
 				var strength_duration := maxf(0.0, float(effect.get("duration", 3600.0)))
-				target.apply_strength_override(strength_value, strength_duration)
+				subject.apply_strength_override(strength_value, strength_duration)
 				notes.append("Сила %d на %.0f с" % [strength_value, strength_duration])
 			&"transform":
-				if target == null:
+				if subject == null:
 					return {"ok": false, "text": "Нужна цель для превращения."}
 				var transform_id := StringName(str(effect.get("transform", "")))
 				var profile := TransformationCatalog.find(transform_id)
 				if profile == null:
 					return {"ok": false, "text": "Неизвестное превращение."}
 				var save_dc := int(effect.get("save_dc", 0))
-				if save_dc > 0 and target != user and target.is_hostile_to(user):
+				if save_dc > 0 and subject != user and subject.is_hostile_to(user):
 					var save_ability := StringName(str(effect.get("save_ability", "wisdom")))
 					var save_natural := rng.randi_range(1, 20)
-					var save_total := save_natural + target.get_save_bonus(save_ability)
+					var save_total := save_natural + subject.get_save_bonus(save_ability)
 					if save_natural == 20 or (save_natural != 1 and save_total >= save_dc):
 						notes.append("цель сопротивлялась превращению")
 						continue
 				var transform_duration := maxf(0.0, float(effect.get("duration", 0.0)))
 				var beast_id := StringName(str(effect.get("beast", "")))
 				var transform_result := TransformationService.apply(
-					target, profile, transform_duration, beast_id
+					subject, profile, transform_duration, beast_id
 				)
 				if not bool(transform_result.get("ok", false)):
 					return transform_result
