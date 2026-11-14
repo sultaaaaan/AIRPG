@@ -173,6 +173,29 @@ func take_combat_turn(_combat: Node) -> void:
 			_attack(target)
 
 
+## Master-played attack: same roll as the AI turn, but triggered from the
+## world-master console instead of `take_combat_turn`.
+func master_attack(target: Creature) -> bool:
+	if not is_alive or target == null or not target.is_alive:
+		return false
+	if not action_available:
+		return false
+	if _flat_distance(target.global_position) > attack_range + 0.2:
+		return false
+	if not spend_action():
+		return false
+	_set_state(State.ATTACK)
+	_attack(target)
+	return true
+
+
+func master_teleport(position: Vector3) -> void:
+	super.master_teleport(position)
+	if multiplayer.has_multiplayer_peer() \
+			and not (multiplayer.multiplayer_peer is OfflineMultiplayerPeer):
+		_sync_state.rpc(global_position, rotation.y)
+
+
 func _move_into_range(target: Creature) -> void:
 	while movement_left > 0.05 and is_alive:
 		if _flat_distance(target.global_position) <= attack_range * 0.9:

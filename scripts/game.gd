@@ -23,6 +23,7 @@ const CAMP_RADIUS := 3.5
 @onready var combat_hud: CombatHUD = $HUD/CombatHUD
 @onready var combat_manager: CombatManager = $CombatManager
 @onready var summon_service: SummonService = $SummonService
+@onready var world_master: WorldMasterService = $WorldMasterService
 @onready var inventory_panel: InventoryPanel = $InventoryPanel
 @onready var level_up_panel: LevelUpPanel = $LevelUpPanel
 @onready var inventory_button: Button = $HUD/TopRightMenu/InventoryButton

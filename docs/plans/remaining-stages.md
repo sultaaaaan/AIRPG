@@ -1,6 +1,8 @@
 # Handoff — оставшиеся этапы
 
 Актуальный handoff новой сессии: `docs/plans/2026-11-14-next-session.md`.
+Видение игры и порядок крупных этапов: `docs/plans/2026-11-14-vision-roadmap.md`
+(раздел 3 этого файла — историческая рекомендация, источник истины — roadmap).
 
 Статус на 2026-11-14: **446 предметов**, SRD-манифест **428 covered / 0 pending**.
 Закрыты S1, S2, S3a (Elemental Gem), S3b (Figurine of Wondrous Power),
@@ -107,8 +109,12 @@ D5–D7 закрыты частично (детекция, защита брон
 
 ### M1. Мастер мира — серверный фундамент
 
-Это следующий крупный этап после контента. Сначала — **дизайн-решения**, потом
-код. Используй `godot-grill`, чтобы зафиксировать:
+**Закрыт 2026-11-14.** Код: `scripts/master/`, сцена: `Game.tscn`
+(`MasterSpawner`, `MasterSpawns`, `WorldMasterService`), smoke:
+`tools/WorldMasterSmoke.tscn`, решения:
+`docs/decisions/2026-11-14-world-master-m1.md`. Команды: `spawn`, `despawn`,
+`possess`, `release`, `attack`, `teleport`, `give`, `fight`, `endfight`,
+`note`, `list`, `help`.
 
 | Вопрос | Рекомендация |
 |---|---|

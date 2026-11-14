@@ -6,6 +6,10 @@
 data-only предметов: **33 осталось** (D9a закрыт). Дальний бой R1 закрыт:
 оружие, боеприпасы и три дальнобойных заклинания.
 
+**M1 (мастер мира) закрыт 2026-11-14.** Следующий крупный этап — B (монстры
+SRD CR 0–5) по `docs/plans/2026-11-14-vision-roadmap.md`; data-only предметы
+больше не приоритет и не смешиваются с мастером.
+
 ## Быстрый старт
 
 ```powershell
@@ -28,7 +32,7 @@ data-only предметов: **33 осталось** (D9a закрыт). Дал
 ```text
 CombatFlowSmoke, TestArenaSmoke, UiSmoke, AbilitySmoke,
 TransformationSmoke, SummonSmoke, FigurineSmoke,
-BagOfBeansSmoke, profile_io_smoke
+BagOfBeansSmoke, WorldMasterSmoke, profile_io_smoke
 ```
 
 Генератор после правок данных:
@@ -88,6 +92,10 @@ BagOfBeansSmoke, profile_io_smoke
   `SPELL_ATTACK`/`AUTO_DAMAGE`, `at_will`, расход ячеек в AbilityComponent.
   Новые способности: Fire Bolt (волшебник), Eldritch Blast (колдун),
   Magic Missile (чародей).
+- Мастер мира (M1): `WorldMasterService` и `MasterCommand` в сцене `Game`;
+  серверные операции `spawn`, `despawn`, `possess`, `release`, `attack`,
+  `teleport`, `give`, `fight`, `endfight`, `note`, `list`; `Creature.master_controlled`
+  останавливает AI на ходу существа; `PlayerCharacter.master_teleport_at`.
 
 ## Осталось 33 data-only предмета
 
@@ -139,6 +147,21 @@ divination/чтения мыслей.
 
 ## Рекомендуемый следующий порядок
 
+Порядок крупных этапов задаёт `docs/plans/2026-11-14-vision-roadmap.md`.
+
+1. **B — монстры SRD CR 0–5 + AI-профили.** JSON → `MonsterDefinition.tres` →
+   генератор → `validate_data`; батчи по CR 0–1, 2–3, 4–5. Это контент для
+   мастера и следующая ценность после M1.
+2. **C — режим мастера:** свободная камера, палитра спавна, инспектор,
+   панель боя и заметки. Только после B, чтобы палитре было что показывать.
+3. **D — заклинания 0–3 круга** как данные.
+4. **E — сохранения сессий.**
+
+Data-only предметы из списка ниже — фоновый бэклог; один батч — один коммит,
+не смешивать с мастером и монстрами.
+
+### Старый бэклог data-only предметов
+
 1. **D9b — физические объекты.** `WaterVolume` уже есть: decanter может
    создавать воду. Затем верёвка, immovable rod, bead/sending stones,
    скрытые объекты для wand of secrets.
@@ -147,8 +170,6 @@ divination/чтения мыслей.
    languages, hat of disguise.
 3. **D10 — артефакты.** Ring of Shooting Stars, Elemental Command,
    Spell Storing, Three Wishes, dragon orb, talismans, sphere, deck.
-
-Не смешивать батчи. Один батч — один коммит.
 
 ## Правила
 
@@ -204,8 +225,9 @@ divination/чтения мыслей.
 - `animate_shield` возвращает щит только если левая рука свободна.
 - Мультиплеер проверяется headless, без реального второго peer'а.
 
-## Если возвращаться к мастеру мира
+## Мастер мира
 
-М1 (серверный `WorldMasterService`) всё ещё не начат; см.
-`docs/plans/remaining-stages.md`. Data-only предметы и мастер мира не должны
-идти одним коммитом.
+M1 закрыт 2026-11-14: `scripts/master/`, `WorldMasterSmoke`, решения
+`docs/decisions/2026-11-14-world-master-m1.md`. Следующие шаги — B (монстры),
+затем C (панели мастера) по `docs/plans/2026-11-14-vision-roadmap.md`.
+Data-only предметы и мастер не идут одним коммитом.

@@ -1,4 +1,4 @@
-[gd_scene load_steps=33 format=3 uid="uid://c1u0tejjkrari"]
+[gd_scene load_steps=34 format=3 uid="uid://c1u0tejjkrari"]
 
 [ext_resource type="Script" uid="uid://cqppray4js083" path="res://scripts/game.gd" id="1_game"]
 [ext_resource type="Script" path="res://scripts/pause_menu.gd" id="2_pause"]
@@ -17,6 +17,7 @@
 [ext_resource type="Script" path="res://scripts/world/water_volume.gd" id="17_water"]
 [ext_resource type="Script" path="res://scripts/world/day_night_cycle.gd" id="18_daynight"]
 [ext_resource type="PackedScene" path="res://scenes/SkillChallenge.tscn" id="19_challenge"]
+[ext_resource type="Script" path="res://scripts/master/world_master_service.gd" id="20_master"]
 
 [sub_resource type="Environment" id="Environment_main"]
 background_mode = 1
@@ -274,6 +275,16 @@ spawn_path = NodePath("../Summons")
 script = ExtResource("15_summons")
 spawner_path = NodePath("../SummonSpawner")
 summons_path = NodePath("../Summons")
+
+[node name="MasterSpawns" type="Node3D" parent="."]
+
+[node name="MasterSpawner" type="MultiplayerSpawner" parent="."]
+spawn_path = NodePath("../MasterSpawns")
+
+[node name="WorldMasterService" type="Node" parent="."]
+script = ExtResource("20_master")
+spawner_path = NodePath("../MasterSpawner")
+spawns_path = NodePath("../MasterSpawns")
 
 [node name="TrainingDummy" parent="." instance=ExtResource("16_dummy")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, -16)

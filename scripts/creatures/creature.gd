@@ -158,6 +158,9 @@ var reaction_available: bool = true
 var movement_left: float = 0.0
 var turn_start_position: Vector3 = Vector3.ZERO
 var selected_action: StringName = &""
+## When true, CombatManager does not run this creature's AI turn: the world
+## master plays it manually. Server-only state; clients do not need it in M1.
+var master_controlled: bool = false
 ## Explicit enemies created by a PvP attack. Monsters are hostile by faction.
 var combat_enemies: Array[Creature] = []
 ## Untyped to avoid a cyclic class reference with CombatManager.
@@ -1337,6 +1340,19 @@ func notify_combat(_text: String, _hit: bool) -> void:
 ## Server-only AI turn hook. Player-controlled creatures do nothing here.
 func take_combat_turn(_combat: Node) -> void:
 	await get_tree().process_frame
+
+
+## Server-only: a master-played attack for a possessed creature. Creatures with
+## a real attack override this and return true once the action was spent.
+func master_attack(_target: Creature) -> bool:
+	return false
+
+
+## Server-only: instant move used by the world master. Subclasses that stream
+## their position override this to broadcast the new point to clients.
+func master_teleport(position: Vector3) -> void:
+	global_position = position
+	velocity = Vector3.ZERO
 
 
 # --- subclass hooks ---------------------------------------------------------

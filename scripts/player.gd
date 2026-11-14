@@ -2699,6 +2699,16 @@ func respawn_at(position: Vector3, hp: int) -> void:
 	revive_at(position, hp)
 
 
+## World master teleport. Runs on every peer so the owner's next movement sync
+## starts from the new point instead of snapping the character back.
+@rpc("any_peer", "call_local", "reliable")
+func master_teleport_at(position: Vector3) -> void:
+	if not _rpc_from_server():
+		return
+	global_position = position
+	velocity = Vector3.ZERO
+
+
 func _respawn_after_delay() -> void:
 	await get_tree().create_timer(RESPAWN_DELAY).timeout
 	if not is_inside_tree():

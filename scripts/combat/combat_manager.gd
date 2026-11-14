@@ -185,7 +185,7 @@ func _begin_next_turn() -> void:
 			time_left = TURN_DURATION
 			_publish_state()
 			turn_started.emit(creature)
-			if not (creature is PlayerCharacter):
+			if not (creature is PlayerCharacter) and not creature.master_controlled:
 				_run_ai_turn(creature)
 			return
 	end_combat()
@@ -495,14 +495,30 @@ func _run_ai_turn(creature: Creature) -> void:
 		return
 	_ai_running = true
 	await get_tree().create_timer(AI_THINK_DELAY).timeout
-	if not active or current_creature() != creature or not creature.is_alive:
+	if not active or current_creature() != creature or not creature.is_alive \
+			or creature.master_controlled:
 		_ai_running = false
 		return
 	await creature.take_combat_turn(self)
 	await get_tree().create_timer(AI_AFTER_ACTION_DELAY).timeout
-	if active and current_creature() == creature:
+	if active and current_creature() == creature and not creature.master_controlled:
 		end_turn(creature)
 	_ai_running = false
+
+
+## World master released a possessed creature during its turn: let AI finish it.
+func resume_ai_for(creature: Creature) -> void:
+	if not _is_server_context() or not active or creature == null:
+		return
+	if current_creature() != creature or creature.master_controlled:
+		return
+	_run_ai_turn(creature)
+
+
+## Public state refresh for systems that change combat state outside this node
+## (the world master's manual attack).
+func refresh_state() -> void:
+	_publish_state()
 
 
 # --- state sync -------------------------------------------------------------
