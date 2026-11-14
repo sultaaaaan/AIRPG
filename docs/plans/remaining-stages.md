@@ -1,5 +1,7 @@
 # Handoff — оставшиеся этапы
 
+Актуальный handoff новой сессии: `docs/plans/2026-11-14-next-session.md`.
+
 Статус на 2026-11-14: **446 предметов**, SRD-манифест **428 covered / 0 pending**.
 Закрыты S1, S2, S3a (Elemental Gem), S3b (Figurine of Wondrous Power),
 S3c (Bag of Beans), T1, T2, T3. Идёт механизация data-only предметов:
