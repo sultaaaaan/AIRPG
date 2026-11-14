@@ -3,7 +3,8 @@
 Точка входа для следующей сессии. HEAD до D9a: **`503beb4`** (handoff-коммит
 `ac983f6`).
 В SRD-манифесте **446 предметов / 428 covered / 0 pending**. Механизация
-data-only предметов: **33 осталось** (D9a закрыт).
+data-only предметов: **33 осталось** (D9a закрыт). Дальний бой R1 закрыт:
+оружие, боеприпасы и три дальнобойных заклинания.
 
 ## Быстрый старт
 
@@ -55,7 +56,8 @@ BagOfBeansSmoke, profile_io_smoke
 | D6 | Adamantine/Mithral, Armor of Resistance/Vulnerability, Arrow-Catching/Missile/Spellguard, Ring of Evasion/Spell Turning | `96ae6fb`, `e861530` |
 | D7 | Ring of Resistance, Rod of Resurrection, Ring of Animal Influence, Robe of the Archmagi, Ring of Djinni Summoning | `0d64c48` |
 | D8 | Ring of Regeneration, Animated Shield, Dancing Sword | `503beb4` |
-| D9a | Активные проверки навыков, death saves, Boots of Elvenkind, Gloves of Thievery, Periapt of Wound Closure | этот батч |
+| D9a | Активные проверки навыков, death saves, Boots of Elvenkind, Gloves of Thievery, Periapt of Wound Closure | `175010d` |
+| R1 | Дальний бой: normal/long, помеха, боеприпасы, метательное, снаряды; Fire Bolt, Eldritch Blast, Magic Missile | этот батч |
 
 ### Новые системы, которые уже есть
 
@@ -80,6 +82,12 @@ BagOfBeansSmoke, profile_io_smoke
   арене (E), `magic.skill_bonuses`/`skill_advantages`/`death_save_floor`,
   спасброски от смерти с состоянием «при смерти», стабилизацией и
   синхронизацией `_death_state_sync`.
+- Дальний бой (R1): `attack_mode_for` (melee/thrown/ranged/long/out),
+  `range_normal`/`range_long`, помеха на дальней дистанции, расход
+  боеприпасов и метательного оружия, `play_projectile`, атаки заклинаниями
+  `SPELL_ATTACK`/`AUTO_DAMAGE`, `at_will`, расход ячеек в AbilityComponent.
+  Новые способности: Fire Bolt (волшебник), Eldritch Blast (колдун),
+  Magic Missile (чародей).
 
 ## Осталось 33 data-only предмета
 
@@ -190,6 +198,9 @@ divination/чтения мыслей.
   через 30 с (в SRD 1d4 часа), а лечение от костей хитов не удваивается.
 - `SkillChallenge` — четыре проверки на арене; награда фиксированная, а не
   таблица лута. Активные проверки пока не встроены в другие системы.
+- Дальний бой: loading, укрытие, стрельба в упор без помехи и магические
+  боеприпасы не моделируются; снаряд — только визуальный трассер; у монстров
+  дальнобойных атак нет.
 - `animate_shield` возвращает щит только если левая рука свободна.
 - Мультиплеер проверяется headless, без реального второго peer'а.
 

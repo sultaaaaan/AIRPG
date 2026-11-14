@@ -246,6 +246,72 @@ func _ready() -> void:
 	_expect(local.is_dying(), false, "revived player is not dying")
 	local.set_hp_local(local.max_hp)
 
+	# --- D9a-ranged: bows, long range, ammunition and thrown weapons ------
+	local.server_add_item(&"longbow", "Длинный лук", 1)
+	local.server_add_item(&"arrow", "Стрела", 5)
+	local.request_equip_slot(_uid_for(local, &"longbow"), ItemCatalog.Slot.MAIN_HAND)
+	await get_tree().process_frame
+	var old_dummy_position := dummy.global_position
+	var old_dummy_ac := dummy.armor_class
+	dummy.armor_class = -100
+	dummy.global_position = local.global_position + Vector3(10.0, 0.0, 0.0)
+	await get_tree().physics_frame
+	_expect(local.attack_mode_for(dummy), &"ranged", "longbow uses the ranged band")
+	_expect(local.can_reach(dummy), true, "longbow reaches its normal range")
+	var arrows_before := local.inventory.get_item_count(&"arrow")
+	local.perform_attack(dummy)
+	_expect(
+		local.inventory.get_item_count(&"arrow"),
+		arrows_before - 1,
+		"a ranged attack consumes one arrow"
+	)
+	var ranged_hp := dummy.current_hp
+	for _attempt in 10:
+		local.perform_attack(dummy)
+		if dummy.current_hp < ranged_hp:
+			break
+	_expect(dummy.current_hp < ranged_hp, true, "ranged attacks deal damage")
+
+	dummy.global_position = local.global_position + Vector3(50.0, 0.0, 0.0)
+	await get_tree().physics_frame
+	_expect(local.attack_mode_for(dummy), &"long", "beyond normal range is long range")
+	_expect(local.can_reach(dummy), true, "longbow reaches its long range")
+	local._rng.seed = 17
+	var long_roll := local._roll_attack_d20(dummy, true)
+	var range_mirror := RandomNumberGenerator.new()
+	range_mirror.seed = 17
+	var roll_a := range_mirror.randi_range(1, 20)
+	var roll_b := range_mirror.randi_range(1, 20)
+	_expect(long_roll, mini(roll_a, roll_b), "long range imposes disadvantage")
+	dummy.global_position = local.global_position + Vector3(130.0, 0.0, 0.0)
+	await get_tree().physics_frame
+	_expect(local.can_reach(dummy), false, "beyond long range cannot be attacked")
+
+	local.server_remove_item(&"arrow", local.inventory.get_item_count(&"arrow"))
+	dummy.global_position = local.global_position + Vector3(10.0, 0.0, 0.0)
+	var hp_before_empty := dummy.current_hp
+	local.perform_attack(dummy)
+	_expect(dummy.current_hp, hp_before_empty, "no ammunition means no attack")
+
+	local.server_add_item(&"javelin", "Метательное копьё", 2)
+	local.request_equip_slot(_uid_for(local, &"javelin"), ItemCatalog.Slot.MAIN_HAND)
+	await get_tree().process_frame
+	dummy.global_position = local.global_position + Vector3(5.0, 0.0, 0.0)
+	await get_tree().physics_frame
+	_expect(local.attack_mode_for(dummy), &"thrown", "javelin uses the thrown band")
+	var javelins_before := local.inventory.get_item_count(&"javelin")
+	local.perform_attack(dummy)
+	_expect(
+		local.inventory.get_item_count(&"javelin"),
+		javelins_before - 1,
+		"a thrown attack consumes one javelin"
+	)
+	local.server_remove_item(&"javelin", local.inventory.get_item_count(&"javelin"))
+	local.server_remove_item(&"longbow", 1)
+	dummy.global_position = old_dummy_position
+	dummy.armor_class = old_dummy_ac
+	await get_tree().physics_frame
+
 	# --- The dummy respawns after death ----------------------------------
 	dummy.receive_damage(dummy.max_hp + 10)
 	await get_tree().process_frame

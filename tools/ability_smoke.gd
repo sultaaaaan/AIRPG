@@ -296,7 +296,62 @@ func _ready() -> void:
 	if not bar.has_action_text("Изгнание нежити"):
 		_fail("action grid is missing Turn Undead for a cleric")
 
-	# The Game scene must contain the combat manager and the HUD wiring.
+	# Ranged spells: at-will Fire Bolt/Eldritch Blast and slot-based Magic Missile.
+	var spell_dummy := Creature.new()
+	spell_dummy.name = "SpellDummy"
+	spell_dummy.max_hp = 300
+	spell_dummy.armor_class = -100
+	spell_dummy.faction = Creature.Faction.MONSTERS
+	add_child(spell_dummy)
+	await get_tree().process_frame
+	spell_dummy.global_position = Vector3.ZERO
+
+	var wizard := _spawn_player(_wizard_payload(), 7)
+	await get_tree().process_frame
+	wizard.global_position = Vector3(0.0, 0.0, 10.0)
+	var fire_bolt := wizard.abilities.find(&"fire_bolt")
+	if fire_bolt == null:
+		_fail("wizard is missing Fire Bolt")
+	elif wizard.spell_attack_bonus(fire_bolt) \
+			!= wizard.proficiency_bonus_value + wizard.ability_modifier_for(&"intelligence"):
+		_fail("wizard spell attack bonus is wrong: %d" % wizard.spell_attack_bonus(fire_bolt))
+	var fire_bolt_hp := spell_dummy.current_hp
+	for _attempt in 20:
+		wizard.combat_use_ability(&"fire_bolt", spell_dummy)
+		if spell_dummy.current_hp < fire_bolt_hp:
+			break
+	if spell_dummy.current_hp >= fire_bolt_hp:
+		_fail("fire bolt should eventually damage the target")
+	if wizard.abilities.uses_left(&"fire_bolt") != 1:
+		_fail("fire bolt is at will and must keep its use")
+
+	var sorcerer := _spawn_player(_sorcerer_payload(), 8)
+	await get_tree().process_frame
+	sorcerer.global_position = Vector3(0.0, 0.0, -10.0)
+	var missile := sorcerer.abilities.find(&"magic_missile")
+	if missile == null:
+		_fail("sorcerer is missing Magic Missile")
+	else:
+		var missile_hp := spell_dummy.current_hp
+		var cast := sorcerer.combat_use_ability(&"magic_missile", spell_dummy)
+		if not cast:
+			_fail("magic missile activation failed")
+		if spell_dummy.current_hp >= missile_hp:
+			_fail("magic missile should damage the target")
+		if sorcerer.abilities.spell_slot_count(1) != 1:
+			_fail("magic missile should spend one level-1 slot")
+
+	var warlock := _spawn_player(_warlock_payload(), 9)
+	await get_tree().process_frame
+	warlock.global_position = Vector3(10.0, 0.0, 0.0)
+	var blast := warlock.abilities.find(&"eldritch_blast")
+	if blast == null:
+		_fail("warlock is missing Eldritch Blast")
+	elif warlock.spell_attack_bonus(blast) \
+			!= warlock.proficiency_bonus_value + warlock.ability_modifier_for(&"charisma"):
+		_fail("warlock spell attack bonus is wrong: %d" % warlock.spell_attack_bonus(blast))
+
+
 	var game_scene: Node = (load("res://scenes/Game.tscn") as PackedScene).instantiate()
 	add_child(game_scene)
 	await get_tree().process_frame
@@ -367,6 +422,51 @@ func _paladin_payload() -> Dictionary:
 	})
 	draft.background_targets = [&"strength", &"charisma", &"intelligence"]
 	draft.skill_choices = [&"athletics", &"persuasion"]
+	return draft.to_payload()
+
+
+func _wizard_payload() -> Dictionary:
+	var draft := CharacterDraft.new()
+	draft.character_name = "Волшебник"
+	draft.class_data = ClassRepository.find(&"wizard")
+	draft.background = BackgroundRepository.find(&"sage")
+	draft.species = SpeciesRepository.find(&"human")
+	draft.apply_standard_array({
+		&"strength": 8, &"dexterity": 14, &"constitution": 13,
+		&"intelligence": 15, &"wisdom": 12, &"charisma": 10,
+	})
+	draft.background_targets = [&"intelligence", &"constitution", &"dexterity"]
+	draft.skill_choices = [&"arcana", &"investigation"]
+	return draft.to_payload()
+
+
+func _sorcerer_payload() -> Dictionary:
+	var draft := CharacterDraft.new()
+	draft.character_name = "Чародей"
+	draft.class_data = ClassRepository.find(&"sorcerer")
+	draft.background = BackgroundRepository.find(&"sage")
+	draft.species = SpeciesRepository.find(&"human")
+	draft.apply_standard_array({
+		&"strength": 8, &"dexterity": 13, &"constitution": 14,
+		&"intelligence": 10, &"wisdom": 12, &"charisma": 15,
+	})
+	draft.background_targets = [&"charisma", &"constitution", &"dexterity"]
+	draft.skill_choices = [&"arcana", &"persuasion"]
+	return draft.to_payload()
+
+
+func _warlock_payload() -> Dictionary:
+	var draft := CharacterDraft.new()
+	draft.character_name = "Колдун"
+	draft.class_data = ClassRepository.find(&"warlock")
+	draft.background = BackgroundRepository.find(&"sage")
+	draft.species = SpeciesRepository.find(&"human")
+	draft.apply_standard_array({
+		&"strength": 8, &"dexterity": 13, &"constitution": 14,
+		&"intelligence": 10, &"wisdom": 12, &"charisma": 15,
+	})
+	draft.background_targets = [&"charisma", &"constitution", &"dexterity"]
+	draft.skill_choices = [&"arcana", &"deception"]
 	return draft.to_payload()
 
 

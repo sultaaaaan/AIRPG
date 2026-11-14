@@ -991,6 +991,86 @@ func _apply_ability_result(ability: AbilityData, result: Dictionary, target: Cre
 			_resolve_turn_undead(ability)
 		AbilityData.EffectKind.ABJURE_FOES:
 			_resolve_abjure_foes(ability)
+		AbilityData.EffectKind.SPELL_ATTACK:
+			_resolve_spell_attack(ability, target)
+		AbilityData.EffectKind.AUTO_DAMAGE:
+			_resolve_auto_damage(ability, target)
+
+
+## Spell attack bonus: proficiency + spellcasting ability modifier + item bonus.
+func spell_attack_bonus(ability: AbilityData) -> int:
+	if ability == null:
+		return proficiency_bonus_value
+	return proficiency_bonus_value \
+		+ ability_modifier_for(ability.spell_ability) \
+		+ equipment.total_bonus(&"spell_attack", inventory, _equipment_context())
+
+
+## Server-side ranged spell attack. The action/slot is already spent by
+## AbilityComponent, so a miss still consumes the resource.
+func _resolve_spell_attack(ability: AbilityData, target: Creature) -> void:
+	if target == null:
+		_notify_attacker("Нужна цель заклинания.", false)
+		return
+	if is_invisible() and invisible_break_on_attack:
+		break_invisibility()
+	var damage_type := _spell_damage_type(ability)
+	play_projectile.rpc(global_position, target.global_position, damage_type)
+	var natural := _roll_attack_d20(target)
+	var total := natural + spell_attack_bonus(ability)
+	var target_ac := target.armor_class_against(false)
+	if natural == 1 or (natural != 20 and total < target_ac):
+		_notify_attacker("«%s» промахивается по «%s»: %d против КД %d." % [
+			ability.display_name, target.get_display_name(), total, target_ac,
+		], false)
+		return
+	var critical := natural == 20
+	if critical and target.is_crit_immune():
+		critical = false
+	var damage := _roll_spell_damage(ability, critical)
+	damage = target.modify_incoming_damage(damage, damage_type)
+	target.receive_damage.rpc(damage)
+	_notify_attacker("%s«%s» по «%s»: %d урона (%d против КД %d)." % [
+		"Критическое попадание " if critical else "",
+		ability.display_name,
+		target.get_display_name(),
+		damage,
+		total,
+		target_ac,
+	], true)
+
+
+## Auto-hit spells such as Magic Missile.
+func _resolve_auto_damage(ability: AbilityData, target: Creature) -> void:
+	if target == null:
+		_notify_attacker("Нужна цель заклинания.", false)
+		return
+	if is_invisible() and invisible_break_on_attack:
+		break_invisibility()
+	var damage_type := _spell_damage_type(ability)
+	play_projectile.rpc(global_position, target.global_position, damage_type)
+	var damage := _roll_spell_damage(ability, false)
+	damage = target.modify_incoming_damage(damage, damage_type)
+	target.receive_damage.rpc(damage)
+	_notify_attacker("«%s» по «%s»: %d урона." % [
+		ability.display_name, target.get_display_name(), damage,
+	], true)
+
+
+func _roll_spell_damage(ability: AbilityData, critical: bool) -> int:
+	var total := ability.spell_flat_damage
+	if ability.add_spell_modifier:
+		total += ability_modifier_for(ability.spell_ability)
+	var rolls := ability.spell_dice_count * (2 if critical else 1)
+	for _index in rolls:
+		total += _rng.randi_range(1, maxi(1, ability.spell_dice_faces))
+	return maxi(1, total)
+
+
+func _spell_damage_type(ability: AbilityData) -> StringName:
+	if ability.spell_damage_type != &"":
+		return ability.spell_damage_type
+	return &"fire" if ability.effect_kind == AbilityData.EffectKind.SPELL_ATTACK else &"force"
 
 
 ## Server -> everyone. Mirrors the authoritative uses/cooldowns/buffs.
@@ -2187,27 +2267,40 @@ func perform_attack(target: Creature) -> void:
 	var beast := polymorph_beast()
 	if is_invisible() and invisible_break_on_attack:
 		break_invisibility()
+	var mode := attack_mode_for(target)
+	if mode == &"out":
+		_notify_attacker("Цель вне дистанции атаки.", false)
+		return
+	var attack_ranged := mode != &"melee"
+	if not _spend_attack_ammunition(mode):
+		return
 	# Action Surge: the next attack is free within the action economy.
 	var free_attack := abilities.has_extra_attack() and beast == null
 	_last_attack_ms = Time.get_ticks_msec()
 	play_swing.rpc()
+	if attack_ranged:
+		var projectile_type := StringName(str(weapon.get("damage_type", "")))
+		play_projectile.rpc(global_position, target.global_position, projectile_type)
 
 	if free_attack:
 		abilities.consume_extra_attack()
 		_broadcast_ability_state()
 	var prefix := "Всплеск действий · " if free_attack else ""
 
-	var attack_ranged := false if beast != null else bool(weapon.get("ranged", false))
 	var melee := not attack_ranged
 	var target_ac := target.armor_class_against(attack_ranged)
-	var natural := _roll_attack_d20(target)
+	var natural := _roll_attack_d20(target, mode == &"long")
 	if natural == 1 and beast == null:
 		_wear_equipped_weapon(1)
 	var total := natural + attack_bonus()
 	var hit: bool = natural != 1 and (natural == 20 or total >= target_ac)
 
 	if not hit:
-		_notify_attacker("%sПромах по «%s»: %d против КД %d." % [prefix, target.get_display_name(), total, target_ac], false)
+		var range_note := " (дальняя дистанция)" if mode == &"long" else ""
+		_notify_attacker("%sПромах по «%s»: %d против КД %d%s." % [
+			prefix, target.get_display_name(), total, target_ac, range_note,
+		], false)
+		_consume_thrown_weapon(mode)
 		return
 
 	var critical := natural == 20
@@ -2253,6 +2346,7 @@ func perform_attack(target: Creature) -> void:
 	var on_hit_note := str(on_hit.get("note", ""))
 	if on_hit_note.is_empty():
 		on_hit_note = "."
+	_consume_thrown_weapon(mode)
 	_notify_attacker("%s%s «%s»: %d урона%s%s" % [
 		prefix,
 		"Критическое попадание по" if critical else "Попадание по",
@@ -2264,15 +2358,41 @@ func perform_attack(target: Creature) -> void:
 
 
 ## Advantage from a restrained target and disadvantage from poison cancel out.
-func _roll_attack_d20(target: Creature) -> int:
+## Long range beyond the weapon's normal band also imposes disadvantage.
+func _roll_attack_d20(target: Creature, long_range: bool = false) -> int:
 	var first := _rng.randi_range(1, 20)
 	var advantage := target != null and target.is_restrained()
-	var disadvantage := is_poisoned() \
+	var disadvantage := is_poisoned() or long_range \
 		or (target != null and target.has_attacker_disadvantage())
 	if advantage == disadvantage:
 		return first
 	var second := _rng.randi_range(1, 20)
 	return maxi(first, second) if advantage else mini(first, second)
+
+
+## Ammunition weapons need matching ammo. Thrown weapons are consumed after the
+## attack so their cached profile stays intact during damage calculation.
+## Returns false when the attack cannot happen.
+func _spend_attack_ammunition(mode: StringName) -> bool:
+	if (mode == &"ranged" or mode == &"long") \
+			and bool(weapon.get("ranged", false)) and bool(weapon.get("ammunition", false)):
+		var ammo_id := StringName(str(weapon.get("ammunition_id", "")))
+		if ammo_id != &"":
+			if inventory.get_item_count(ammo_id) <= 0:
+				_notify_attacker("Нет боеприпасов: %s." % String(ammo_id), false)
+				return false
+			server_remove_item(ammo_id, 1)
+	return true
+
+
+func _consume_thrown_weapon(mode: StringName) -> void:
+	if not bool(weapon.get("thrown", false)):
+		return
+	if mode != &"thrown" and mode != &"long":
+		return
+	var weapon_id := StringName(str(weapon.get("id", "")))
+	if weapon_id != &"" and inventory.get_item_count(weapon_id) > 0:
+		server_remove_item(weapon_id, 1)
 
 
 func has_feather_fall() -> bool:
@@ -2525,6 +2645,53 @@ func play_swing() -> void:
 	tween.tween_property(body, "rotation:x", 0.0, 0.16)
 
 
+## Simple tracer for bows, crossbows, thrown weapons and ranged spells.
+@rpc("any_peer", "call_local", "unreliable")
+func play_projectile(from: Vector3, to: Vector3, damage_type: StringName) -> void:
+	if not _rpc_from_server():
+		return
+	var scene := get_tree().current_scene
+	if scene == null:
+		return
+	var projectile := MeshInstance3D.new()
+	var mesh := SphereMesh.new()
+	mesh.radius = 0.12
+	mesh.height = 0.24
+	projectile.mesh = mesh
+	var material := StandardMaterial3D.new()
+	material.albedo_color = _projectile_color(damage_type)
+	material.emission_enabled = true
+	material.emission = _projectile_color(damage_type)
+	material.emission_energy_multiplier = 2.0
+	projectile.material_override = material
+	scene.add_child(projectile)
+	projectile.global_position = from + Vector3(0.0, 1.1, 0.0)
+	var target_point := to + Vector3(0.0, 1.0, 0.0)
+	var tween := projectile.create_tween()
+	tween.tween_property(projectile, "global_position", target_point, 0.18)
+	tween.tween_callback(projectile.queue_free)
+
+
+func _projectile_color(damage_type: StringName) -> Color:
+	match damage_type:
+		&"fire":
+			return Color(1.0, 0.45, 0.1)
+		&"cold":
+			return Color(0.45, 0.8, 1.0)
+		&"lightning":
+			return Color(1.0, 0.95, 0.3)
+		&"necrotic":
+			return Color(0.45, 0.2, 0.6)
+		&"radiant":
+			return Color(1.0, 0.92, 0.55)
+		&"force":
+			return Color(0.6, 0.4, 1.0)
+		&"poison":
+			return Color(0.4, 0.9, 0.3)
+		_:
+			return Color(0.9, 0.9, 0.9)
+
+
 @rpc("any_peer", "call_local", "reliable")
 func respawn_at(position: Vector3, hp: int) -> void:
 	if not _rpc_from_server():
@@ -2543,18 +2710,45 @@ func _find_target() -> Creature:
 	return find_nearest_hostile(_attack_reach_units())
 
 
-## Weapon reach, or the beast's natural reach while polymorphed.
+## Longest distance this weapon can threaten: melee reach, thrown or ranged.
 func _attack_reach_units() -> float:
 	var beast := polymorph_beast()
 	if beast != null:
 		return float(beast.reach_ft) * 0.2
+	return maxf(_melee_reach_units(), float(weapon.get("range_long", 0.0)))
+
+
+func _melee_reach_units() -> float:
 	return float(weapon.get("range", 2.2))
 
 
-func can_reach(target: Creature) -> bool:
+## `melee`, `thrown`, `ranged` (normal band), `long` (disadvantage) or `out`.
+func attack_mode_for(target: Creature) -> StringName:
 	if target == null:
-		return false
-	return _flat_distance_to(target.global_position) <= _attack_reach_units() + 0.2
+		return &"out"
+	var distance := _flat_distance_to(target.global_position)
+	var beast := polymorph_beast()
+	if beast != null:
+		var beast_reach := float(beast.reach_ft) * 0.2
+		return &"melee" if distance <= beast_reach + 0.2 else &"out"
+	var normal := float(weapon.get("range_normal", _melee_reach_units()))
+	var long := float(weapon.get("range_long", normal))
+	var thrown := bool(weapon.get("thrown", false))
+	var ranged := bool(weapon.get("ranged", false))
+	if not ranged and not thrown:
+		return &"melee" if distance <= _melee_reach_units() + 0.2 else &"out"
+	# Thrown weapons remain usable as melee weapons in close quarters.
+	if thrown and distance <= _melee_reach_units() + 0.2:
+		return &"melee"
+	if distance <= normal + 0.2:
+		return &"ranged" if ranged else &"thrown"
+	if distance <= long + 0.2:
+		return &"long"
+	return &"out"
+
+
+func can_reach(target: Creature) -> bool:
+	return attack_mode_for(target) != &"out"
 
 
 ## Kept for tests and for abilities that should only consider player targets.

@@ -803,6 +803,15 @@ data/items/*.tres                     # сгенерированные опре�
   `PlayerCharacter.animate_shield` снимает щит из левой руки, вешает бонус КД
   и возвращает щит по истечении времени; `dancing_sword` использует обычный
   `summon`-профиль с парящим мечом.
+- Дальний бой (R1): `WeaponProfile.range_normal_ft`/`range_long_ft` и
+  `ammunition_id` превращаются `WeaponTable` в `range_normal`, `range_long`,
+  `thrown` и `ammunition`. `PlayerCharacter.attack_mode_for` выбирает
+  `melee`/`thrown`/`ranged`/`long`/`out`; дальняя дистанция даёт помеху,
+  выстрел тратит боеприпас, бросок тратит сам предмет. Визуал —
+  `play_projectile` RPC. Атаки заклинаниями идут через
+  `AbilityData.EffectKind.SPELL_ATTACK`/`AUTO_DAMAGE`, `spell_attack_bonus`
+  и `at_will`; ячейку тратит `AbilityComponent` для любой способности с
+  `spell_slot_level`, а не только для Smite.
 - Навыки и смерть (D9a): `MagicProfile.skill_bonuses` и `skill_advantages`
   дают бонус/преимущество на активные проверки; `EquipmentState.skill_bonus`,
   `has_skill_advantage` и `has_stealth_disadvantage` собирают их с надетых

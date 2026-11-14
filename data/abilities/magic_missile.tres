@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="AbilityData" format=3]
+
+[ext_resource type="Script" path="res://scripts/abilities/ability_data.gd" id="1_ability"]
+
+[resource]
+script = ExtResource("1_ability")
+id = &"magic_missile"
+display_name = "Волшебная стрела"
+description = "Тратит ячейку 1 уровня: 3d4 + 3 урона силовым полем без броска атаки, дистанция 120 фт. Ячейки восстанавливаются после длинного отдыха и возрождения."
+class_id = &"sorcerer"
+min_level = 1
+order = 10
+effect_kind = 8
+action_cost = 1
+requires_target = true
+max_uses = 0
+cooldown = 0.0
+spell_slot_level = 1
+range_ft = 120
+dc_ability = &"charisma"
+spell_ability = &"charisma"
+spell_dice_count = 3
+spell_dice_faces = 4
+spell_flat_damage = 3
+spell_damage_type = &"force"
+add_spell_modifier = false

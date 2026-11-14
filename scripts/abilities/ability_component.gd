@@ -175,13 +175,19 @@ func try_activate(ability_id: StringName) -> Dictionary:
 
 	# Spell-slot abilities draw their uses from the slot pool instead of a
 	# per-ability counter. Abilities with the same resource_id share charges.
-	if ability.spell_slot_level == 0:
+	var result := {"ok": true, "reason": "", "ability": ability}
+	if ability.spell_slot_level > 0:
+		var spent_slot := spend_spell_slot(ability.spell_slot_level)
+		if spent_slot <= 0:
+			return {"ok": false, "reason": REASON_NO_USES, "ability": ability}
+		# Upcasting: one extra damage die per slot level above the base.
+		result["slot_level"] = spent_slot
+	elif not ability.at_will:
 		var key := _resource_key(ability)
 		_uses[key] = uses_left(ability_id) - 1
 	if ability.cooldown > 0.0:
 		_cooldowns[ability_id] = ability.cooldown
 
-	var result := {"ok": true, "reason": "", "ability": ability}
 	match ability.effect_kind:
 		AbilityData.EffectKind.SELF_HEAL:
 			result["heal"] = roll_heal(ability)
@@ -194,9 +200,7 @@ func try_activate(ability_id: StringName) -> Dictionary:
 			result["duration"] = ability.charge_duration
 			result["extra_attacks"] = ability.extra_attacks
 		AbilityData.EffectKind.SELF_SMITE:
-			var slot_level := spend_spell_slot(ability.spell_slot_level)
-			if slot_level <= 0:
-				return {"ok": false, "reason": REASON_NO_USES, "ability": ability}
+			var slot_level := int(result.get("slot_level", ability.spell_slot_level))
 			_smite_charges = 1
 			_smite_time = ability.charge_duration
 			_smite_ability_id = ability.id
@@ -204,7 +208,6 @@ func try_activate(ability_id: StringName) -> Dictionary:
 			_smite_dice_count = ability.smite_dice_count + maxi(0, slot_level - ability.spell_slot_level)
 			_smite_dice_faces = ability.smite_dice_faces
 			result["duration"] = ability.charge_duration
-			result["slot_level"] = slot_level
 		AbilityData.EffectKind.DIVINE_SPARK:
 			result["amount"] = roll_spark(ability)
 		AbilityData.EffectKind.TURN_UNDEAD:
@@ -238,6 +241,8 @@ func uses_left(ability_id: StringName) -> int:
 		return 0
 	if ability.spell_slot_level > 0:
 		return spell_slots_available(ability.spell_slot_level)
+	if ability.at_will:
+		return 1
 	return int(_uses.get(_resource_key(ability), 0))
 
 
@@ -248,6 +253,8 @@ func uses_capacity(ability_id: StringName) -> int:
 		return 0
 	if ability.spell_slot_level > 0:
 		return spell_slots_capacity(ability.spell_slot_level)
+	if ability.at_will:
+		return 1
 	return int(_uses_max.get(_resource_key(ability), ability.max_uses))
 
 

@@ -63,6 +63,11 @@ static func get_weapon(item_id: StringName) -> Dictionary:
 static func _from_definition(definition: ItemDefinition) -> Dictionary:
 	var profile := definition.weapon
 	var properties := profile.properties
+	var thrown := &"thrown" in properties
+	var melee_range := profile.world_range()
+	var ranged_normal := maxf(melee_range, float(profile.range_normal_ft) * 0.2)
+	var ranged_long := maxf(ranged_normal, float(profile.range_long_ft) * 0.2)
+	var can_throw_or_shoot := profile.ranged or thrown
 	return {
 		"id": String(definition.id),
 		"name": definition.display_name,
@@ -75,10 +80,14 @@ static func _from_definition(definition: ItemDefinition) -> Dictionary:
 		"light": &"light" in properties,
 		"heavy": &"heavy" in properties,
 		"two_handed": &"two_handed" in properties,
-		"thrown": &"thrown" in properties,
+		"thrown": thrown,
 		"loading": &"loading" in properties,
+		"ammunition": &"ammunition" in properties,
+		"ammunition_id": String(profile.ammunition_id),
 		"ranged": profile.ranged,
-		"range": profile.world_range(),
+		"range": melee_range,
+		"range_normal": ranged_normal if can_throw_or_shoot else melee_range,
+		"range_long": ranged_long if can_throw_or_shoot else melee_range,
 	}
 
 

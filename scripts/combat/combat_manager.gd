@@ -378,7 +378,9 @@ func request_ability(attacker_name: String, ability_id: StringName, target_name:
 		attacker.notify_combat("Нужно выбрать цель.", false)
 		return
 	if target != null and target != attacker and not attacker.is_hostile_to(target) \
-			and ability.effect_kind != AbilityData.EffectKind.DIVINE_SPARK:
+			and ability.effect_kind != AbilityData.EffectKind.DIVINE_SPARK \
+			and ability.effect_kind != AbilityData.EffectKind.SPELL_ATTACK \
+			and ability.effect_kind != AbilityData.EffectKind.AUTO_DAMAGE:
 		attacker.notify_combat("Это не враждебная цель.", false)
 		return
 	if target != null and target != attacker and ability.range_ft > 0 \

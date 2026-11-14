@@ -27,6 +27,10 @@ enum EffectKind {
 	TURN_UNDEAD,
 	## Channel Divinity: frightens nearby enemies, weakening their attacks.
 	ABJURE_FOES,
+	## Ranged spell attack: d20 + spell attack bonus against AC, then damage.
+	SPELL_ATTACK,
+	## Ranged spell that hits automatically (Magic Missile).
+	AUTO_DAMAGE,
 }
 
 ## Stable machine id, e.g. &"second_wind". Never localise this.
@@ -51,6 +55,8 @@ enum EffectKind {
 ## How many times the ability can be used before the uses are restored.
 ## Ignored when spell_slot_level is set; the spell slots are the resource then.
 @export_range(0, 20, 1) var max_uses: int = 1
+## Cantrips: no per-rest counter and no spell slot, usable every turn.
+@export var at_will: bool = false
 ## Seconds before the ability can be used again. The use is still consumed.
 @export_range(0.0, 600.0, 0.1) var cooldown: float = 1.0
 ## Required spell slot level (1..9). Zero means the ability uses max_uses.
@@ -104,6 +110,18 @@ enum EffectKind {
 ## How long the frightened condition lasts, in seconds.
 @export_range(0.0, 600.0, 0.1) var fear_duration: float = 10.0
 
+@export_group("Ranged spell")
+## Spellcasting ability used for the spell attack roll or damage modifier.
+@export var spell_ability: StringName = &"intelligence"
+@export_range(0, 20, 1) var spell_dice_count: int = 1
+@export_range(1, 20, 1) var spell_dice_faces: int = 10
+## Flat damage added after the dice, e.g. Magic Missile's +3.
+@export_range(0, 50, 1) var spell_flat_damage: int = 0
+## Empty means force for AUTO_DAMAGE and fire for SPELL_ATTACK.
+@export var spell_damage_type: StringName = &""
+## Fire Bolt adds the spellcasting modifier; Magic Missile does not.
+@export var add_spell_modifier: bool = true
+
 
 ## Cheap sanity check used by the content validator.
 func validate() -> PackedStringArray:
@@ -114,8 +132,10 @@ func validate() -> PackedStringArray:
 		problems.append("display_name is empty")
 	if class_id == &"":
 		problems.append("class_id is empty")
-	if spell_slot_level == 0 and max_uses < 1:
+	if spell_slot_level == 0 and max_uses < 1 and not at_will:
 		problems.append("max_uses must be at least 1 without a spell slot cost")
+	if at_will and spell_slot_level > 0:
+		problems.append("at_will cannot be combined with a spell slot cost")
 	if cooldown < 0.0:
 		problems.append("cooldown must be non-negative")
 	if effect_kind == EffectKind.SELF_HEAL:
@@ -167,4 +187,16 @@ func validate() -> PackedStringArray:
 			problems.append("save_ability is empty")
 		if dc_ability == &"":
 			problems.append("dc_ability is empty")
+	elif effect_kind == EffectKind.SPELL_ATTACK or effect_kind == EffectKind.AUTO_DAMAGE:
+		if range_ft <= 0:
+			problems.append("ranged spell needs a positive range_ft")
+		if spell_dice_count < 1 or spell_dice_faces < 1:
+			problems.append("ranged spell needs damage dice")
+		if spell_ability == &"":
+			problems.append("spell_ability is empty")
+		var damage_type := spell_damage_type
+		if damage_type == &"":
+			damage_type = &"fire" if effect_kind == EffectKind.SPELL_ATTACK else &"force"
+		if damage_type not in MagicProfile.KNOWN_DAMAGE_TYPES:
+			problems.append("spell_damage_type is unknown")
 	return problems

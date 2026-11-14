@@ -145,8 +145,8 @@ func _validate_subclasses() -> void:
 func _validate_abilities() -> void:
 	var abilities := AbilityCatalog.load_all()
 	print("abilities: %d" % abilities.size())
-	if abilities.size() < 7:
-		_fail("expected at least 7 abilities, found %d" % abilities.size())
+	if abilities.size() < 10:
+		_fail("expected at least 10 abilities, found %d" % abilities.size())
 
 	var seen: Array[StringName] = []
 	for ability in abilities:
@@ -3000,7 +3000,35 @@ func _smoke_abilities() -> void:
 	if not barbarian_abilities.is_empty():
 		_expect(barbarian_abilities[0].id, &"rage", "barbarian gets Rage")
 
-	_expect(AbilityCatalog.for_character({"class": "wizard", "level": 5}).size(), 0, "wizard has no abilities yet")
+	var wizard_abilities := AbilityCatalog.for_character({"class": "wizard", "level": 1})
+	_expect(wizard_abilities.size(), 1, "wizard gets Fire Bolt")
+	if not wizard_abilities.is_empty():
+		_expect(wizard_abilities[0].id, &"fire_bolt", "wizard ability is Fire Bolt")
+		_expect(wizard_abilities[0].at_will, true, "fire bolt is at will")
+	var warlock_abilities := AbilityCatalog.for_character({"class": "warlock", "level": 1})
+	_expect(warlock_abilities.size(), 1, "warlock gets Eldritch Blast")
+	if not warlock_abilities.is_empty():
+		_expect(warlock_abilities[0].id, &"eldritch_blast", "warlock ability is Eldritch Blast")
+	var sorcerer_abilities := AbilityCatalog.for_character({"class": "sorcerer", "level": 1})
+	_expect(sorcerer_abilities.size(), 1, "sorcerer gets Magic Missile")
+	if not sorcerer_abilities.is_empty():
+		_expect(sorcerer_abilities[0].id, &"magic_missile", "sorcerer ability is Magic Missile")
+		_expect(sorcerer_abilities[0].spell_slot_level, 1, "magic missile spends a slot")
+
+	# At-will spells never decrement their charge; slot spells consume a slot.
+	var wizard_component := AbilityComponent.new()
+	wizard_component.setup(wizard_abilities, 1, [], {"intelligence": 3})
+	var fire_bolt_cast := wizard_component.try_activate(&"fire_bolt")
+	_expect(fire_bolt_cast.get("ok", false), true, "fire bolt activates")
+	_expect(wizard_component.uses_left(&"fire_bolt"), 1, "at-will spell keeps its use")
+	var sorcerer_component := AbilityComponent.new()
+	sorcerer_component.setup(sorcerer_abilities, 1, [2], {"charisma": 3})
+	var missile_cast := sorcerer_component.try_activate(&"magic_missile")
+	_expect(missile_cast.get("ok", false), true, "magic missile activates")
+	_expect(missile_cast.get("slot_level", 0), 1, "magic missile spends level 1")
+	_expect(sorcerer_component.spell_slot_count(1), 1, "magic missile consumes one slot")
+	wizard_component.free()
+	sorcerer_component.free()
 
 	var paladin_level_1 := AbilityCatalog.for_character({"class": "paladin", "level": 1})
 	_expect(paladin_level_1.size(), 0, "paladin gets Smite at level 2")

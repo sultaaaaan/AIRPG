@@ -194,6 +194,8 @@ func _refresh() -> void:
 			status = "доп. атака %.0f" % _player.abilities.extra_attack_time_left()
 		elif ability.effect_kind == AbilityData.EffectKind.SELF_SMITE and smite_active:
 			status = "кара %.0f с" % _player.abilities.smite_time_left()
+		elif ability.at_will:
+			status = "по желанию"
 		elif uses <= 0:
 			status = "нет зарядов"
 		elif buff > 0.0:
