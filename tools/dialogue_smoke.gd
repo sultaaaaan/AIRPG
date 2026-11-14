@@ -1,0 +1,93 @@
+extends Node
+## Headless check of the dialogue runtime and a skill-check option (stage G).
+##
+##   godot --headless --path . res://tools/DialogueSmoke.tscn
+
+var _failures := 0
+
+
+func _ready() -> void:
+	await _run()
+	_finish()
+
+
+func _run() -> void:
+	PlayerProfile.persistence_enabled = false
+	InventoryPersistence.enabled = false
+	var draft := _fighter_draft()
+	PlayerProfile.draft = draft
+	NetworkManager.players = {1: "Тест"}
+	NetworkManager.characters = {1: draft.to_payload()}
+
+	var game: Node = (load("res://scenes/Game.tscn") as PackedScene).instantiate()
+	add_child(game)
+	await get_tree().process_frame
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+
+	var service := game.dialogue_service as DialogueService
+	var panel := game.dialogue_panel as DialoguePanel
+	var encounters := game.encounter_service as EncounterService
+	var local: PlayerCharacter = game._local_player
+	var elder := game.get_node_or_null("Elder") as DialogueNpc
+	if service == null or panel == null or encounters == null or local == null or elder == null:
+		_fail("Game.tscn is missing dialogue/encounter nodes or the player")
+		return
+	_expect(elder.prompt_text().contains("поговорить"), true, "the NPC has a talk prompt")
+
+	local.global_position = elder.global_position + Vector3(2.0, 0.0, 0.0)
+	await get_tree().physics_frame
+	_expect(service.start_dialogue(local, elder), true, "the dialogue starts")
+	_expect(panel.visible, true, "the dialogue panel is visible")
+	_expect(panel.current_text().contains("Гоблины"), true, "the first node is shown")
+	_expect(panel.option_count(), 4, "the first node has four options")
+
+	service.request_choice("Elder", &"start", 1)
+	_expect(panel.current_text().contains("Патруль"), true, "the second node is shown")
+
+	service.request_choice("Elder", &"problem", 0)
+	_expect(encounters.is_active(&"goblin_patrol"), true, "a dialogue effect starts the encounter")
+
+	# Skill-check option: either branch is a valid server resolution.
+	service.start_dialogue(local, elder)
+	local._rng.seed = 11
+	service.request_choice("Elder", &"start", 2)
+	var check_text := panel.current_text()
+	_expect(check_text.contains("склянку") or check_text.contains("Нет, у нас"), true,
+		"the check resolves into one of its result nodes")
+
+	_expect(game.try_close_top_ui(), true, "Esc closes the dialogue panel")
+	_expect(panel.visible, false, "the dialogue panel is hidden")
+	encounters.reset_encounter(&"goblin_patrol")
+
+
+func _fighter_draft() -> CharacterDraft:
+	var draft := CharacterDraft.new()
+	draft.character_name = "Боец"
+	draft.class_data = ClassRepository.find(&"fighter")
+	draft.background = BackgroundRepository.find(&"soldier")
+	draft.species = SpeciesRepository.find(&"dwarf")
+	draft.apply_standard_array({
+		&"strength": 15, &"dexterity": 12, &"constitution": 14,
+		&"intelligence": 8, &"wisdom": 10, &"charisma": 13,
+	})
+	draft.background_targets = [&"strength", &"dexterity", &"constitution"]
+	draft.skill_choices = [&"athletics", &"perception"]
+	draft.select_option(&"fighting_style", &"dueling")
+	return draft
+
+
+func _expect(actual: Variant, expected: Variant, label: String) -> void:
+	if actual != expected:
+		_fail("%s (expected %s, got %s)" % [label, expected, actual])
+
+
+func _fail(message: String) -> void:
+	printerr("Dialogue smoke FAILED: %s" % message)
+	_failures += 1
+
+
+func _finish() -> void:
+	if _failures == 0:
+		print("Dialogue smoke OK")
+	get_tree().quit(0 if _failures == 0 else 1)

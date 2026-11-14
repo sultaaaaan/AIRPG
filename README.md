@@ -37,7 +37,8 @@
 - **Space** — прыжок
 - **F** — вне боя начать бой с ближайшим врагом
 - **ЛКМ** — выбрать цель после выбора действия (атака/способность)
-- **E** — меню предметов рядом / открыть сундук / пройти проверку навыка
+- **E** — меню предметов рядом / открыть сундук / пройти проверку навыка /
+  поговорить с NPC
 - **I** — полное меню: характеристики слева, слоты экипировки в центре,
   рюкзак справа, повышение уровня, отдых, настройка и обмен с сундуком
 - **M** — режим мастера (только хост): свободная камера, палитра спавна,
@@ -321,6 +322,32 @@ godot --headless --path . --script res://tools/generate_spell_data.gd
 godot --headless --path . --script res://tools/validate_spell_data.gd
 godot --headless --path . res://tools/SpellSmoke.tscn
 ```
+
+## Энкаунтеры и диалоги
+
+**Энкаунтеры** — данные (`data/encounters/source/*.json` → `.tres`): точка,
+радиус, список существ, `party_entry`/`master`, one-shot и автостарт боя.
+Сервер спавнит группу через `WorldMasterService`, следит за смертью всех
+существ и запоминает завершение. В режиме мастера видны маркеры зон и список
+энкаунтеров с кнопками запуска и сброса.
+
+**Диалоги** — `data/dialogues/source/*.json` → `.tres`: узлы, варианты ответа,
+проверки навыков (`check_skill` + `check_dc`), успех/провал и эффекты `end`,
+`start_encounter`, `give_item`. Сервер валидирует выбор, кидает проверку и
+применяет эффект; клиент только показывает панель. Пример — староста у лагеря:
+у него можно узнать о гоблинах, отправить партию на патруль и выпросить зелье.
+
+Проверки:
+
+```bash
+godot --headless --path . --script res://tools/validate_story_data.gd
+godot --headless --path . res://tools/EncounterSmoke.tscn
+godot --headless --path . res://tools/DialogueSmoke.tscn
+```
+
+Ограничения: триггер только по радиусу; нет волн/наград/лута энкаунтера;
+состояние диалога не сохраняется; нет переменных, квестов и совместных
+диалогов; проверки используют существующий `roll_skill_check`.
 
 ## Инвентарь
 
@@ -659,6 +686,10 @@ godot --headless --path . res://tools/SpellSmoke.tscn
 | `scripts/creatures/ai_profile.gd` | Профили поведения: melee, pack, ranged, coward |
 | `scripts/session/session_save_service.gd` | Снимок сессии: персонажи, мир, предметы, сундуки, заметки |
 | `scripts/world/visibility_service.gd` | Туман войны: дистанция, линия взгляда, невидимость, укрытие |
+| `scripts/encounters/*.gd`, `data/encounters/*.tres` | Энкаунтеры: данные, каталог, триггеры, старт/сброс |
+| `scripts/dialogues/*.gd`, `data/dialogues/*.tres` | Диалоги: узлы, варианты, проверки, эффекты |
+| `scripts/ui/dialogue_panel.gd`, `scenes/DialogueNpc.tscn` | Панель диалога и NPC с `dialogue_id` |
+| `tools/encounter_smoke.gd/.tscn`, `tools/dialogue_smoke.gd/.tscn` | E2E энкаунтеров и диалогов |
 | `tools/visibility_smoke.gd/.tscn` | E2E тумана: дистанция, стена, укрытие, мастер |
 | `tools/session_save_smoke.gd/.tscn` | E2E сохранения/загрузки сессии и версии формата |
 | `scripts/spells/spell_definition.gd` | Ресурс заклинания: школа, круг, компоненты, эффект, upcast |
@@ -709,6 +740,8 @@ godot --headless --path . res://tools/SpellSmoke.tscn
 | `docs/decisions/2026-11-14-master-mode-ui.md` | Решения этапа C: камера, палитра, инспектор, бой и заметки |
 | `docs/decisions/2026-11-14-spell-system.md` | Решения D1: данные заклинаний, адаптер, слоты и upcast |
 | `docs/decisions/2026-11-14-session-save.md` | Решения E: формат снимка, загрузка, границы |
+| `docs/decisions/2026-11-14-visibility.md` | Решения F: туман, линия взгляда, укрытие |
+| `docs/decisions/2026-11-14-encounters-dialogues.md` | Решения G: энкаунтеры, триггеры, диалоги |
 | `docs/plans/2026-11-14-vision-roadmap.md` | Видение игры и этапы A–I до v1.0 |
 | `docs/plans/remaining-magic-items.md` | Handoff по SRD magic items: батчи закрыты, счётчики и правила данных |
 | `docs/plans/remaining-stages.md` | Handoff новой сессии: остаток S3, мастер мира и порядок работ |
@@ -842,6 +875,11 @@ godot --headless --path . res://tools/SessionSaveSmoke.tscn
 
 # Туман войны: дистанция, линия взгляда, укрытие и мастер
 godot --headless --path . res://tools/VisibilitySmoke.tscn
+
+# Энкаунтеры и диалоги
+godot --headless --path . --script res://tools/validate_story_data.gd
+godot --headless --path . res://tools/EncounterSmoke.tscn
+godot --headless --path . res://tools/DialogueSmoke.tscn
 ```
 
 ## Ограничения
@@ -875,6 +913,9 @@ godot --headless --path . res://tools/VisibilitySmoke.tscn
   скрытые существа остаются в группах и очереди; свет только глобальный
   день/ночь, локальные факелы не учитываются; укрытие только для дальних атак;
   нет состояния «спрятан» и тумана на карте мира.
+- Энкаунтеры/диалоги G: триггер только по радиусу; нет волн, наград и
+  лут-таблиц энкаунтера; состояние диалога не сохраняется; нет переменных,
+  квестов и совместных диалогов; проверки используют `roll_skill_check`.
 - Подбор работает с заранее расставленными предметами и выброшенными вещами;
   обмен между игроками отсутствует. Выброс — только кнопкой, перетаскивание в
   мир не поддерживается. Сундуки общие, их стартовый лут фиксирован. Слоты

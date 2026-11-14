@@ -8,8 +8,8 @@ data-only предметов: **33 осталось** (D9a закрыт). Дал
 
 **M1 (мастер мира) закрыт 2026-11-14.** Этапы B (52 монстра, CR 0–5), C
 (режим мастера), D (23 заклинания 0–3 круга, подготовка, заклинания монстров),
-E (сохранение сессии) и F (туман войны, линия взгляда, укрытие) закрыты.
-Следующий этап — G (энкаунтеры, триггеры, диалоги) по
+E (сохранение сессии), F (туман войны) и G (энкаунтеры, триггеры, диалоги)
+закрыты. Следующий этап — H (mobile / touch) по
 `docs/plans/2026-11-14-vision-roadmap.md`; data-only предметы больше не
 приоритет и не смешиваются с мастером.
 
@@ -36,7 +36,7 @@ E (сохранение сессии) и F (туман войны, линия в
 CombatFlowSmoke, TestArenaSmoke, UiSmoke, AbilitySmoke,
 TransformationSmoke, SummonSmoke, FigurineSmoke,
 BagOfBeansSmoke, WorldMasterSmoke, MonsterSmoke, MasterUiSmoke,
-SpellSmoke, SessionSaveSmoke, VisibilitySmoke, profile_io_smoke
+SpellSmoke, SessionSaveSmoke, VisibilitySmoke, EncounterSmoke, DialogueSmoke, profile_io_smoke
 ```
 
 Генератор после правок данных:
@@ -118,6 +118,9 @@ SpellSmoke, SessionSaveSmoke, VisibilitySmoke, profile_io_smoke
 - Туман войны (F): `VisibilityService`, дистанция/линия взгляда/невидимость,
   укрытие для дальних атак, режим мастера и `reveal`/`hide`;
   `VisibilitySmoke`.
+- Энкаунтеры/диалоги (G): `EncounterDefinition`/`EncounterService`,
+  `DialogueDefinition`/`DialogueService`/`DialoguePanel`/`DialogueNpc`,
+  панель мастера со стартом/сбросом; `EncounterSmoke`, `DialogueSmoke`.
 
 ## Осталось 33 data-only предмета
 
@@ -171,9 +174,9 @@ divination/чтения мыслей.
 
 Порядок крупных этапов задаёт `docs/plans/2026-11-14-vision-roadmap.md`.
 
-1. **G — энкаунтеры, триггеры, диалоги.** Заготовленные встречи, зоны,
-   условия активации, диалоговые узлы и эффекты.
-2. **H — mobile / touch.**
+1. **H — mobile / touch.** Виртуальный стик, тап-движение, жесты камеры,
+   крупные цели нажатия и экспорт Android/iOS.
+2. **I — LLM-помощник (опционально).**
 3. **D — заклинания 0–3 круга** как данные.
 4. **E — сохранения сессий.**
 

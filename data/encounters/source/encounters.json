@@ -1,0 +1,46 @@
+[
+  {
+    "id": "goblin_patrol",
+    "display_name": "Патруль гоблинов",
+    "description": "Три гоблина охраняют тропу. Начинают бой, если партия подходит близко.",
+    "position": [12, 0, 12],
+    "radius_ft": 30,
+    "trigger": "party_entry",
+    "one_shot": true,
+    "auto_combat": true,
+    "spawns": [
+      {"monster_id": "goblin", "offset": [-1.0, 0.0, 0.0]},
+      {"monster_id": "goblin", "offset": [1.0, 0.0, 0.0]},
+      {"monster_id": "goblin", "offset": [0.0, 0.0, 1.0]}
+    ]
+  },
+  {
+    "id": "skeleton_guard",
+    "display_name": "Стража скелетов",
+    "description": "Два скелета стоят у старой дороги. Ждут приказа мастера.",
+    "position": [-12, 0, -12],
+    "radius_ft": 30,
+    "trigger": "party_entry",
+    "one_shot": true,
+    "auto_combat": false,
+    "spawns": [
+      {"monster_id": "skeleton", "offset": [-1.0, 0.0, 0.0]},
+      {"monster_id": "skeleton", "offset": [1.0, 0.0, 0.0]}
+    ]
+  },
+  {
+    "id": "priest_ambush",
+    "display_name": "Засада жреца",
+    "description": "Жрец и два сектанта ждут в тени. Бой начинается сразу.",
+    "position": [0, 0, -24],
+    "radius_ft": 25,
+    "trigger": "party_entry",
+    "one_shot": true,
+    "auto_combat": true,
+    "spawns": [
+      {"monster_id": "priest", "offset": [0.0, 0.0, 0.0]},
+      {"monster_id": "cultist", "offset": [-1.2, 0.0, 0.0]},
+      {"monster_id": "cultist", "offset": [1.2, 0.0, 0.0]}
+    ]
+  }
+]

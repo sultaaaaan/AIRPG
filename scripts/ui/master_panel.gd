@@ -16,6 +16,7 @@ var _log_lines: Array[String] = []
 var _root: Control
 var _search: LineEdit
 var _monster_list: VBoxContainer
+var _encounter_list: VBoxContainer
 var _name_label: Label
 var _stats_label: Label
 var _note_edit: TextEdit
@@ -45,6 +46,7 @@ func bind(host: Node) -> void:
 func open() -> void:
 	visible = true
 	_rebuild_monsters()
+	_rebuild_encounters()
 	_refresh_inspector()
 	_refresh_combat()
 
@@ -68,6 +70,10 @@ func monster_count() -> int:
 
 func spawn_button_count() -> int:
 	return _monster_list.get_child_count() if _monster_list != null else 0
+
+
+func encounter_button_count() -> int:
+	return _encounter_list.get_child_count() if _encounter_list != null else 0
 
 
 func inspector_text() -> String:
@@ -154,6 +160,13 @@ func _build_spawn_panel() -> Control:
 	_monster_list = VBoxContainer.new()
 	_monster_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(_monster_list)
+
+	var encounter_title := Label.new()
+	encounter_title.text = "Энкаунтеры"
+	box.add_child(encounter_title)
+
+	_encounter_list = VBoxContainer.new()
+	box.add_child(_encounter_list)
 	return panel
 
 
@@ -260,6 +273,43 @@ func _rebuild_monsters() -> void:
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		button.pressed.connect(_on_spawn_pressed.bind(String(monster.id)))
 		_monster_list.add_child(button)
+
+
+func _rebuild_encounters() -> void:
+	if _encounter_list == null:
+		return
+	for child in _encounter_list.get_children():
+		_encounter_list.remove_child(child)
+		child.queue_free()
+	for encounter in EncounterCatalog.load_all():
+		var row := HBoxContainer.new()
+		var start := Button.new()
+		start.text = encounter.display_name
+		start.tooltip_text = encounter.description
+		start.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		start.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		start.pressed.connect(_on_encounter_start.bind(String(encounter.id)))
+		row.add_child(start)
+		var reset := Button.new()
+		reset.text = "↺"
+		reset.tooltip_text = "Сбросить энкаунтер и вернуть существ"
+		reset.pressed.connect(_on_encounter_reset.bind(String(encounter.id)))
+		row.add_child(reset)
+		_encounter_list.add_child(row)
+
+
+func _on_encounter_start(encounter_id: String) -> void:
+	if game == null or game.encounter_service == null:
+		return
+	_append_log(str(game.encounter_service.start_encounter(StringName(encounter_id)).get("text", "")))
+	_refresh_combat()
+
+
+func _on_encounter_reset(encounter_id: String) -> void:
+	if game == null or game.encounter_service == null:
+		return
+	_append_log(str(game.encounter_service.reset_encounter(StringName(encounter_id)).get("text", "")))
+	_refresh_combat()
 
 
 func _refresh_inspector() -> void:

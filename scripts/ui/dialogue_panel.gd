@@ -1,0 +1,136 @@
+class_name DialoguePanel
+extends CanvasLayer
+## Client-side dialogue window. The server sends nodes and options; this panel
+## only displays them and sends the chosen index back.
+
+var _service: DialogueService = null
+var _npc_name: String = ""
+var _node_id: StringName = &""
+var _options: Array = []
+
+var _title: Label
+var _text: Label
+var _options_box: VBoxContainer
+
+
+func _ready() -> void:
+	layer = 19
+	_build()
+	visible = false
+
+
+func bind(service: DialogueService) -> void:
+	if _service == service:
+		return
+	_service = service
+	if _service != null:
+		if not _service.dialogue_shown.is_connected(_on_node):
+			_service.dialogue_shown.connect(_on_node)
+		if not _service.dialogue_closed.is_connected(close):
+			_service.dialogue_closed.connect(close)
+
+
+func current_text() -> String:
+	return _text.text if _text != null else ""
+
+
+func option_count() -> int:
+	return _options_box.get_child_count() if _options_box != null else 0
+
+
+func close() -> void:
+	visible = false
+	_options.clear()
+
+
+func _build() -> void:
+	var root := Control.new()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(root)
+
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(center)
+
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(620, 360)
+	center.add_child(panel)
+
+	var margin := MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 18)
+	margin.add_theme_constant_override("margin_top", 14)
+	margin.add_theme_constant_override("margin_right", 18)
+	margin.add_theme_constant_override("margin_bottom", 14)
+	panel.add_child(margin)
+
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 10)
+	margin.add_child(box)
+
+	_title = Label.new()
+	_title.text = "Диалог"
+	box.add_child(_title)
+
+	_text = Label.new()
+	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_text.custom_minimum_size = Vector2(0, 110)
+	box.add_child(_text)
+
+	_options_box = VBoxContainer.new()
+	_options_box.add_theme_constant_override("separation", 6)
+	box.add_child(_options_box)
+
+	var close_button := Button.new()
+	close_button.text = "Закрыть"
+	close_button.pressed.connect(close)
+	box.add_child(close_button)
+
+
+func _on_node(
+	speaker: String, text: String, options: Array,
+	npc_name: String, node_id: StringName
+) -> void:
+	_npc_name = npc_name
+	_node_id = node_id
+	_options = options
+	_title.text = speaker
+	_text.text = text
+	for child in _options_box.get_children():
+		_options_box.remove_child(child)
+		child.queue_free()
+	for index in options.size():
+		var option: Dictionary = options[index]
+		var button := Button.new()
+		var label := str(option.get("text", ""))
+		var check := StringName(str(option.get("check", "")))
+		if check != &"":
+			label = "%s — %s КС %d" % [label, _skill_name(check), int(option.get("dc", 0))]
+		button.text = label
+		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		button.pressed.connect(_on_option_pressed.bind(index))
+		_options_box.add_child(button)
+	visible = true
+
+
+func _on_option_pressed(index: int) -> void:
+	if _service == null:
+		return
+	_service.request_choice(_npc_name, _node_id, index)
+
+
+func _skill_name(skill: StringName) -> String:
+	match skill:
+		&"persuasion":
+			return "Убеждение"
+		&"deception":
+			return "Обман"
+		&"intimidation":
+			return "Запугивание"
+		&"perception":
+			return "Восприятие"
+		&"insight":
+			return "Проницательность"
+		_:
+			return String(skill)

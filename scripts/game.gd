@@ -35,6 +35,9 @@ var spell_template: SpellTemplate = null
 @onready var spell_panel: SpellPanel = $SpellPanel
 @onready var session_save: SessionSaveService = $SessionSaveService
 @onready var visibility: VisibilityService = $VisibilityService
+@onready var encounter_service: EncounterService = $EncounterService
+@onready var dialogue_service: DialogueService = $DialogueService
+@onready var dialogue_panel: DialoguePanel = $DialoguePanel
 @onready var inventory_panel: InventoryPanel = $InventoryPanel
 @onready var level_up_panel: LevelUpPanel = $LevelUpPanel
 @onready var inventory_button: Button = $HUD/TopRightMenu/InventoryButton
@@ -66,6 +69,7 @@ func _ready() -> void:
 	spell_template.name = "SpellTemplate"
 	add_child(spell_template)
 	master_panel.bind(self)
+	dialogue_panel.bind(dialogue_service)
 	_add_spell_button()
 	NetworkManager.players_updated.connect(_on_players_updated)
 	NetworkManager.disconnected.connect(_on_network_disconnected)
@@ -159,6 +163,8 @@ func set_master_mode(enabled: bool) -> bool:
 			master_panel.close()
 	if visibility != null:
 		visibility.set_master_override(enabled)
+	if encounter_service != null:
+		encounter_service.set_markers_visible(enabled)
 	return true
 
 
@@ -350,6 +356,9 @@ func try_close_top_ui() -> bool:
 	if spell_panel != null and spell_panel.visible:
 		spell_panel.close()
 		return true
+	if dialogue_panel != null and dialogue_panel.visible:
+		dialogue_panel.close()
+		return true
 	if level_up_panel.visible:
 		level_up_panel.close()
 		return true
@@ -376,6 +385,9 @@ func _update_interaction_prompt() -> void:
 		elif node is SkillChallenge:
 			if distance > SkillChallenge.REACH:
 				continue
+		elif node is DialogueNpc:
+			if distance > 3.0:
+				continue
 		else:
 			if distance > 3.0:
 				continue
@@ -390,7 +402,7 @@ func _update_interaction_prompt() -> void:
 
 	if inventory_panel.visible or best == null:
 		interact_hint.text = ""
-	elif best is LootChest or best is Merchant or best is SkillChallenge:
+	elif best is LootChest or best is Merchant or best is SkillChallenge or best is DialogueNpc:
 		interact_hint.text = str(best.prompt_text())
 	else:
 		interact_hint.text = "E — предметы рядом (%d)" % pickups.size()
@@ -451,6 +463,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif _nearest_interactable is SkillChallenge:
 		var challenge := _nearest_interactable as SkillChallenge
 		challenge.request_attempt()
+	elif _nearest_interactable is DialogueNpc:
+		var npc := _nearest_interactable as DialogueNpc
+		npc.request_dialogue()
 	else:
 		# Near ground items: open the two-column screen, left side lists them.
 		inventory_panel.open_nearby()

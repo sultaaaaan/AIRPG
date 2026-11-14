@@ -1,0 +1,71 @@
+[
+  {
+    "id": "elder",
+    "display_name": "Староста",
+    "start_node": "start",
+    "nodes": [
+      {
+        "id": "start",
+        "text": "Староста смотрит на вас с надеждой. «Путники? Хорошо, что вы пришли. Гоблины снова шалят у восточной тропы.»",
+        "options": [
+          {"text": "Кто вы?", "next_node": "about"},
+          {"text": "Что случилось?", "next_node": "problem"},
+          {
+            "text": "Убедить дать зелье лечения (Убеждение, КС 12)",
+            "check_skill": "persuasion",
+            "check_dc": 12,
+            "success_node": "reward",
+            "failure_node": "refuse"
+          },
+          {"text": "Уйти", "effect": "end"}
+        ]
+      },
+      {
+        "id": "about",
+        "text": "«Я староста этой деревни. Мы живём тихо, пока гоблины не выходят на тропу.»",
+        "options": [
+          {"text": "Назад", "next_node": "start"}
+        ]
+      },
+      {
+        "id": "problem",
+        "text": "«Патруль гоблинов стоит у восточной тропы. Если вы их прогоните, деревня вздохнёт спокойно.»",
+        "options": [
+          {
+            "text": "Мы поможем.",
+            "next_node": "thanks",
+            "effect": "start_encounter",
+            "effect_value": "goblin_patrol"
+          },
+          {"text": "Назад", "next_node": "start"}
+        ]
+      },
+      {
+        "id": "thanks",
+        "text": "«Да хранят вас боги. Идите на восток — и будьте осторожны.»",
+        "options": [
+          {"text": "Уйти", "effect": "end"}
+        ]
+      },
+      {
+        "id": "reward",
+        "text": "Староста колеблется, затем достаёт склянку. «Возьмите. Только не тратьте зря.»",
+        "options": [
+          {
+            "text": "Спасибо",
+            "effect": "give_item",
+            "effect_value": "potion_of_healing",
+            "effect_quantity": 1
+          }
+        ]
+      },
+      {
+        "id": "refuse",
+        "text": "«Нет, у нас самих мало. Сначала докажите, что вы не болтуны.»",
+        "options": [
+          {"text": "Назад", "next_node": "start"}
+        ]
+      }
+    ]
+  }
+]

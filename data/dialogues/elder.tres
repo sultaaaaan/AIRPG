@@ -1,0 +1,103 @@
+[gd_resource type="Resource" script_class="DialogueDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/dialogues/dialogue_node.gd" id="1_p0mfv"]
+[ext_resource type="Script" path="res://scripts/dialogues/dialogue_option.gd" id="2_07ovm"]
+[ext_resource type="Script" path="res://scripts/dialogues/dialogue_definition.gd" id="3_tsfxd"]
+
+[sub_resource type="Resource" id="Resource_tiwn7"]
+script = ExtResource("2_07ovm")
+text = "Кто вы?"
+next_node = &"about"
+
+[sub_resource type="Resource" id="Resource_60asd"]
+script = ExtResource("2_07ovm")
+text = "Что случилось?"
+next_node = &"problem"
+
+[sub_resource type="Resource" id="Resource_21lde"]
+script = ExtResource("2_07ovm")
+text = "Убедить дать зелье лечения (Убеждение, КС 12)"
+check_skill = &"persuasion"
+check_dc = 12
+success_node = &"reward"
+failure_node = &"refuse"
+
+[sub_resource type="Resource" id="Resource_0psic"]
+script = ExtResource("2_07ovm")
+text = "Уйти"
+effect = &"end"
+
+[sub_resource type="Resource" id="Resource_elrb8"]
+script = ExtResource("1_p0mfv")
+id = &"start"
+text = "Староста смотрит на вас с надеждой. «Путники? Хорошо, что вы пришли. Гоблины снова шалят у восточной тропы.»"
+options = Array[ExtResource("2_07ovm")]([SubResource("Resource_tiwn7"), SubResource("Resource_60asd"), SubResource("Resource_21lde"), SubResource("Resource_0psic")])
+
+[sub_resource type="Resource" id="Resource_r3rlb"]
+script = ExtResource("2_07ovm")
+text = "Назад"
+next_node = &"start"
+
+[sub_resource type="Resource" id="Resource_ucttt"]
+script = ExtResource("1_p0mfv")
+id = &"about"
+text = "«Я староста этой деревни. Мы живём тихо, пока гоблины не выходят на тропу.»"
+options = Array[ExtResource("2_07ovm")]([SubResource("Resource_r3rlb")])
+
+[sub_resource type="Resource" id="Resource_4p4vs"]
+script = ExtResource("2_07ovm")
+text = "Мы поможем."
+next_node = &"thanks"
+effect = &"start_encounter"
+effect_value = "goblin_patrol"
+
+[sub_resource type="Resource" id="Resource_it2ub"]
+script = ExtResource("2_07ovm")
+text = "Назад"
+next_node = &"start"
+
+[sub_resource type="Resource" id="Resource_wmnha"]
+script = ExtResource("1_p0mfv")
+id = &"problem"
+text = "«Патруль гоблинов стоит у восточной тропы. Если вы их прогоните, деревня вздохнёт спокойно.»"
+options = Array[ExtResource("2_07ovm")]([SubResource("Resource_4p4vs"), SubResource("Resource_it2ub")])
+
+[sub_resource type="Resource" id="Resource_pk5fu"]
+script = ExtResource("2_07ovm")
+text = "Уйти"
+effect = &"end"
+
+[sub_resource type="Resource" id="Resource_5xbdo"]
+script = ExtResource("1_p0mfv")
+id = &"thanks"
+text = "«Да хранят вас боги. Идите на восток — и будьте осторожны.»"
+options = Array[ExtResource("2_07ovm")]([SubResource("Resource_pk5fu")])
+
+[sub_resource type="Resource" id="Resource_ax8fa"]
+script = ExtResource("2_07ovm")
+text = "Спасибо"
+effect = &"give_item"
+effect_value = "potion_of_healing"
+
+[sub_resource type="Resource" id="Resource_yyad7"]
+script = ExtResource("1_p0mfv")
+id = &"reward"
+text = "Староста колеблется, затем достаёт склянку. «Возьмите. Только не тратьте зря.»"
+options = Array[ExtResource("2_07ovm")]([SubResource("Resource_ax8fa")])
+
+[sub_resource type="Resource" id="Resource_xcvmf"]
+script = ExtResource("2_07ovm")
+text = "Назад"
+next_node = &"start"
+
+[sub_resource type="Resource" id="Resource_o076y"]
+script = ExtResource("1_p0mfv")
+id = &"refuse"
+text = "«Нет, у нас самих мало. Сначала докажите, что вы не болтуны.»"
+options = Array[ExtResource("2_07ovm")]([SubResource("Resource_xcvmf")])
+
+[resource]
+script = ExtResource("3_tsfxd")
+id = &"elder"
+display_name = "Староста"
+nodes = Array[ExtResource("1_p0mfv")]([SubResource("Resource_elrb8"), SubResource("Resource_ucttt"), SubResource("Resource_wmnha"), SubResource("Resource_5xbdo"), SubResource("Resource_yyad7"), SubResource("Resource_o076y")])

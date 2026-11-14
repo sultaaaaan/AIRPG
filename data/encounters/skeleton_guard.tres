@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="EncounterDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/encounters/encounter_definition.gd" id="1_u538k"]
+[ext_resource type="Script" path="res://scripts/encounters/encounter_spawn.gd" id="2_hryaw"]
+
+[sub_resource type="Resource" id="Resource_kkdfa"]
+script = ExtResource("2_hryaw")
+monster_id = &"skeleton"
+offset = Vector3(-1, 0, 0)
+
+[sub_resource type="Resource" id="Resource_ao01c"]
+script = ExtResource("2_hryaw")
+monster_id = &"skeleton"
+offset = Vector3(1, 0, 0)
+
+[resource]
+script = ExtResource("1_u538k")
+id = &"skeleton_guard"
+display_name = "Стража скелетов"
+description = "Два скелета стоят у старой дороги. Ждут приказа мастера."
+position = Vector3(-12, 0, -12)
+spawns = Array[ExtResource("2_hryaw")]([SubResource("Resource_kkdfa"), SubResource("Resource_ao01c")])

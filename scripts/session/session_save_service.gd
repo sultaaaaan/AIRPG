@@ -94,6 +94,8 @@ func _build_snapshot(game: Node) -> Dictionary:
 		world["dropped_items"] = game.export_dropped_items()
 	if game.has_method("export_static_pickups"):
 		world["static_pickups"] = game.export_static_pickups()
+	if game.encounter_service != null:
+		world["encounters"] = game.encounter_service.export_state()
 	for node in get_tree().get_nodes_in_group("loot_chests"):
 		if node is LootChest:
 			world["chests"][str(node.name)] = node.export_state()
@@ -131,6 +133,11 @@ func _apply_snapshot(game: Node, data: Dictionary) -> Dictionary:
 	var spawned: Variant = world_data.get("spawned", [])
 	if game.world_master != null and spawned is Array:
 		game.world_master.restore_spawned(spawned)
+
+	if game.encounter_service != null:
+		var encounter_state: Variant = world_data.get("encounters", {})
+		if encounter_state is Dictionary:
+			game.encounter_service.restore_state(encounter_state)
 
 	var drops: Variant = world_data.get("dropped_items", [])
 	if game.has_method("restore_dropped_items") and drops is Array:
