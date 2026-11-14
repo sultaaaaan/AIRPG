@@ -1516,20 +1516,25 @@ func _smoke_summons() -> void:
 	_expect(gem.summon.random_table.size(), 4, "summon: elemental gem has four variants")
 	_expect(gem.summon.max_active, 1, "summon: elemental gem active limit")
 	_expect(gem.use != null and gem.use.consumes, true, "summon: elemental gem is consumed")
+	var air_fly := 0
+	for entry in gem.summon.random_table:
+		if str(entry.get("name", "")) == "Воздушный элементаль":
+			air_fly = int(entry.get("fly_speed_ft", 0))
+	_expect(air_fly, 90, "summon: air elemental has a fly speed")
 
 
 ## Figurine of Wondrous Power: nine reusable dawn-recharge summon items.
 func _smoke_figurines() -> void:
 	var expected := [
-		{"id": &"figurine_of_wondrous_power_bronze_griffon", "hp": 59, "ac": 12, "dice": "2d6", "duration": 21600.0, "count": 1},
-		{"id": &"figurine_of_wondrous_power_ebony_fly", "hp": 19, "ac": 11, "dice": "1d6", "duration": 43200.0, "count": 1},
-		{"id": &"figurine_of_wondrous_power_golden_lions", "hp": 26, "ac": 12, "dice": "1d8", "duration": 3600.0, "count": 2},
-		{"id": &"figurine_of_wondrous_power_ivory_goats", "hp": 39, "ac": 11, "dice": "1d8", "duration": 10800.0, "count": 1},
-		{"id": &"figurine_of_wondrous_power_marble_elephant", "hp": 76, "ac": 12, "dice": "3d8", "duration": 86400.0, "count": 1},
-		{"id": &"figurine_of_wondrous_power_obsidian_steed", "hp": 68, "ac": 13, "dice": "2d8", "duration": 86400.0, "count": 1},
-		{"id": &"figurine_of_wondrous_power_onyx_dog", "hp": 5, "ac": 12, "dice": "1d6", "duration": 21600.0, "count": 1},
-		{"id": &"figurine_of_wondrous_power_serpentine_owl", "hp": 19, "ac": 12, "dice": "2d6", "duration": 28800.0, "count": 1},
-		{"id": &"figurine_of_wondrous_power_silver_raven", "hp": 1, "ac": 12, "dice": "", "duration": 43200.0, "count": 1},
+		{"id": &"figurine_of_wondrous_power_bronze_griffon", "hp": 59, "ac": 12, "dice": "2d6", "duration": 21600.0, "count": 1, "fly": 80},
+		{"id": &"figurine_of_wondrous_power_ebony_fly", "hp": 19, "ac": 11, "dice": "1d6", "duration": 43200.0, "count": 1, "fly": 60},
+		{"id": &"figurine_of_wondrous_power_golden_lions", "hp": 26, "ac": 12, "dice": "1d8", "duration": 3600.0, "count": 2, "fly": 0},
+		{"id": &"figurine_of_wondrous_power_ivory_goats", "hp": 39, "ac": 11, "dice": "1d8", "duration": 10800.0, "count": 1, "fly": 0},
+		{"id": &"figurine_of_wondrous_power_marble_elephant", "hp": 76, "ac": 12, "dice": "3d8", "duration": 86400.0, "count": 1, "fly": 0},
+		{"id": &"figurine_of_wondrous_power_obsidian_steed", "hp": 68, "ac": 13, "dice": "2d8", "duration": 86400.0, "count": 1, "fly": 90},
+		{"id": &"figurine_of_wondrous_power_onyx_dog", "hp": 5, "ac": 12, "dice": "1d6", "duration": 21600.0, "count": 1, "fly": 0},
+		{"id": &"figurine_of_wondrous_power_serpentine_owl", "hp": 19, "ac": 12, "dice": "2d6", "duration": 28800.0, "count": 1, "fly": 60},
+		{"id": &"figurine_of_wondrous_power_silver_raven", "hp": 1, "ac": 12, "dice": "", "duration": 43200.0, "count": 1, "fly": 50},
 	]
 	for record in expected:
 		var item_id: StringName = record["id"]
@@ -1572,6 +1577,11 @@ func _smoke_figurines() -> void:
 			str(definition.summon.stats.get("damage_dice", "")),
 			str(record["dice"]),
 			"figurine: %s damage" % item_id
+		)
+		_expect(
+			int(definition.summon.stats.get("fly_speed_ft", 0)),
+			int(record["fly"]),
+			"figurine: %s fly speed" % item_id
 		)
 	_expect(expected.size(), 9, "figurines: nine SRD figurines")
 

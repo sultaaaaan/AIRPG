@@ -26,11 +26,12 @@ stats = {
 "damage_bonus": 1.0,
 "damage_dice": "",
 "damage_type": "piercing",
+"fly_speed_ft": 50.0,
 "initiative_bonus": 2.0,
 "level": 1.0,
 "max_hp": 1.0,
 "reach_ft": 5.0,
-"speed_ft": 50.0
+"speed_ft": 10.0
 }
 
 [sub_resource type="Resource" id="Resource_l0wx2"]
@@ -43,7 +44,7 @@ script = ExtResource("4_cm2jx")
 id = &"figurine_of_wondrous_power_silver_raven"
 display_name = "Серебряный ворон (фигурка)"
 display_name_en = "Figurine of Wondrous Power (Silver Raven)"
-description = "Действием фигурка превращается в серебряного ворона — союзника на 12 часов. Полёт пока не моделируется: ворон передвигается по земле со скоростью полёта. Заклинание Animal Messenger не механизировано. Фигурка не расходуется; один заряд восстанавливается на рассвете (в SRD — перезарядка 2 дня). Настройка не требуется."
+description = "Действием фигурка превращается в серебряного ворона — союзника на 12 часов; ворон летает и парит над землёй. Заклинание Animal Messenger не механизировано. Фигурка не расходуется; один заряд восстанавливается на рассвете (в SRD — перезарядка 2 дня). Настройка не требуется."
 category = 3
 subcategory = &"wondrous"
 tags = Array[StringName]([&"magical"])

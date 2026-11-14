@@ -64,6 +64,16 @@ func _ready() -> void:
 		_expect(griffon.duration_sec, 21600.0, "bronze griffon duration")
 		_expect(griffon.faction, Creature.Faction.PLAYERS, "bronze griffon is an ally")
 		_expect(griffon.get_owner_creature(), local, "bronze griffon resolves its owner")
+		_expect(griffon.has_flight(), true, "bronze griffon has innate flight")
+		_expect(griffon.flight_speed_ft(), 80, "bronze griffon fly speed")
+		var start_y := griffon.global_position.y
+		for _frame in 30:
+			await get_tree().physics_frame
+		_expect(
+			griffon.global_position.y > start_y + 0.6,
+			true,
+			"bronze griffon hovers above the floor"
+		)
 	_expect(local.inventory.get_item_count(griffon_id), 1, "figurine is not consumed")
 	_expect(griffon_instance.charges, 0, "use spends the dawn charge")
 
@@ -112,6 +122,7 @@ func _ready() -> void:
 		_expect(lion.armor_class, 12, "golden lion AC")
 		_expect(lion.damage_dice, "1d8", "golden lion damage")
 		_expect(lion.display_name, "Золотой лев", "golden lion name")
+		_expect(lion.has_flight(), false, "golden lion stays on the ground")
 	_expect(local.inventory.get_item_count(lions_id), 1, "golden lions figurine is not consumed")
 	_expect(lions_instance.charges, 0, "one charge covers the whole pair")
 

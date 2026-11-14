@@ -1080,6 +1080,15 @@ func is_flying() -> bool:
 	return profile != null and profile.fly_speed_ft > 0
 
 
+## Gaseous Form and other transformation profiles can raise the effective fly
+## speed without setting the timed `fly_speed_ft` status field.
+func flight_speed_ft() -> int:
+	var profile := transformation_profile()
+	if profile != null and profile.fly_speed_ft > 0:
+		return profile.fly_speed_ft
+	return super.flight_speed_ft()
+
+
 @rpc("any_peer", "call_local", "unreliable")
 func play_ability(ability_id: StringName) -> void:
 	if not _rpc_from_server() or not is_alive:

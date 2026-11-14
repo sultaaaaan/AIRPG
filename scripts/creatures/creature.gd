@@ -99,6 +99,10 @@ var invisible_break_on_damage: bool = false
 ## Flight status: gravity is suspended and the player can ascend/descend.
 var flying_time: float = 0.0
 var fly_speed_ft: int = 0
+## Innate fly speed for winged or hovering creatures (griffons, owls, air
+## elementals). Unlike `flying_time`, this is a statblock property and does not
+## expire; it arrives with the spawn payload on every peer.
+var innate_fly_speed_ft: int = 0
 ## Charmed status. The source is only used server-side for targeting.
 var charmed_time: float = 0.0
 var charm_source: Creature = null
@@ -630,6 +634,18 @@ func is_invisible() -> bool:
 
 func is_flying() -> bool:
 	return flying_time > 0.0
+
+
+## True for both timed flight (spells, potions) and innate flight.
+func has_flight() -> bool:
+	return is_flying() or innate_fly_speed_ft > 0
+
+
+## Best fly speed the creature currently has; 0 when it cannot fly.
+func flight_speed_ft() -> int:
+	if is_flying():
+		return fly_speed_ft if fly_speed_ft > 0 else speed_ft
+	return innate_fly_speed_ft
 
 
 func is_transformed() -> bool:

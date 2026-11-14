@@ -12,6 +12,10 @@ extends Creature
 
 const GRAVITY: float = 20.0
 const SYNC_RATE: float = 15.0
+## Altitude above the floor that flying summons keep while idle or moving.
+const HOVER_HEIGHT: float = 1.6
+const HOVER_RESPONSE: float = 4.0
+const FLIGHT_ACCELERATION: float = 12.0
 
 ## Runtime identity, filled from the spawn payload before the node enters tree.
 var owner_name: String = ""
@@ -71,9 +75,10 @@ func setup_from_payload(data: Dictionary) -> void:
 	max_hp = maxi(1, int(stats.get("max_hp", 10)))
 	armor_class = maxi(1, int(stats.get("armor_class", 10)))
 	speed_ft = maxi(0, int(stats.get("speed_ft", 30)))
+	innate_fly_speed_ft = maxi(0, int(stats.get("fly_speed_ft", 0)))
 	level = maxi(1, int(stats.get("level", 1)))
 	initiative_bonus = int(stats.get("initiative_bonus", 0))
-	move_speed = maxf(0.5, float(speed_ft) * 0.2)
+	move_speed = maxf(0.5, float(maxi(speed_ft, innate_fly_speed_ft)) * 0.2)
 
 	attack_bonus = int(stats.get("attack_bonus", 0))
 	damage_dice = str(stats.get("damage_dice", "1d6"))
@@ -161,7 +166,10 @@ func _physics_process(delta: float) -> void:
 	# Movement inside combat happens inside take_combat_turn().
 	if in_combat:
 		return
-	_apply_gravity(delta)
+	if has_flight():
+		_maintain_altitude(delta)
+	else:
+		_apply_gravity(delta)
 	_follow_owner(delta)
 	move_and_slide()
 	_sync_tick(delta)
@@ -220,7 +228,10 @@ func _move_into_range(target: Creature) -> void:
 		velocity.z = direction.z * move_speed
 		_face_towards(target.global_position, get_physics_process_delta_time())
 		var before := global_position
-		_apply_gravity(get_physics_process_delta_time())
+		if has_flight():
+			_maintain_altitude(get_physics_process_delta_time())
+		else:
+			_apply_gravity(get_physics_process_delta_time())
 		move_and_slide()
 		var moved := _flat_distance(before)
 		spend_movement(moved)
@@ -343,6 +354,35 @@ func _apply_gravity(delta: float) -> void:
 		velocity.y = 0.0
 
 
+## Keeps a flying summon at HOVER_HEIGHT above the world geometry. The server
+## raycasts down so crates and future raised ground work without extra data.
+func _maintain_altitude(delta: float) -> void:
+	var target := _ground_height() + HOVER_HEIGHT
+	var desired := clampf(
+		(target - global_position.y) * HOVER_RESPONSE,
+		-move_speed * 0.8,
+		move_speed * 0.8
+	)
+	velocity.y = move_toward(velocity.y, desired, FLIGHT_ACCELERATION * delta)
+
+
+func _ground_height() -> float:
+	var space := get_world_3d().direct_space_state
+	if space == null:
+		return _spawn_position.y
+	var query := PhysicsRayQueryParameters3D.create(
+		global_position + Vector3.UP * 0.1,
+		global_position + Vector3.DOWN * 100.0
+	)
+	query.collision_mask = 1
+	query.exclude = [get_rid()]
+	var hit := space.intersect_ray(query)
+	if hit.is_empty():
+		return _spawn_position.y
+	var point: Vector3 = hit.get("position", global_position)
+	return point.y
+
+
 func _flat_distance(point: Vector3) -> float:
 	return Vector2(global_position.x, global_position.z).distance_to(Vector2(point.x, point.z))
 
@@ -398,7 +438,10 @@ func _remote_tick(delta: float) -> void:
 		return
 	_time_since_sync += delta
 	var predicted := _remote_position
-	predicted.y = global_position.y
+	# Ground creatures keep their local height so step interpolation never digs
+	# into the floor; flyers must interpolate vertically to look airborne.
+	if not has_flight():
+		predicted.y = global_position.y
 	var weight := minf(1.0, remote_smoothing * delta)
 	global_position = global_position.lerp(predicted, weight)
 	rotation.y = lerp_angle(rotation.y, _remote_yaw, weight)

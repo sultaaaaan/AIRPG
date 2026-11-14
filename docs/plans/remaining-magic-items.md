@@ -296,7 +296,8 @@ godot --headless --path . res://tools/UiSmoke.tscn
   Ring of Invisibility, Cloak of Invisibility и Potion of Invisibility.
 - ✅ **Полёт.** `effect: flight` с `duration` и `speed_ft`; гравитация
   отключается, Space поднимает, Shift опускает. Работает у Potion of Flying,
-  Winged Boots, Wings of Flying и Broom of Flying.
+  Winged Boots, Wings of Flying и Broom of Flying. Летающие призывы используют
+  врождённый `fly_speed_ft` в статблоке и парят над землёй.
 - ✅ **Заклинания и очарование.** `effect: spell` + `SpellEffectCatalog`;
   `condition: charmed` не даёт очарованному выбирать очаровавшего целью.
   Работает у Staff of Charming, Rod of Rulership и Potion of Animal Friendship.

@@ -26,11 +26,12 @@ stats = {
 "damage_bonus": 1.0,
 "damage_dice": "2d6",
 "damage_type": "slashing",
+"fly_speed_ft": 60.0,
 "initiative_bonus": 1.0,
 "level": 2.0,
 "max_hp": 19.0,
 "reach_ft": 5.0,
-"speed_ft": 60.0
+"speed_ft": 5.0
 }
 
 [sub_resource type="Resource" id="Resource_qnbdv"]
@@ -43,7 +44,7 @@ script = ExtResource("4_llc1r")
 id = &"figurine_of_wondrous_power_serpentine_owl"
 display_name = "Змеиная сова (фигурка)"
 display_name_en = "Figurine of Wondrous Power (Serpentine Owl)"
-description = "Действием фигурка превращается в гигантскую сову — союзника на 8 часов. Полёт пока не моделируется: сова передвигается по земле со скоростью полёта. Ночное зрение и мысленная связь не механизированы. Фигурка не расходуется; один заряд восстанавливается на рассвете (в SRD — перезарядка 2 дня). Настройка не требуется."
+description = "Действием фигурка превращается в гигантскую сову — союзника на 8 часов; сова летает и парит над землёй. Ночное зрение и мысленная связь не механизированы. Фигурка не расходуется; один заряд восстанавливается на рассвете (в SRD — перезарядка 2 дня). Настройка не требуется."
 category = 3
 subcategory = &"wondrous"
 tags = Array[StringName]([&"magical"])

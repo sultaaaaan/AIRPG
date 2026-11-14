@@ -26,11 +26,12 @@ stats = {
 "damage_bonus": 4.0,
 "damage_dice": "2d6",
 "damage_type": "slashing",
+"fly_speed_ft": 80.0,
 "initiative_bonus": 2.0,
 "level": 3.0,
 "max_hp": 59.0,
 "reach_ft": 5.0,
-"speed_ft": 80.0
+"speed_ft": 30.0
 }
 
 [sub_resource type="Resource" id="Resource_w1h0o"]
@@ -43,7 +44,7 @@ script = ExtResource("4_cr2xi")
 id = &"figurine_of_wondrous_power_bronze_griffon"
 display_name = "Бронзовый грифон (фигурка)"
 display_name_en = "Figurine of Wondrous Power (Bronze Griffon)"
-description = "Действием фигурка превращается в бронзового грифона — союзника на 6 часов; он атакует ближайшего врага. Полёт пока не моделируется: грифон передвигается по земле со скоростью полёта. Фигурка не расходуется; один заряд восстанавливается на рассвете (в SRD — перезарядка 5 дней). Настройка не требуется."
+description = "Действием фигурка превращается в бронзового грифона — союзника на 6 часов; он летает, парит над землёй и атакует ближайшего врага. Фигурка не расходуется; один заряд восстанавливается на рассвете (в SRD — перезарядка 5 дней). Настройка не требуется."
 category = 3
 subcategory = &"wondrous"
 tags = Array[StringName]([&"magical"])

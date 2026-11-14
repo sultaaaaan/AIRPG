@@ -23,11 +23,12 @@ stats = {
 "damage_bonus": 5.0,
 "damage_dice": "2d8",
 "damage_type": "thunder",
+"fly_speed_ft": 90.0,
 "initiative_bonus": 5.0,
 "level": 5.0,
 "max_hp": 90.0,
 "reach_ft": 10.0,
-"speed_ft": 90.0
+"speed_ft": 10.0
 }
 random_table = Array[Dictionary]([{
 "armor_class": 15.0,
@@ -35,12 +36,13 @@ random_table = Array[Dictionary]([{
 "damage_bonus": 5.0,
 "damage_dice": "2d8",
 "damage_type": "thunder",
+"fly_speed_ft": 90.0,
 "initiative_bonus": 5.0,
 "level": 5.0,
 "max_hp": 90.0,
 "name": "Воздушный элементаль",
 "reach_ft": 10.0,
-"speed_ft": 90.0
+"speed_ft": 10.0
 }, {
 "armor_class": 14.0,
 "attack_bonus": 7.0,

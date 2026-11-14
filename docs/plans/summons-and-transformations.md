@@ -55,7 +55,9 @@
 - `spell`-алиасы через `SpellEffectCatalog`;
 - бонусные кости оружия;
 - пассивные `immunities`, `attacker_disadvantage`, `initiative_advantage`;
-- призыв союзников через `summon`-профиль: `staff_of_the_python`, `bag_of_tricks`.
+- призыв союзников через `summon`-профиль: `staff_of_the_python`, `bag_of_tricks`;
+- врождённый полёт призывов через `Creature.innate_fly_speed_ft` и
+  `fly_speed_ft` в статблоке: фигурки и воздушный элементаль парят над землёй.
 
 ### Чего ещё нет
 
