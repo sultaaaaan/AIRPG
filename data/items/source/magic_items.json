@@ -2091,7 +2091,7 @@
     "id": "staff_of_striking",
     "name": "Посох удара",
     "name_en": "Staff of Striking",
-    "description": "+3 к атаке и урону как боевой посох; 10 зарядов, можно тратить до 3 на +1d6 силой за заряд. Дополнительный урон пока не моделируется. Требует настройки.",
+    "description": "+3 к атаке и урону как боевой посох; 10 зарядов, при попадании тратится до 3 зарядов, каждый добавляет +1d6 урона силой. Сейчас расходуется максимум доступных зарядов; выбора количества пока нет. Заряды восстанавливаются на рассвете. Требует настройки.",
     "category": "magic_item",
     "subcategory": "staff",
     "tags": ["magical"],
@@ -2118,6 +2118,11 @@
       "requires_attunement": true,
       "charges_max": 10,
       "recharge": "dawn",
+      "on_hit_trigger": "hit",
+      "on_hit_charge_cost": 1,
+      "on_hit_max_charges": 3,
+      "on_hit_charge_dice": "1d6",
+      "on_hit_charge_damage_type": "force",
       "bonuses": [
         { "stat": "attack", "value": 3 },
         { "stat": "damage", "value": 3 }
@@ -2319,7 +2324,7 @@
     "id": "staff_of_withering",
     "name": "Посох увядания",
     "name_en": "Staff of Withering",
-    "description": "Можно бить как боевой посох; 3 заряда, при попадании +2d10 некротического урона и помеха на проверки Силы и Телосложения. Дополнительный урон пока не моделируется. Требует настройки.",
+    "description": "Можно бить как боевой посох; 3 заряда, при попадании можно потратить 1 заряд и нанести +2d10 некротического урона. Помеха на проверки Силы и Телосложения пока не моделируется. Требует настройки.",
     "category": "magic_item",
     "subcategory": "staff",
     "tags": ["magical"],
@@ -2346,6 +2351,12 @@
       "requires_attunement": true,
       "charges_max": 3,
       "recharge": "dawn",
+      "on_hit_trigger": "hit",
+      "on_hit_charge_cost": 1,
+      "on_hit_max_charges": 1,
+      "on_hit_effects": [
+        { "type": "damage", "dice": "2d10", "damage_type": "necrotic" }
+      ],
       "bonuses": []
     }
   },

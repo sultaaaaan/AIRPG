@@ -19,6 +19,8 @@ const KNOWN_CONDITIONS := [
 	&"poisoned", &"restrained", &"paralyzed", &"stunned",
 ]
 
+const KNOWN_ON_HIT_TRIGGERS := [&"hit", &"crit"]
+
 @export var requires_attunement: bool = false
 @export var attunement_by: Array[StringName] = []
 @export var charges_max: int = 0
@@ -39,6 +41,17 @@ const KNOWN_CONDITIONS := [
 @export var attacker_disadvantage: bool = false
 @export var initiative_advantage: bool = false
 @export var activated_effects: Array[Dictionary] = []
+## Effects applied when an attack with this item hits. Use `apply_to: "self"`
+## for effects that belong to the wielder (Sword of Life Stealing).
+@export var on_hit_effects: Array[Dictionary] = []
+## `hit` (default) or `crit`; `crit` means a natural 20 on the attack die.
+@export var on_hit_trigger: StringName = &"hit"
+## Charges spent on a successful hit. `on_hit_max_charges` allows spending
+## several at once; each spent charge adds one `on_hit_charge_dice` roll.
+@export var on_hit_charge_cost: int = 0
+@export var on_hit_max_charges: int = 0
+@export var on_hit_charge_dice: String = ""
+@export var on_hit_charge_damage_type: StringName = &""
 
 
 func validate() -> PackedStringArray:
@@ -66,4 +79,27 @@ func validate() -> PackedStringArray:
 	for condition in immunities:
 		if condition not in KNOWN_CONDITIONS:
 			problems.append("magic.immunities has unknown condition '%s'" % condition)
+	if on_hit_trigger not in KNOWN_ON_HIT_TRIGGERS:
+		problems.append("magic.on_hit_trigger must be 'hit' or 'crit'")
+	if on_hit_charge_cost < 0:
+		problems.append("magic.on_hit_charge_cost cannot be negative")
+	if on_hit_max_charges < 0:
+		problems.append("magic.on_hit_max_charges cannot be negative")
+	if on_hit_charge_cost > 0 and on_hit_max_charges > 0 \
+			and on_hit_max_charges < on_hit_charge_cost:
+		problems.append("magic.on_hit_max_charges must be at least the charge cost")
+	if not on_hit_charge_dice.is_empty():
+		var on_hit_parts := on_hit_charge_dice.split("d", false, 1)
+		if on_hit_parts.size() != 2 or int(on_hit_parts[0]) <= 0 or int(on_hit_parts[1]) <= 0:
+			problems.append("magic.on_hit_charge_dice must look like 1d6")
+	if on_hit_charge_damage_type != &"" \
+			and on_hit_charge_damage_type not in KNOWN_DAMAGE_TYPES:
+		problems.append("magic.on_hit_charge_damage_type is unknown")
+	for effect in on_hit_effects:
+		if not (effect is Dictionary) or str(effect.get("type", "")).is_empty():
+			problems.append("every on-hit effect needs a type")
+			break
+		var apply_to := str(effect.get("apply_to", ""))
+		if not apply_to.is_empty() and apply_to != "self":
+			problems.append("on-hit effect apply_to must be 'self' or empty")
 	return problems

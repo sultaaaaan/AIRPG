@@ -732,6 +732,69 @@ func _smoke_weapon_bonus_data() -> void:
 	_expect(&"fiend" in holy.magic.bonus_damage_vs, true, "holy avenger vs fiend")
 	_expect(holy.magic.bonus_damage_type, &"radiant", "holy avenger damage type")
 
+	var striking := ItemDatabase.find(&"staff_of_striking")
+	if striking == null or striking.magic == null:
+		_fail("staff of striking definition is missing")
+	else:
+		_expect(striking.magic.on_hit_trigger, &"hit", "staff of striking trigger")
+		_expect(striking.magic.on_hit_charge_dice, "1d6", "staff of striking charge dice")
+		_expect(striking.magic.on_hit_max_charges, 3, "staff of striking max charges")
+		_expect(
+			striking.magic.on_hit_charge_damage_type,
+			&"force",
+			"staff of striking damage type"
+		)
+
+	var withering := ItemDatabase.find(&"staff_of_withering")
+	if withering == null or withering.magic == null:
+		_fail("staff of withering definition is missing")
+	else:
+		_expect(withering.magic.on_hit_effects.size(), 1, "staff of withering has one effect")
+		if withering.magic.on_hit_effects.size() == 1:
+			var wither_effect := withering.magic.on_hit_effects[0]
+			_expect(str(wither_effect.get("dice", "")), "2d10", "staff of withering dice")
+			_expect(
+				StringName(str(wither_effect.get("damage_type", ""))),
+				&"necrotic",
+				"staff of withering damage type"
+			)
+
+	var life_stealing := ItemDatabase.find(&"sword_of_life_stealing")
+	if life_stealing == null or life_stealing.magic == null:
+		_fail("sword of life stealing definition is missing")
+	else:
+		_expect(life_stealing.magic.on_hit_trigger, &"crit", "life stealing triggers on crit")
+		_expect(life_stealing.magic.on_hit_effects.size(), 2, "life stealing has damage and temp HP")
+		if life_stealing.magic.on_hit_effects.size() == 2:
+			_expect(
+				int(life_stealing.magic.on_hit_effects[0].get("bonus", 0)),
+				15,
+				"life stealing bonus damage"
+			)
+			_expect(
+				int(life_stealing.magic.on_hit_effects[1].get("amount", 0)),
+				15,
+				"life stealing temp HP"
+			)
+			_expect(
+				str(life_stealing.magic.on_hit_effects[1].get("apply_to", "")),
+				"self",
+				"life stealing temp HP hits the user"
+			)
+
+	var sharpness := ItemDatabase.find(&"sword_of_sharpness")
+	if sharpness == null or sharpness.magic == null:
+		_fail("sword of sharpness definition is missing")
+	else:
+		_expect(sharpness.magic.on_hit_trigger, &"crit", "sharpness triggers on crit")
+		_expect(sharpness.magic.on_hit_effects.size(), 1, "sharpness has one effect")
+		if sharpness.magic.on_hit_effects.size() == 1:
+			_expect(
+				int(sharpness.magic.on_hit_effects[0].get("bonus", 0)),
+				14,
+				"sharpness bonus damage"
+			)
+
 
 ## Equipment slots store uids and enforce slot, proficiency and two-hand rules.
 func _smoke_equipment() -> void:

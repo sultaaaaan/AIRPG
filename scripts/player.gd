@@ -1978,16 +1978,24 @@ func perform_attack(target: Creature) -> void:
 		if bonus_damage > 0:
 			bonus_damage = target.modify_incoming_damage(bonus_damage, weapon_bonus_damage_type())
 			damage += bonus_damage
+	# Charged weapon properties (Staff of Striking/Withering, Sword of Life
+	# Stealing/Sharpness) add damage and may apply self-buffs such as temp HP.
+	var on_hit := _apply_weapon_on_hit(target, natural == 20, critical)
+	damage += int(on_hit.get("damage", 0))
 	target.receive_damage.rpc(damage)
 	if critical and target is PlayerCharacter:
 		(target as PlayerCharacter).server_wear_armor(1)
 	var smite_note := " (кара +%d)" % smite_damage if smite_damage > 0 else ""
-	_notify_attacker("%s%s «%s»: %d урона%s." % [
+	var on_hit_note := str(on_hit.get("note", ""))
+	if on_hit_note.is_empty():
+		on_hit_note = "."
+	_notify_attacker("%s%s «%s»: %d урона%s%s" % [
 		prefix,
 		"Критическое попадание по" if critical else "Попадание по",
 		target.get_display_name(),
 		damage,
 		smite_note,
+		on_hit_note,
 	], true)
 
 
@@ -2213,6 +2221,96 @@ func weapon_bonus_damage_type() -> StringName:
 	if magic.bonus_damage_type != &"":
 		return magic.bonus_damage_type
 	return StringName(str(weapon.get("damage_type", "")))
+
+
+## Server-side charged weapon properties. Called after a confirmed hit, before
+## the final damage packet. Returns extra damage already reduced by the target's
+## resistances and a log suffix. Damage effects are folded into the main hit;
+## non-damage effects (temp HP, conditions) go through ItemEffectResolver.
+func _apply_weapon_on_hit(
+	target: Creature, natural_crit: bool, critical: bool
+) -> Dictionary:
+	var empty := {"damage": 0, "note": ""}
+	if polymorph_beast() != null or target == null or not target.is_alive:
+		return empty
+	var definition := equipment.equipped_def(ItemTypes.Slot.MAIN_HAND, inventory)
+	if definition == null or definition.magic == null:
+		return empty
+	var magic := definition.magic
+	if magic.on_hit_trigger == &"crit" and not natural_crit:
+		return empty
+	var has_payload := not magic.on_hit_effects.is_empty() \
+		or not magic.on_hit_charge_dice.is_empty()
+	if not has_payload:
+		return empty
+
+	var instance := equipment.equipped_instance(ItemTypes.Slot.MAIN_HAND, inventory)
+	var spent := 0
+	if magic.on_hit_charge_cost > 0:
+		if instance == null or instance.charges < magic.on_hit_charge_cost:
+			return empty
+		var max_spend := magic.on_hit_max_charges
+		if max_spend < magic.on_hit_charge_cost:
+			max_spend = magic.on_hit_charge_cost
+		spent = mini(max_spend, instance.charges)
+		instance.charges = maxi(0, instance.charges - spent)
+		_broadcast_inventory()
+
+	var extra := 0
+	if spent > 0 and not magic.on_hit_charge_dice.is_empty():
+		var rolls := spent * (2 if critical else 1)
+		var charge_damage := 0
+		for _index in rolls:
+			charge_damage += _roll_dice_text(magic.on_hit_charge_dice)
+		var charge_type := magic.on_hit_charge_damage_type
+		if charge_type == &"":
+			charge_type = StringName(str(weapon.get("damage_type", "")))
+		extra += target.modify_incoming_damage(charge_damage, charge_type)
+
+	var deferred: Array[Dictionary] = []
+	for raw in magic.on_hit_effects:
+		if not (raw is Dictionary):
+			continue
+		var effect: Dictionary = raw
+		var effect_type := StringName(str(effect.get("type", "")))
+		if effect_type == &"damage" and str(effect.get("apply_to", "")) != "self":
+			var amount := _roll_effect_damage(effect, critical)
+			if amount <= 0:
+				continue
+			var damage_type := StringName(str(effect.get("damage_type", "")))
+			if damage_type == &"":
+				damage_type = StringName(str(weapon.get("damage_type", "")))
+			extra += target.modify_incoming_damage(amount, damage_type)
+		else:
+			deferred.append(effect)
+
+	var effect_text := ""
+	if not deferred.is_empty():
+		var result := ItemEffectResolver.apply_effects(
+			definition.display_name, deferred, self, target, _rng
+		)
+		if bool(result.get("ok", false)):
+			effect_text = str(result.get("text", "")).strip_edges()
+			if effect_text.ends_with("."):
+				effect_text = effect_text.substr(0, effect_text.length() - 1)
+
+	var note := ""
+	if extra > 0:
+		note = " (свойство +%d)" % extra
+	if not effect_text.is_empty():
+		note += " " + effect_text
+	if not note.is_empty():
+		note += "."
+	return {"damage": extra, "note": note}
+
+
+func _roll_effect_damage(effect: Dictionary, critical: bool) -> int:
+	var total := maxi(0, int(effect.get("bonus", 0)))
+	var dice := str(effect.get("dice", ""))
+	if not dice.is_empty():
+		for _index in (2 if critical else 1):
+			total += _roll_dice_text(dice)
+	return total
 
 
 func _equipped_main_magic() -> MagicProfile:

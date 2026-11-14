@@ -9,6 +9,17 @@
 [sub_resource type="Resource" id="Resource_hpsty"]
 script = ExtResource("2_rtmlv")
 requires_attunement = true
+on_hit_effects = Array[Dictionary]([{
+"bonus": 15.0,
+"damage_type": "necrotic",
+"type": "damage"
+}, {
+"amount": 15.0,
+"apply_to": "self",
+"duration": 3600.0,
+"type": "temp_hp"
+}])
+on_hit_trigger = &"crit"
 
 [sub_resource type="Resource" id="Resource_8pupo"]
 script = ExtResource("3_vmxdg")
@@ -31,7 +42,7 @@ script = ExtResource("4_e5fgo")
 id = &"sword_of_life_stealing"
 display_name = "Меч похищения жизни"
 display_name_en = "Sword of Life Stealing (Longsword)"
-description = "При 20 на атаке +15 некротического урона и временные HP. Требует настройки. Механика пока не реализована."
+description = "При естественной 20 на атаке цель получает +15 некротического урона, а вы — 15 временных HP. Требует настройки."
 category = 0
 subcategory = &"martial_melee"
 tags = Array[StringName]([&"magical"])

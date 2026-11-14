@@ -235,6 +235,14 @@ func _magic(value: Dictionary, item_id: StringName) -> MagicProfile:
 	out.cursed = bool(value.get("cursed", false))
 	out.resistances = _string_name_array(value.get("resistances", []))
 	out.activated_effects = _dictionary_array(value.get("activated_effects", []))
+	out.on_hit_effects = _dictionary_array(value.get("on_hit_effects", []))
+	out.on_hit_trigger = StringName(str(value.get("on_hit_trigger", "hit")))
+	out.on_hit_charge_cost = int(value.get("on_hit_charge_cost", 0))
+	out.on_hit_max_charges = int(value.get("on_hit_max_charges", 0))
+	out.on_hit_charge_dice = str(value.get("on_hit_charge_dice", ""))
+	out.on_hit_charge_damage_type = StringName(
+		str(value.get("on_hit_charge_damage_type", ""))
+	)
 
 	var bonuses: Array[BonusEntry] = []
 	for raw in value.get("bonuses", []):

@@ -1602,7 +1602,7 @@
     "id": "sword_of_life_stealing",
     "name": "Меч похищения жизни",
     "name_en": "Sword of Life Stealing (Longsword)",
-    "description": "При 20 на атаке +15 некротического урона и временные HP. Требует настройки. Механика пока не реализована.",
+    "description": "При естественной 20 на атаке цель получает +15 некротического урона, а вы — 15 временных HP. Требует настройки.",
     "category": "weapon",
     "subcategory": "martial_melee",
     "tags": ["magical"],
@@ -1629,6 +1629,16 @@
       "requires_attunement": true,
       "charges_max": 0,
       "recharge": "none",
+      "on_hit_trigger": "crit",
+      "on_hit_effects": [
+        { "type": "damage", "bonus": 15, "damage_type": "necrotic" },
+        {
+          "type": "temp_hp",
+          "amount": 15,
+          "duration": 3600.0,
+          "apply_to": "self"
+        }
+      ],
       "bonuses": []
     }
   },
@@ -1671,7 +1681,7 @@
     "id": "sword_of_sharpness",
     "name": "Меч остроты",
     "name_en": "Sword of Sharpness (Longsword)",
-    "description": "При 20 на атаке +14 рубящего урона и 1 уровень истощения; по объектам максимизирует кости. Требует настройки. Механика пока не реализована.",
+    "description": "При естественной 20 на атаке цель получает +14 рубящего урона. Отсечение конечностей и истощение пока не моделируются. Требует настройки.",
     "category": "weapon",
     "subcategory": "martial_melee",
     "tags": ["magical"],
@@ -1698,6 +1708,10 @@
       "requires_attunement": true,
       "charges_max": 0,
       "recharge": "none",
+      "on_hit_trigger": "crit",
+      "on_hit_effects": [
+        { "type": "damage", "bonus": 14, "damage_type": "slashing" }
+      ],
       "bonuses": []
     }
   },

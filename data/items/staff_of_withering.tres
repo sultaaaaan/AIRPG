@@ -11,6 +11,13 @@ script = ExtResource("2_sb1eu")
 requires_attunement = true
 charges_max = 3
 recharge = 1
+on_hit_effects = Array[Dictionary]([{
+"damage_type": "necrotic",
+"dice": "2d10",
+"type": "damage"
+}])
+on_hit_charge_cost = 1
+on_hit_max_charges = 1
 
 [sub_resource type="Resource" id="Resource_n021u"]
 script = ExtResource("3_on4m8")
@@ -32,7 +39,7 @@ script = ExtResource("4_lo5iw")
 id = &"staff_of_withering"
 display_name = "Посох увядания"
 display_name_en = "Staff of Withering"
-description = "Можно бить как боевой посох; 3 заряда, при попадании +2d10 некротического урона и помеха на проверки Силы и Телосложения. Дополнительный урон пока не моделируется. Требует настройки."
+description = "Можно бить как боевой посох; 3 заряда, при попадании можно потратить 1 заряд и нанести +2d10 некротического урона. Помеха на проверки Силы и Телосложения пока не моделируется. Требует настройки."
 category = 3
 subcategory = &"staff"
 tags = Array[StringName]([&"magical"])

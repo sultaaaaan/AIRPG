@@ -749,6 +749,12 @@ data/items/*.tres                     # сгенерированные опре�
 - Бонусные кости оружия: `MagicProfile.bonus_damage_*` + `weapon_bonus_damage`.
   Поддерживаются `dice`, `type` и `vs` (вид существа); криты удваивают кости.
   Урон бонуса проходит сопротивление отдельно от базового урона оружия.
+- Срабатывания при попадании: `MagicProfile.on_hit_effects`,
+  `on_hit_trigger` (`hit`/`crit`), `on_hit_charge_cost` и
+  `on_hit_max_charges`. `PlayerCharacter._apply_weapon_on_hit` складывает
+  урон в основной пакет удара, тратит заряды и отправляет не-урон эффекты
+  (временные HP, состояния) через `ItemEffectResolver`. Работает у Staff of
+  Striking/Withering, Sword of Life Stealing и Sword of Sharpness.
 - Пассивные свойства: `MagicProfile.immunities`, `attacker_disadvantage`,
   `initiative_advantage`; `EquipmentState` собирает их с надетых и настроенных
   предметов. Инициатива с преимуществом учитывается CombatManager.

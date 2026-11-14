@@ -24,6 +24,10 @@ requires_attunement = true
 charges_max = 10
 recharge = 1
 bonuses = Array[ExtResource("1_pfoy1")]([SubResource("Resource_7xvnv"), SubResource("Resource_pe2oq")])
+on_hit_charge_cost = 1
+on_hit_max_charges = 3
+on_hit_charge_dice = "1d6"
+on_hit_charge_damage_type = &"force"
 
 [sub_resource type="Resource" id="Resource_gp0iw"]
 script = ExtResource("3_ukco8")
@@ -45,7 +49,7 @@ script = ExtResource("4_ih3a0")
 id = &"staff_of_striking"
 display_name = "Посох удара"
 display_name_en = "Staff of Striking"
-description = "+3 к атаке и урону как боевой посох; 10 зарядов, можно тратить до 3 на +1d6 силой за заряд. Дополнительный урон пока не моделируется. Требует настройки."
+description = "+3 к атаке и урону как боевой посох; 10 зарядов, при попадании тратится до 3 зарядов, каждый добавляет +1d6 урона силой. Сейчас расходуется максимум доступных зарядов; выбора количества пока нет. Заряды восстанавливаются на рассвете. Требует настройки."
 category = 3
 subcategory = &"staff"
 tags = Array[StringName]([&"magical"])

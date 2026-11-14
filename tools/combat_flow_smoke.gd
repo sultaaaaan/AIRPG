@@ -141,6 +141,69 @@ func _ready() -> void:
 		if local.weapon_bonus_damage_type() != &"fire":
 			_fail("Flame Tongue bonus damage type should be fire")
 
+		# Charged on-hit properties: spend a charge and fold extra damage into
+		# the hit; crit-only properties stay silent on a normal hit.
+		local.server_add_item(&"staff_of_withering", "Посох увядания", 1)
+		local.request_equip_slot(
+			_uid_for(local, &"staff_of_withering"), ItemCatalog.Slot.MAIN_HAND
+		)
+		await get_tree().process_frame
+		var withering := local.inventory.find_uid(_uid_for(local, &"staff_of_withering"))
+		if withering == null:
+			_fail("staff of withering should be in the inventory")
+		else:
+			withering.charges = 3
+			var wither_hit := local._apply_weapon_on_hit(skeleton, false, false)
+			var wither_damage := int(wither_hit.get("damage", 0))
+			if wither_damage < 2 or wither_damage > 20:
+				_fail("staff of withering should add 2d10 necrotic")
+			if withering.charges != 2:
+				_fail("staff of withering should spend one charge")
+			withering.charges = 0
+			if int(local._apply_weapon_on_hit(skeleton, false, false).get("damage", 0)) != 0:
+				_fail("staff of withering should not fire without charges")
+
+		local.server_add_item(&"staff_of_striking", "Посох удара", 1)
+		local.request_equip_slot(
+			_uid_for(local, &"staff_of_striking"), ItemCatalog.Slot.MAIN_HAND
+		)
+		await get_tree().process_frame
+		var striking := local.inventory.find_uid(_uid_for(local, &"staff_of_striking"))
+		if striking == null:
+			_fail("staff of striking should be in the inventory")
+		else:
+			striking.charges = 3
+			var strike_damage := int(
+				local._apply_weapon_on_hit(skeleton, false, false).get("damage", 0)
+			)
+			if strike_damage < 3 or strike_damage > 18:
+				_fail("staff of striking should add 1d6 per spent charge")
+			if striking.charges != 0:
+				_fail("staff of striking should spend up to three charges")
+
+		local.clear_temp_hp()
+		local.server_add_item(&"sword_of_life_stealing", "Меч похищения жизни", 1)
+		local.request_equip_slot(
+			_uid_for(local, &"sword_of_life_stealing"), ItemCatalog.Slot.MAIN_HAND
+		)
+		await get_tree().process_frame
+		var life_hit := local._apply_weapon_on_hit(skeleton, true, true)
+		if int(life_hit.get("damage", 0)) != 15:
+			_fail("Sword of Life Stealing should add 15 necrotic on a natural 20")
+		if local.temp_hp != 15:
+			_fail("Sword of Life Stealing should grant 15 temporary HP")
+		local.clear_temp_hp()
+		if int(local._apply_weapon_on_hit(skeleton, false, true).get("damage", 0)) != 0:
+			_fail("Sword of Life Stealing should not fire without a natural 20")
+
+		local.server_add_item(&"sword_of_sharpness", "Меч остроты", 1)
+		local.request_equip_slot(
+			_uid_for(local, &"sword_of_sharpness"), ItemCatalog.Slot.MAIN_HAND
+		)
+		await get_tree().process_frame
+		if int(local._apply_weapon_on_hit(skeleton, true, true).get("damage", 0)) != 14:
+			_fail("Sword of Sharpness should add 14 slashing on a natural 20")
+
 		skeleton.receive_damage(skeleton.max_hp + 100)
 		await get_tree().process_frame
 		await get_tree().process_frame

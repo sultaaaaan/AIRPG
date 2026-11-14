@@ -270,6 +270,11 @@
 - Магическое оружие может добавлять кости урона (`bonus_damage`), в том числе
   только против определённых видов существ. Криты удваивают эти кости. Работает
   у Flame Tongue, Frost Brand, Holy Avenger, Dragon/Giant Slayer и других.
+- Срабатывания при попадании (`magic.on_hit_*`): Staff of Striking тратит до
+  3 зарядов по +1d6 силой, Staff of Withering — 1 заряд за +2d10 некротического.
+  Sword of Life Stealing на естественной 20 добавляет +15 некротического и даёт
+  15 временных HP, Sword of Sharpness — +14 рубящего. Урон входит в тот же удар;
+  временные HP и состояния идут через `ItemEffectResolver`.
 - Пассивные свойства предметов: иммунитет к состояниям, помеха атакующим,
   преимущество на инициативу. Работает у Ring of Free Action, Cloak of
   Displacement, Stone of Good Luck, Sentinel Shield и Weapon of Warning.
