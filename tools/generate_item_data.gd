@@ -264,6 +264,9 @@ func _magic(value: Dictionary, item_id: StringName) -> MagicProfile:
 	out.regeneration_interval_sec = maxf(
 		0.0, float(value.get("regeneration_interval_sec", 0.0))
 	)
+	out.skill_bonuses = _skill_bonuses(value.get("skill_bonuses", {}))
+	out.skill_advantages = _string_name_array(value.get("skill_advantages", []))
+	out.death_save_floor = clampi(int(value.get("death_save_floor", 0)), 0, 20)
 
 	var bonuses: Array[BonusEntry] = []
 	for raw in value.get("bonuses", []):
@@ -277,6 +280,19 @@ func _magic(value: Dictionary, item_id: StringName) -> MagicProfile:
 		bonus.source = item_id if source.is_empty() else StringName(source)
 		bonuses.append(bonus)
 	out.bonuses = bonuses
+	return out
+
+
+## Flat skill bonuses live in a JSON object, e.g. {"sleight_of_hand": 5}.
+func _skill_bonuses(value: Variant) -> Dictionary:
+	var out := {}
+	if not (value is Dictionary):
+		return out
+	for raw_key in value:
+		var skill := StringName(str(raw_key))
+		var amount := int(value[raw_key])
+		if amount != 0:
+			out[skill] = amount
 	return out
 
 

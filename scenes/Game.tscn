@@ -16,6 +16,7 @@
 [ext_resource type="PackedScene" path="res://scenes/TrainingDummy.tscn" id="16_dummy"]
 [ext_resource type="Script" path="res://scripts/world/water_volume.gd" id="17_water"]
 [ext_resource type="Script" path="res://scripts/world/day_night_cycle.gd" id="18_daynight"]
+[ext_resource type="PackedScene" path="res://scenes/SkillChallenge.tscn" id="19_challenge"]
 
 [sub_resource type="Environment" id="Environment_main"]
 background_mode = 1
@@ -276,6 +277,46 @@ summons_path = NodePath("../Summons")
 
 [node name="TrainingDummy" parent="." instance=ExtResource("16_dummy")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, -16)
+
+[node name="ChallengePerception" parent="." instance=ExtResource("19_challenge")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, -7)
+display_name = "Натянутая леска"
+skill = &"perception"
+dc = 12
+success_text = "Вы замечаете леску и обезвреживаете её."
+reward_item_id = &"arrow"
+reward_item_name = "Стрела"
+reward_quantity = 5
+
+[node name="ChallengeSleight" parent="." instance=ExtResource("19_challenge")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0, -7)
+display_name = "Запертая шкатулка"
+skill = &"sleight_of_hand"
+dc = 15
+success_text = "Замок поддаётся."
+reward_item_id = &"potion_of_healing"
+reward_item_name = "Зелье лечения"
+reward_quantity = 1
+
+[node name="ChallengeAthletics" parent="." instance=ExtResource("19_challenge")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 0, -2)
+display_name = "Высокий уступ"
+skill = &"athletics"
+dc = 13
+success_text = "Вы подтягиваетесь и находите тайник."
+reward_item_id = &"healers_kit"
+reward_item_name = "Набор целителя"
+reward_quantity = 1
+
+[node name="ChallengeStealth" parent="." instance=ExtResource("19_challenge")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, 0, -2)
+display_name = "Тени у ящиков"
+skill = &"stealth"
+dc = 14
+success_text = "Вы бесшумно скрываетесь в тени."
+reward_item_id = &"dagger"
+reward_item_name = "Кинжал"
+reward_quantity = 1
 
 [node name="ArenaCamera" type="Camera3D" parent="." unique_id=1155241836]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 12, 7.5)

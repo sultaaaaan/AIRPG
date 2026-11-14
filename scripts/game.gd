@@ -229,6 +229,9 @@ func _update_interaction_prompt() -> void:
 		elif node is Merchant:
 			if distance > Merchant.REACH:
 				continue
+		elif node is SkillChallenge:
+			if distance > SkillChallenge.REACH:
+				continue
 		else:
 			if distance > 3.0:
 				continue
@@ -243,7 +246,7 @@ func _update_interaction_prompt() -> void:
 
 	if inventory_panel.visible or best == null:
 		interact_hint.text = ""
-	elif best is LootChest or best is Merchant:
+	elif best is LootChest or best is Merchant or best is SkillChallenge:
 		interact_hint.text = str(best.prompt_text())
 	else:
 		interact_hint.text = "E — предметы рядом (%d)" % pickups.size()
@@ -273,6 +276,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		var merchant := _nearest_interactable as Merchant
 		merchant.request_open()
 		inventory_panel.open_merchant(merchant)
+	elif _nearest_interactable is SkillChallenge:
+		var challenge := _nearest_interactable as SkillChallenge
+		challenge.request_attempt()
 	else:
 		# Near ground items: open the two-column screen, left side lists them.
 		inventory_panel.open_nearby()

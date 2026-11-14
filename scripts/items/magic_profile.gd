@@ -78,6 +78,14 @@ const KNOWN_ON_HIT_TRIGGERS := [&"hit", &"crit"]
 ## Ring of Regeneration: one `dice` roll every `interval` seconds while alive.
 @export var regeneration_dice: String = ""
 @export var regeneration_interval_sec: float = 0.0
+## Gloves of Thievery and similar items: flat bonuses to active skill checks.
+## Keys are skill ids from CharacterDraft.SKILL_ABILITY.
+@export var skill_bonuses: Dictionary = {}
+## Boots of Elvenkind: advantage on the listed skill checks.
+@export var skill_advantages: Array[StringName] = []
+## Periapt of Wound Closure: death saving throws below this value count as it.
+## 0 means no floor; 10 matches the SRD item.
+@export var death_save_floor: int = 0
 
 
 func validate() -> PackedStringArray:
@@ -149,4 +157,14 @@ func validate() -> PackedStringArray:
 		var apply_to := str(effect.get("apply_to", ""))
 		if not apply_to.is_empty() and apply_to != "self":
 			problems.append("on-hit effect apply_to must be 'self' or empty")
+	for skill in skill_bonuses:
+		if not CharacterDraft.SKILL_ABILITY.has(StringName(str(skill))):
+			problems.append("magic.skill_bonuses has unknown skill '%s'" % skill)
+		elif int(skill_bonuses[skill]) == 0:
+			problems.append("magic.skill_bonuses entry '%s' has no bonus" % skill)
+	for skill in skill_advantages:
+		if not CharacterDraft.SKILL_ABILITY.has(skill):
+			problems.append("magic.skill_advantages has unknown skill '%s'" % skill)
+	if death_save_floor < 0 or death_save_floor > 20:
+		problems.append("magic.death_save_floor must be between 0 and 20")
 	return problems

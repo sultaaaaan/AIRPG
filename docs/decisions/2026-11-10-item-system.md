@@ -360,6 +360,10 @@ func armor_class(base: Dictionary) -> int
 `requires_attunement`, `attunement_by` (класс/тег), `charges_max`,
 `recharge` (`DAWN / SHORT_REST / NONE`), `binds_on_pickup`, `cursed`,
 `bonuses` (`ac`, `attack`, `damage`, `saving_throws`), `activated_effects`.
+Пассивные поля предметов D1–D9a: сопротивления/уязвимости/иммунитеты,
+`crit_immunity`, `on_hit_*`, движение и зрение, `regeneration_*`,
+`skill_bonuses` (бонусы к активным проверкам), `skill_advantages`
+(преимущество на проверки) и `death_save_floor` (Periapt of Wound Closure).
 
 До фазы 3b заряды восстанавливаются при старте матча и возрождении; после неё
 источником восстановления становится `recharge` и отдых.
@@ -799,6 +803,17 @@ data/items/*.tres                     # сгенерированные опре�
   `PlayerCharacter.animate_shield` снимает щит из левой руки, вешает бонус КД
   и возвращает щит по истечении времени; `dancing_sword` использует обычный
   `summon`-профиль с парящим мечом.
+- Навыки и смерть (D9a): `MagicProfile.skill_bonuses` и `skill_advantages`
+  дают бонус/преимущество на активные проверки; `EquipmentState.skill_bonus`,
+  `has_skill_advantage` и `has_stealth_disadvantage` собирают их с надетых
+  предметов. `PlayerCharacter.roll_skill_check` возвращает d20, бонус, итог,
+  преимущество/помеху и успех. `SkillChallenge` — интерактивный объект на E
+  с проверкой, Сл и необязательной наградой; четыре стоят на арене.
+  `Creature._handle_zero_hp` — виртуальный хук: монстры умирают сразу, игрок
+  входит в состояние «при смерти». `apply_death_save` реализует успех на 10+,
+  двойной провал на 1 и возврат 1 HP на 20; `magic.death_save_floor` (Periapt
+  of Wound Closure) поднимает броски 9 и ниже до 10. Три успеха стабилизируют,
+  три провала убивают; состояние синхронизируется `_death_state_sync`.
 - Пассивные свойства: `MagicProfile.immunities`, `attacker_disadvantage`,
   `initiative_advantage`; `EquipmentState` собирает их с надетых и настроенных
   предметов. Инициатива с преимуществом учитывается CombatManager.

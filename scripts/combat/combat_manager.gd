@@ -114,6 +114,10 @@ func end_combat() -> void:
 			# respawn_at is a call_local RPC, so clients get the new position too.
 			var player := creature as PlayerCharacter
 			player.respawn_at.rpc(player.get_respawn_position(), player.max_hp)
+		elif creature is PlayerCharacter and creature.current_hp <= 0:
+			# A dying or stabilized hero comes back with 1 HP when combat ends.
+			var downed := creature as PlayerCharacter
+			downed.respawn_at.rpc(downed.get_respawn_position(), 1)
 		creature.clear_combat_enemies()
 		creature.leave_combat()
 		_disconnect_death(creature)

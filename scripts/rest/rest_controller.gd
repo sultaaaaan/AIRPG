@@ -14,6 +14,7 @@ const LONG_SECONDS: float = 180.0
 
 const REASON_NAMES_RU := {
 	&"dead": "персонаж мёртв",
+	&"dying": "персонаж при смерти",
 	&"in_combat": "нельзя отдыхать в бою",
 	&"enemies_near": "рядом враги",
 	&"already_resting": "отдых уже идёт",

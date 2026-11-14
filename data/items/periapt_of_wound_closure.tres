@@ -8,6 +8,7 @@
 [sub_resource type="Resource" id="Resource_vrfvb"]
 script = ExtResource("2_f4yuo")
 requires_attunement = true
+death_save_floor = 10
 
 [sub_resource type="Resource" id="Resource_o5721"]
 script = ExtResource("3_3mt48")
@@ -17,7 +18,7 @@ script = ExtResource("4_s2m5k")
 id = &"periapt_of_wound_closure"
 display_name = "Подвеска заживления ран"
 display_name_en = "Periapt of Wound Closure"
-description = "Стабилизирует при смерти (бросок 9 и ниже считается 10) и удваивает лечение от костей хитов. Требует настройки. Механика пока не реализована."
+description = "Пока вы при смерти, бросок спасброска от смерти 9 и ниже считается 10. Удвоение лечения от костей хитов пока не моделируется. Требует настройки."
 category = 3
 subcategory = &"wondrous"
 tags = Array[StringName]([&"magical"])

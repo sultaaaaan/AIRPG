@@ -483,7 +483,7 @@ func set_hp_local(value: int) -> void:
 	health_changed.emit(current_hp, max_hp)
 	_on_vitals_changed()
 	if current_hp == 0:
-		_kill()
+		_handle_zero_hp()
 
 
 func heal(amount: int) -> void:
@@ -550,7 +550,7 @@ func receive_damage(amount: int) -> void:
 	health_changed.emit(current_hp, max_hp)
 	_on_vitals_changed()
 	if current_hp == 0:
-		_kill()
+		_handle_zero_hp()
 
 
 ## Server -> everyone. Used by healing abilities and Second Wind.
@@ -559,6 +559,12 @@ func receive_heal(amount: int) -> void:
 	if not _rpc_from_server() or amount <= 0 or not is_alive:
 		return
 	heal(amount)
+
+
+## Called when HP reaches zero. Monsters die immediately; PlayerCharacter
+## overrides this to enter the dying state and roll death saving throws.
+func _handle_zero_hp() -> void:
+	_kill()
 
 
 func _kill() -> void:

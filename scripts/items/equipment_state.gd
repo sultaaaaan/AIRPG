@@ -283,6 +283,36 @@ func has_initiative_advantage(inventory: Inventory) -> bool:
 	return false
 
 
+## Flat bonus to one active skill check (Gloves of Thievery).
+func skill_bonus(skill: StringName, inventory: Inventory) -> int:
+	var total := 0
+	for definition in _active_magics(inventory):
+		total += int(definition.magic.skill_bonuses.get(skill, 0))
+	return total
+
+
+## Advantage on one active skill check (Boots of Elvenkind).
+func has_skill_advantage(skill: StringName, inventory: Inventory) -> bool:
+	for definition in _active_magics(inventory):
+		if skill in definition.magic.skill_advantages:
+			return true
+	return false
+
+
+## Heavy armor imposes disadvantage on Stealth; mithral armor does not.
+func has_stealth_disadvantage(inventory: Inventory) -> bool:
+	var armor := equipped_def(ItemTypes.Slot.ARMOR, inventory)
+	return armor != null and armor.armor != null and armor.armor.stealth_disadvantage
+
+
+## Periapt of Wound Closure raises low death saving throws to this floor.
+func death_save_floor(inventory: Inventory) -> int:
+	var best := 0
+	for definition in _active_magics(inventory):
+		best = maxi(best, definition.magic.death_save_floor)
+	return best
+
+
 func has_feather_fall(inventory: Inventory) -> bool:
 	for definition in _active_magics(inventory):
 		if definition.magic.feather_fall:

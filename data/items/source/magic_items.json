@@ -1014,7 +1014,7 @@
     "id": "boots_of_elvenkind",
     "name": "Эльфийские сапоги",
     "name_en": "Boots of Elvenkind",
-    "description": "Шаги не издают звука, дают преимущество на проверки Ловкости (Скрытность). Настройка не требуется. Механика пока не реализована.",
+    "description": "Шаги не издают звука, дают преимущество на проверки Ловкости (Скрытность). Настройка не требуется.",
     "category": "magic_item",
     "subcategory": "wondrous",
     "tags": ["magical"],
@@ -1028,6 +1028,7 @@
       "requires_attunement": false,
       "charges_max": 0,
       "recharge": "none",
+      "skill_advantages": ["stealth"],
       "bonuses": []
     }
   },
@@ -1180,7 +1181,7 @@
     "id": "gloves_of_thievery",
     "name": "Перчатки воровства",
     "name_en": "Gloves of Thievery",
-    "description": "Незаметны на руках и дают +5 к проверкам Ловкости (Ловкость рук). Настройка не требуется. Механика пока не реализована.",
+    "description": "Незаметны на руках и дают +5 к проверкам Ловкости (Ловкость рук). Настройка не требуется.",
     "category": "magic_item",
     "subcategory": "wondrous",
     "tags": ["magical"],
@@ -1194,6 +1195,7 @@
       "requires_attunement": false,
       "charges_max": 0,
       "recharge": "none",
+      "skill_bonuses": { "sleight_of_hand": 5 },
       "bonuses": []
     }
   },
@@ -1316,7 +1318,7 @@
     "id": "periapt_of_wound_closure",
     "name": "Подвеска заживления ран",
     "name_en": "Periapt of Wound Closure",
-    "description": "Стабилизирует при смерти (бросок 9 и ниже считается 10) и удваивает лечение от костей хитов. Требует настройки. Механика пока не реализована.",
+    "description": "Пока вы при смерти, бросок спасброска от смерти 9 и ниже считается 10. Удвоение лечения от костей хитов пока не моделируется. Требует настройки.",
     "category": "magic_item",
     "subcategory": "wondrous",
     "tags": ["magical"],
@@ -1330,6 +1332,7 @@
       "requires_attunement": true,
       "charges_max": 0,
       "recharge": "none",
+      "death_save_floor": 10,
       "bonuses": []
     }
   },

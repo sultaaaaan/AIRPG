@@ -50,6 +50,7 @@ func _initialize() -> void:
 	_smoke_high_tier_items()
 	_smoke_reaction_defense()
 	_smoke_regeneration_and_shield()
+	_smoke_skills_and_death()
 	_smoke_transformations()
 	_smoke_rest_controller()
 	_smoke_weight_and_loot()
@@ -2602,6 +2603,70 @@ func _smoke_regeneration_and_shield() -> void:
 	_expect(equipment.attune(inventory.find_uid(regen_uid), inventory), true, "regen ring attuned")
 	_expect(equipment.regeneration_dice(inventory), "1d6", "regen dice applies")
 	_expect(equipment.regeneration_interval_sec(inventory), 60.0, "regen interval applies")
+
+
+## D9a: active skill bonuses, advantage and the death-saving-throw floor.
+func _smoke_skills_and_death() -> void:
+	var boots := ItemDatabase.find(&"boots_of_elvenkind")
+	if boots == null or boots.magic == null:
+		_fail("D9a: boots_of_elvenkind is missing magic")
+	else:
+		_expect(
+			&"stealth" in boots.magic.skill_advantages,
+			true,
+			"boots of elvenkind grant stealth advantage"
+		)
+		_expect(boots.magic.requires_attunement, false, "boots of elvenkind need no attunement")
+		_expect(
+			boots.description.contains("Механика пока не реализована"),
+			false,
+			"boots of elvenkind no longer claim to lack mechanics"
+		)
+
+	var gloves := ItemDatabase.find(&"gloves_of_thievery")
+	if gloves == null or gloves.magic == null:
+		_fail("D9a: gloves_of_thievery is missing magic")
+	else:
+		_expect(
+			int(gloves.magic.skill_bonuses.get(&"sleight_of_hand", 0)),
+			5,
+			"gloves of thievery add +5 to sleight of hand"
+		)
+
+	var periapt := ItemDatabase.find(&"periapt_of_wound_closure")
+	if periapt == null or periapt.magic == null:
+		_fail("D9a: periapt_of_wound_closure is missing magic")
+	else:
+		_expect(periapt.magic.death_save_floor, 10, "periapt death save floor")
+		_expect(periapt.magic.requires_attunement, true, "periapt requires attunement")
+
+	var inventory := Inventory.new()
+	inventory.setup([], 0, 9_000_000)
+	inventory.add_item(&"boots_of_elvenkind", "", 1)
+	inventory.add_item(&"gloves_of_thievery", "", 1)
+	inventory.add_item(&"periapt_of_wound_closure", "", 1)
+	var equipment := EquipmentState.new()
+	var fighter := _fighter_context()
+	var boots_uid := _uid_of(inventory, &"boots_of_elvenkind")
+	var gloves_uid := _uid_of(inventory, &"gloves_of_thievery")
+	var periapt_uid := _uid_of(inventory, &"periapt_of_wound_closure")
+	equipment.equip(inventory.find_uid(boots_uid), ItemTypes.Slot.BOOTS, inventory, fighter)
+	equipment.equip(inventory.find_uid(gloves_uid), ItemTypes.Slot.GLOVES, inventory, fighter)
+	equipment.equip(
+		inventory.find_uid(periapt_uid), ItemTypes.Slot.NECKLACE, inventory, fighter
+	)
+	_expect(
+		equipment.attune(inventory.find_uid(periapt_uid), inventory),
+		true,
+		"periapt attuned"
+	)
+	_expect(equipment.skill_bonus(&"sleight_of_hand", inventory), 5, "equipment skill bonus")
+	_expect(
+		equipment.has_skill_advantage(&"stealth", inventory),
+		true,
+		"equipment stealth advantage"
+	)
+	_expect(equipment.death_save_floor(inventory), 10, "equipment death save floor")
 
 
 ## Timed transformation data and the item-effect path used by potions.

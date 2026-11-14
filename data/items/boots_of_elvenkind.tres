@@ -7,6 +7,7 @@
 
 [sub_resource type="Resource" id="Resource_yhwi7"]
 script = ExtResource("2_6gyj3")
+skill_advantages = Array[StringName]([&"stealth"])
 
 [sub_resource type="Resource" id="Resource_2k71n"]
 script = ExtResource("3_tfpia")
@@ -16,7 +17,7 @@ script = ExtResource("4_7h3ki")
 id = &"boots_of_elvenkind"
 display_name = "Эльфийские сапоги"
 display_name_en = "Boots of Elvenkind"
-description = "Шаги не издают звука, дают преимущество на проверки Ловкости (Скрытность). Настройка не требуется. Механика пока не реализована."
+description = "Шаги не издают звука, дают преимущество на проверки Ловкости (Скрытность). Настройка не требуется."
 category = 3
 subcategory = &"wondrous"
 tags = Array[StringName]([&"magical"])

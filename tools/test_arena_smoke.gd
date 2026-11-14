@@ -158,6 +158,94 @@ func _ready() -> void:
 	local.equipment.unequip(ItemCatalog.Slot.RING_1)
 	local.server_remove_item(&"ring_of_water_walking", 1)
 
+	# --- D9a: active skill checks, item bonuses and death saves ----------
+	var challenges := get_tree().get_nodes_in_group("interactables").filter(
+		func(node: Node) -> bool: return node is SkillChallenge
+	)
+	_expect(challenges.size(), 4, "Game.tscn has four skill challenges")
+	var perception_challenge: SkillChallenge = null
+	for node in challenges:
+		var challenge := node as SkillChallenge
+		if challenge.skill == &"perception":
+			perception_challenge = challenge
+	if perception_challenge == null:
+		_fail("perception challenge is missing")
+	else:
+		_expect(perception_challenge.dc, 12, "perception challenge DC")
+		_expect(
+			perception_challenge.prompt_text().contains("Восприятие"),
+			true,
+			"challenge prompt names the skill"
+		)
+		perception_challenge.dc = 1
+		var challenge_result := {}
+		for seed_value in range(1, 31):
+			var challenge_rng := RandomNumberGenerator.new()
+			challenge_rng.seed = seed_value
+			challenge_result = perception_challenge.attempt(local, challenge_rng)
+			if bool(challenge_result.get("success", false)):
+				break
+		_expect(bool(challenge_result.get("success", false)), true, "challenge can succeed")
+		_expect(perception_challenge.completed, true, "success completes the challenge")
+		_expect(perception_challenge.is_available(), false, "completed challenge is hidden")
+
+	var base_sleight := local.skill_bonus(&"sleight_of_hand")
+	var base_stealth_advantage := local.skill_check_advantage(&"stealth")
+	local.server_add_item(&"gloves_of_thievery", "Перчатки воровства", 1)
+	local.request_equip_slot(_uid_for(local, &"gloves_of_thievery"), ItemCatalog.Slot.GLOVES)
+	local.server_add_item(&"boots_of_elvenkind", "Эльфийские сапоги", 1)
+	local.request_equip_slot(_uid_for(local, &"boots_of_elvenkind"), ItemCatalog.Slot.BOOTS)
+	await get_tree().process_frame
+	_expect(
+		local.skill_bonus(&"sleight_of_hand"),
+		base_sleight + 5,
+		"gloves add +5 to sleight of hand"
+	)
+	_expect(
+		local.skill_check_advantage(&"stealth"),
+		not base_stealth_advantage,
+		"boots toggle stealth advantage"
+	)
+	var skill_rng := RandomNumberGenerator.new()
+	skill_rng.seed = 17
+	var stealth_check := local.roll_skill_check(&"stealth", 0, skill_rng)
+	_expect(bool(stealth_check.get("advantage", false)), true, "stealth check has advantage")
+	var mirror_rng := RandomNumberGenerator.new()
+	mirror_rng.seed = 17
+	var first_roll := mirror_rng.randi_range(1, 20)
+	var second_roll := mirror_rng.randi_range(1, 20)
+	_expect(
+		int(stealth_check.get("natural", 0)),
+		maxi(first_roll, second_roll),
+		"advantage keeps the higher d20"
+	)
+	local.server_add_item(&"periapt_of_wound_closure", "Подвеска заживления ран", 1)
+	var periapt_uid := _uid_for(local, &"periapt_of_wound_closure")
+	local.request_equip_slot(periapt_uid, ItemCatalog.Slot.NECKLACE)
+	local.equipment.attune(local.inventory.find_uid(periapt_uid), local.inventory)
+	await get_tree().process_frame
+	_expect(local.death_save_value(7), 10, "periapt treats 9 or lower as 10")
+	local.equipment.unequip(ItemCatalog.Slot.NECKLACE)
+	local.equipment.unattune(periapt_uid)
+	local.server_remove_item(&"periapt_of_wound_closure", 1)
+	local.equipment.unequip(ItemCatalog.Slot.GLOVES)
+	local.equipment.unequip(ItemCatalog.Slot.BOOTS)
+	local.server_remove_item(&"gloves_of_thievery", 1)
+	local.server_remove_item(&"boots_of_elvenkind", 1)
+	await get_tree().process_frame
+
+	local.set_hp_local(0)
+	_expect(local.is_dying(), true, "0 HP puts the player into dying")
+	_expect(local.is_alive, true, "a dying player is still alive")
+	var fail_result := local.apply_death_save(5)
+	_expect(int(fail_result.get("value", 0)), 5, "low death save stays low without a periapt")
+	_expect(local.death_save_failures, 1, "failed death save is counted")
+	var revive_result := local.apply_death_save(20)
+	_expect(bool(revive_result.get("revived", false)), true, "natural 20 revives the dying player")
+	_expect(local.current_hp, 1, "natural 20 restores one HP")
+	_expect(local.is_dying(), false, "revived player is not dying")
+	local.set_hp_local(local.max_hp)
+
 	# --- The dummy respawns after death ----------------------------------
 	dummy.receive_damage(dummy.max_hp + 10)
 	await get_tree().process_frame

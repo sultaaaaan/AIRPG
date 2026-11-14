@@ -342,8 +342,10 @@ godot --headless --path . res://tools/UiSmoke.tscn
   спасброски от заклинаний. D7 (частично): `ring_of_resistance`,
   `rod_of_resurrection`, `ring_of_animal_influence`,
   `robe_of_the_archmagi`, `ring_of_djinni_summoning`. D8: `ring_of_regeneration`,
-  `animated_shield`, `dancing_sword`. Осталось 36 data-only магических
-  предметов, разбитых на остатки D5–D7 в
+  `animated_shield`, `dancing_sword`. D9a: активные проверки навыков и
+  спасброски от смерти; `boots_of_elvenkind`, `gloves_of_thievery`,
+  `periapt_of_wound_closure`. Осталось 33 data-only магических
+  предмета, разбитых на остатки D5–D7, D9b–D9c и D10 в
   `docs/plans/data-only-item-effects.md`.
 - Дальше: добивать data-only предметы по плану, добавлять новые
   заклинания в каталог и балансировать существующие эффекты.

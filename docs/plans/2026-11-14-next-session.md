@@ -1,8 +1,9 @@
 # Handoff — новая сессия (2026-11-14)
 
-Точка входа для следующей сессии. HEAD на момент подготовки: **`503beb4`**.
+Точка входа для следующей сессии. HEAD до D9a: **`503beb4`** (handoff-коммит
+`ac983f6`).
 В SRD-манифесте **446 предметов / 428 covered / 0 pending**. Механизация
-data-only предметов: **36 осталось**.
+data-only предметов: **33 осталось** (D9a закрыт).
 
 ## Быстрый старт
 
@@ -54,6 +55,7 @@ BagOfBeansSmoke, profile_io_smoke
 | D6 | Adamantine/Mithral, Armor of Resistance/Vulnerability, Arrow-Catching/Missile/Spellguard, Ring of Evasion/Spell Turning | `96ae6fb`, `e861530` |
 | D7 | Ring of Resistance, Rod of Resurrection, Ring of Animal Influence, Robe of the Archmagi, Ring of Djinni Summoning | `0d64c48` |
 | D8 | Ring of Regeneration, Animated Shield, Dancing Sword | `503beb4` |
+| D9a | Активные проверки навыков, death saves, Boots of Elvenkind, Gloves of Thievery, Periapt of Wound Closure | этот батч |
 
 ### Новые системы, которые уже есть
 
@@ -73,17 +75,22 @@ BagOfBeansSmoke, profile_io_smoke
   ranged AC/урон, спасброски с преимуществом/Evasion.
 - Предметы: анимированный щит, регенерация, призывы (джинн, танцующий меч),
   детекция врагов/магии, КС заклинаний.
+- Навыки и смерть (D9a): `PlayerCharacter.roll_skill_check` (характеристика,
+  мастерство, бонусы предметов, преимущество/помеха), `SkillChallenge` на
+  арене (E), `magic.skill_bonuses`/`skill_advantages`/`death_save_floor`,
+  спасброски от смерти с состоянием «при смерти», стабилизацией и
+  синхронизацией `_death_state_sync`.
 
-## Осталось 36 data-only предметов
+## Осталось 33 data-only предмета
 
-### Навыки, личность, защита разума (7)
+### Навыки, личность, защита разума (4)
 
-`boots_of_elvenkind`, `gloves_of_thievery`, `helm_of_comprehending_languages`,
-`hat_of_disguise`, `periapt_of_wound_closure`,
+`helm_of_comprehending_languages`, `hat_of_disguise`,
 `amulet_of_proof_against_detection_and_location`, `ring_of_mind_shielding`.
 
-Что нужно: проверки Скрытности/Ловкости рук, языки, маскировка, спасброски от
-смерти, защита от divination/чтения мыслей.
+D9a закрыл `boots_of_elvenkind`, `gloves_of_thievery` и
+`periapt_of_wound_closure`. Остались языки, маскировка и защита от
+divination/чтения мыслей.
 
 ### Физические объекты, еда и связь (6)
 
@@ -124,15 +131,13 @@ BagOfBeansSmoke, profile_io_smoke
 
 ## Рекомендуемый следующий порядок
 
-1. **D9a — навыки и смерть.** Активные проверки навыков (Скрытность,
-   Ловкость рук, Восприятие, Атлетика) + death saves + Periapt of Wound
-   Closure + Boots of Elvenkind + Gloves of Thievery.
-2. **D9b — физические объекты.** `WaterVolume` уже есть: decanter может
+1. **D9b — физические объекты.** `WaterVolume` уже есть: decanter может
    создавать воду. Затем верёвка, immovable rod, bead/sending stones,
    скрытые объекты для wand of secrets.
-3. **D9c — восприятие.** Рентген, lantern of revealing, clairvoyance,
-   mind shielding/amulet of proof.
-4. **D10 — артефакты.** Ring of Shooting Stars, Elemental Command,
+2. **D9c — восприятие, языки и разум.** Рентген, lantern of revealing,
+   clairvoyance, mind shielding/amulet of proof, helm of comprehending
+   languages, hat of disguise.
+3. **D10 — артефакты.** Ring of Shooting Stars, Elemental Command,
    Spell Storing, Three Wishes, dragon orb, talismans, sphere, deck.
 
 Не смешивать батчи. Один батч — один коммит.
@@ -164,7 +169,9 @@ BagOfBeansSmoke, profile_io_smoke
 | `scripts/player.gd` | движение, вода, лазание, КД, спасброски, регенерация |
 | `scripts/world/water_volume.gd` | водоём |
 | `scripts/world/day_night_cycle.gd` | солнце/темнота |
-| `scenes/Game.tscn` | арена, вода, гора, day/night |
+| `scripts/world/skill_challenge.gd` | интерактивная проверка навыка (E) |
+| `scenes/SkillChallenge.tscn` | визуал проверки |
+| `scenes/Game.tscn` | арена, вода, гора, day/night, 4 проверки |
 | `scenes/Player.tscn` | игрок и `DarkvisionLight` |
 | `docs/decisions/2026-11-10-item-system.md` | архитектура предметов |
 | `docs/plans/data-only-item-effects.md` | полный список батчей D1–D8 |
@@ -178,7 +185,11 @@ BagOfBeansSmoke, profile_io_smoke
 - Регенерация в прототипе раз в минуту, в SRD — раз в 10 минут.
 - `Dancing Sword` — союзник-существо, а не объект с отдельной логикой.
 - Есть только один тип воды и одна гора; вода не имеет течения/глубины.
-- Нет проверок навыков, смерти через death saves, языков, голода и чата.
+- Нет языков, маскировки, голода, чата и divination/чтения мыслей.
+- Спасброски от смерти — прототип: стабилизированный персонаж приходит в себя
+  через 30 с (в SRD 1d4 часа), а лечение от костей хитов не удваивается.
+- `SkillChallenge` — четыре проверки на арене; награда фиксированная, а не
+  таблица лута. Активные проверки пока не встроены в другие системы.
 - `animate_shield` возвращает щит только если левая рука свободна.
 - Мультиплеер проверяется headless, без реального второго peer'а.
 

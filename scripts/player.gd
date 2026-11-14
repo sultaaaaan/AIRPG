@@ -17,6 +17,8 @@ signal rest_changed
 signal rest_error(message: String)
 ## Emitted whenever an ability state (uses, cooldown, buff) changes.
 signal abilities_changed
+## Dying state changed: current death save successes / failures (0..3).
+signal death_saves_changed(successes: int, failures: int)
 
 @export var move_speed: float = 6.0
 @export var ground_acceleration: float = 60.0
@@ -56,6 +58,10 @@ var base_size: StringName = &"medium"
 ## Combat state. The server owns damage and death; the owner only sends input.
 const ATTACK_COOLDOWN_MS: int = 600
 const RESPAWN_DELAY: float = 3.0
+## Dying: one death saving throw per round in combat, or every 6 s outside it.
+const DEATH_SAVE_INTERVAL: float = 6.0
+## A stabilized character regains 1 HP after this prototype delay.
+const STABLE_RECOVERY_DELAY: float = 30.0
 var weapon_id: StringName = &"unarmed"
 var weapon: Dictionary = WeaponTable.get_weapon(&"unarmed")
 var off_hand_id: StringName = &""
@@ -83,6 +89,14 @@ var _persist_timer: float = 0.0
 var _regen_timer: float = 0.0
 var _animated_shield_uid: int = 0
 var _loaded_persisted_state: bool = false
+## Death saving throws. A dying character has 0 HP but is still alive and
+## incapacitated until three successes (stable) or three failures (dead).
+var dying: bool = false
+var stable: bool = false
+var death_save_successes: int = 0
+var death_save_failures: int = 0
+var _death_save_timer: float = 0.0
+var _stable_timer: float = 0.0
 ## Set by the inventory panel; while open, the attack key is ignored.
 var inventory_open: bool = false
 
@@ -343,7 +357,7 @@ func _request_drop(uid: int, quantity: int) -> void:
 func _physics_process(delta: float) -> void:
 	if not _is_authority():
 		return
-	if not is_alive:
+	if not is_alive or is_dying() or is_stable():
 		velocity = Vector3.ZERO
 		return
 
@@ -446,6 +460,7 @@ func _process(delta: float) -> void:
 		_tick_rest()
 		_tick_persistence(delta)
 		_tick_regeneration(delta)
+		_tick_death_saves(delta)
 	# Only remote copies interpolate; the authority is driven by physics.
 	if _is_authority() or not _has_remote_target:
 		return
@@ -488,7 +503,8 @@ func _update_darkvision_light() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not _is_authority() or not is_alive or inventory_open:
+	if not _is_authority() or not is_alive or inventory_open \
+			or is_dying() or is_stable():
 		return
 	# Turn-based combat uses action selection + LMB targeting; ignore F/1-4.
 	if in_combat:
@@ -544,7 +560,7 @@ func execute_selected_action(target: Creature) -> void:
 
 ## Client entry point for a consumable or charged item.
 func request_use(uid: int, target: Creature = null) -> void:
-	if not _is_authority() or not is_alive:
+	if not _is_authority() or not is_alive or is_dying() or is_stable():
 		return
 	var manager = get_combat_manager()
 	if manager != null and manager.active:
@@ -608,7 +624,7 @@ func _request_identify(uid: int) -> void:
 ## Server-only. Applies the item's structured effects and spends charges or the
 ## item itself. Returns false when nothing was applied.
 func use_item(uid: int, target: Creature) -> bool:
-	if not _is_server_context() or not is_alive:
+	if not _is_server_context() or not is_alive or is_dying() or is_stable():
 		return false
 	var instance := inventory.find_uid(uid)
 	if instance == null:
@@ -1233,11 +1249,15 @@ func transformation_damage_bonus_dice() -> String:
 
 
 func can_attack_now() -> bool:
+	if is_dying() or is_stable():
+		return false
 	var profile := transformation_profile()
 	return profile == null or profile.can_attack
 
 
 func can_use_abilities_now() -> bool:
+	if is_dying() or is_stable():
+		return false
 	var profile := transformation_profile()
 	return profile == null or profile.can_use_abilities
 
@@ -1682,6 +1702,8 @@ func _request_attune(uid: int) -> void:
 func can_start_rest(kind: int) -> Dictionary:
 	if not is_alive:
 		return _rest_result(false, &"dead")
+	if is_dying() or is_stable():
+		return _rest_result(false, &"dying")
 	if rest.is_resting():
 		return _rest_result(false, &"already_resting")
 	if in_combat:
@@ -2335,6 +2357,137 @@ func has_initiative_advantage() -> bool:
 	return equipment.has_initiative_advantage(inventory)
 
 
+# --- active skill checks ----------------------------------------------------
+
+## Bonus for one active skill check: ability modifier (or the character's
+## proficiency bonus already stored in `skills`) plus equipment bonuses.
+func skill_bonus(skill: StringName) -> int:
+	var ability: StringName = CharacterDraft.SKILL_ABILITY.get(skill, &"")
+	var base := 0
+	if skills.has(String(skill)):
+		base = int(skills[String(skill)])
+	elif ability != &"":
+		base = ability_modifier_for(ability)
+	return base + equipment.skill_bonus(skill, inventory)
+
+
+## Advantage comes from items (Boots of Elvenkind); disadvantage from poison,
+## restraint or noisy armor (unless it is mithral).
+func skill_check_advantage(skill: StringName) -> bool:
+	return equipment.has_skill_advantage(skill, inventory)
+
+
+func skill_check_disadvantage(skill: StringName) -> bool:
+	if is_poisoned() or is_restrained():
+		return true
+	if skill == &"stealth" and equipment.has_stealth_disadvantage(inventory):
+		return true
+	return false
+
+
+## Server-side active skill check. Pass an RNG for deterministic tests.
+func roll_skill_check(
+	skill: StringName, dc: int, rng: RandomNumberGenerator = null
+) -> Dictionary:
+	var generator := rng if rng != null else _rng
+	var advantage := skill_check_advantage(skill)
+	var disadvantage := skill_check_disadvantage(skill)
+	var natural := generator.randi_range(1, 20)
+	if advantage != disadvantage:
+		var second := generator.randi_range(1, 20)
+		natural = maxi(natural, second) if advantage else mini(natural, second)
+	var total := natural + skill_bonus(skill)
+	var success := natural == 20 or (natural != 1 and total >= dc)
+	return {
+		"skill": skill,
+		"dc": dc,
+		"natural": natural,
+		"total": total,
+		"bonus": skill_bonus(skill),
+		"success": success,
+		"advantage": advantage and not disadvantage,
+		"disadvantage": disadvantage and not advantage,
+	}
+
+
+## Called by CombatManager at the start of a dying character's turn.
+func begin_combat_turn() -> void:
+	super.begin_combat_turn()
+	if _is_server_context() and is_dying():
+		roll_death_save.call_deferred()
+
+
+func is_dying() -> bool:
+	return dying
+
+
+func is_stable() -> bool:
+	return stable
+
+
+func is_incapacitated() -> bool:
+	return super.is_incapacitated() or is_dying() or is_stable()
+
+
+## Death saving throw as described in the 2024 rules: 10+ succeeds, 1 counts
+## as two failures, 20 restores 1 HP. Periapt of Wound Closure raises 1..9 to 10.
+func death_save_value(natural: int) -> int:
+	var floor_value := equipment.death_save_floor(inventory)
+	if floor_value > 0 and natural < floor_value:
+		return floor_value
+	return clampi(natural, 1, 20)
+
+
+func roll_death_save(rng: RandomNumberGenerator = null) -> Dictionary:
+	if not _is_server_context() or not is_dying():
+		return {"ok": false}
+	var generator := rng if rng != null else _rng
+	return apply_death_save(generator.randi_range(1, 20))
+
+
+## Applies a raw d20 result. Public so smoke tests can force each branch.
+func apply_death_save(natural: int) -> Dictionary:
+	if not _is_server_context() or not is_dying():
+		return {"ok": false}
+	var value := death_save_value(natural)
+	if value == 20:
+		_revive_from_dying(1)
+		_notify_attacker("Спасбросок от смерти 20 — вы приходите в себя с 1 HP.", true)
+		return {"ok": true, "natural": natural, "value": value, "revived": true}
+	if value == 1:
+		death_save_failures += 2
+	elif value >= 10:
+		death_save_successes += 1
+	else:
+		death_save_failures += 1
+
+	var outcome := "успех" if value >= 10 else "провал"
+	var text := "Спасбросок от смерти %d: %s (%d/%d, провалы %d/%d)." % [
+		value, outcome, death_save_successes, 3, death_save_failures, 3,
+	]
+	if death_save_failures >= 3:
+		_broadcast_death_state()
+		_kill()
+		_notify_attacker("Три провала спасбросков от смерти.", false)
+		return {"ok": true, "natural": natural, "value": value, "dead": true}
+	if death_save_successes >= 3:
+		dying = false
+		stable = true
+		_stable_timer = STABLE_RECOVERY_DELAY
+		text += " Вы стабилизированы и придёте в себя через %.0f с." % STABLE_RECOVERY_DELAY
+	_broadcast_death_state()
+	death_saves_changed.emit(death_save_successes, death_save_failures)
+	_update_health_label()
+	_notify_attacker(text, value >= 10)
+	return {
+		"ok": true,
+		"natural": natural,
+		"value": value,
+		"success": value >= 10,
+		"stable": stable,
+	}
+
+
 ## Server-side entry point for other combatants (e.g. the undead skeleton).
 func notify_combat(text: String, hit: bool) -> void:
 	if not _is_server_context():
@@ -2663,6 +2816,131 @@ func set_hp(value: int) -> void:
 	set_hp_local(value)
 
 
+func set_hp_local(value: int) -> void:
+	super.set_hp_local(value)
+	if current_hp > 0 and (dying or stable):
+		_revive_from_dying(current_hp)
+
+
+## Players enter the dying state instead of dying at 0 HP. Damage taken while
+## dying adds a death save failure; the server broadcasts every change.
+func _handle_zero_hp() -> void:
+	if not _is_server_context():
+		return
+	if stable:
+		_enter_dying()
+		death_save_failures = 1
+		_broadcast_death_state()
+		_notify_attacker("Удар по стабилизированному персонажу — провал спасброска.", false)
+		return
+	if dying:
+		death_save_failures += 1
+		if death_save_failures >= 3:
+			_broadcast_death_state()
+			_kill()
+			_notify_attacker("Три провала спасбросков от смерти.", false)
+			return
+		_broadcast_death_state()
+		death_saves_changed.emit(death_save_successes, death_save_failures)
+		_update_health_label()
+		_notify_attacker("Урон при смерти: провал %d/3." % death_save_failures, false)
+		return
+	_enter_dying()
+
+
+func _enter_dying() -> void:
+	dying = true
+	stable = false
+	death_save_successes = 0
+	death_save_failures = 0
+	_death_save_timer = DEATH_SAVE_INTERVAL
+	_stable_timer = 0.0
+	current_hp = 0
+	clear_statuses()
+	clear_invisibility()
+	clear_flight()
+	clear_poisoned()
+	clear_restrained()
+	clear_paralyzed()
+	clear_stunned()
+	clear_temp_hp()
+	clear_invulnerability()
+	clear_haste()
+	clear_strength_override()
+	clear_timed_buffs()
+	clear_transformation(false)
+	health_changed.emit(current_hp, max_hp)
+	_on_vitals_changed()
+	_broadcast_death_state()
+	death_saves_changed.emit(0, 0)
+	_update_health_label()
+	_notify_attacker("Вы при смерти: 0 HP, нужны спасброски от смерти.", false)
+
+
+func _revive_from_dying(hp: int) -> void:
+	dying = false
+	stable = false
+	death_save_successes = 0
+	death_save_failures = 0
+	_death_save_timer = 0.0
+	_stable_timer = 0.0
+	current_hp = clampi(hp, 1, max_hp)
+	_broadcast_death_state()
+	death_saves_changed.emit(0, 0)
+	health_changed.emit(current_hp, max_hp)
+	_on_vitals_changed()
+	_update_health_label()
+
+
+## Outside combat: one save every six seconds; stable characters recover 1 HP.
+func _tick_death_saves(delta: float) -> void:
+	if dying and not in_combat:
+		_death_save_timer -= delta
+		if _death_save_timer <= 0.0:
+			_death_save_timer = DEATH_SAVE_INTERVAL
+			roll_death_save()
+		return
+	if stable and not in_combat:
+		_stable_timer -= delta
+		if _stable_timer <= 0.0:
+			if multiplayer.has_multiplayer_peer() and not multiplayer.get_peers().is_empty():
+				receive_heal.rpc(1)
+			else:
+				heal(1)
+
+
+func _broadcast_death_state() -> void:
+	if not _is_server_context():
+		return
+	if not multiplayer.has_multiplayer_peer() or multiplayer.get_peers().is_empty():
+		return
+	_death_state_sync.rpc(
+		dying, stable, death_save_successes, death_save_failures, _stable_timer, current_hp
+	)
+
+
+@rpc("authority", "call_local", "reliable")
+func _death_state_sync(
+	is_dying: bool,
+	is_stable: bool,
+	successes: int,
+	failures: int,
+	stable_timer: float,
+	hp: int
+) -> void:
+	if _is_server_context():
+		return
+	dying = is_dying
+	stable = is_stable
+	death_save_successes = successes
+	death_save_failures = failures
+	_stable_timer = stable_timer
+	current_hp = clampi(hp, 0, max_hp)
+	health_changed.emit(current_hp, max_hp)
+	death_saves_changed.emit(successes, failures)
+	_update_health_label()
+
+
 func apply_damage(amount: int) -> void:
 	if amount > 0:
 		set_hp(current_hp - amount)
@@ -2673,6 +2951,12 @@ func _on_vitals_changed() -> void:
 
 
 func _on_alive_changed(alive: bool) -> void:
+	if alive:
+		dying = false
+		stable = false
+		death_save_successes = 0
+		death_save_failures = 0
+		_stable_timer = 0.0
 	_refresh_body_visibility()
 	velocity = Vector3.ZERO
 	_update_health_label()
@@ -2761,6 +3045,13 @@ func _refresh_body_visibility() -> void:
 
 
 func _on_death() -> void:
+	dying = false
+	stable = false
+	death_save_successes = 0
+	death_save_failures = 0
+	_stable_timer = 0.0
+	_broadcast_death_state()
+	death_saves_changed.emit(0, 0)
 	_cancel_rest(&"dead")
 	# Death ends Rage and any other timed buff.
 	abilities.clear_buffs()
@@ -2775,6 +3066,13 @@ func _on_death() -> void:
 
 
 func _on_revived() -> void:
+	dying = false
+	stable = false
+	death_save_successes = 0
+	death_save_failures = 0
+	_stable_timer = 0.0
+	_broadcast_death_state()
+	death_saves_changed.emit(0, 0)
 	abilities.reset_uses()
 	_broadcast_ability_state()
 
@@ -2782,7 +3080,14 @@ func _on_revived() -> void:
 func _update_health_label() -> void:
 	if not is_instance_valid(health_label):
 		return
-	health_label.text = vitals_line() if is_alive else "%s · погиб" % vitals_line()
+	if dying:
+		health_label.text = "%s · при смерти (%d/%d, провалы %d/%d)" % [
+			vitals_line(), death_save_successes, 3, death_save_failures, 3,
+		]
+	elif stable:
+		health_label.text = "%s · стабилизирован" % vitals_line()
+	else:
+		health_label.text = vitals_line() if is_alive else "%s · погиб" % vitals_line()
 
 
 @rpc("authority", "call_local", "unreliable_ordered", 1)
