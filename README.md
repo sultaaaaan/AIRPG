@@ -422,6 +422,7 @@
 | `docs/decisions/2026-11-08-turn-based-combat.md` | Зафиксированные решения по пошаговому бою |
 | `docs/decisions/2026-11-10-item-system.md` | Решения и план системы предметов: определения, экземпляры, отдых, сеть |
 | `docs/plans/remaining-magic-items.md` | Handoff по SRD magic items: батчи закрыты, счётчики и правила данных |
+| `docs/plans/remaining-stages.md` | Handoff новой сессии: остаток S3, мастер мира и порядок работ |
 | `docs/plans/summons-and-transformations.md` | Handoff для новой сессии: призывы и превращения, порядок батчей и тесты |
 | `docs/art/item-icons.md` | Метрика иконок предметов: размеры, слоты, импорт, fallback |
 | `data/items/icon_metrics.json` | Машиночитаемые размеры иконок для генератора и валидатора |
