@@ -1,4 +1,4 @@
-[gd_scene load_steps=37 format=3 uid="uid://c1u0tejjkrari"]
+[gd_scene load_steps=38 format=3 uid="uid://c1u0tejjkrari"]
 
 [ext_resource type="Script" uid="uid://cqppray4js083" path="res://scripts/game.gd" id="1_game"]
 [ext_resource type="Script" path="res://scripts/pause_menu.gd" id="2_pause"]
@@ -21,6 +21,7 @@
 [ext_resource type="Script" path="res://scripts/ui/master_panel.gd" id="21_masterpanel"]
 [ext_resource type="Script" path="res://scripts/ui/spell_panel.gd" id="22_spellpanel"]
 [ext_resource type="Script" path="res://scripts/session/session_save_service.gd" id="23_session"]
+[ext_resource type="Script" path="res://scripts/world/visibility_service.gd" id="24_visibility"]
 
 [sub_resource type="Environment" id="Environment_main"]
 background_mode = 1
@@ -297,6 +298,9 @@ script = ExtResource("22_spellpanel")
 
 [node name="SessionSaveService" type="Node" parent="."]
 script = ExtResource("23_session")
+
+[node name="VisibilityService" type="Node" parent="."]
+script = ExtResource("24_visibility")
 
 [node name="TrainingDummy" parent="." instance=ExtResource("16_dummy")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, -16)

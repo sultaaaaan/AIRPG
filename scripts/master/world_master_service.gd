@@ -100,6 +100,10 @@ func run_parsed(command: Dictionary) -> Dictionary:
 				find_creature(str(command.get("target", ""))),
 				str(command.get("text", ""))
 			)
+		"reveal":
+			return set_visibility(find_creature(str(command.get("target", ""))), true)
+		"hide":
+			return set_visibility(find_creature(str(command.get("target", ""))), false)
 		"list":
 			return {"ok": true, "text": format_creature_list(), "creatures": list_creatures()}
 		"help":
@@ -349,6 +353,23 @@ func note_for(creature: Creature) -> String:
 	if creature == null or not is_instance_valid(creature):
 		return ""
 	return str(_notes.get(str(creature.name), ""))
+
+
+## Master override: force a creature visible or hidden for every player.
+func set_visibility(creature: Creature, visible: bool) -> Dictionary:
+	if not _is_server_context():
+		return _failure("Видимость меняет только сервер.")
+	if creature == null or not is_instance_valid(creature):
+		return _failure("Существо не найдено.")
+	var service = get_tree().get_first_node_in_group("visibility_service")
+	if service == null or not service.has_method("force_visible"):
+		return _failure("Сервис видимости недоступен.")
+	service.force_visible(creature, visible)
+	return _success(
+		"«%s» %s для игроков." % [
+			creature.get_display_name(), "показан" if visible else "скрыт",
+		]
+	)
 
 
 # --- session snapshot -------------------------------------------------------

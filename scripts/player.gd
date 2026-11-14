@@ -1409,7 +1409,8 @@ func _spell_attack_once(ability: AbilityData, target: Creature, slot_level: int)
 	play_projectile.rpc(global_position, target.global_position, damage_type)
 	var natural := _roll_attack_d20(target)
 	var total := natural + spell_attack_bonus(ability)
-	var target_ac := target.armor_class_against(false)
+	var target_ac := target.armor_class_against(false) \
+		+ VisibilityService.cover_bonus(global_position, target)
 	if natural == 1 or (natural != 20 and total < target_ac):
 		_notify_attacker("«%s» промахивается по «%s»: %d против КД %d." % [
 			ability.display_name, target.get_display_name(), total, target_ac,
@@ -2821,7 +2822,8 @@ func perform_attack(target: Creature) -> void:
 	var prefix := "Всплеск действий · " if free_attack else ""
 
 	var melee := not attack_ranged
-	var target_ac := target.armor_class_against(attack_ranged)
+	var target_ac := target.armor_class_against(attack_ranged) \
+		+ (VisibilityService.cover_bonus(global_position, target) if attack_ranged else 0)
 	var natural := _roll_attack_d20(target, mode == &"long")
 	if natural == 1 and beast == null:
 		_wear_equipped_weapon(1)

@@ -34,6 +34,7 @@ var spell_template: SpellTemplate = null
 @onready var master_panel: MasterPanel = $MasterPanel
 @onready var spell_panel: SpellPanel = $SpellPanel
 @onready var session_save: SessionSaveService = $SessionSaveService
+@onready var visibility: VisibilityService = $VisibilityService
 @onready var inventory_panel: InventoryPanel = $InventoryPanel
 @onready var level_up_panel: LevelUpPanel = $LevelUpPanel
 @onready var inventory_button: Button = $HUD/TopRightMenu/InventoryButton
@@ -156,6 +157,8 @@ func set_master_mode(enabled: bool) -> bool:
 			master_panel.open()
 		else:
 			master_panel.close()
+	if visibility != null:
+		visibility.set_master_override(enabled)
 	return true
 
 
@@ -540,7 +543,10 @@ func _pick_creature_at(screen_position: Vector2) -> Creature:
 	if hit.is_empty():
 		return null
 	var collider: Variant = hit.get("collider")
-	return collider as Creature
+	var creature := collider as Creature
+	if creature != null and not creature.visible:
+		return null
+	return creature
 
 
 func _on_combat_message(text: String, hit: bool) -> void:
@@ -725,4 +731,6 @@ func load_session(slot: String = SessionSaveService.DEFAULT_SLOT) -> Dictionary:
 		combat_log_panel.add_message(str(result.get("text", "")), bool(result.get("ok", false)))
 	if bool(result.get("ok", false)) and master_panel != null and master_panel.visible:
 		master_panel.refresh()
+	if bool(result.get("ok", false)) and visibility != null:
+		visibility.refresh_now()
 	return result

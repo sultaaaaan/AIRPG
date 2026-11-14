@@ -8,7 +8,7 @@ extends RefCounted
 
 const ORDER := [
 	"spawn", "despawn", "possess", "release", "attack", "teleport",
-	"give", "fight", "endfight", "note", "list", "help",
+	"give", "fight", "endfight", "note", "reveal", "hide", "list", "help",
 ]
 
 const USAGE := {
@@ -22,6 +22,8 @@ const USAGE := {
 	"fight": "fight <инициатор> [цель]",
 	"endfight": "endfight",
 	"note": "note <существо> <текст>",
+	"reveal": "reveal <существо>",
+	"hide": "hide <существо>",
 	"list": "list",
 	"help": "help",
 }
@@ -40,7 +42,7 @@ static func parse(line: String) -> Dictionary:
 	match command:
 		"spawn":
 			return _parse_spawn(rest)
-		"despawn", "possess", "release":
+		"despawn", "possess", "release", "reveal", "hide":
 			return _parse_single_creature(command, rest)
 		"attack":
 			return _parse_attack(rest)

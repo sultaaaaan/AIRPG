@@ -233,7 +233,8 @@ func _cast_monster_spell(spell: SpellDefinition, target: Creature) -> void:
 		SpellDefinition.Effect.ATTACK:
 			var natural := _rng.randi_range(1, 20)
 			var total := natural + definition.spell_attack_bonus
-			var ac := target.armor_class_against(false)
+			var ac := target.armor_class_against(false) \
+				+ VisibilityService.cover_bonus(global_position, target)
 			if natural == 1 or (natural != 20 and total < ac):
 				target.notify_combat("%s: «%s» промахивается (%d против КД %d)." % [
 					display_name, spell.display_name, total, ac,
@@ -368,11 +369,13 @@ func _attack_with(action: MonsterAction, target: Creature) -> void:
 		natural = maxi(natural, second) if advantage else mini(natural, second)
 
 	var total := natural + action.attack_bonus
-	var hit := natural != 1 and (natural == 20 or total >= target.armor_class_against(ranged))
+	var target_ac := target.armor_class_against(ranged) \
+		+ (VisibilityService.cover_bonus(global_position, target) if ranged else 0)
+	var hit := natural != 1 and (natural == 20 or total >= target_ac)
 	if not hit:
 		target.notify_combat(
 			"%s промахивается: %d против КД %d." % [
-				display_name, total, target.armor_class_against(ranged),
+				display_name, total, target_ac,
 			],
 			false
 		)
