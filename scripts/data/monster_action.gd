@@ -35,6 +35,13 @@ const DICE_SEPARATOR := "d"
 @export var condition: StringName = &""
 ## Seconds the condition lasts; combat round timers use 6 s per round.
 @export var condition_duration: float = 0.0
+
+@export_group("Ammunition")
+## Item id consumed by a ranged attack, e.g. "arrow" or "crossbow_bolts".
+## Empty means the attack has no ammunition.
+@export var ammunition_id: StringName = &""
+@export_range(1, 999, 1) var ammunition_count: int = 20
+
 @export var description: String = ""
 
 
@@ -65,6 +72,10 @@ func validate() -> PackedStringArray:
 		problems.append("action '%s' has a save without a DC" % id)
 	if condition != &"" and condition_duration <= 0.0:
 		problems.append("action '%s' condition has no duration" % id)
+	if ammunition_id != &"" and ammunition_count < 1:
+		problems.append("action '%s' has ammunition with no count" % id)
+	if ammunition_id != &"" and kind != Kind.RANGED:
+		problems.append("action '%s' has ammunition but is not ranged" % id)
 	return problems
 
 

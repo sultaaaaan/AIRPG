@@ -125,7 +125,7 @@
     "actions": [
       {"id": "multiattack", "name": "Мультиатака", "kind": "multiattack", "multiattack": ["scimitar", "hand_crossbow"], "description": "Удар ятаганом и выстрел из ручного арбалета."},
       {"id": "scimitar", "name": "Ятаган", "kind": "melee", "attack_bonus": 4, "reach_ft": 5, "damage_dice": "1d6", "damage_bonus": 2, "damage_type": "slashing", "description": "Рукопашная атака ятаганом."},
-      {"id": "hand_crossbow", "name": "Ручной арбалет", "kind": "ranged", "attack_bonus": 4, "range_normal_ft": 30, "range_long_ft": 120, "damage_dice": "1d6", "damage_bonus": 2, "damage_type": "piercing", "description": "Дальняя атака; боеприпасы не отслеживаются."}
+      {"id": "hand_crossbow", "name": "Ручной арбалет", "kind": "ranged", "ammunition_id": "crossbow_bolts", "ammunition_count": 20, "attack_bonus": 4, "range_normal_ft": 30, "range_long_ft": 120, "damage_dice": "1d6", "damage_bonus": 2, "damage_type": "piercing", "description": "Дальняя атака; расход болтов учитывается."}
     ],
     "ai_profile": "melee"
   },
@@ -182,7 +182,7 @@
     "actions": [
       {"id": "multiattack", "name": "Мультиатака", "kind": "multiattack", "multiattack": ["greatsword", "greatsword"], "description": "Два удара двуручным мечом."},
       {"id": "greatsword", "name": "Двуручный меч", "kind": "melee", "attack_bonus": 5, "reach_ft": 5, "damage_dice": "2d6", "damage_bonus": 3, "damage_type": "slashing", "description": "Удар двуручным мечом."},
-      {"id": "heavy_crossbow", "name": "Тяжёлый арбалет", "kind": "ranged", "attack_bonus": 2, "range_normal_ft": 100, "range_long_ft": 400, "damage_dice": "1d10", "damage_bonus": 0, "damage_type": "piercing", "description": "Дальняя атака; боеприпасы не отслеживаются."}
+      {"id": "heavy_crossbow", "name": "Тяжёлый арбалет", "kind": "ranged", "ammunition_id": "crossbow_bolts", "ammunition_count": 20, "attack_bonus": 2, "range_normal_ft": 100, "range_long_ft": 400, "damage_dice": "1d10", "damage_bonus": 0, "damage_type": "piercing", "description": "Дальняя атака; расход болтов учитывается."}
     ],
     "ai_profile": "melee"
   },
@@ -298,7 +298,7 @@
       {"id": "multiattack", "name": "Мультиатака", "kind": "multiattack", "multiattack": ["life_drain", "longsword"], "description": "Похищение жизни и удар длинным мечом."},
       {"id": "life_drain", "name": "Похищение жизни", "kind": "melee", "attack_bonus": 4, "reach_ft": 5, "damage_dice": "1d6", "damage_bonus": 2, "damage_type": "necrotic", "description": "Некротический урон; уменьшение максимума HP не моделируется."},
       {"id": "longsword", "name": "Длинный меч", "kind": "melee", "attack_bonus": 4, "reach_ft": 5, "damage_dice": "1d8", "damage_bonus": 2, "damage_type": "slashing", "description": "Удар длинным мечом."},
-      {"id": "longbow", "name": "Длинный лук", "kind": "ranged", "attack_bonus": 4, "range_normal_ft": 150, "range_long_ft": 600, "damage_dice": "1d8", "damage_bonus": 2, "damage_type": "piercing", "description": "Дальняя атака; боеприпасы не отслеживаются."}
+      {"id": "longbow", "name": "Длинный лук", "kind": "ranged", "ammunition_id": "arrow", "ammunition_count": 20, "attack_bonus": 4, "range_normal_ft": 150, "range_long_ft": 600, "damage_dice": "1d8", "damage_bonus": 2, "damage_type": "piercing", "description": "Дальняя атака; расход стрел учитывается."}
     ],
     "ai_profile": "melee"
   },

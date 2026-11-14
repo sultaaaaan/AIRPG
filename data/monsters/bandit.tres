@@ -24,7 +24,8 @@ range_long_ft = 320
 damage_dice = "1d8"
 damage_bonus = 1
 damage_type = &"piercing"
-description = "Дальняя атака; боеприпасы не отслеживаются."
+ammunition_id = &"crossbow_bolts"
+description = "Дальняя атака; расход болтов учитывается."
 
 [resource]
 script = ExtResource("2_5hutm")

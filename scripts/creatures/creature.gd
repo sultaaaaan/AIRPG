@@ -161,6 +161,9 @@ var selected_action: StringName = &""
 ## When true, CombatManager does not run this creature's AI turn: the world
 ## master plays it manually. Server-only state; clients do not need it in M1.
 var master_controlled: bool = false
+## Server-only: type of the last damage that reached this creature. Used by
+## regeneration and by later damage-type rules.
+var last_damage_type: StringName = &""
 ## Explicit enemies created by a PvP attack. Monsters are hostile by faction.
 var combat_enemies: Array[Creature] = []
 ## Untyped to avoid a cyclic class reference with CombatManager.
@@ -1353,6 +1356,12 @@ func master_attack(_target: Creature) -> bool:
 func master_teleport(position: Vector3) -> void:
 	global_position = position
 	velocity = Vector3.ZERO
+
+
+## Server-only: records the damage type for regeneration and future rules.
+func note_damage_type(damage_type: StringName) -> void:
+	if _is_server_context():
+		last_damage_type = damage_type
 
 
 # --- subclass hooks ---------------------------------------------------------

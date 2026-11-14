@@ -35,7 +35,8 @@ description = "Укус; дополнительный некротический
 script = ExtResource("3_w45jq")
 id = &"regeneration"
 name = "Регенерация"
-description = "Восстанавливает 10 HP в начале хода, если не получил radiant или урон святой водой. Не моделируется."
+description = "Восстанавливает 10 HP в начале своего хода, если с прошлого хода не получил урон излучением. Урон святой водой не моделируется."
+mechanical = true
 
 [sub_resource type="Resource" id="Resource_7yxwg"]
 script = ExtResource("3_w45jq")
@@ -84,3 +85,5 @@ languages = Array[StringName]([&"common"])
 resistances = Array[StringName]([&"necrotic"])
 traits = Array[ExtResource("3_w45jq")]([SubResource("Resource_22syb"), SubResource("Resource_7yxwg"), SubResource("Resource_uajpm")])
 actions = Array[ExtResource("1_70ks6")]([SubResource("Resource_mdyg1"), SubResource("Resource_6qx4f"), SubResource("Resource_cxygv")])
+regeneration_hp = 10
+regeneration_blockers = Array[StringName]([&"radiant"])

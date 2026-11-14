@@ -57,6 +57,12 @@ const DEFAULT_SCENE: String = "res://scenes/monsters/Monster.tscn"
 @export var aggro_range_ft: int = 0
 @export var leash_range_ft: int = 120
 
+@export_group("Regeneration")
+## Hit points restored at the start of the creature's turn. 0 disables it.
+@export var regeneration_hp: int = 0
+## Damage types that prevent regeneration for that turn.
+@export var regeneration_blockers: Array[StringName] = []
+
 
 func ability_score(key: StringName) -> int:
 	return int(abilities.get(String(key), abilities.get(key, 10)))
@@ -167,6 +173,10 @@ func validate() -> PackedStringArray:
 		problems.append("monster '%s' aggro_range_ft cannot be negative" % id)
 	if leash_range_ft < aggro_range_ft:
 		problems.append("monster '%s' leash is shorter than aggro" % id)
+	if regeneration_hp < 0:
+		problems.append("monster '%s' regeneration_hp cannot be negative" % id)
+	if regeneration_hp > 0 and regeneration_blockers.is_empty():
+		problems.append("monster '%s' regenerates without blockers" % id)
 
 	var seen := {}
 	var melee := 0

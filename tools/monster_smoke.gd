@@ -106,9 +106,37 @@ func _run() -> void:
 	await _force_monster_turn(combat, bandit_creature)
 	var bandit_acted := await _wait_for(ended, bandit_creature, 3.0)
 	_expect(bandit_acted, true, "bandit AI finishes its turn at range")
+	_expect(bandit_creature.ammo_left(&"crossbow") < 20, true, "a ranged attack spends one bolt")
 	master.run("teleport Master3 50 0")
 	master.run("endfight")
 	await get_tree().process_frame
+
+	# --- regeneration and flight (B4) -----------------------------------
+	var troll_result: Dictionary = game.world_master.spawn_creature("troll", Vector3(70.0, 0.05, 0.0))
+	var troll := troll_result.get("creature") as MonsterCreature
+	_expect(troll != null, true, "troll spawns for the regeneration test")
+	if troll != null:
+		troll.note_damage_type(&"slashing")
+		troll.receive_damage(20)
+		var hurt := troll.current_hp
+		troll.begin_combat_turn()
+		_expect(troll.current_hp, hurt + 10, "troll regenerates 10 HP")
+		troll.note_damage_type(&"fire")
+		troll.receive_damage(10)
+		var burned := troll.current_hp
+		troll.begin_combat_turn()
+		_expect(troll.current_hp, burned, "fire blocks troll regeneration")
+		game.world_master.despawn_creature(troll)
+
+	var griffon_result: Dictionary = game.world_master.spawn_creature("griffon", Vector3(80.0, 0.05, 0.0))
+	var griffon := griffon_result.get("creature") as MonsterCreature
+	_expect(griffon != null, true, "griffon spawns for the flight test")
+	if griffon != null:
+		_expect(griffon.has_flight(), true, "griffon has an innate fly speed")
+		for _frame in 45:
+			await get_tree().physics_frame
+		_expect(griffon.global_position.y > 0.6, true, "flying monsters hover above the ground")
+		game.world_master.despawn_creature(griffon)
 
 	master.run("despawn Master2")
 	master.run("despawn Master3")

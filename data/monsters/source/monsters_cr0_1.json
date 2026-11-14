@@ -149,7 +149,7 @@
     "traits": [],
     "actions": [
       {"id": "scimitar", "name": "Ятаган", "kind": "melee", "attack_bonus": 3, "reach_ft": 5, "damage_dice": "1d6", "damage_bonus": 1, "damage_type": "slashing", "description": "Рукопашная атака ятаганом."},
-      {"id": "crossbow", "name": "Лёгкий арбалет", "kind": "ranged", "attack_bonus": 3, "range_normal_ft": 80, "range_long_ft": 320, "damage_dice": "1d8", "damage_bonus": 1, "damage_type": "piercing", "description": "Дальняя атака; боеприпасы не отслеживаются."}
+      {"id": "crossbow", "name": "Лёгкий арбалет", "kind": "ranged", "ammunition_id": "crossbow_bolts", "ammunition_count": 20, "attack_bonus": 3, "range_normal_ft": 80, "range_long_ft": 320, "damage_dice": "1d8", "damage_bonus": 1, "damage_type": "piercing", "description": "Дальняя атака; расход болтов учитывается."}
     ],
     "ai_profile": "ranged"
   },
@@ -379,7 +379,7 @@
     "traits": [],
     "actions": [
       {"id": "shortsword", "name": "Короткий меч", "kind": "melee", "attack_bonus": 4, "reach_ft": 5, "damage_dice": "1d6", "damage_bonus": 2, "damage_type": "piercing", "description": "Рукопашная атака коротким мечом."},
-      {"id": "shortbow", "name": "Короткий лук", "kind": "ranged", "attack_bonus": 4, "range_normal_ft": 80, "range_long_ft": 320, "damage_dice": "1d6", "damage_bonus": 2, "damage_type": "piercing", "description": "Дальняя атака; боеприпасы не отслеживаются."}
+      {"id": "shortbow", "name": "Короткий лук", "kind": "ranged", "ammunition_id": "arrow", "ammunition_count": 20, "attack_bonus": 4, "range_normal_ft": 80, "range_long_ft": 320, "damage_dice": "1d6", "damage_bonus": 2, "damage_type": "piercing", "description": "Дальняя атака; расход стрел учитывается."}
     ],
     "ai_profile": "melee"
   },
@@ -433,7 +433,7 @@
     ],
     "actions": [
       {"id": "longsword", "name": "Длинный меч", "kind": "melee", "attack_bonus": 3, "reach_ft": 5, "damage_dice": "1d8", "damage_bonus": 1, "damage_type": "slashing", "description": "Рукопашная атака длинным мечом."},
-      {"id": "longbow", "name": "Длинный лук", "kind": "ranged", "attack_bonus": 3, "range_normal_ft": 150, "range_long_ft": 600, "damage_dice": "1d8", "damage_bonus": 1, "damage_type": "piercing", "description": "Дальняя атака; боеприпасы не отслеживаются."}
+      {"id": "longbow", "name": "Длинный лук", "kind": "ranged", "ammunition_id": "arrow", "ammunition_count": 20, "attack_bonus": 3, "range_normal_ft": 150, "range_long_ft": 600, "damage_dice": "1d8", "damage_bonus": 1, "damage_type": "piercing", "description": "Дальняя атака; расход стрел учитывается."}
     ],
     "ai_profile": "melee"
   },
@@ -485,7 +485,7 @@
     "actions": [
       {"id": "multiattack", "name": "Мультиатака", "kind": "multiattack", "multiattack": ["shortsword", "shortsword"], "description": "Две рукопашные атаки или два выстрела."},
       {"id": "shortsword", "name": "Короткий меч", "kind": "melee", "attack_bonus": 4, "reach_ft": 5, "damage_dice": "1d6", "damage_bonus": 2, "damage_type": "piercing", "description": "Рукопашная атака."},
-      {"id": "longbow", "name": "Длинный лук", "kind": "ranged", "attack_bonus": 4, "range_normal_ft": 150, "range_long_ft": 600, "damage_dice": "1d8", "damage_bonus": 2, "damage_type": "piercing", "description": "Дальняя атака; боеприпасы не отслеживаются."}
+      {"id": "longbow", "name": "Длинный лук", "kind": "ranged", "ammunition_id": "arrow", "ammunition_count": 20, "attack_bonus": 4, "range_normal_ft": 150, "range_long_ft": 600, "damage_dice": "1d8", "damage_bonus": 2, "damage_type": "piercing", "description": "Дальняя атака; расход стрел учитывается."}
     ],
     "ai_profile": "melee"
   },

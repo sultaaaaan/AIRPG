@@ -41,7 +41,8 @@ description = "Преимущество на проверки Восприяти
 script = ExtResource("3_ltkr7")
 id = &"regeneration"
 name = "Регенерация"
-description = "Восстанавливает 10 HP в начале хода, если не получил огонь или кислоту. Не моделируется."
+description = "Восстанавливает 10 HP в начале своего хода, если с прошлого хода не получил огонь или кислоту. Вне боя не тикает."
+mechanical = true
 
 [sub_resource type="Resource" id="Resource_b7ips"]
 script = ExtResource("3_ltkr7")
@@ -79,3 +80,5 @@ senses = {
 languages = Array[StringName]([&"giant"])
 traits = Array[ExtResource("3_ltkr7")]([SubResource("Resource_5hluh"), SubResource("Resource_akxr0"), SubResource("Resource_b7ips")])
 actions = Array[ExtResource("1_pmvgr")]([SubResource("Resource_8p6v6"), SubResource("Resource_2kxq7"), SubResource("Resource_t2ti1")])
+regeneration_hp = 10
+regeneration_blockers = Array[StringName]([&"fire", &"acid"])

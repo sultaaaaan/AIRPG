@@ -23,7 +23,8 @@ range_normal_ft = 80
 range_long_ft = 320
 damage_bonus = 2
 damage_type = &"piercing"
-description = "Дальняя атака; боеприпасы не отслеживаются."
+ammunition_id = &"arrow"
+description = "Дальняя атака; расход стрел учитывается."
 
 [resource]
 script = ExtResource("2_62sm4")

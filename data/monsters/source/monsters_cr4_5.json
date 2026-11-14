@@ -238,6 +238,8 @@
     "level": 5,
     "max_hp": 84,
     "armor_class": 15,
+    "regeneration_hp": 10,
+    "regeneration_blockers": ["fire", "acid"],
     "speed_ft": 30,
     "abilities": {"strength": 18, "dexterity": 13, "constitution": 20, "intelligence": 7, "wisdom": 9, "charisma": 7},
     "saves": {},
@@ -246,7 +248,7 @@
     "languages": ["giant"],
     "traits": [
       {"id": "keen_smell", "name": "Острое обоняние", "description": "Преимущество на проверки Восприятия по запаху. Не моделируется.", "mechanical": false},
-      {"id": "regeneration", "name": "Регенерация", "description": "Восстанавливает 10 HP в начале хода, если не получил огонь или кислоту. Не моделируется.", "mechanical": false},
+      {"id": "regeneration", "name": "Регенерация", "description": "Восстанавливает 10 HP в начале своего хода, если с прошлого хода не получил огонь или кислоту. Вне боя не тикает.", "mechanical": true},
       {"id": "reckless", "name": "Безрассудство", "description": "Преимущество на свои атаки и на атаки по нему. Не моделируется.", "mechanical": false}
     ],
     "actions": [
@@ -267,6 +269,8 @@
     "level": 5,
     "max_hp": 82,
     "armor_class": 15,
+    "regeneration_hp": 10,
+    "regeneration_blockers": ["radiant"],
     "speed_ft": 30,
     "abilities": {"strength": 16, "dexterity": 16, "constitution": 16, "intelligence": 11, "wisdom": 10, "charisma": 12},
     "saves": {"dexterity": 6, "wisdom": 3},
@@ -275,7 +279,7 @@
     "languages": ["common"],
     "resistances": ["necrotic"],
     "traits": [
-      {"id": "regeneration", "name": "Регенерация", "description": "Восстанавливает 10 HP в начале хода, если не получил radiant или урон святой водой. Не моделируется.", "mechanical": false},
+      {"id": "regeneration", "name": "Регенерация", "description": "Восстанавливает 10 HP в начале своего хода, если с прошлого хода не получил урон излучением. Урон святой водой не моделируется.", "mechanical": true},
       {"id": "spider_climb", "name": "Паучье лазание", "description": "Лазает по стенам и потолку. Не моделируется.", "mechanical": false},
       {"id": "vampire_weaknesses", "name": "Слабости вампира", "description": "Солнечный свет, проточная вода, кол в сердце. Не моделируется.", "mechanical": false}
     ],

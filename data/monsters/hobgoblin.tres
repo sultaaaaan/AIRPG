@@ -25,7 +25,8 @@ range_long_ft = 600
 damage_dice = "1d8"
 damage_bonus = 1
 damage_type = &"piercing"
-description = "Дальняя атака; боеприпасы не отслеживаются."
+ammunition_id = &"arrow"
+description = "Дальняя атака; расход стрел учитывается."
 
 [sub_resource type="Resource" id="Resource_20ami"]
 script = ExtResource("3_atwcd")

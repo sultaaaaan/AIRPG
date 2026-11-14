@@ -266,7 +266,7 @@ func _attack(target: Creature) -> void:
 		critical = false
 	var damage := damage_bonus + _roll_damage(critical)
 	damage = target.modify_incoming_damage(damage, damage_type)
-	_apply_damage(target, damage)
+	_apply_damage(target, damage, damage_type)
 	var verb := "Критический удар" if critical else "Попадание"
 	_notify_owner("%s по «%s»: %d урона." % [verb, target.nickname, damage], false)
 	target.notify_combat("%s по «%s»: %d урона." % [display_name, target.nickname, damage], false)
@@ -284,9 +284,10 @@ func _roll_damage(critical: bool) -> int:
 	return total
 
 
-func _apply_damage(target: Creature, amount: int) -> void:
+func _apply_damage(target: Creature, amount: int, damage_type: StringName = &"") -> void:
 	if target == null or amount <= 0:
 		return
+	target.note_damage_type(damage_type)
 	if _has_peers(target):
 		target.receive_damage.rpc(amount)
 	else:

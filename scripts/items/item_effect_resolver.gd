@@ -81,7 +81,7 @@ static func apply_effects(
 				var amount := maxi(1, _roll(effect, rng))
 				var damage_type := StringName(str(effect.get("damage_type", "")))
 				var final_amount := subject.modify_incoming_damage(amount, damage_type)
-				_apply_damage(subject, final_amount)
+				_apply_damage(subject, final_amount, damage_type)
 				damage += final_amount
 				notes.append("%d урона" % final_amount)
 			&"condition":
@@ -426,9 +426,10 @@ static func _apply_heal(target: Creature, amount: int) -> int:
 	return actual
 
 
-static func _apply_damage(target: Creature, amount: int) -> void:
+static func _apply_damage(target: Creature, amount: int, damage_type: StringName = &"") -> void:
 	if target == null or amount <= 0 or not target.is_alive:
 		return
+	target.note_damage_type(damage_type)
 	if _has_peers(target):
 		target.receive_damage.rpc(amount)
 	else:

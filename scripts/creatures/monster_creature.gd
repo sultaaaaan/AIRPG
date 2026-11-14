@@ -15,6 +15,10 @@ extends Creature
 const GRAVITY: float = 20.0
 const SYNC_RATE: float = 15.0
 const REMOTE_SMOOTHING: float = 12.0
+const HOVER_HEIGHT: float = 1.6
+const HOVER_RESPONSE: float = 4.0
+const FLIGHT_ACCELERATION: float = 12.0
+const PROJECTILE_SECONDS: float = 0.18
 
 const KIND_COLORS := {
 	&"undead": Color(0.82, 0.8, 0.7),
@@ -38,6 +42,7 @@ const KIND_COLORS := {
 
 var definition: MonsterDefinition = null
 var _action_by_id: Dictionary = {}
+var _ammo: Dictionary = {}
 var _move_speed: float = 2.6
 var _spawn_position: Vector3 = Vector3.ZERO
 var _aggro_units: float = 6.0
@@ -94,6 +99,10 @@ func _apply_definition(name_override: String = "") -> void:
 	for action in definition.actions:
 		if action != null:
 			_action_by_id[action.id] = action
+	_ammo.clear()
+	for action in definition.actions:
+		if action != null and action.ammunition_id != &"":
+			_ammo[action.id] = action.ammunition_count
 
 	var profile := AIProfile.get_profile(definition.ai_profile)
 	var aggro_ft := definition.aggro_range_ft
@@ -130,7 +139,10 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if not _is_server_context() or not is_alive or in_combat:
 		return
-	_apply_gravity(delta)
+	if has_flight():
+		_maintain_altitude(delta)
+	else:
+		_apply_gravity(delta)
 	move_and_slide()
 	_sync_tick(delta)
 
@@ -140,6 +152,26 @@ func _physics_process(delta: float) -> void:
 	var target := find_nearest_hostile(_aggro_units)
 	if target != null:
 		manager.start_combat(self, target)
+
+
+## Regeneration happens before the creature's action, so a troll that was not
+## burned or dissolved since its last turn heals first and then acts.
+func begin_combat_turn() -> void:
+	_regenerate()
+	super.begin_combat_turn()
+	last_damage_type = &""
+
+
+func _regenerate() -> void:
+	if definition == null or definition.regeneration_hp <= 0 or not is_alive:
+		return
+	if definition.regeneration_blockers.has(last_damage_type):
+		return
+	if current_hp >= max_hp:
+		return
+	heal(definition.regeneration_hp)
+	_sync_vitals()
+	_update_labels()
 
 
 func take_combat_turn(_combat: Node) -> void:
@@ -183,7 +215,7 @@ func _melee_turn(target: Creature) -> void:
 
 func _ranged_turn(target: Creature, profile: Dictionary) -> void:
 	var attack := definition.primary_ranged()
-	if attack == null:
+	if attack == null or not _has_ammo(attack):
 		await _melee_turn(target)
 		return
 	var min_units := float(profile.get("min_range_ft", 15)) * 0.2
@@ -227,6 +259,17 @@ func _attack_with(action: MonsterAction, target: Creature) -> void:
 	var distance := _flat_distance(target.global_position)
 	if ranged and distance > float(action.range_long_ft) * 0.2 + 0.2:
 		return
+	if ranged and action.ammunition_id != &"":
+		var left := int(_ammo.get(action.id, 0))
+		if left <= 0:
+			return
+		_ammo[action.id] = left - 1
+	if ranged:
+		_play_projectile(
+			global_position + Vector3(0.0, 1.1, 0.0),
+			target.global_position + Vector3(0.0, 1.0, 0.0),
+			_projectile_color(action.damage_type)
+		)
 
 	var natural := _rng.randi_range(1, 20)
 	var advantage := target.is_restrained() or _has_pack_advantage(target)
@@ -253,7 +296,7 @@ func _attack_with(action: MonsterAction, target: Creature) -> void:
 		critical = false
 	var damage := action.damage_bonus + _roll_damage(action.damage_dice, critical)
 	damage = target.modify_incoming_damage(damage, action.damage_type, ranged)
-	_apply_damage(target, damage)
+	_apply_damage(target, damage, action.damage_type)
 	if action.condition != &"":
 		_apply_on_hit_condition(action, target)
 
@@ -330,13 +373,24 @@ func _roll_damage(dice: String, critical: bool) -> int:
 	return total
 
 
-func _apply_damage(target: Creature, amount: int) -> void:
+func _apply_damage(target: Creature, amount: int, damage_type: StringName = &"") -> void:
 	if target == null or amount <= 0:
 		return
+	target.note_damage_type(damage_type)
 	if _has_peers(target):
 		target.receive_damage.rpc(amount)
 	else:
 		target.receive_damage(amount)
+
+
+func ammo_left(action_id: StringName) -> int:
+	return int(_ammo.get(action_id, 0))
+
+
+func _has_ammo(action: MonsterAction) -> bool:
+	if action == null or action.ammunition_id == &"":
+		return true
+	return int(_ammo.get(action.id, 0)) > 0
 
 
 # --- master control ---------------------------------------------------------
@@ -441,7 +495,7 @@ func _move_into_range(target: Creature, stop_distance: float) -> void:
 		velocity.z = direction.z * _move_speed
 		_face_towards(target.global_position, get_physics_process_delta_time())
 		var before := global_position
-		_apply_gravity(get_physics_process_delta_time())
+		_vertical_step(get_physics_process_delta_time())
 		move_and_slide()
 		var moved := _flat_distance(before)
 		spend_movement(moved)
@@ -463,7 +517,7 @@ func _move_away_from(point: Vector3) -> void:
 		velocity.z = away.z * _move_speed
 		_face_towards(global_position + away, get_physics_process_delta_time())
 		var before := global_position
-		_apply_gravity(get_physics_process_delta_time())
+		_vertical_step(get_physics_process_delta_time())
 		move_and_slide()
 		var moved := _flat_distance(before)
 		spend_movement(moved)
@@ -495,12 +549,100 @@ func _apply_gravity(delta: float) -> void:
 		velocity.y = 0.0
 
 
+func _vertical_step(delta: float) -> void:
+	if has_flight():
+		_maintain_altitude(delta)
+	else:
+		_apply_gravity(delta)
+
+
+## Keeps a flyer HOVER_HEIGHT above the world geometry. The server raycasts
+## down so crates and raised ground work without extra data.
+func _maintain_altitude(delta: float) -> void:
+	var target := _ground_height() + HOVER_HEIGHT
+	var desired := clampf(
+		(target - global_position.y) * HOVER_RESPONSE,
+		-_move_speed * 0.8,
+		_move_speed * 0.8
+	)
+	velocity.y = move_toward(velocity.y, desired, FLIGHT_ACCELERATION * delta)
+
+
+func _ground_height() -> float:
+	var space := get_world_3d().direct_space_state
+	if space == null:
+		return _spawn_position.y
+	var query := PhysicsRayQueryParameters3D.create(
+		global_position + Vector3.UP * 0.1,
+		global_position + Vector3.DOWN * 100.0
+	)
+	query.collision_mask = 1
+	query.exclude = [get_rid()]
+	var hit := space.intersect_ray(query)
+	if hit.is_empty():
+		return _spawn_position.y
+	var point: Vector3 = hit.get("position", global_position)
+	return point.y
+
+
 func _flat_distance(point: Vector3) -> float:
 	return Vector2(global_position.x, global_position.z).distance_to(Vector2(point.x, point.z))
 
 
 func get_respawn_position() -> Vector3:
 	return _spawn_position
+
+
+# --- ranged visuals ---------------------------------------------------------
+
+func _play_projectile(from: Vector3, to: Vector3, color: Color) -> void:
+	if _has_peers(self):
+		_spawn_projectile.rpc(from, to, color)
+	else:
+		_spawn_projectile(from, to, color)
+
+
+@rpc("authority", "call_local", "unreliable")
+func _spawn_projectile(from: Vector3, to: Vector3, color: Color) -> void:
+	var scene := get_tree().current_scene
+	if scene == null:
+		return
+	var mesh := MeshInstance3D.new()
+	var sphere := SphereMesh.new()
+	sphere.radius = 0.1
+	sphere.height = 0.2
+	mesh.mesh = sphere
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.emission_enabled = true
+	material.emission = color
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mesh.material_override = material
+	scene.add_child(mesh)
+	mesh.global_position = from
+	var tween := mesh.create_tween()
+	tween.tween_property(mesh, "global_position", to, PROJECTILE_SECONDS)
+	tween.tween_callback(mesh.queue_free)
+
+
+func _projectile_color(damage_type: StringName) -> Color:
+	match damage_type:
+		&"fire":
+			return Color(1.0, 0.45, 0.1)
+		&"cold":
+			return Color(0.55, 0.85, 1.0)
+		&"lightning":
+			return Color(0.9, 0.9, 0.4)
+		&"acid":
+			return Color(0.5, 0.9, 0.3)
+		&"necrotic":
+			return Color(0.55, 0.25, 0.7)
+		&"poison":
+			return Color(0.4, 0.9, 0.3)
+		&"radiant":
+			return Color(1.0, 0.95, 0.7)
+		_:
+			return Color(0.85, 0.85, 0.85)
 
 
 # --- multiplayer sync -------------------------------------------------------
@@ -549,7 +691,8 @@ func _remote_tick(delta: float) -> void:
 		return
 	_time_since_sync += delta
 	var predicted := _remote_position
-	predicted.y = global_position.y
+	if not has_flight():
+		predicted.y = global_position.y
 	var weight := minf(1.0, REMOTE_SMOOTHING * delta)
 	global_position = global_position.lerp(predicted, weight)
 	rotation.y = lerp_angle(rotation.y, _remote_yaw, weight)

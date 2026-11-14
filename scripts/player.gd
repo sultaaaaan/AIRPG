@@ -1032,6 +1032,7 @@ func _resolve_spell_attack(ability: AbilityData, target: Creature) -> void:
 		critical = false
 	var damage := _roll_spell_damage(ability, critical)
 	damage = target.modify_incoming_damage(damage, damage_type)
+	target.note_damage_type(damage_type)
 	target.receive_damage.rpc(damage)
 	_notify_attacker("%s«%s» по «%s»: %d урона (%d против КД %d)." % [
 		"Критическое попадание " if critical else "",
@@ -1054,6 +1055,7 @@ func _resolve_auto_damage(ability: AbilityData, target: Creature) -> void:
 	play_projectile.rpc(global_position, target.global_position, damage_type)
 	var damage := _roll_spell_damage(ability, false)
 	damage = target.modify_incoming_damage(damage, damage_type)
+	target.note_damage_type(damage_type)
 	target.receive_damage.rpc(damage)
 	_notify_attacker("«%s» по «%s»: %d урона." % [
 		ability.display_name, target.get_display_name(), damage,
@@ -1131,6 +1133,7 @@ func _resolve_divine_spark(ability: AbilityData, amount: int, target: Creature =
 	var total := natural + save_bonus
 	var saved := natural == 20 or (natural != 1 and total >= dc)
 	var damage := amount if not saved else maxi(1, int(floor(float(amount) * 0.5)))
+	target.note_damage_type(ability.spell_damage_type)
 	target.receive_damage.rpc(damage)
 	_notify_attacker("«%s» по «%s»: спасбросок Тел. %d (d20 %d %+d) против КС %d — %d урона." % [
 		ability.display_name,
@@ -2342,6 +2345,7 @@ func perform_attack(target: Creature) -> void:
 		target, natural == 20 and not target.is_crit_immune(), critical, attack_ranged
 	)
 	damage += int(on_hit.get("damage", 0))
+	target.note_damage_type(damage_type)
 	target.receive_damage.rpc(damage)
 	if critical and target is PlayerCharacter:
 		(target as PlayerCharacter).server_wear_armor(1)
