@@ -292,6 +292,32 @@ func _ready() -> void:
 			await get_tree().process_frame
 			_expect(service.total_active(), 0, "djinni is cleaned up")
 
+	# --- Dancing Sword: a temporary flying ally ---------------------------
+	local.server_add_item(&"dancing_sword", "Танцующий меч", 1)
+	var dancing_uid := _uid_for(local, &"dancing_sword")
+	var dancing_instance := local.inventory.find_uid(dancing_uid)
+	if dancing_instance == null:
+		_fail("dancing sword was not added")
+	else:
+		if not local.equipment.attune(dancing_instance, local.inventory):
+			_fail("dancing sword should attune")
+		if not local.use_item(dancing_uid, null):
+			_fail("dancing sword should summon")
+		await get_tree().process_frame
+		await get_tree().process_frame
+		var dancing := _first_summon()
+		if dancing == null:
+			_fail("dancing sword created no ally")
+		else:
+			_expect(dancing.display_name, "Танцующий меч", "dancing sword name")
+			_expect(dancing.max_hp, 17, "dancing sword HP")
+			_expect(dancing.armor_class, 17, "dancing sword AC")
+			_expect(dancing.innate_fly_speed_ft, 30, "dancing sword fly speed")
+			_expect(dancing_instance.charges, 0, "dancing sword spends its charge")
+			service.despawn_for_owner(local, &"test")
+			await get_tree().process_frame
+			_expect(service.total_active(), 0, "dancing sword is cleaned up")
+
 	_finish()
 
 

@@ -418,6 +418,47 @@ func _ready() -> void:
 	local.equipment.unattune(turning_uid)
 	local.server_remove_item(&"ring_of_spell_turning", 1)
 
+	# Animated Shield and Ring of Regeneration.
+	local.server_add_item(&"animated_shield", "Одушевлённый щит", 1)
+	var animated_uid := _uid_for(local, &"animated_shield")
+	local.request_equip_slot(animated_uid, ItemCatalog.Slot.OFF_HAND)
+	await get_tree().process_frame
+	if not local.equipment.attune(local.inventory.find_uid(animated_uid), local.inventory):
+		_fail("animated shield should attune")
+	var ac_with_shield := local.armor_class
+	var animated := local.animate_shield(60.0)
+	if not bool(animated.get("ok", false)):
+		_fail("animated shield action should succeed")
+	if local.equipment.equipped_uid(ItemCatalog.Slot.OFF_HAND) != 0:
+		_fail("animated shield should free the off-hand")
+	if local.timed_ac_bonus() != 2:
+		_fail("animated shield should grant a timed AC bonus")
+	if local.armor_class != ac_with_shield:
+		_fail("animated shield should keep the same total AC")
+	local.clear_timed_ac_bonus()
+	if local.equipment.equipped_uid(ItemCatalog.Slot.OFF_HAND) != animated_uid:
+		_fail("animated shield should return to the off-hand")
+	local.equipment.unequip(ItemCatalog.Slot.OFF_HAND)
+	local.equipment.unattune(animated_uid)
+	local.server_remove_item(&"animated_shield", 1)
+
+	local.server_add_item(&"ring_of_regeneration", "Кольцо регенерации", 1)
+	var regen_uid := _uid_for(local, &"ring_of_regeneration")
+	local.request_equip_slot(regen_uid, ItemCatalog.Slot.RING_1)
+	await get_tree().process_frame
+	if not local.equipment.attune(local.inventory.find_uid(regen_uid), local.inventory):
+		_fail("ring of regeneration should attune")
+	local.set_hp_local(local.max_hp - 10)
+	var hp_before_regen := local.current_hp
+	local._regen_timer = 0.0
+	local._tick_regeneration(0.0)
+	if local.current_hp <= hp_before_regen:
+		_fail("ring of regeneration should heal over time")
+	local.equipment.unequip(ItemCatalog.Slot.RING_1)
+	local.equipment.unattune(regen_uid)
+	local.server_remove_item(&"ring_of_regeneration", 1)
+	local.set_hp_local(local.max_hp)
+
 	local.apply_invisible(60.0, true, true)
 	await get_tree().process_frame
 	if not local.is_invisible():

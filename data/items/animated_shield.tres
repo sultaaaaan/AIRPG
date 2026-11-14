@@ -1,32 +1,43 @@
 [gd_resource type="Resource" script_class="ItemDefinition" format=3]
 
-[ext_resource type="Script" path="res://scripts/items/armor_profile.gd" id="1_enw4g"]
-[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="2_sowfq"]
-[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="3_5ck64"]
-[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="4_weyug"]
-[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="5_sr7b2"]
+[ext_resource type="Script" path="res://scripts/items/armor_profile.gd" id="1_sowfq"]
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="2_5ck64"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="3_weyug"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="4_sr7b2"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="5_8c5jw"]
+[ext_resource type="Script" path="res://scripts/items/item_use_profile.gd" id="6_dkddn"]
 
-[sub_resource type="Resource" id="Resource_8c5jw"]
-script = ExtResource("1_enw4g")
+[sub_resource type="Resource" id="Resource_itwov"]
+script = ExtResource("1_sowfq")
 armor_type = &"shield"
 base_ac = 2
 don_time = "1 действие"
 doff_time = "1 действие"
 
-[sub_resource type="Resource" id="Resource_dkddn"]
-script = ExtResource("3_5ck64")
+[sub_resource type="Resource" id="Resource_llk7m"]
+script = ExtResource("3_weyug")
 requires_attunement = true
 
-[sub_resource type="Resource" id="Resource_itwov"]
-script = ExtResource("4_weyug")
+[sub_resource type="Resource" id="Resource_vd3qm"]
+script = ExtResource("4_sr7b2")
 proficiency = Array[StringName]([&"shield"])
 
+[sub_resource type="Resource" id="Resource_s22wt"]
+script = ExtResource("6_dkddn")
+action = 1
+effects = Array[Dictionary]([{
+"apply_to": "self",
+"duration": 60.0,
+"type": "animated_shield"
+}])
+consumes = false
+
 [resource]
-script = ExtResource("5_sr7b2")
+script = ExtResource("5_8c5jw")
 id = &"animated_shield"
 display_name = "Одушевлённый щит"
 display_name_en = "Animated Shield"
-description = "Бонусным действием парит рядом и защищает, оставляя руки свободными, до 1 минуты. Требует настройки. Механика пока не реализована."
+description = "Бонусным действием на 1 минуту парит рядом: рука свободна, бонус щита к КД сохраняется. Требует настройки."
 category = 1
 subcategory = &"shield"
 tags = Array[StringName]([&"magical"])
@@ -35,6 +46,7 @@ weight_lb = 6.0
 value_cp = 4000000
 durability_max = 100
 equip_slots = Array[int]([11])
-requirements = SubResource("Resource_itwov")
-armor = SubResource("Resource_8c5jw")
-magic = SubResource("Resource_dkddn")
+requirements = SubResource("Resource_vd3qm")
+armor = SubResource("Resource_itwov")
+use = SubResource("Resource_s22wt")
+magic = SubResource("Resource_llk7m")

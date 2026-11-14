@@ -1,21 +1,50 @@
 [gd_resource type="Resource" script_class="ItemDefinition" format=3]
 
-[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_f4pci"]
-[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_j3pck"]
-[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_l6wus"]
-[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_s3tbb"]
-[ext_resource type="Script" path="res://scripts/items/weapon_profile.gd" id="5_x6bo0"]
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_l6wus"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_s3tbb"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_x6bo0"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_cxhk3"]
+[ext_resource type="Script" path="res://scripts/summons/summon_profile.gd" id="5_dmsmr"]
+[ext_resource type="Script" path="res://scripts/items/item_use_profile.gd" id="6_f8v6e"]
+[ext_resource type="Script" path="res://scripts/items/weapon_profile.gd" id="7_cq64r"]
 
-[sub_resource type="Resource" id="Resource_cxhk3"]
-script = ExtResource("2_j3pck")
+[sub_resource type="Resource" id="Resource_2f7i4"]
+script = ExtResource("2_s3tbb")
 requires_attunement = true
+charges_max = 1
+recharge = 1
 
-[sub_resource type="Resource" id="Resource_dmsmr"]
-script = ExtResource("3_l6wus")
+[sub_resource type="Resource" id="Resource_8b4fb"]
+script = ExtResource("3_x6bo0")
 proficiency = Array[StringName]([&"martial"])
 
-[sub_resource type="Resource" id="Resource_f8v6e"]
-script = ExtResource("5_x6bo0")
+[sub_resource type="Resource" id="Resource_y6swv"]
+script = ExtResource("5_dmsmr")
+display_name = "Танцующий меч"
+duration_sec = 60.0
+stats = {
+"armor_class": 17.0,
+"attack_bonus": 5.0,
+"creature_kind": "construct",
+"damage_bonus": 3.0,
+"damage_dice": "1d8",
+"damage_type": "slashing",
+"fly_speed_ft": 30.0,
+"initiative_bonus": 0.0,
+"level": 1.0,
+"max_hp": 17.0,
+"reach_ft": 5.0,
+"speed_ft": 30.0
+}
+
+[sub_resource type="Resource" id="Resource_6bqwq"]
+script = ExtResource("6_f8v6e")
+action = 1
+consumes = false
+charges_cost = 1
+
+[sub_resource type="Resource" id="Resource_h0dtc"]
+script = ExtResource("7_cq64r")
 damage = "1d8"
 damage_type = &"slashing"
 properties = Array[StringName]([&"versatile"])
@@ -27,11 +56,11 @@ mastery = &"sap"
 category = &"martial"
 
 [resource]
-script = ExtResource("4_s3tbb")
+script = ExtResource("4_cxhk3")
 id = &"dancing_sword"
 display_name = "Танцующий меч"
 display_name_en = "Dancing Sword (Longsword)"
-description = "Бонусным действием можно бросить в воздух; меч парит и атакует до четырёх раз. Требует настройки. Механика пока не реализована."
+description = "Бонусным действием раз в день меч парит и атакует как союзник 1 минуту. Требует настройки."
 category = 0
 subcategory = &"martial_melee"
 tags = Array[StringName]([&"magical"])
@@ -40,6 +69,8 @@ weight_lb = 3.0
 value_cp = 4000000
 durability_max = 100
 equip_slots = Array[int]([10, 11])
-requirements = SubResource("Resource_dmsmr")
-weapon = SubResource("Resource_f8v6e")
-magic = SubResource("Resource_cxhk3")
+requirements = SubResource("Resource_8b4fb")
+weapon = SubResource("Resource_h0dtc")
+use = SubResource("Resource_6bqwq")
+magic = SubResource("Resource_2f7i4")
+summon = SubResource("Resource_y6swv")

@@ -1772,7 +1772,7 @@
     "id": "dancing_sword",
     "name": "Танцующий меч",
     "name_en": "Dancing Sword (Longsword)",
-    "description": "Бонусным действием можно бросить в воздух; меч парит и атакует до четырёх раз. Требует настройки. Механика пока не реализована.",
+    "description": "Бонусным действием раз в день меч парит и атакует как союзник 1 минуту. Требует настройки.",
     "category": "weapon",
     "subcategory": "martial_melee",
     "tags": ["magical"],
@@ -1795,10 +1795,41 @@
       "ranged": false,
       "mastery": "sap"
     },
+    "use": {
+      "action": "bonus",
+      "target": "self",
+      "effects": [],
+      "consumes": false,
+      "charges_cost": 1
+    },
+    "summon": {
+      "scene": "res://scenes/summons/SummonedBeast.tscn",
+      "display_name": "Танцующий меч",
+      "duration_sec": 60.0,
+      "max_active": 1,
+      "spawn_count": 1,
+      "faction": "players",
+      "controllable": false,
+      "despawn_on_death": true,
+      "stats": {
+        "creature_kind": "construct",
+        "max_hp": 17,
+        "armor_class": 17,
+        "speed_ft": 30,
+        "fly_speed_ft": 30,
+        "attack_bonus": 5,
+        "damage_dice": "1d8",
+        "damage_bonus": 3,
+        "damage_type": "slashing",
+        "reach_ft": 5,
+        "level": 1,
+        "initiative_bonus": 0
+      }
+    },
     "magic": {
       "requires_attunement": true,
-      "charges_max": 0,
-      "recharge": "none",
+      "charges_max": 1,
+      "recharge": "dawn",
       "bonuses": []
     }
   },

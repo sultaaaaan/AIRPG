@@ -49,6 +49,7 @@ func _initialize() -> void:
 	_smoke_detection_items()
 	_smoke_high_tier_items()
 	_smoke_reaction_defense()
+	_smoke_regeneration_and_shield()
 	_smoke_transformations()
 	_smoke_rest_controller()
 	_smoke_weight_and_loot()
@@ -2557,6 +2558,50 @@ func _smoke_reaction_defense() -> void:
 		"ring of spell turning attuned"
 	)
 	_expect(turning_equipment.has_spell_turning(inventory), true, "spell turning applies")
+
+
+## D8: regeneration data and the animated shield action.
+func _smoke_regeneration_and_shield() -> void:
+	var regen := ItemDatabase.find(&"ring_of_regeneration")
+	if regen == null or regen.magic == null:
+		_fail("D8: ring_of_regeneration is missing magic")
+	else:
+		_expect(regen.magic.regeneration_dice, "1d6", "ring regeneration dice")
+		_expect(regen.magic.regeneration_interval_sec, 60.0, "ring regeneration interval")
+
+	var animated := ItemDatabase.find(&"animated_shield")
+	if animated == null or animated.use == null:
+		_fail("D8: animated_shield is missing use")
+	else:
+		_expect(animated.use.effects.size(), 1, "animated shield has one effect")
+		if animated.use.effects.size() == 1:
+			_expect(
+				StringName(str(animated.use.effects[0].get("type", ""))),
+				&"animated_shield",
+				"animated shield effect type"
+			)
+
+	var dancing := ItemDatabase.find(&"dancing_sword")
+	if dancing == null or dancing.summon == null or dancing.use == null:
+		_fail("D8: dancing_sword is missing summon or use")
+	else:
+		_expect(dancing.use.charges_cost, 1, "dancing sword cost")
+		_expect(dancing.summon.stat_int(&"max_hp", 0), 17, "dancing sword HP")
+		_expect(dancing.summon.stat_int(&"armor_class", 0), 17, "dancing sword AC")
+		_expect(dancing.summon.stat_int(&"fly_speed_ft", 0), 30, "dancing sword fly speed")
+
+	var inventory := Inventory.new()
+	inventory.setup([], 0, 9_000_000)
+	inventory.add_item(&"ring_of_regeneration", "", 1)
+	var equipment := EquipmentState.new()
+	var fighter := _fighter_context()
+	var regen_uid := _uid_of(inventory, &"ring_of_regeneration")
+	equipment.equip(
+		inventory.find_uid(regen_uid), ItemTypes.Slot.RING_1, inventory, fighter
+	)
+	_expect(equipment.attune(inventory.find_uid(regen_uid), inventory), true, "regen ring attuned")
+	_expect(equipment.regeneration_dice(inventory), "1d6", "regen dice applies")
+	_expect(equipment.regeneration_interval_sec(inventory), 60.0, "regen interval applies")
 
 
 ## Timed transformation data and the item-effect path used by potions.

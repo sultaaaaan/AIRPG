@@ -15,6 +15,7 @@ extends RefCounted
 ##   {"type": "water_breathing", "duration": 86400.0}
 ##   {"type": "detect_enemy", "range_ft": 60}
 ##   {"type": "detect_magic", "range_ft": 60}
+##   {"type": "animated_shield", "duration": 60.0}
 ##   {"type": "clear_condition", "condition": "poisoned"}
 ##   {"type": "spell", "spell": "fear"}
 ##
@@ -30,7 +31,7 @@ const KNOWN_EFFECTS := [
 	&"temp_hp", &"invulnerability", &"haste", &"strength_override",
 	&"transform", &"resistance", &"status_immunity", &"weapon_bonus",
 	&"jump", &"climb", &"water_breathing", &"detect_enemy",
-	&"detect_magic", &"clear_condition",
+	&"detect_magic", &"animated_shield", &"clear_condition",
 ]
 
 
@@ -248,6 +249,16 @@ static func apply_effects(
 						sources.size(),
 						str(sources[0].get("name", "?")),
 					])
+			&"animated_shield":
+				if subject == null:
+					return {"ok": false, "text": "Нужна цель для щита."}
+				var shield_duration := maxf(0.0, float(effect.get("duration", 60.0)))
+				if not subject.has_method("animate_shield"):
+					return {"ok": false, "text": "Это существо не может анимировать щит."}
+				var animated: Dictionary = subject.call("animate_shield", shield_duration)
+				if not bool(animated.get("ok", false)):
+					return animated
+				notes.append(str(animated.get("text", "щит анимирован")))
 			&"clear_condition":
 				if subject == null:
 					return {"ok": false, "text": "Нужна цель для снятия состояния."}

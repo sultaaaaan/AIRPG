@@ -757,7 +757,7 @@
     "id": "animated_shield",
     "name": "Одушевлённый щит",
     "name_en": "Animated Shield",
-    "description": "Бонусным действием парит рядом и защищает, оставляя руки свободными, до 1 минуты. Требует настройки. Механика пока не реализована.",
+    "description": "Бонусным действием на 1 минуту парит рядом: рука свободна, бонус щита к КД сохраняется. Требует настройки.",
     "category": "armor",
     "subcategory": "shield",
     "tags": ["magical"],
@@ -767,6 +767,15 @@
     "max_stack": 1,
     "equip_slots": ["off_hand"],
     "requirements": { "proficiency": ["shield"] },
+    "use": {
+      "action": "bonus",
+      "target": "self",
+      "effects": [
+        { "type": "animated_shield", "duration": 60.0, "apply_to": "self" }
+      ],
+      "consumes": false,
+      "charges_cost": 0
+    },
     "armor": {
       "armor_type": "shield",
       "base_ac": 2,

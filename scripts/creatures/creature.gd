@@ -137,6 +137,9 @@ var jump_boost_time: float = 0.0
 var timed_climb_speed_ft: int = 0
 var climb_speed_time: float = 0.0
 var water_breathing_time: float = 0.0
+## Animated Shield and similar timed AC buffs.
+var timed_ac_bonus_value: int = 0
+var timed_ac_bonus_time: float = 0.0
 ## Timed transformation state. The profile itself is resolved by id from
 ## TransformationCatalog on every peer; only id + time travel over the network.
 var transform_id: StringName = &""
@@ -255,6 +258,11 @@ func _tick_statuses(amount: float) -> void:
 		changed = true
 	if water_breathing_time > 0.0:
 		water_breathing_time = maxf(0.0, water_breathing_time - amount)
+		changed = true
+	if timed_ac_bonus_time > 0.0:
+		timed_ac_bonus_time = maxf(0.0, timed_ac_bonus_time - amount)
+		if timed_ac_bonus_time <= 0.0:
+			timed_ac_bonus_value = 0
 		changed = true
 	if transform_time > 0.0:
 		transform_time = maxf(0.0, transform_time - amount)
@@ -1078,6 +1086,27 @@ func clear_water_breathing() -> void:
 	status_changed.emit()
 
 
+func apply_timed_ac_bonus(value: int, duration: float) -> void:
+	if not _is_server_context() or not is_alive or value <= 0 or duration <= 0.0:
+		return
+	timed_ac_bonus_value = maxi(timed_ac_bonus_value, value)
+	timed_ac_bonus_time = maxf(timed_ac_bonus_time, duration)
+	status_changed.emit()
+	_broadcast_status()
+
+
+func timed_ac_bonus() -> int:
+	return timed_ac_bonus_value if timed_ac_bonus_time > 0.0 else 0
+
+
+func clear_timed_ac_bonus() -> void:
+	if timed_ac_bonus_time <= 0.0 and timed_ac_bonus_value == 0:
+		return
+	timed_ac_bonus_time = 0.0
+	timed_ac_bonus_value = 0
+	status_changed.emit()
+
+
 func clear_timed_buffs() -> void:
 	clear_timed_resistances()
 	clear_timed_immunities()
@@ -1085,6 +1114,7 @@ func clear_timed_buffs() -> void:
 	clear_jump_boost()
 	clear_climb_speed()
 	clear_water_breathing()
+	clear_timed_ac_bonus()
 
 
 func clear_transformation(restore_hp: bool = true) -> void:
@@ -1191,6 +1221,8 @@ func _broadcast_status() -> void:
 		"climb_speed_ft": timed_climb_speed_ft,
 		"climb_speed_time": climb_speed_time,
 		"water_breathing_time": water_breathing_time,
+		"timed_ac_bonus": timed_ac_bonus_value,
+		"timed_ac_bonus_time": timed_ac_bonus_time,
 		"transform_id": transform_id,
 		"transform_beast": transform_beast,
 		"transform_time": transform_time,
@@ -1243,6 +1275,8 @@ func _status_sync(state: Dictionary) -> void:
 	timed_climb_speed_ft = maxi(0, int(state.get("climb_speed_ft", 0)))
 	climb_speed_time = maxf(0.0, float(state.get("climb_speed_time", 0.0)))
 	water_breathing_time = maxf(0.0, float(state.get("water_breathing_time", 0.0)))
+	timed_ac_bonus_value = maxi(0, int(state.get("timed_ac_bonus", 0)))
+	timed_ac_bonus_time = maxf(0.0, float(state.get("timed_ac_bonus_time", 0.0)))
 	var previous_id := transform_id
 	var previous_beast := transform_beast
 	transform_id = StringName(str(state.get("transform_id", "")))

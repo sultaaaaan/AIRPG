@@ -80,6 +80,8 @@ var equipment: EquipmentState = EquipmentState.new()
 var rest: RestController = RestController.new()
 var _rest_start_position: Vector3 = Vector3.ZERO
 var _persist_timer: float = 0.0
+var _regen_timer: float = 0.0
+var _animated_shield_uid: int = 0
 var _loaded_persisted_state: bool = false
 ## Set by the inventory panel; while open, the attack key is ignored.
 var inventory_open: bool = false
@@ -294,6 +296,7 @@ func _recalculate_armor_class() -> void:
 		)
 		if is_transformed():
 			armor_class += transformation_ac_bonus()
+		armor_class += timed_ac_bonus()
 	if is_hasted():
 		armor_class += 2
 	_update_health_label()
@@ -442,6 +445,7 @@ func _process(delta: float) -> void:
 	if _is_server_context():
 		_tick_rest()
 		_tick_persistence(delta)
+		_tick_regeneration(delta)
 	# Only remote copies interpolate; the authority is driven by physics.
 	if _is_authority() or not _has_remote_target:
 		return
@@ -2684,7 +2688,66 @@ func _on_alive_changed(alive: bool) -> void:
 func _on_status_changed() -> void:
 	_refresh_transformation_visual()
 	if is_node_ready():
+		if timed_ac_bonus_time <= 0.0 and _animated_shield_uid > 0:
+			_restore_animated_shield()
 		_recalculate_armor_class()
+
+
+## Animated Shield: free the off-hand and keep the shield's AC as a timed buff.
+func animate_shield(duration: float) -> Dictionary:
+	if not _is_server_context() or not is_alive:
+		return {"ok": false, "text": "Щит сейчас нельзя анимировать."}
+	if duration <= 0.0:
+		return {"ok": false, "text": "Нет длительности эффекта."}
+	var off_uid := equipment.equipped_uid(ItemTypes.Slot.OFF_HAND)
+	var instance := inventory.find_uid(off_uid) if off_uid > 0 else null
+	if instance == null:
+		return {"ok": false, "text": "Нужен надетый щит."}
+	var definition := ItemDatabase.find(instance.def_id)
+	if definition == null or definition.armor == null \
+			or definition.armor.armor_type != &"shield":
+		return {"ok": false, "text": "В левой руке нет щита."}
+	var bonus := maxi(1, definition.armor.base_ac)
+	_animated_shield_uid = off_uid
+	equipment.unequip(ItemTypes.Slot.OFF_HAND)
+	_refresh_equipment_cache()
+	apply_timed_ac_bonus(bonus, duration)
+	_recalculate_armor_class()
+	equipment_changed.emit()
+	_equipment_sync.rpc(_equipment_payload())
+	return {"ok": true, "text": "Щит анимирован на %.0f с." % duration}
+
+
+func _restore_animated_shield() -> void:
+	if _animated_shield_uid <= 0:
+		return
+	var instance := inventory.find_uid(_animated_shield_uid)
+	_animated_shield_uid = 0
+	if instance != null:
+		equipment.equip(instance, ItemTypes.Slot.OFF_HAND, inventory, _equipment_context())
+	_refresh_equipment_cache()
+	_recalculate_armor_class()
+	equipment_changed.emit()
+	_equipment_sync.rpc(_equipment_payload())
+
+
+func _tick_regeneration(delta: float) -> void:
+	var dice := equipment.regeneration_dice(inventory)
+	if dice.is_empty():
+		_regen_timer = 0.0
+		return
+	var interval := equipment.regeneration_interval_sec(inventory)
+	if interval <= 0.0:
+		return
+	_regen_timer -= delta
+	if _regen_timer > 0.0:
+		return
+	_regen_timer = interval
+	if not is_alive or current_hp <= 0 or current_hp >= max_hp:
+		return
+	var amount := _roll_dice_text(dice)
+	if amount > 0:
+		receive_heal.rpc(amount)
 
 
 func _refresh_body_visibility() -> void:

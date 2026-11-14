@@ -793,6 +793,12 @@ data/items/*.tres                     # сгенерированные опре�
   от Spellguard/Ring of Spell Turning и Evasion (Dex) с тратой заряда.
   Эффекты `spell` помечают развёрнутые состояния `_from_spell`, чтобы
   спасброски от заклинаний работали и для свитков/жезлов.
+- Регенерация и анимированные предметы: `magic.regeneration_dice` /
+  `regeneration_interval_sec` тикают в `_process` сервера и лечат через
+  `receive_heal`. `Creature.timed_ac_bonus_*` даёт временный КД.
+  `PlayerCharacter.animate_shield` снимает щит из левой руки, вешает бонус КД
+  и возвращает щит по истечении времени; `dancing_sword` использует обычный
+  `summon`-профиль с парящим мечом.
 - Пассивные свойства: `MagicProfile.immunities`, `attacker_disadvantage`,
   `initiative_advantage`; `EquipmentState` собирает их с надетых и настроенных
   предметов. Инициатива с преимуществом учитывается CombatManager.

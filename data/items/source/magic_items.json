@@ -776,7 +776,7 @@
     "id": "ring_of_regeneration",
     "name": "Кольцо регенерации",
     "name_en": "Ring of Regeneration",
-    "description": "Восстанавливает 1d6 HP каждые 10 минут, пока есть хотя бы 1 HP; отращивает утраченные части тела. Требует настройки. Механика пока не реализована.",
+    "description": "Восстанавливает 1d6 HP раз в минуту (в SRD — раз в 10 минут), пока есть хотя бы 1 HP. Отращивание частей тела не моделируется. Требует настройки.",
     "category": "magic_item",
     "subcategory": "ring",
     "tags": ["magical"],
@@ -790,6 +790,8 @@
       "requires_attunement": true,
       "charges_max": 0,
       "recharge": "none",
+      "regeneration_dice": "1d6",
+      "regeneration_interval_sec": 60.0,
       "bonuses": []
     }
   },

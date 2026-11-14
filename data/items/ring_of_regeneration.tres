@@ -8,6 +8,8 @@
 [sub_resource type="Resource" id="Resource_bpe38"]
 script = ExtResource("2_y20vn")
 requires_attunement = true
+regeneration_dice = "1d6"
+regeneration_interval_sec = 60.0
 
 [sub_resource type="Resource" id="Resource_mojba"]
 script = ExtResource("3_y6exj")
@@ -17,7 +19,7 @@ script = ExtResource("4_el5jq")
 id = &"ring_of_regeneration"
 display_name = "Кольцо регенерации"
 display_name_en = "Ring of Regeneration"
-description = "Восстанавливает 1d6 HP каждые 10 минут, пока есть хотя бы 1 HP; отращивает утраченные части тела. Требует настройки. Механика пока не реализована."
+description = "Восстанавливает 1d6 HP раз в минуту (в SRD — раз в 10 минут), пока есть хотя бы 1 HP. Отращивание частей тела не моделируется. Требует настройки."
 category = 3
 subcategory = &"ring"
 tags = Array[StringName]([&"magical"])

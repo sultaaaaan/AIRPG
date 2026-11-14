@@ -260,6 +260,10 @@ func _magic(value: Dictionary, item_id: StringName) -> MagicProfile:
 	out.spell_save_advantage = bool(value.get("spell_save_advantage", false))
 	out.spell_turning = bool(value.get("spell_turning", false))
 	out.evasion = bool(value.get("evasion", false))
+	out.regeneration_dice = str(value.get("regeneration_dice", ""))
+	out.regeneration_interval_sec = maxf(
+		0.0, float(value.get("regeneration_interval_sec", 0.0))
+	)
 
 	var bonuses: Array[BonusEntry] = []
 	for raw in value.get("bonuses", []):

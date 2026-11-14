@@ -75,6 +75,9 @@ const KNOWN_ON_HIT_TRIGGERS := [&"hit", &"crit"]
 @export var spell_save_advantage: bool = false
 @export var spell_turning: bool = false
 @export var evasion: bool = false
+## Ring of Regeneration: one `dice` roll every `interval` seconds while alive.
+@export var regeneration_dice: String = ""
+@export var regeneration_interval_sec: float = 0.0
 
 
 func validate() -> PackedStringArray:
@@ -119,6 +122,12 @@ func validate() -> PackedStringArray:
 		problems.append("magic.unarmored_ac_base cannot be negative")
 	if ac_vs_ranged < 0:
 		problems.append("magic.ac_vs_ranged cannot be negative")
+	if regeneration_interval_sec < 0.0:
+		problems.append("magic.regeneration_interval_sec cannot be negative")
+	if not regeneration_dice.is_empty():
+		var regen_parts := regeneration_dice.split("d", false, 1)
+		if regen_parts.size() != 2 or int(regen_parts[0]) <= 0 or int(regen_parts[1]) <= 0:
+			problems.append("magic.regeneration_dice must look like 1d6")
 	if on_hit_charge_cost < 0:
 		problems.append("magic.on_hit_charge_cost cannot be negative")
 	if on_hit_max_charges < 0:

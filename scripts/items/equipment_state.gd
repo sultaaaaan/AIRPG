@@ -383,6 +383,20 @@ func has_evasion(inventory: Inventory) -> bool:
 	return false
 
 
+func regeneration_dice(inventory: Inventory) -> String:
+	for definition in _active_magics(inventory):
+		if not definition.magic.regeneration_dice.is_empty():
+			return definition.magic.regeneration_dice
+	return ""
+
+
+func regeneration_interval_sec(inventory: Inventory) -> float:
+	for definition in _active_magics(inventory):
+		if not definition.magic.regeneration_dice.is_empty():
+			return definition.magic.regeneration_interval_sec
+	return 0.0
+
+
 ## Equipped, attuned magic definitions in slot order.
 func _active_magics(inventory: Inventory) -> Array[ItemDefinition]:
 	var out: Array[ItemDefinition] = []
