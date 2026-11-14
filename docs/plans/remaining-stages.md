@@ -38,11 +38,12 @@ S3c (Bag of Beans), T1, T2, T3. Этот файл — точка входа дл
 | Бой | `scripts/combat/combat_manager.gd` | очередь, AI-ходы призывов, конец боя |
 | Состояние существа | `scripts/creatures/creature.gd` | HP/КД, статусы, `transform_id`/`transform_beast`/`transform_time`, снимок Polymorph |
 | Игрок | `scripts/player.gd` | скорость/КД/размер/атака/визуал под превращением, запрет атак и способностей |
+| Тестовая арена | `scenes/Game.tscn`, `scenes/TrainingDummy.tscn` | манекен 60 HP / КД 13 с респавном через 3 с; HUD-кнопка «Повысить уровень» |
 
 Проверки: `validate_data` (446 предметов, 428 covered), `CombatFlowSmoke`,
-`SummonSmoke`, `FigurineSmoke`, `BagOfBeansSmoke`, `TransformationSmoke`,
-`UiSmoke`, `AbilitySmoke`, `profile_io_smoke` — все зелёные. Генераторы
-идемпотентны.
+`SummonSmoke`, `FigurineSmoke`, `BagOfBeansSmoke`, `TestArenaSmoke`,
+`TransformationSmoke`, `UiSmoke`, `AbilitySmoke`, `profile_io_smoke` — все
+зелёные. Генераторы идемпотентны.
 
 ## 2. Батчи: закрытые и оставшиеся
 
@@ -188,6 +189,9 @@ S3c (Bag of Beans), T1, T2, T3. Этот файл — точка входа дл
   --headless --path . res://tools/BagOfBeansSmoke.tscn
 
 & 'H:\Godot\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe' `
+  --headless --path . res://tools/TestArenaSmoke.tscn
+
+& 'H:\Godot\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe' `
   --headless --path . res://tools/TransformationSmoke.tscn
 
 & 'H:\Godot\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe' `
@@ -226,7 +230,8 @@ if ($before -eq $after) { "IDEMPOTENT" } else { "CHANGED" }
 | `scripts/player.gd` | статы/атака/визуал игрока под превращением |
 | `scripts/creatures/creature.gd` | состояние превращения и снимок Polymorph |
 | `scripts/combat/combat_manager.gd` | бой, очередь, проверка атак |
-| `scenes/Game.tscn` | `Summons`, `SummonSpawner`, `SummonService` |
+| `scenes/Game.tscn` | `Summons`, `SummonSpawner`, `SummonService`, `TrainingDummy` |
+| `scenes/TrainingDummy.tscn` | пассивная мишень для тестовой арены |
 | `tools/*Smoke.tscn` | headless-проверки |
 
 ## 6. Известные ограничения

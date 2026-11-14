@@ -1193,13 +1193,22 @@ func _update_level_button() -> void:
 		]
 
 
-func _on_level_up_pressed() -> void:
+## Shared entry point for the inventory button and the in-arena HUD shortcut.
+## Returns false when level-up is blocked (combat, max level, no character).
+func request_level_up() -> bool:
 	if _player == null or _player.in_combat or _level_up_panel == null:
-		return
+		return false
+	if _level_up_panel.visible:
+		return true
 	var draft := PlayerProfile.begin_edit()
 	if draft == null or not draft.can_level_up():
-		return
+		return false
 	_level_up_panel.open(_player, draft)
+	return true
+
+
+func _on_level_up_pressed() -> void:
+	request_level_up()
 
 
 # --- drag and drop ----------------------------------------------------------

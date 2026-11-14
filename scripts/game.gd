@@ -26,6 +26,7 @@ const CAMP_RADIUS := 3.5
 @onready var inventory_panel: InventoryPanel = $InventoryPanel
 @onready var level_up_panel: LevelUpPanel = $LevelUpPanel
 @onready var inventory_button: Button = $HUD/TopRightMenu/InventoryButton
+@onready var level_up_button: Button = $HUD/TopRightMenu/LevelUpButton
 
 var _next_slot: int = 0
 var _next_drop_id: int = 1
@@ -51,6 +52,8 @@ func _ready() -> void:
 	NetworkManager.disconnected.connect(_on_network_disconnected)
 	inventory_panel.toggled.connect(_on_inventory_toggled)
 	inventory_button.pressed.connect(_toggle_inventory)
+	level_up_button.pressed.connect(_on_level_up_button_pressed)
+	level_up_button.disabled = true
 	_add_camp_marker()
 	_add_merchant()
 
@@ -73,6 +76,7 @@ func _process(delta: float) -> void:
 		return
 	if _local_player != _stats_player:
 		_bind_stats(_local_player)
+	_refresh_level_up_button()
 	_update_interaction_prompt()
 
 	# Follow only horizontally so jumps do not bounce the camera.
@@ -168,6 +172,36 @@ func _toggle_inventory() -> void:
 		inventory_panel.close()
 	else:
 		inventory_panel.open_nearby()
+
+
+## Keeps the HUD shortcut in sync with the same rules as the inventory button:
+## no level-up during combat, and nothing to do at the level cap.
+func _refresh_level_up_button() -> void:
+	if not is_instance_valid(level_up_button):
+		return
+	var draft := PlayerProfile.draft
+	var can_level := draft != null and draft.can_level_up()
+	var in_combat := _local_player != null and _local_player.in_combat
+	level_up_button.disabled = not can_level or in_combat
+	if draft == null:
+		level_up_button.tooltip_text = "Персонаж недоступен."
+	elif not can_level:
+		level_up_button.tooltip_text = "Максимальный уровень."
+	elif in_combat:
+		level_up_button.tooltip_text = "Нельзя повышать уровень в бою."
+	else:
+		level_up_button.tooltip_text = "Открыть редактор: %d → %d уровень." % [
+			draft.level, draft.level + 1,
+		]
+
+
+func _on_level_up_button_pressed() -> void:
+	if inventory_panel.request_level_up():
+		return
+	var text := "Повышение уровня недоступно."
+	if _local_player != null and _local_player.in_combat:
+		text = "Нельзя повышать уровень в бою."
+	combat_log_panel.add_message(text, false)
 
 
 ## Esc priority: close the open interface window before opening the pause menu.

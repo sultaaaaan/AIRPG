@@ -1,0 +1,103 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/training_dummy.gd" id="1_dummy"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape_dummy"]
+radius = 0.5
+height = 1.8
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_post"]
+top_radius = 0.12
+bottom_radius = 0.14
+height = 1.8
+radial_segments = 12
+
+[sub_resource type="StandardMaterial3D" id="Material_wood"]
+albedo_color = Color(0.42, 0.28, 0.16, 1)
+roughness = 0.9
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_body"]
+top_radius = 0.42
+bottom_radius = 0.48
+height = 1.0
+radial_segments = 16
+
+[sub_resource type="StandardMaterial3D" id="Material_straw"]
+albedo_color = Color(0.78, 0.63, 0.32, 1)
+roughness = 0.95
+
+[sub_resource type="SphereMesh" id="SphereMesh_head"]
+radius = 0.34
+height = 0.68
+radial_segments = 16
+rings = 8
+
+[sub_resource type="BoxMesh" id="BoxMesh_arms"]
+size = Vector3(1.7, 0.14, 0.14)
+
+[node name="TrainingDummy" type="CharacterBody3D"]
+collision_layer = 4
+collision_mask = 3
+script = ExtResource("1_dummy")
+display_name = "Тренировочный манекен"
+nickname = "Тренировочный манекен"
+creature_kind = 3
+faction = 1
+max_hp = 60
+armor_class = 13
+initiative_bonus = -2
+speed_ft = 0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+shape = SubResource("CapsuleShape_dummy")
+
+[node name="Post" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+mesh = SubResource("CylinderMesh_post")
+material_override = SubResource("Material_wood")
+
+[node name="Body" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.15, 0)
+mesh = SubResource("CylinderMesh_body")
+material_override = SubResource("Material_straw")
+
+[node name="Arms" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.55, 0)
+mesh = SubResource("BoxMesh_arms")
+material_override = SubResource("Material_wood")
+
+[node name="Head" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.95, 0)
+mesh = SubResource("SphereMesh_head")
+material_override = SubResource("Material_straw")
+
+[node name="NameLabel" type="Label3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.85, 0)
+billboard = 1
+no_depth_test = true
+outline_size = 12
+text = "ТРЕНИРОВОЧНЫЙ МАНЕКЕН"
+font_size = 30
+outline_modulate = Color(0, 0, 0, 0.85)
+pixel_size = 0.004
+
+[node name="HealthLabel" type="Label3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, 0)
+billboard = 1
+no_depth_test = true
+outline_size = 8
+text = "HP 60/60 · КД 13"
+font_size = 24
+outline_modulate = Color(0, 0, 0, 0.85)
+pixel_size = 0.004
+
+[node name="StateLabel" type="Label3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.2, 0)
+billboard = 1
+no_depth_test = true
+outline_size = 8
+text = ""
+font_size = 26
+outline_modulate = Color(0, 0, 0, 0.85)
+pixel_size = 0.004

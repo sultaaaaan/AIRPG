@@ -79,6 +79,10 @@ func _ready() -> void:
 		_fail("Inventory should show three crafting recipes")
 	if not game.inventory_panel._level_button.disabled:
 		_fail("Level-up should be disabled during combat")
+	if game.get_node_or_null("HUD/TopRightMenu/LevelUpButton") == null:
+		_fail("HUD should expose the level-up shortcut")
+	elif not game.level_up_button.disabled:
+		_fail("HUD level-up shortcut should be disabled during combat")
 
 	# New equipment slots accept items and recalculate AC.
 	local.request_equip_slot(_uid_for(local, &"chain_mail"), ItemCatalog.Slot.ARMOR)
