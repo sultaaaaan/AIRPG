@@ -1,0 +1,66 @@
+[gd_resource type="Resource" script_class="MonsterDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/monster_action.gd" id="1_h66y0"]
+[ext_resource type="Script" path="res://scripts/data/monster_definition.gd" id="2_8wvnv"]
+[ext_resource type="Script" path="res://scripts/data/monster_trait.gd" id="3_j7rnw"]
+
+[sub_resource type="Resource" id="Resource_ef068"]
+script = ExtResource("1_h66y0")
+id = &"multiattack"
+name = "Мультиатака"
+kind = 2
+multiattack = Array[StringName]([&"scimitar", &"scimitar", &"dagger"])
+description = "Два удара ятаганом и удар кинжалом."
+
+[sub_resource type="Resource" id="Resource_36078"]
+script = ExtResource("1_h66y0")
+id = &"scimitar"
+name = "Ятаган"
+attack_bonus = 5
+damage_bonus = 3
+damage_type = &"slashing"
+description = "Рукопашная атака ятаганом."
+
+[sub_resource type="Resource" id="Resource_2e3lp"]
+script = ExtResource("1_h66y0")
+id = &"dagger"
+name = "Кинжал"
+attack_bonus = 5
+damage_dice = "1d4"
+damage_bonus = 3
+damage_type = &"piercing"
+description = "Удар кинжалом."
+
+[resource]
+script = ExtResource("2_8wvnv")
+id = &"bandit_captain"
+display_name = "Главарь бандитов"
+display_name_en = "Bandit Captain"
+cr = "2"
+xp = 450
+level = 2
+max_hp = 65
+armor_class = 15
+abilities = {
+"charisma": 14.0,
+"constitution": 14.0,
+"dexterity": 16.0,
+"intelligence": 14.0,
+"strength": 15.0,
+"wisdom": 11.0
+}
+saves = {
+"dexterity": 5.0,
+"strength": 4.0,
+"wisdom": 2.0
+}
+skills = {
+"athletics": 4.0,
+"deception": 4.0,
+"perception": 2.0
+}
+senses = {
+"passive_perception": 10.0
+}
+languages = Array[StringName]([&"common"])
+actions = Array[ExtResource("1_h66y0")]([SubResource("Resource_ef068"), SubResource("Resource_36078"), SubResource("Resource_2e3lp")])

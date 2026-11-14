@@ -1,0 +1,85 @@
+[gd_resource type="Resource" script_class="MonsterDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/monster_action.gd" id="1_vdtch"]
+[ext_resource type="Script" path="res://scripts/data/monster_definition.gd" id="2_61kdi"]
+[ext_resource type="Script" path="res://scripts/data/monster_trait.gd" id="3_idw4f"]
+
+[sub_resource type="Resource" id="Resource_ui7nr"]
+script = ExtResource("1_vdtch")
+id = &"multiattack"
+name = "Мультиатака"
+kind = 2
+multiattack = Array[StringName]([&"life_drain", &"longsword"])
+description = "Похищение жизни и удар длинным мечом."
+
+[sub_resource type="Resource" id="Resource_pieor"]
+script = ExtResource("1_vdtch")
+id = &"life_drain"
+name = "Похищение жизни"
+attack_bonus = 4
+damage_bonus = 2
+damage_type = &"necrotic"
+description = "Некротический урон; уменьшение максимума HP не моделируется."
+
+[sub_resource type="Resource" id="Resource_jnnbg"]
+script = ExtResource("1_vdtch")
+id = &"longsword"
+name = "Длинный меч"
+attack_bonus = 4
+damage_dice = "1d8"
+damage_bonus = 2
+damage_type = &"slashing"
+description = "Удар длинным мечом."
+
+[sub_resource type="Resource" id="Resource_oqa5m"]
+script = ExtResource("1_vdtch")
+id = &"longbow"
+name = "Длинный лук"
+kind = 1
+attack_bonus = 4
+range_normal_ft = 150
+range_long_ft = 600
+damage_dice = "1d8"
+damage_bonus = 2
+damage_type = &"piercing"
+description = "Дальняя атака; боеприпасы не отслеживаются."
+
+[sub_resource type="Resource" id="Resource_lkihb"]
+script = ExtResource("3_idw4f")
+id = &"sunlight_sensitivity"
+name = "Светочувствительность"
+description = "Помеха на атаки и Восприятие при солнечном свете. Освещение в бою не моделируется."
+
+[resource]
+script = ExtResource("2_61kdi")
+id = &"wight"
+display_name = "Умертвие"
+display_name_en = "Wight"
+creature_kind = &"undead"
+cr = "3"
+xp = 700
+level = 3
+max_hp = 45
+armor_class = 14
+abilities = {
+"charisma": 15.0,
+"constitution": 16.0,
+"dexterity": 14.0,
+"intelligence": 10.0,
+"strength": 15.0,
+"wisdom": 13.0
+}
+skills = {
+"perception": 3.0,
+"stealth": 4.0
+}
+senses = {
+"darkvision_ft": 60.0,
+"passive_perception": 13.0
+}
+languages = Array[StringName]([&"common"])
+resistances = Array[StringName]([&"necrotic"])
+immunities = Array[StringName]([&"poison"])
+condition_immunities = Array[StringName]([&"poisoned"])
+traits = Array[ExtResource("3_idw4f")]([SubResource("Resource_lkihb")])
+actions = Array[ExtResource("1_vdtch")]([SubResource("Resource_ui7nr"), SubResource("Resource_pieor"), SubResource("Resource_jnnbg"), SubResource("Resource_oqa5m")])

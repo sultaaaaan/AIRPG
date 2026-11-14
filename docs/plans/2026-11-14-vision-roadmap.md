@@ -92,8 +92,8 @@
 
 ### Этап B. Монстры SRD CR 0–5 + AI-профили
 
-**Статус: B1 (каркас + CR 0–1, 27 видов) закрыт 2026-11-14.**
-Следующие батчи — B2 (CR 2–3) и B3 (CR 4–5).
+**Статус: B1 (каркас + CR 0–1, 27 видов) и B2 (CR 2–3, 12 видов) закрыты
+2026-11-14.** Всего 39 видов; следующий батч — B3 (CR 4–5).
 Реализация: `scripts/data/monster_*.gd`, `scripts/creatures/monster_creature.gd`,
 `scenes/monsters/Monster.tscn`, `tools/generate_monster_data.gd`,
 `tools/validate_monster_data.gd`, `tools/MonsterSmoke.tscn`. Решения:

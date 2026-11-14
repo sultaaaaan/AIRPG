@@ -1,0 +1,78 @@
+[gd_resource type="Resource" script_class="MonsterDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/monster_action.gd" id="1_dxmx6"]
+[ext_resource type="Script" path="res://scripts/data/monster_definition.gd" id="2_f870m"]
+[ext_resource type="Script" path="res://scripts/data/monster_trait.gd" id="3_pqap1"]
+
+[sub_resource type="Resource" id="Resource_804p4"]
+script = ExtResource("1_dxmx6")
+id = &"pseudopod"
+name = "Псевдоподия"
+attack_bonus = 5
+damage_dice = "1d8"
+damage_bonus = 3
+description = "Удар псевдоподией; приклеивание не моделируется."
+
+[sub_resource type="Resource" id="Resource_a7q3v"]
+script = ExtResource("1_dxmx6")
+id = &"bite"
+name = "Укус"
+attack_bonus = 5
+damage_dice = "1d8"
+damage_bonus = 3
+damage_type = &"piercing"
+description = "Укус; дополнительный кислотный урон не моделируется."
+
+[sub_resource type="Resource" id="Resource_qfio4"]
+script = ExtResource("3_pqap1")
+id = &"shapechanger"
+name = "Оборотень"
+description = "Притворяется предметом. Маскировка не моделируется."
+
+[sub_resource type="Resource" id="Resource_6h0b7"]
+script = ExtResource("3_pqap1")
+id = &"adhesive"
+name = "Клей"
+description = "Приклеивает оружие и существ. Захват не моделируется."
+
+[sub_resource type="Resource" id="Resource_6sxxy"]
+script = ExtResource("3_pqap1")
+id = &"false_appearance"
+name = "Ложная внешность"
+description = "Неподвижный мимик неотличим от предмета. Скрытность не моделируется."
+
+[sub_resource type="Resource" id="Resource_vkedb"]
+script = ExtResource("3_pqap1")
+id = &"grappler"
+name = "Захватчик"
+description = "Преимущество на атаки по схваченным существам. Захват не моделируется."
+
+[resource]
+script = ExtResource("2_f870m")
+id = &"mimic"
+display_name = "Мимик"
+display_name_en = "Mimic"
+creature_kind = &"monstrosity"
+cr = "2"
+xp = 450
+level = 2
+max_hp = 58
+armor_class = 12
+speed_ft = 15
+abilities = {
+"charisma": 8.0,
+"constitution": 15.0,
+"dexterity": 12.0,
+"intelligence": 5.0,
+"strength": 17.0,
+"wisdom": 13.0
+}
+skills = {
+"stealth": 5.0
+}
+senses = {
+"darkvision_ft": 60.0,
+"passive_perception": 11.0
+}
+traits = Array[ExtResource("3_pqap1")]([SubResource("Resource_qfio4"), SubResource("Resource_6h0b7"), SubResource("Resource_6sxxy"), SubResource("Resource_vkedb")])
+actions = Array[ExtResource("1_dxmx6")]([SubResource("Resource_804p4"), SubResource("Resource_a7q3v")])

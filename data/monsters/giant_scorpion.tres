@@ -1,0 +1,62 @@
+[gd_resource type="Resource" script_class="MonsterDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/monster_action.gd" id="1_yk1wp"]
+[ext_resource type="Script" path="res://scripts/data/monster_definition.gd" id="2_sfsu7"]
+[ext_resource type="Script" path="res://scripts/data/monster_trait.gd" id="3_nsa6y"]
+
+[sub_resource type="Resource" id="Resource_v3isa"]
+script = ExtResource("1_yk1wp")
+id = &"multiattack"
+name = "Мультиатака"
+kind = 2
+multiattack = Array[StringName]([&"claw", &"claw", &"sting"])
+description = "Два удара клешнями и удар жалом."
+
+[sub_resource type="Resource" id="Resource_ybhyh"]
+script = ExtResource("1_yk1wp")
+id = &"claw"
+name = "Клешня"
+attack_bonus = 4
+damage_bonus = 2
+description = "Удар клешнёй; захват не моделируется."
+
+[sub_resource type="Resource" id="Resource_5aokt"]
+script = ExtResource("1_yk1wp")
+id = &"sting"
+name = "Жало"
+attack_bonus = 4
+damage_dice = "1d8"
+damage_bonus = 2
+damage_type = &"piercing"
+save_ability = &"constitution"
+save_dc = 12
+condition = &"poisoned"
+condition_duration = 6.0
+description = "Удар жалом; при провале спасброска Тел. КС 12 цель отравлена."
+
+[resource]
+script = ExtResource("2_sfsu7")
+id = &"giant_scorpion"
+display_name = "Гигантский скорпион"
+display_name_en = "Giant Scorpion"
+size = &"large"
+creature_kind = &"beast"
+cr = "3"
+xp = 700
+level = 3
+max_hp = 52
+armor_class = 15
+speed_ft = 40
+abilities = {
+"charisma": 3.0,
+"constitution": 15.0,
+"dexterity": 13.0,
+"intelligence": 1.0,
+"strength": 15.0,
+"wisdom": 9.0
+}
+senses = {
+"blindsight_ft": 60.0,
+"passive_perception": 9.0
+}
+actions = Array[ExtResource("1_yk1wp")]([SubResource("Resource_v3isa"), SubResource("Resource_ybhyh"), SubResource("Resource_5aokt")])

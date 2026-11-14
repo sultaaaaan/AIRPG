@@ -1,0 +1,70 @@
+[gd_resource type="Resource" script_class="MonsterDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/monster_action.gd" id="1_bef80"]
+[ext_resource type="Script" path="res://scripts/data/monster_definition.gd" id="2_fttt6"]
+[ext_resource type="Script" path="res://scripts/data/monster_trait.gd" id="3_lnt67"]
+
+[sub_resource type="Resource" id="Resource_kndqe"]
+script = ExtResource("1_bef80")
+id = &"multiattack"
+name = "Мультиатака"
+kind = 2
+multiattack = Array[StringName]([&"greatsword", &"greatsword"])
+description = "Два удара двуручным мечом."
+
+[sub_resource type="Resource" id="Resource_50jp8"]
+script = ExtResource("1_bef80")
+id = &"greatsword"
+name = "Двуручный меч"
+attack_bonus = 5
+damage_dice = "2d6"
+damage_bonus = 3
+damage_type = &"slashing"
+description = "Удар двуручным мечом."
+
+[sub_resource type="Resource" id="Resource_e4wur"]
+script = ExtResource("1_bef80")
+id = &"heavy_crossbow"
+name = "Тяжёлый арбалет"
+kind = 1
+attack_bonus = 2
+range_normal_ft = 100
+range_long_ft = 400
+damage_dice = "1d10"
+damage_type = &"piercing"
+description = "Дальняя атака; боеприпасы не отслеживаются."
+
+[sub_resource type="Resource" id="Resource_qug0k"]
+script = ExtResource("3_lnt67")
+id = &"brave"
+name = "Храбрость"
+description = "Преимущество на спасброски от страха. Спасброски от страха у монстров не моделируются."
+
+[resource]
+script = ExtResource("2_fttt6")
+id = &"knight"
+display_name = "Рыцарь"
+display_name_en = "Knight"
+cr = "3"
+xp = 700
+level = 3
+max_hp = 52
+armor_class = 18
+abilities = {
+"charisma": 15.0,
+"constitution": 14.0,
+"dexterity": 11.0,
+"intelligence": 11.0,
+"strength": 16.0,
+"wisdom": 11.0
+}
+saves = {
+"constitution": 4.0,
+"wisdom": 2.0
+}
+senses = {
+"passive_perception": 10.0
+}
+languages = Array[StringName]([&"common"])
+traits = Array[ExtResource("3_lnt67")]([SubResource("Resource_qug0k")])
+actions = Array[ExtResource("1_bef80")]([SubResource("Resource_kndqe"), SubResource("Resource_50jp8"), SubResource("Resource_e4wur")])

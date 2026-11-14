@@ -1,0 +1,70 @@
+[gd_resource type="Resource" script_class="MonsterDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/monster_action.gd" id="1_swuyl"]
+[ext_resource type="Script" path="res://scripts/data/monster_definition.gd" id="2_3lg51"]
+[ext_resource type="Script" path="res://scripts/data/monster_trait.gd" id="3_hpwsa"]
+
+[sub_resource type="Resource" id="Resource_x4vp7"]
+script = ExtResource("1_swuyl")
+id = &"multiattack"
+name = "Мультиатака"
+kind = 2
+multiattack = Array[StringName]([&"beak", &"claws"])
+description = "Удар клювом и когтями."
+
+[sub_resource type="Resource" id="Resource_7jjmt"]
+script = ExtResource("1_swuyl")
+id = &"beak"
+name = "Клюв"
+attack_bonus = 6
+damage_dice = "1d8"
+damage_bonus = 4
+damage_type = &"piercing"
+description = "Удар клювом."
+
+[sub_resource type="Resource" id="Resource_v0bsl"]
+script = ExtResource("1_swuyl")
+id = &"claws"
+name = "Когти"
+attack_bonus = 6
+damage_dice = "2d6"
+damage_bonus = 4
+damage_type = &"slashing"
+description = "Удар когтями."
+
+[sub_resource type="Resource" id="Resource_1mqjt"]
+script = ExtResource("3_hpwsa")
+id = &"keen_sight"
+name = "Острое зрение"
+description = "Преимущество на проверки Восприятия зрением. Не моделируется."
+
+[resource]
+script = ExtResource("2_3lg51")
+id = &"griffon"
+display_name = "Грифон"
+display_name_en = "Griffon"
+size = &"large"
+creature_kind = &"monstrosity"
+cr = "2"
+xp = 450
+level = 2
+max_hp = 59
+armor_class = 12
+fly_speed_ft = 80
+abilities = {
+"charisma": 8.0,
+"constitution": 16.0,
+"dexterity": 15.0,
+"intelligence": 2.0,
+"strength": 18.0,
+"wisdom": 13.0
+}
+skills = {
+"perception": 5.0
+}
+senses = {
+"darkvision_ft": 60.0,
+"passive_perception": 15.0
+}
+traits = Array[ExtResource("3_hpwsa")]([SubResource("Resource_1mqjt")])
+actions = Array[ExtResource("1_swuyl")]([SubResource("Resource_x4vp7"), SubResource("Resource_7jjmt"), SubResource("Resource_v0bsl")])

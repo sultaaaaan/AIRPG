@@ -1,0 +1,55 @@
+[gd_resource type="Resource" script_class="MonsterDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/monster_action.gd" id="1_kb2kk"]
+[ext_resource type="Script" path="res://scripts/data/monster_definition.gd" id="2_olpbm"]
+[ext_resource type="Script" path="res://scripts/data/monster_trait.gd" id="3_ig4w8"]
+
+[sub_resource type="Resource" id="Resource_x4twk"]
+script = ExtResource("1_kb2kk")
+id = &"greatclub"
+name = "Дубина"
+attack_bonus = 6
+damage_dice = "2d8"
+damage_bonus = 4
+description = "Удар тяжёлой дубиной."
+
+[sub_resource type="Resource" id="Resource_aqcup"]
+script = ExtResource("1_kb2kk")
+id = &"javelin"
+name = "Дротик"
+kind = 1
+attack_bonus = 6
+range_normal_ft = 30
+range_long_ft = 120
+damage_dice = "2d6"
+damage_bonus = 4
+damage_type = &"piercing"
+description = "Метательное копьё; расход не отслеживается."
+
+[resource]
+script = ExtResource("2_olpbm")
+id = &"ogre"
+display_name = "Огр"
+display_name_en = "Ogre"
+size = &"large"
+creature_kind = &"giant"
+cr = "2"
+xp = 450
+level = 2
+max_hp = 59
+armor_class = 11
+speed_ft = 40
+abilities = {
+"charisma": 7.0,
+"constitution": 16.0,
+"dexterity": 8.0,
+"intelligence": 5.0,
+"strength": 19.0,
+"wisdom": 7.0
+}
+senses = {
+"darkvision_ft": 60.0,
+"passive_perception": 8.0
+}
+languages = Array[StringName]([&"common", &"giant"])
+actions = Array[ExtResource("1_kb2kk")]([SubResource("Resource_x4twk"), SubResource("Resource_aqcup")])

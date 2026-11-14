@@ -1,0 +1,80 @@
+[gd_resource type="Resource" script_class="MonsterDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/monster_action.gd" id="1_pa35l"]
+[ext_resource type="Script" path="res://scripts/data/monster_definition.gd" id="2_ra5sv"]
+[ext_resource type="Script" path="res://scripts/data/monster_trait.gd" id="3_rgo77"]
+
+[sub_resource type="Resource" id="Resource_4h054"]
+script = ExtResource("1_pa35l")
+id = &"multiattack"
+name = "Мультиатака"
+kind = 2
+multiattack = Array[StringName]([&"bite", &"claw", &"claw"])
+description = "Укус и два удара когтями."
+
+[sub_resource type="Resource" id="Resource_iotjx"]
+script = ExtResource("1_pa35l")
+id = &"bite"
+name = "Укус"
+attack_bonus = 5
+damage_dice = "1d8"
+damage_bonus = 3
+damage_type = &"piercing"
+description = "Укус."
+
+[sub_resource type="Resource" id="Resource_d3gaf"]
+script = ExtResource("1_pa35l")
+id = &"claw"
+name = "Коготь"
+attack_bonus = 5
+damage_bonus = 3
+damage_type = &"slashing"
+description = "Удар когтем."
+
+[sub_resource type="Resource" id="Resource_do4ft"]
+script = ExtResource("1_pa35l")
+id = &"tail_spike"
+name = "Шип хвоста"
+kind = 1
+attack_bonus = 5
+range_normal_ft = 100
+range_long_ft = 200
+damage_dice = "1d8"
+damage_bonus = 3
+damage_type = &"piercing"
+description = "Дальняя атака шипом; запас шипов не отслеживается."
+
+[sub_resource type="Resource" id="Resource_e37r1"]
+script = ExtResource("3_rgo77")
+id = &"tail_spikes"
+name = "Шипы хвоста"
+description = "Хвост выпускает шипы. Механика шипов уже вынесена в отдельную дальнюю атаку."
+
+[resource]
+script = ExtResource("2_ra5sv")
+id = &"manticore"
+display_name = "Мантикора"
+display_name_en = "Manticore"
+size = &"large"
+creature_kind = &"monstrosity"
+cr = "3"
+xp = 700
+level = 3
+max_hp = 68
+armor_class = 14
+fly_speed_ft = 50
+abilities = {
+"charisma": 8.0,
+"constitution": 17.0,
+"dexterity": 16.0,
+"intelligence": 7.0,
+"strength": 17.0,
+"wisdom": 12.0
+}
+senses = {
+"darkvision_ft": 60.0,
+"passive_perception": 11.0
+}
+languages = Array[StringName]([&"common"])
+traits = Array[ExtResource("3_rgo77")]([SubResource("Resource_e37r1")])
+actions = Array[ExtResource("1_pa35l")]([SubResource("Resource_4h054"), SubResource("Resource_iotjx"), SubResource("Resource_d3gaf"), SubResource("Resource_do4ft")])

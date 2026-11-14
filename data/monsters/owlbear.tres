@@ -1,0 +1,70 @@
+[gd_resource type="Resource" script_class="MonsterDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/monster_action.gd" id="1_mlodr"]
+[ext_resource type="Script" path="res://scripts/data/monster_definition.gd" id="2_20nqf"]
+[ext_resource type="Script" path="res://scripts/data/monster_trait.gd" id="3_2kfer"]
+
+[sub_resource type="Resource" id="Resource_jyh2w"]
+script = ExtResource("1_mlodr")
+id = &"multiattack"
+name = "Мультиатака"
+kind = 2
+multiattack = Array[StringName]([&"beak", &"claws"])
+description = "Удар клювом и когтями."
+
+[sub_resource type="Resource" id="Resource_s66dw"]
+script = ExtResource("1_mlodr")
+id = &"beak"
+name = "Клюв"
+attack_bonus = 7
+damage_dice = "1d10"
+damage_bonus = 5
+damage_type = &"piercing"
+description = "Удар клювом."
+
+[sub_resource type="Resource" id="Resource_ir530"]
+script = ExtResource("1_mlodr")
+id = &"claws"
+name = "Когти"
+attack_bonus = 7
+damage_dice = "2d8"
+damage_bonus = 5
+damage_type = &"slashing"
+description = "Удар когтями."
+
+[sub_resource type="Resource" id="Resource_34q2o"]
+script = ExtResource("3_2kfer")
+id = &"keen_sight_and_smell"
+name = "Острое зрение и нюх"
+description = "Преимущество на проверки Восприятия зрением и запахом. Не моделируется."
+
+[resource]
+script = ExtResource("2_20nqf")
+id = &"owlbear"
+display_name = "Совомедведь"
+display_name_en = "Owlbear"
+size = &"large"
+creature_kind = &"monstrosity"
+cr = "3"
+xp = 700
+level = 3
+max_hp = 59
+armor_class = 13
+speed_ft = 40
+abilities = {
+"charisma": 7.0,
+"constitution": 17.0,
+"dexterity": 12.0,
+"intelligence": 3.0,
+"strength": 20.0,
+"wisdom": 12.0
+}
+skills = {
+"perception": 3.0
+}
+senses = {
+"darkvision_ft": 60.0,
+"passive_perception": 13.0
+}
+traits = Array[ExtResource("3_2kfer")]([SubResource("Resource_34q2o")])
+actions = Array[ExtResource("1_mlodr")]([SubResource("Resource_jyh2w"), SubResource("Resource_s66dw"), SubResource("Resource_ir530")])

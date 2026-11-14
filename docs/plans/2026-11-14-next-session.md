@@ -7,9 +7,10 @@ data-only предметов: **33 осталось** (D9a закрыт). Дал
 оружие, боеприпасы и три дальнобойных заклинания.
 
 **M1 (мастер мира) закрыт 2026-11-14.** B1 (каркас монстров + CR 0–1,
-27 видов) тоже закрыт. Следующие этапы — B2 (CR 2–3), B3 (CR 4–5), затем C
-(панели мастера) по `docs/plans/2026-11-14-vision-roadmap.md`; data-only
-предметы больше не приоритет и не смешиваются с мастером.
+27 видов) и B2 (CR 2–3, 12 видов) тоже закрыты; в каталоге 39 видов.
+Следующие этапы — B3 (CR 4–5), затем C (панели мастера) по
+`docs/plans/2026-11-14-vision-roadmap.md`; data-only предметы больше не
+приоритет и не смешиваются с мастером.
 
 ## Быстрый старт
 
@@ -97,9 +98,9 @@ BagOfBeansSmoke, WorldMasterSmoke, MonsterSmoke, profile_io_smoke
   серверные операции `spawn`, `despawn`, `possess`, `release`, `attack`,
   `teleport`, `give`, `fight`, `endfight`, `note`, `list`; `Creature.master_controlled`
   останавливает AI на ходу существа; `PlayerCharacter.master_teleport_at`.
-- Монстры (B1): `MonsterDefinition`/`MonsterAction`/`MonsterTrait`,
+- Монстры (B1–B2): `MonsterDefinition`/`MonsterAction`/`MonsterTrait`,
   `MonsterCatalog`, `MonsterCreature`, `AIProfile`; JSON → `.tres` генератор,
-  `validate_monster_data`, `MonsterSmoke`; 27 видов CR 0–1, сопротивления,
+  `validate_monster_data`, `MonsterSmoke`; 39 видов CR 0–3, сопротивления,
   мультиатака, Pack Tactics, дальний AI.
 
 ## Осталось 33 data-only предмета
@@ -154,10 +155,9 @@ divination/чтения мыслей.
 
 Порядок крупных этапов задаёт `docs/plans/2026-11-14-vision-roadmap.md`.
 
-1. **B2 / B3 — остаток монстров SRD.** B1 закрыт (каркас + CR 0–1, 27 видов):
-   `data/monsters/source/monsters_cr0_1.json`, генератор и
-   `validate_monster_data` зелёные. Добавить CR 2–3 и CR 4–5 теми же файлами,
-   перегенерировать и прогнать `MonsterSmoke`.
+1. **B3 — CR 4–5.** B1 закрыт (каркас + CR 0–1, 27 видов), B2 закрыт
+   (CR 2–3, 12 видов); всего 39. Добавить CR 4–5 тем же файлом, перегенерировать,
+   прогнать `validate_monster_data` и `MonsterSmoke`.
 2. **C — режим мастера:** свободная камера, палитра спавна (уже есть каталог),
    инспектор, панель боя и заметки.
 3. **D — заклинания 0–3 круга** как данные.

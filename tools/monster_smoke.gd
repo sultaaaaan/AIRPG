@@ -41,7 +41,9 @@ func _run() -> void:
 	if goblin_def == null or skeleton_def == null or bandit_def == null:
 		_fail("CR 0-1 catalog is missing goblin, skeleton or bandit")
 		return
-	_expect(MonsterCatalog.load_all().size() >= 20, true, "catalog loads the CR 0-1 batch")
+	_expect(MonsterCatalog.load_all().size() >= 39, true, "catalog loads both monster batches")
+	_expect(MonsterCatalog.find(&"ogre") != null, true, "CR 2 monsters are present")
+	_expect(MonsterCatalog.find(&"owlbear") != null, true, "CR 3 monsters are present")
 	_expect(goblin_def.has_trait(&"nimble_escape"), false, "non-mechanical traits stay description only")
 	_expect(MonsterCatalog.find(&"wolf").has_trait(&"pack_tactics"), true, "pack tactics is marked mechanical")
 

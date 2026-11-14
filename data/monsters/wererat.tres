@@ -1,0 +1,76 @@
+[gd_resource type="Resource" script_class="MonsterDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/monster_action.gd" id="1_qhjsv"]
+[ext_resource type="Script" path="res://scripts/data/monster_definition.gd" id="2_usv5w"]
+[ext_resource type="Script" path="res://scripts/data/monster_trait.gd" id="3_ciqs7"]
+
+[sub_resource type="Resource" id="Resource_ahfk6"]
+script = ExtResource("1_qhjsv")
+id = &"multiattack"
+name = "Мультиатака"
+kind = 2
+multiattack = Array[StringName]([&"scimitar", &"hand_crossbow"])
+description = "Удар ятаганом и выстрел из ручного арбалета."
+
+[sub_resource type="Resource" id="Resource_8ehpt"]
+script = ExtResource("1_qhjsv")
+id = &"scimitar"
+name = "Ятаган"
+attack_bonus = 4
+damage_bonus = 2
+damage_type = &"slashing"
+description = "Рукопашная атака ятаганом."
+
+[sub_resource type="Resource" id="Resource_jio52"]
+script = ExtResource("1_qhjsv")
+id = &"hand_crossbow"
+name = "Ручной арбалет"
+kind = 1
+attack_bonus = 4
+range_normal_ft = 30
+range_long_ft = 120
+damage_bonus = 2
+damage_type = &"piercing"
+description = "Дальняя атака; боеприпасы не отслеживаются."
+
+[sub_resource type="Resource" id="Resource_hinvb"]
+script = ExtResource("3_ciqs7")
+id = &"shapechanger"
+name = "Оборотень"
+description = "Меняет форму между человеком, крысой и гибридом. Смена формы не моделируется; используется гибрид."
+
+[sub_resource type="Resource" id="Resource_umv8k"]
+script = ExtResource("3_ciqs7")
+id = &"keen_smell"
+name = "Острое обоняние"
+description = "Преимущество на проверки Восприятия по запаху. Не моделируется."
+
+[resource]
+script = ExtResource("2_usv5w")
+id = &"wererat"
+display_name = "Крысолюд"
+display_name_en = "Wererat"
+cr = "2"
+xp = 450
+level = 2
+max_hp = 33
+armor_class = 12
+abilities = {
+"charisma": 8.0,
+"constitution": 12.0,
+"dexterity": 15.0,
+"intelligence": 11.0,
+"strength": 10.0,
+"wisdom": 10.0
+}
+skills = {
+"perception": 2.0,
+"stealth": 4.0
+}
+senses = {
+"darkvision_ft": 60.0,
+"passive_perception": 12.0
+}
+languages = Array[StringName]([&"common"])
+traits = Array[ExtResource("3_ciqs7")]([SubResource("Resource_hinvb"), SubResource("Resource_umv8k")])
+actions = Array[ExtResource("1_qhjsv")]([SubResource("Resource_ahfk6"), SubResource("Resource_8ehpt"), SubResource("Resource_jio52")])
