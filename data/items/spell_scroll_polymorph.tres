@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_2mjhx"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_pk5pg"]
+[ext_resource type="Script" path="res://scripts/items/item_use_profile.gd" id="3_abv6k"]
+
+[sub_resource type="Resource" id="Resource_mdocc"]
+script = ExtResource("1_2mjhx")
+
+[sub_resource type="Resource" id="Resource_cpb86"]
+script = ExtResource("3_abv6k")
+target = 1
+effects = Array[Dictionary]([{
+"duration": 3600.0,
+"save_ability": "wisdom",
+"save_dc": 15.0,
+"transform": "polymorph",
+"type": "transform"
+}])
+range_ft = 60
+spell_level = 4
+
+[resource]
+script = ExtResource("2_pk5pg")
+id = &"spell_scroll_polymorph"
+display_name = "Свиток превращения"
+display_name_en = "Spell Scroll of Polymorph"
+description = "Накладывает «Превращение» (СЛ 15) на существо в 60 фт: при провале спасброска Мудрости цель становится зверем на 1 час. Тратится."
+category = 2
+subcategory = &"spell_scroll"
+tags = Array[StringName]([&"magical", &"consumable", &"spell_scroll"])
+rarity = 2
+weight_lb = 0.1
+value_cp = 45000
+requirements = SubResource("Resource_mdocc")
+use = SubResource("Resource_cpb86")

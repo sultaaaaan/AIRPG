@@ -16,6 +16,7 @@ func _initialize() -> void:
 	_validate_subclasses()
 	_validate_abilities()
 	_validate_items()
+	_validate_beasts()
 	_validate_transformations()
 	_validate_srd_manifest()
 	_smoke_fighter()
@@ -144,6 +145,21 @@ func _validate_abilities() -> void:
 		seen.append(ability.id)
 		if ClassRepository.find(ability.class_id) == null:
 			_fail("[%s] unknown class %s" % [ability.id, ability.class_id])
+
+
+func _validate_beasts() -> void:
+	var beasts := BeastCatalog.load_all()
+	print("beasts: %d" % beasts.size())
+	if beasts.is_empty():
+		_fail("beast catalog is empty")
+		return
+	var seen: Array[StringName] = []
+	for beast in beasts:
+		for problem in beast.validate():
+			_fail("[%s] %s" % [beast.id, problem])
+		if beast.id in seen:
+			_fail("[%s] duplicate beast id" % beast.id)
+		seen.append(beast.id)
 
 
 func _validate_transformations() -> void:
@@ -1530,6 +1546,51 @@ func _smoke_transformations() -> void:
 		true,
 		"transformation: diminution potion exists and is usable"
 	)
+
+	var polymorph := TransformationCatalog.find(&"polymorph")
+	if polymorph == null:
+		_fail("transformation: polymorph is missing")
+	else:
+		_expect(polymorph.polymorph, true, "transformation: polymorph is a statblock replacement")
+		_expect(polymorph.can_use_abilities, false, "transformation: polymorph blocks abilities")
+		_expect(polymorph.can_attack, true, "transformation: polymorph keeps attacks")
+
+	var beasts := BeastCatalog.load_all()
+	_expect(beasts.size(), 4, "transformation: beast catalog size")
+	var wolf := BeastCatalog.find(&"wolf")
+	if wolf == null:
+		_fail("transformation: wolf is missing")
+	else:
+		_expect(wolf.max_hp, 11, "transformation: wolf HP")
+		_expect(wolf.armor_class, 12, "transformation: wolf AC")
+		_expect(wolf.damage_dice, "1d6", "transformation: wolf damage dice")
+
+	var wand := ItemDatabase.find(&"wand_of_polymorph")
+	_expect(wand != null and wand.use != null, true, "transformation: wand of polymorph is usable")
+	if wand != null and wand.magic != null:
+		_expect(wand.magic.charges_max, 7, "transformation: wand charges")
+	var scroll := ItemDatabase.find(&"spell_scroll_polymorph")
+	_expect(scroll != null and scroll.use != null, true, "transformation: polymorph scroll exists")
+
+	var polymorphed := Creature.new()
+	polymorphed.max_hp = 20
+	polymorphed.armor_class = 15
+	polymorphed.speed_ft = 30
+	get_root().add_child(polymorphed)
+	polymorphed.current_hp = 20
+	if polymorph != null:
+		var applied_poly := TransformationService.apply(polymorphed, polymorph, 60.0, &"wolf")
+		_expect(bool(applied_poly.get("ok", false)), true, "transformation: polymorph applies")
+		_expect(polymorphed.transform_beast, &"wolf", "transformation: beast id stored")
+		_expect(polymorphed.max_hp, 11, "transformation: polymorph replaces HP")
+		_expect(polymorphed.armor_class, 12, "transformation: polymorph replaces AC")
+		_expect(polymorphed.speed_ft, 40, "transformation: polymorph replaces speed")
+		TransformationService.remove(polymorphed)
+		_expect(polymorphed.max_hp, 20, "transformation: polymorph restores HP")
+		_expect(polymorphed.armor_class, 15, "transformation: polymorph restores AC")
+		_expect(polymorphed.speed_ft, 30, "transformation: polymorph restores speed")
+		_expect(polymorphed.transform_beast, &"", "transformation: polymorph clears beast id")
+	polymorphed.free()
 
 	var target := Creature.new()
 	get_root().add_child(target)

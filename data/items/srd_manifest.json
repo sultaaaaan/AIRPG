@@ -457,7 +457,8 @@
         "spell_scroll_acid_arrow",
         "spell_scroll_cone_of_cold",
         "spell_scroll_mass_cure_wounds",
-        "spell_scroll_heal"
+        "spell_scroll_heal",
+        "spell_scroll_polymorph"
       ]
     },
     {

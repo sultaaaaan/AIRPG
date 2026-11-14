@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="TransformationProfile" format=3]
+
+[ext_resource type="Script" path="res://scripts/transformations/transformation_profile.gd" id="1_4vg0y"]
+
+[resource]
+script = ExtResource("1_4vg0y")
+id = &"polymorph"
+display_name = "Превращение"
+polymorph = true
+can_use_abilities = false

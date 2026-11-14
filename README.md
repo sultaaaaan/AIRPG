@@ -322,7 +322,7 @@
   доспехов/щитов, **79** позиций снаряжения, **42** инструмента, **10**
   торговых товаров, **24** позиции транспорта/упряжи и **208** магических
   предметов (все батчи SRD, включая артефакт, легендарные предметы и зелья
-  силы великанов) — всего **416** записей.
+  силы великанов) — всего **417** записей.
 - Новые доспехи считают КД через `ArmorProfile`, а не только через legacy-таблицу.
 - `data/items/srd_manifest.json` отмечает covered-батчи; `validate_data` падает,
   если covered-предмет отсутствует в `ItemDatabase`.
@@ -372,7 +372,7 @@
 | `scripts/items/inventory.gd` | Рантайм-инвентарь: стопки, add/remove, остаток |
 | `tools/generate_item_data.gd` | Генератор `.tres` из `data/items/source/*.json` |
 | `data/items/source/*.json` | Источники предметов для генератора |
-| `data/items/*.tres` | 434 сгенерированных определения предметов |
+| `data/items/*.tres` | 435 сгенерированных определения предметов |
 | `data/items/srd_manifest.json` | Покрытие SRD: все батчи закрыты, pending нет |
 | `data/items/SRD_LICENSE.md` | Атрибуция SRD 5.2 / CC BY 4.0 |
 | `scripts/ui/inventory_panel.gd` | Меню I: статы, 12 слотов, рюкзак, прокачка, обмен |
@@ -418,6 +418,7 @@
 | `tools/transformation_smoke.gd/.tscn` | E2E газообразной формы: запрет атаки/способностей, полёт, визуал и снятие |
 | `scripts/summons/*.gd`, `scenes/summons/SummonedBeast.tscn` | SummonProfile, SummonService, универсальный союзник-призыв |
 | `scripts/transformations/*.gd`, `data/transformations/*.tres` | TransformationProfile, каталог, сервис и данные превращений |
+| `scripts/transformations/beast_profile.gd`, `data/beasts/*.tres` | BeastProfile и каталог зверей для Polymorph |
 | `docs/decisions/2026-11-08-turn-based-combat.md` | Зафиксированные решения по пошаговому бою |
 | `docs/decisions/2026-11-10-item-system.md` | Решения и план системы предметов: определения, экземпляры, отдых, сеть |
 | `docs/plans/remaining-magic-items.md` | Handoff по SRD magic items: батчи закрыты, счётчики и правила данных |
@@ -481,6 +482,9 @@ godot --headless --path . --script res://tools/generate_item_data.gd
 # Генерация превращений из data/transformations/source/*.json
 godot --headless --path . --script res://tools/generate_transformation_data.gd
 
+# Генерация зверей для Polymorph из data/beasts/source/*.json
+godot --headless --path . --script res://tools/generate_beast_data.gd
+
 # Контент, правила, payload, инвентарь и определения предметов
 godot --headless --path . --script res://tools/validate_data.gd
 
@@ -532,10 +536,16 @@ godot --headless --path . res://tools/TransformationSmoke.tscn
   заряда, до 3 союзников и восстановление после длинного отдыха. Призывы
   действуют по авто-AI, исчезают по таймеру/смерти/длинному отдыху и не
   оставляют лут. Остальные призывы ждут S3.
-- Превращения: реализованы T1 «Газообразная форма» и T2 «Увеличение/уменьшение»
-  (`potion_of_gaseous_form`, `potion_of_growth`, `potion_of_diminution`):
-  запреты, полёт, размер/масштаб, `+1d4/−1d4` к урону оружия и снятие по
-  таймеру, смерти и длинному отдыху. Polymorph ещё впереди.
+- Превращения: реализованы T1 «Газообразная форма», T2 «Увеличение/уменьшение»
+  и T3 «Превращение» (`potion_of_gaseous_form`, `potion_of_growth`,
+  `potion_of_diminution`, `wand_of_polymorph`, `spell_scroll_polymorph`):
+  запреты, полёт, размер/масштаб, `+1d4/−1d4` к урону, полная замена статблока
+  зверя (волк, медведь, гигантская обезьяна, тираннозавр) и снятие по таймеру,
+  смерти и длинному отдыху.
+- Polymorph выбирает зверя случайно из каталога и игнорирует ограничение CR;
+  спасбросок СЛ 15 применяется только к враждебной цели. Атака зверя работает
+  для игрока; у монстров заменяются HP/КД/скорость, но их AI-атака остаётся
+  прежней.
 - Бой не учитывает укрытия/линию видимости, боеприпасы, реакции и opportunity
   attacks; у оружия упрощённые свойства из `ItemDatabase` (фасад `WeaponTable`).
 - Движение в свой ход считает клиент-владелец, сервер проверяет очередь,

@@ -65,6 +65,8 @@ func _build(data: Dictionary) -> TransformationProfile:
 	out.id = StringName(profile_id)
 	out.display_name = str(data.get("display_name", ""))
 	out.duration_sec = maxf(0.0, float(data.get("duration_sec", 3600.0)))
+	out.polymorph = bool(data.get("polymorph", false))
+	out.beast_id = StringName(str(data.get("beast_id", "")))
 	out.size = StringName(str(data.get("size", "medium")))
 	out.scale = maxf(0.01, float(data.get("scale", 1.0)))
 	out.speed_ft = maxi(0, int(data.get("speed_ft", 0)))

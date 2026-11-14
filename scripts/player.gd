@@ -224,7 +224,7 @@ func request_character_update(payload: Dictionary) -> void:
 
 @rpc("any_peer", "reliable")
 func _request_character_update(payload: Dictionary) -> void:
-	if not multiplayer.is_server() or in_combat:
+	if not multiplayer.is_server() or in_combat or is_transformed():
 		return
 	var sender := multiplayer.get_remote_sender_id()
 	if sender != 0 and sender != get_multiplayer_authority():
@@ -269,18 +269,22 @@ func _build_inventory(derived: Dictionary) -> void:
 
 
 func _recalculate_armor_class() -> void:
-	var unarmored_modifier := 0
-	if unarmored_defense_ability != &"":
-		unarmored_modifier = ability_modifier_for(unarmored_defense_ability)
-	armor_class = equipment.armor_class(
-		ability_modifier_for(&"dexterity"),
-		unarmored_modifier,
-		unarmored_defense_allows_shield,
-		inventory,
-		_equipment_context()
-	)
-	if is_transformed():
-		armor_class += transformation_ac_bonus()
+	var beast := polymorph_beast()
+	if beast != null:
+		armor_class = beast.armor_class
+	else:
+		var unarmored_modifier := 0
+		if unarmored_defense_ability != &"":
+			unarmored_modifier = ability_modifier_for(unarmored_defense_ability)
+		armor_class = equipment.armor_class(
+			ability_modifier_for(&"dexterity"),
+			unarmored_modifier,
+			unarmored_defense_allows_shield,
+			inventory,
+			_equipment_context()
+		)
+		if is_transformed():
+			armor_class += transformation_ac_bonus()
 	if is_hasted():
 		armor_class += 2
 	_update_health_label()
@@ -1011,6 +1015,9 @@ func transformation_ac_bonus() -> int:
 
 ## Rules size used by the game; a transformation can change it.
 func resolved_size() -> StringName:
+	var beast := polymorph_beast()
+	if beast != null:
+		return beast.size
 	var profile := transformation_profile()
 	return profile.size if profile != null else base_size
 
@@ -1032,6 +1039,9 @@ func can_use_abilities_now() -> bool:
 
 func _effective_move_speed() -> float:
 	var haste := 2.0 if is_hasted() else 1.0
+	var beast := polymorph_beast()
+	if beast != null:
+		return float(beast.speed_ft) * 0.2 * haste
 	var profile := transformation_profile()
 	if profile != null:
 		var form_speed := profile.fly_speed_ft if profile.fly_speed_ft > 0 else profile.speed_ft
@@ -1844,10 +1854,11 @@ func perform_attack(target: Creature) -> void:
 	if not can_attack_now():
 		_notify_attacker("В этой форме нельзя атаковать.", false)
 		return
+	var beast := polymorph_beast()
 	if is_invisible() and invisible_break_on_attack:
 		break_invisibility()
 	# Action Surge: the next attack is free within the action economy.
-	var free_attack := abilities.has_extra_attack()
+	var free_attack := abilities.has_extra_attack() and beast == null
 	_last_attack_ms = Time.get_ticks_msec()
 	play_swing.rpc()
 
@@ -1857,7 +1868,7 @@ func perform_attack(target: Creature) -> void:
 	var prefix := "Всплеск действий · " if free_attack else ""
 
 	var natural := _roll_attack_d20(target)
-	if natural == 1:
+	if natural == 1 and beast == null:
 		_wear_equipped_weapon(1)
 	var total := natural + attack_bonus()
 	var hit: bool = natural != 1 and (natural == 20 or total >= int(target.armor_class))
@@ -1867,13 +1878,13 @@ func perform_attack(target: Creature) -> void:
 		return
 
 	var critical := natural == 20
-	var melee := not bool(weapon.get("ranged", false))
+	var melee := true if beast != null else not bool(weapon.get("ranged", false))
 	# A paralyzed target is automatically critically hit by melee attacks.
 	if melee and target.is_paralyzed():
 		critical = true
 	# Smite is declared before the hit roll but only spends its slot on a hit.
 	var smite_damage := 0
-	if melee and abilities.has_smite():
+	if beast == null and melee and abilities.has_smite():
 		var smite := abilities.consume_smite(critical)
 		if bool(smite.get("ok", false)):
 			smite_damage = int(smite.get("damage", 0))
@@ -1881,15 +1892,17 @@ func perform_attack(target: Creature) -> void:
 
 	var damage := roll_damage(critical)
 	# Rage adds melee damage; resistance halves the final number on the target.
-	if melee:
+	if beast == null and melee:
 		damage += abilities.damage_bonus()
 	damage += smite_damage
-	var damage_type := StringName(str(weapon.get("damage_type", "")))
+	var damage_type := beast.damage_type if beast != null \
+		else StringName(str(weapon.get("damage_type", "")))
 	damage = target.modify_incoming_damage(damage, damage_type)
-	var bonus_damage := weapon_bonus_damage(target, critical)
-	if bonus_damage > 0:
-		bonus_damage = target.modify_incoming_damage(bonus_damage, weapon_bonus_damage_type())
-		damage += bonus_damage
+	if beast == null:
+		var bonus_damage := weapon_bonus_damage(target, critical)
+		if bonus_damage > 0:
+			bonus_damage = target.modify_incoming_damage(bonus_damage, weapon_bonus_damage_type())
+			damage += bonus_damage
 	target.receive_damage.rpc(damage)
 	if critical and target is PlayerCharacter:
 		(target as PlayerCharacter).server_wear_armor(1)
@@ -1979,13 +1992,21 @@ func _respawn_after_delay() -> void:
 
 
 func _find_target() -> Creature:
-	return find_nearest_hostile(float(weapon.get("range", 2.2)))
+	return find_nearest_hostile(_attack_reach_units())
+
+
+## Weapon reach, or the beast's natural reach while polymorphed.
+func _attack_reach_units() -> float:
+	var beast := polymorph_beast()
+	if beast != null:
+		return float(beast.reach_ft) * 0.2
+	return float(weapon.get("range", 2.2))
 
 
 func can_reach(target: Creature) -> bool:
 	if target == null:
 		return false
-	return _flat_distance_to(target.global_position) <= float(weapon.get("range", 2.2)) + 0.2
+	return _flat_distance_to(target.global_position) <= _attack_reach_units() + 0.2
 
 
 ## Kept for tests and for abilities that should only consider player targets.
@@ -2036,6 +2057,9 @@ func attack_ability() -> StringName:
 
 
 func attack_bonus() -> int:
+	var beast := polymorph_beast()
+	if beast != null:
+		return beast.attack_bonus
 	var bonus := ability_modifier_for(attack_ability())
 	if WeaponTable.is_proficient(weapon, weapon_training):
 		bonus += proficiency_bonus_value
@@ -2050,6 +2074,9 @@ func attack_bonus() -> int:
 
 
 func damage_modifier() -> int:
+	var beast := polymorph_beast()
+	if beast != null:
+		return beast.damage_bonus
 	var modifier := ability_modifier_for(attack_ability()) \
 		+ equipment.total_bonus(&"damage", inventory, _equipment_context())
 	var main_uid := equipment.equipped_uid(ItemTypes.Slot.MAIN_HAND)
@@ -2061,6 +2088,17 @@ func damage_modifier() -> int:
 
 ## Rolls the weapon dice. A critical doubles the dice, not the ability modifier.
 func roll_damage(critical: bool = false) -> int:
+	var beast := polymorph_beast()
+	if beast != null:
+		var parts := beast.damage_dice.split("d", false, 1)
+		if parts.size() != 2:
+			return maxi(1, beast.damage_bonus)
+		var beast_dice := maxi(1, int(parts[0])) * (2 if critical else 1)
+		var beast_faces := maxi(1, int(parts[1]))
+		var beast_total := beast.damage_bonus
+		for _index in beast_dice:
+			beast_total += _rng.randi_range(1, beast_faces)
+		return maxi(1, beast_total)
 	var count := int(weapon.get("count", 1)) * (2 if critical else 1)
 	var total := damage_modifier()
 	for _index in count:
@@ -2076,6 +2114,8 @@ func roll_damage(critical: bool = false) -> int:
 
 ## Extra on-hit damage from the equipped main-hand item, e.g. Flame Tongue.
 func weapon_bonus_damage(target: Creature, critical: bool = false) -> int:
+	if polymorph_beast() != null:
+		return 0
 	var magic := _equipped_main_magic()
 	if magic == null or magic.bonus_damage_dice.is_empty() or target == null:
 		return 0
@@ -2089,6 +2129,9 @@ func weapon_bonus_damage(target: Creature, critical: bool = false) -> int:
 
 
 func weapon_bonus_damage_type() -> StringName:
+	var beast := polymorph_beast()
+	if beast != null:
+		return beast.damage_type
 	var magic := _equipped_main_magic()
 	if magic == null:
 		return &""
@@ -2246,9 +2289,12 @@ func _refresh_transformation_visual() -> void:
 	if not is_instance_valid(body):
 		return
 	var profile := transformation_profile()
+	var beast := polymorph_beast()
 	var next_id := profile.id if profile != null else &""
 	var next_alpha := profile.visual_alpha if profile != null else 1.0
 	var next_scale := profile.scale if profile != null else 1.0
+	if beast != null:
+		next_scale = _beast_visual_scale(beast.size)
 	body.scale = Vector3.ONE * next_scale
 	if is_instance_valid(visor):
 		visor.scale = Vector3.ONE * next_scale
@@ -2257,3 +2303,21 @@ func _refresh_transformation_visual() -> void:
 		_visual_alpha = next_alpha
 		_apply_body_color(next_alpha)
 	_refresh_body_visibility()
+
+
+func _beast_visual_scale(size: StringName) -> float:
+	match size:
+		&"tiny":
+			return 0.5
+		&"small":
+			return 0.75
+		&"medium":
+			return 1.0
+		&"large":
+			return 1.3
+		&"huge":
+			return 1.7
+		&"gargantuan":
+			return 2.1
+		_:
+			return 1.0

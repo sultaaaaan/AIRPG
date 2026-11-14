@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BeastProfile" format=3]
+
+[ext_resource type="Script" path="res://scripts/transformations/beast_profile.gd" id="1_0uicb"]
+
+[resource]
+script = ExtResource("1_0uicb")
+id = &"brown_bear"
+display_name = "Бурый медведь"
+size = &"large"
+max_hp = 22
+armor_class = 11
+speed_ft = 40
+attack_bonus = 5
+damage_dice = "1d8"
+damage_bonus = 3
+initiative_bonus = 1

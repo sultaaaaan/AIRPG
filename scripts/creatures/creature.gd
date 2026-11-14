@@ -121,7 +121,11 @@ var strength_override_time: float = 0.0
 ## Timed transformation state. The profile itself is resolved by id from
 ## TransformationCatalog on every peer; only id + time travel over the network.
 var transform_id: StringName = &""
+## Beast id for a full Polymorph; empty for modifier-only transformations.
+var transform_beast: StringName = &""
 var transform_time: float = 0.0
+## Original statblock saved while Polymorph replaces it.
+var _transform_snapshot: Dictionary = {}
 
 ## Turn-based combat state, driven by CombatManager.
 var in_combat: bool = false
@@ -207,6 +211,8 @@ func _tick_statuses(amount: float) -> void:
 		transform_time = maxf(0.0, transform_time - amount)
 		if transform_time <= 0.0:
 			transform_id = &""
+			transform_beast = &""
+			restore_polymorph(true)
 			transform_expired = true
 		changed = true
 	if changed:
@@ -473,7 +479,7 @@ func _kill() -> void:
 	clear_invulnerability()
 	clear_haste()
 	clear_strength_override()
-	clear_transformation()
+	clear_transformation(false)
 	_on_alive_changed(false)
 	died.emit(self)
 	_broadcast_alive()
@@ -628,6 +634,12 @@ func is_flying() -> bool:
 
 func is_transformed() -> bool:
 	return transform_id != &"" and transform_time > 0.0
+
+
+func polymorph_beast() -> BeastProfile:
+	if not is_transformed() or transform_beast == &"":
+		return null
+	return BeastCatalog.find(transform_beast)
 
 
 func is_charmed() -> bool:
@@ -803,12 +815,59 @@ func clear_strength_override() -> void:
 	status_changed.emit()
 
 
-func clear_transformation() -> void:
-	if transform_id == &"" and transform_time <= 0.0:
+func clear_transformation(restore_hp: bool = true) -> void:
+	if transform_id == &"" and transform_time <= 0.0 and _transform_snapshot.is_empty():
 		return
+	restore_polymorph(restore_hp)
 	transform_id = &""
+	transform_beast = &""
 	transform_time = 0.0
 	status_changed.emit()
+
+
+## Replaces the base statblock with a beast's. The original values are kept
+## locally on every peer and restored by `restore_polymorph()`.
+func begin_polymorph(beast: BeastProfile) -> void:
+	if beast == null:
+		return
+	if not _transform_snapshot.is_empty():
+		restore_polymorph(true)
+	_transform_snapshot = {
+		"max_hp": max_hp,
+		"current_hp": current_hp,
+		"armor_class": armor_class,
+		"speed_ft": speed_ft,
+		"initiative_bonus": initiative_bonus,
+		"level": level,
+		"creature_kind": creature_kind,
+	}
+	max_hp = beast.max_hp
+	current_hp = beast.max_hp
+	armor_class = beast.armor_class
+	speed_ft = beast.speed_ft
+	initiative_bonus = beast.initiative_bonus
+	level = beast.level
+	creature_kind = beast.creature_kind
+	health_changed.emit(current_hp, max_hp)
+	_on_vitals_changed()
+
+
+## Restores the original statblock. `restore_hp` is false on death so the
+## creature stays at 0 HP with its normal maximum.
+func restore_polymorph(restore_hp: bool = true) -> void:
+	if _transform_snapshot.is_empty():
+		return
+	max_hp = maxi(1, int(_transform_snapshot.get("max_hp", max_hp)))
+	var hp := int(_transform_snapshot.get("current_hp", current_hp)) if restore_hp else current_hp
+	current_hp = clampi(hp, 0, max_hp)
+	armor_class = int(_transform_snapshot.get("armor_class", armor_class))
+	speed_ft = int(_transform_snapshot.get("speed_ft", speed_ft))
+	initiative_bonus = int(_transform_snapshot.get("initiative_bonus", initiative_bonus))
+	level = maxi(1, int(_transform_snapshot.get("level", level)))
+	creature_kind = int(_transform_snapshot.get("creature_kind", creature_kind))
+	_transform_snapshot.clear()
+	health_changed.emit(current_hp, max_hp)
+	_on_vitals_changed()
 
 
 func clear_statuses() -> void:
@@ -851,6 +910,7 @@ func _broadcast_status() -> void:
 		"strength_override": strength_override_value,
 		"strength_override_time": strength_override_time,
 		"transform_id": transform_id,
+		"transform_beast": transform_beast,
 		"transform_time": transform_time,
 	})
 
@@ -879,9 +939,29 @@ func _status_sync(state: Dictionary) -> void:
 	haste_time = maxf(0.0, float(state.get("haste", 0.0)))
 	strength_override_value = int(state.get("strength_override", 0))
 	strength_override_time = maxf(0.0, float(state.get("strength_override_time", 0.0)))
+	var previous_id := transform_id
+	var previous_beast := transform_beast
 	transform_id = StringName(str(state.get("transform_id", "")))
+	transform_beast = StringName(str(state.get("transform_beast", "")))
 	transform_time = maxf(0.0, float(state.get("transform_time", 0.0)))
+	_sync_transformation(previous_id, previous_beast)
 	status_changed.emit()
+
+
+## Clients mirror the server's polymorph statblock. Only a change of id/beast
+## touches game statistics; ordinary timer refreshes do not.
+func _sync_transformation(previous_id: StringName, previous_beast: StringName) -> void:
+	var changed := previous_id != transform_id or previous_beast != transform_beast
+	if not changed:
+		return
+	if previous_id != &"":
+		restore_polymorph(true)
+	if transform_id != &"":
+		var profile := TransformationCatalog.find(transform_id)
+		if profile != null and profile.polymorph:
+			var beast := BeastCatalog.find(transform_beast)
+			if beast != null:
+				begin_polymorph(beast)
 
 
 # --- networking helpers -----------------------------------------------------

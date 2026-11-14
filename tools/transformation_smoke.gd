@@ -205,6 +205,89 @@ func _ready() -> void:
 	_expect(local.is_transformed(), false, "diminution can be removed")
 	_expect(local.resolved_size(), base_size, "size returns after diminution")
 
+	# --- polymorph: full statblock replacement ---------------------------
+	var original_max_hp := local.max_hp
+	var original_ac := local.armor_class
+	var original_speed := local.speed_ft
+	var original_size := local.resolved_size()
+	var original_attack := local.attack_bonus()
+	var original_damage := local.damage_modifier()
+
+	local.server_add_item(&"wand_of_polymorph", "Жезл превращения", 1)
+	var wand_uid := _uid_for(local, &"wand_of_polymorph")
+	var wand_instance := local.inventory.find_uid(wand_uid)
+	if wand_instance == null:
+		_fail("wand of polymorph is missing")
+		_finish()
+		return
+	if not local.equipment.attune(wand_instance, local.inventory):
+		_fail("wand of polymorph should attune")
+	var wand_charges := wand_instance.charges
+	if not local.use_item(wand_uid, local):
+		_fail("wand of polymorph should transform its target")
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+	var beast := BeastCatalog.find(local.transform_beast)
+	if beast == null:
+		_fail("polymorph did not choose a beast")
+	else:
+		_expect(local.is_transformed(), true, "polymorph is active")
+		_expect(local.transform_id, &"polymorph", "polymorph id is applied")
+		_expect(local.max_hp, beast.max_hp, "polymorph replaces max HP")
+		_expect(local.current_hp, beast.max_hp, "polymorph starts at beast HP")
+		_expect(local.armor_class, beast.armor_class, "polymorph replaces AC")
+		_expect(local.speed_ft, beast.speed_ft, "polymorph replaces speed")
+		_expect(local.resolved_size(), beast.size, "polymorph replaces size")
+		_expect(local.attack_bonus(), beast.attack_bonus, "polymorph replaces attack")
+		_expect(local.damage_modifier(), beast.damage_bonus, "polymorph replaces damage bonus")
+		_expect(local.can_use_abilities_now(), false, "polymorph blocks abilities")
+		_expect(local.can_attack_now(), true, "polymorph keeps attacks")
+		_expect(wand_instance.charges, wand_charges - 1, "wand spends one charge")
+
+		var prey := _spawn_dummy(game, local.global_position + Vector3(1.0, 0.0, 0.0))
+		await get_tree().physics_frame
+		if prey != null:
+			var prey_hp := prey.current_hp
+			for _index in 10:
+				if not prey.is_alive:
+					break
+				local.perform_attack(prey)
+			if prey.is_alive and prey.current_hp >= prey_hp:
+				_fail("polymorph beast attack should damage a target")
+			prey.queue_free()
+
+	TransformationService.remove(local)
+	await get_tree().process_frame
+	_expect(local.is_transformed(), false, "polymorph can be removed")
+	_expect(local.max_hp, original_max_hp, "polymorph restores max HP")
+	_expect(local.armor_class, original_ac, "polymorph restores AC")
+	_expect(local.speed_ft, original_speed, "polymorph restores speed")
+	_expect(local.resolved_size(), original_size, "polymorph restores size")
+	_expect(local.attack_bonus(), original_attack, "polymorph restores attack")
+	_expect(local.damage_modifier(), original_damage, "polymorph restores damage")
+	_expect(local.can_use_abilities_now(), true, "polymorph restores abilities")
+	_expect(local.transform_beast, &"", "polymorph clears the beast id")
+
+	local.server_add_item(&"spell_scroll_polymorph", "Свиток превращения", 1)
+	var scroll_uid := _uid_for(local, &"spell_scroll_polymorph")
+	var scroll_count := local.inventory.get_item_count(&"spell_scroll_polymorph")
+	if scroll_uid <= 0:
+		_fail("polymorph scroll is missing")
+	elif not local.use_item(scroll_uid, local):
+		_fail("polymorph scroll should transform its target")
+	else:
+		await get_tree().process_frame
+		await get_tree().process_frame
+		_expect(local.is_transformed(), true, "scroll polymorph is active")
+		_expect(
+			local.inventory.get_item_count(&"spell_scroll_polymorph"),
+			scroll_count - 1,
+			"scroll is consumed"
+		)
+		TransformationService.remove(local)
+		await get_tree().process_frame
+
 	_finish()
 
 

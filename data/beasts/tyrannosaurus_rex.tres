@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="BeastProfile" format=3]
+
+[ext_resource type="Script" path="res://scripts/transformations/beast_profile.gd" id="1_spb7k"]
+
+[resource]
+script = ExtResource("1_spb7k")
+id = &"tyrannosaurus_rex"
+display_name = "Тираннозавр"
+size = &"huge"
+max_hp = 136
+armor_class = 13
+speed_ft = 50
+attack_bonus = 10
+damage_dice = "4d12"
+damage_bonus = 7
+reach_ft = 10
+initiative_bonus = 3
+level = 8

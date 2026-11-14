@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="BeastProfile" format=3]
+
+[ext_resource type="Script" path="res://scripts/transformations/beast_profile.gd" id="1_50dtq"]
+
+[resource]
+script = ExtResource("1_50dtq")
+id = &"giant_ape"
+display_name = "Гигантская обезьяна"
+size = &"huge"
+max_hp = 168
+armor_class = 12
+speed_ft = 40
+attack_bonus = 9
+damage_dice = "3d10"
+damage_bonus = 6
+damage_type = &"bludgeoning"
+reach_ft = 10
+initiative_bonus = 5
+level = 7

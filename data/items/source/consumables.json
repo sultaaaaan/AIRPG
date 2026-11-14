@@ -270,6 +270,36 @@
     }
   },
   {
+    "id": "spell_scroll_polymorph",
+    "name": "Свиток превращения",
+    "name_en": "Spell Scroll of Polymorph",
+    "description": "Накладывает «Превращение» (СЛ 15) на существо в 60 фт: при провале спасброска Мудрости цель становится зверем на 1 час. Тратится.",
+    "category": "consumable",
+    "subcategory": "spell_scroll",
+    "tags": ["magical", "consumable", "spell_scroll"],
+    "rarity": "rare",
+    "weight_lb": 0.1,
+    "value_cp": 45000,
+    "max_stack": 1,
+    "equip_slots": [],
+    "use": {
+      "action": "action",
+      "target": "creature",
+      "range_ft": 60,
+      "spell_level": 4,
+      "effects": [
+        {
+          "type": "transform",
+          "transform": "polymorph",
+          "duration": 3600,
+          "save_dc": 15,
+          "save_ability": "wisdom"
+        }
+      ],
+      "consumes": true
+    }
+  },
+  {
     "id": "potion_of_water_breathing",
     "name": "Зелье дыхания под водой",
     "name_en": "Potion of Water Breathing",

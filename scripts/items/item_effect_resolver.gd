@@ -133,9 +133,18 @@ static func apply_effects(
 				var profile := TransformationCatalog.find(transform_id)
 				if profile == null:
 					return {"ok": false, "text": "Неизвестное превращение."}
+				var save_dc := int(effect.get("save_dc", 0))
+				if save_dc > 0 and target != user and target.is_hostile_to(user):
+					var save_ability := StringName(str(effect.get("save_ability", "wisdom")))
+					var save_natural := rng.randi_range(1, 20)
+					var save_total := save_natural + target.get_save_bonus(save_ability)
+					if save_natural == 20 or (save_natural != 1 and save_total >= save_dc):
+						notes.append("цель сопротивлялась превращению")
+						continue
 				var transform_duration := maxf(0.0, float(effect.get("duration", 0.0)))
+				var beast_id := StringName(str(effect.get("beast", "")))
 				var transform_result := TransformationService.apply(
-					target, profile, transform_duration
+					target, profile, transform_duration, beast_id
 				)
 				if not bool(transform_result.get("ok", false)):
 					return transform_result

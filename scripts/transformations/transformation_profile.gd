@@ -13,6 +13,10 @@ const KNOWN_SIZES := [
 @export var id: StringName = &""
 @export var display_name: String = ""
 @export var duration_sec: float = 3600.0
+## Full statblock replacement from BeastCatalog instead of a modifier.
+@export var polymorph: bool = false
+## Fixed beast id; empty means the service rolls a random eligible beast.
+@export var beast_id: StringName = &""
 @export var size: StringName = &"medium"
 ## Visual scale of the creature body while transformed.
 @export var scale: float = 1.0
@@ -59,4 +63,6 @@ func validate() -> PackedStringArray:
 			problems.append("transformation damage_bonus_dice must look like 1d4 or -1d4")
 	if visual_alpha < 0.0 or visual_alpha > 1.0:
 		problems.append("transformation visual_alpha must be in 0..1")
+	if polymorph and beast_id != &"" and not BeastCatalog.has(beast_id):
+		problems.append("transformation beast_id '%s' is unknown" % beast_id)
 	return problems

@@ -1,25 +1,40 @@
 [gd_resource type="Resource" script_class="ItemDefinition" format=3]
 
-[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_jcbdw"]
-[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_3rjxd"]
-[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_x44lv"]
-[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_0dpnm"]
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_3rjxd"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_x44lv"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_0dpnm"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_4bt5k"]
+[ext_resource type="Script" path="res://scripts/items/item_use_profile.gd" id="5_wa7sj"]
 
-[sub_resource type="Resource" id="Resource_4bt5k"]
-script = ExtResource("2_3rjxd")
+[sub_resource type="Resource" id="Resource_nguv5"]
+script = ExtResource("2_x44lv")
 requires_attunement = true
 charges_max = 7
 recharge = 1
 
-[sub_resource type="Resource" id="Resource_wa7sj"]
-script = ExtResource("3_x44lv")
+[sub_resource type="Resource" id="Resource_r6h08"]
+script = ExtResource("3_0dpnm")
+
+[sub_resource type="Resource" id="Resource_d6kf7"]
+script = ExtResource("5_wa7sj")
+target = 1
+effects = Array[Dictionary]([{
+"duration": 3600.0,
+"save_ability": "wisdom",
+"save_dc": 15.0,
+"transform": "polymorph",
+"type": "transform"
+}])
+consumes = false
+charges_cost = 1
+range_ft = 60
 
 [resource]
-script = ExtResource("4_0dpnm")
+script = ExtResource("4_4bt5k")
 id = &"wand_of_polymorph"
 display_name = "Жезл превращения"
 display_name_en = "Wand of Polymorph"
-description = "7 зарядов, восстановление 1d6+1 на рассвете. Позволяет наложить «Превращение» (СЛ 15). Требует настройки. Механика пока не реализована."
+description = "7 зарядов, восстановление 1d6+1 на рассвете. Действием накладывает «Превращение» (СЛ 15) на существо в 60 фт: при провале спасброска Мудрости цель становится зверем на 1 час. Требует настройки."
 category = 3
 subcategory = &"wand"
 tags = Array[StringName]([&"magical"])
@@ -27,5 +42,6 @@ rarity = 3
 weight_lb = 1.0
 value_cp = 4000000
 equip_slots = Array[int]([10, 11])
-requirements = SubResource("Resource_wa7sj")
-magic = SubResource("Resource_4bt5k")
+requirements = SubResource("Resource_r6h08")
+use = SubResource("Resource_d6kf7")
+magic = SubResource("Resource_nguv5")

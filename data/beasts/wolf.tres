@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="BeastProfile" format=3]
+
+[ext_resource type="Script" path="res://scripts/transformations/beast_profile.gd" id="1_2ky6c"]
+
+[resource]
+script = ExtResource("1_2ky6c")
+id = &"wolf"
+display_name = "Волк"
+max_hp = 11
+armor_class = 12
+speed_ft = 40
+attack_bonus = 4
+damage_bonus = 2
+initiative_bonus = 2
