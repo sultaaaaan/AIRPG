@@ -567,6 +567,90 @@ func _initialize_prepared_spells() -> void:
 	_broadcast_prepared_state()
 
 
+# --- session save / load ----------------------------------------------------
+
+func export_session_state() -> Dictionary:
+	var cantrips: Array = []
+	for spell_id in prepared_cantrips:
+		cantrips.append(String(spell_id))
+	var leveled: Array = []
+	for spell_id in prepared_spells:
+		leveled.append(String(spell_id))
+	return {
+		"nickname": nickname,
+		"character": character,
+		"position": [global_position.x, global_position.y, global_position.z],
+		"hp": current_hp,
+		"inventory": inventory.to_payload(),
+		"equipment": equipment.to_payload(),
+		"prepared_cantrips": cantrips,
+		"prepared_spells": leveled,
+	}
+
+
+## Server-only: rebuilds this character from a session record. The payload is
+## re-validated, so a hand-edited save cannot grant illegal stats.
+func apply_session_state(record: Dictionary) -> bool:
+	if not _is_server_context():
+		return false
+	var payload: Variant = record.get("character", {})
+	if not (payload is Dictionary):
+		return false
+	var draft := CharacterDraft.from_payload(payload)
+	if draft == null:
+		push_warning("SessionSave: null character draft")
+		return false
+	var problems := draft.validate()
+	if not problems.is_empty():
+		push_warning("SessionSave: invalid character: %s" % ", ".join(problems))
+		return false
+	character = draft.to_payload()
+	_apply_character()
+
+	var raw_inventory: Variant = record.get("inventory", {})
+	if raw_inventory is Dictionary:
+		inventory.apply_payload(raw_inventory)
+	var raw_equipment: Variant = record.get("equipment", {})
+	if raw_equipment is Dictionary:
+		equipment.apply_payload(raw_equipment, inventory)
+
+	var point := global_position
+	var raw_position: Variant = record.get("position", null)
+	if raw_position is Array and raw_position.size() == 3:
+		point = Vector3(
+			float(raw_position[0]), float(raw_position[1]), float(raw_position[2])
+		)
+	current_hp = clampi(int(record.get("hp", max_hp)), 1, max_hp)
+	if multiplayer.has_multiplayer_peer() and not multiplayer.get_peers().is_empty():
+		respawn_at.rpc(point, current_hp)
+		_character_sync.rpc(character)
+		_inventory_sync.rpc(inventory.to_payload())
+		_equipment_sync.rpc(equipment.to_payload())
+	else:
+		global_position = point
+		velocity = Vector3.ZERO
+		health_changed.emit(current_hp, max_hp)
+		_update_health_label()
+	restore_prepared(
+		record.get("prepared_cantrips", []),
+		record.get("prepared_spells", [])
+	)
+	return true
+
+
+func restore_prepared(cantrip_ids: Variant, spell_ids: Variant) -> void:
+	prepared_cantrips.clear()
+	if cantrip_ids is Array:
+		for spell_id in cantrip_ids:
+			prepared_cantrips.append(StringName(str(spell_id)))
+	prepared_spells.clear()
+	if spell_ids is Array:
+		for spell_id in spell_ids:
+			prepared_spells.append(StringName(str(spell_id)))
+	prepared_ready = true
+	_broadcast_prepared_state()
+
+
 func is_spell_prepared(spell_id: StringName) -> bool:
 	var spell := SpellCatalog.find(spell_id)
 	if spell == null:

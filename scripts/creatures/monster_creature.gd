@@ -680,6 +680,14 @@ func get_respawn_position() -> Vector3:
 	return _spawn_position
 
 
+## Server-only: restores hit points from a session snapshot.
+func restore_hp(value: int) -> void:
+	current_hp = clampi(value, 1, max_hp)
+	health_changed.emit(current_hp, max_hp)
+	_update_labels()
+	_sync_vitals()
+
+
 # --- ranged visuals ---------------------------------------------------------
 
 func _play_projectile(from: Vector3, to: Vector3, color: Color) -> void:

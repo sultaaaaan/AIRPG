@@ -219,11 +219,13 @@ func _wizard_draft() -> CharacterDraft:
 	draft.subclass = SubclassRepository.find(&"evocation")
 	draft.background = BackgroundRepository.find(&"sage")
 	draft.species = SpeciesRepository.find(&"human")
+	draft.chosen_size = &"medium"
+	draft.chosen_languages = [&"common"]
 	draft.apply_standard_array({
 		&"strength": 8, &"dexterity": 14, &"constitution": 13,
 		&"intelligence": 15, &"wisdom": 12, &"charisma": 10,
 	})
-	draft.background_targets = [&"intelligence", &"constitution", &"dexterity"]
+	draft.background_targets = [&"intelligence", &"constitution", &"wisdom"]
 	draft.skill_choices = [&"arcana", &"investigation"]
 	return draft
 

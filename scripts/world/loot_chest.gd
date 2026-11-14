@@ -49,6 +49,7 @@ var inventory: Inventory = Inventory.new()
 
 func _ready() -> void:
 	add_to_group("interactables")
+	add_to_group("loot_chests")
 	label.text = display_name
 	if _is_server_context():
 		_fill_loot()
@@ -57,9 +58,17 @@ func _ready() -> void:
 func is_available() -> bool:
 	return true
 
-
 func prompt_text() -> String:
 	return "E — открыть «%s»" % display_name
+
+
+## Session snapshot: the chest's runtime contents.
+func export_state() -> Dictionary:
+	return inventory.to_payload()
+
+
+func restore_state(payload: Dictionary) -> void:
+	inventory.apply_payload(payload)
 
 
 # --- client -> server -------------------------------------------------------

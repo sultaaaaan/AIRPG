@@ -351,6 +351,66 @@ func note_for(creature: Creature) -> String:
 	return str(_notes.get(str(creature.name), ""))
 
 
+# --- session snapshot -------------------------------------------------------
+
+func export_spawned() -> Array:
+	var out: Array = []
+	if _spawns_root == null:
+		return out
+	for child in _spawns_root.get_children():
+		if not (child is MonsterCreature):
+			continue
+		var creature := child as MonsterCreature
+		out.append({
+			"definition_id": String(creature.definition_id),
+			"display_name": creature.get_display_name(),
+			"position": [
+				creature.global_position.x,
+				creature.global_position.y,
+				creature.global_position.z,
+			],
+			"hp": creature.current_hp,
+			"master_controlled": creature.master_controlled,
+			"note": note_for(creature),
+		})
+	return out
+
+
+func clear_spawned() -> void:
+	if _spawns_root == null:
+		return
+	for child in _spawns_root.get_children():
+		child.queue_free()
+	_notes.clear()
+	_next_spawn_id = 1
+
+
+func restore_spawned(records: Array) -> void:
+	for record in records:
+		if not (record is Dictionary):
+			continue
+		var position := Vector3.ZERO
+		var raw_position: Variant = record.get("position", null)
+		if raw_position is Array and raw_position.size() == 3:
+			position = Vector3(
+				float(raw_position[0]), float(raw_position[1]), float(raw_position[2])
+			)
+		var result := spawn_creature(
+			str(record.get("definition_id", "")),
+			position,
+			str(record.get("display_name", ""))
+		)
+		if not bool(result.get("ok", false)):
+			continue
+		var creature: Variant = result.get("creature")
+		if not (creature is MonsterCreature):
+			continue
+		var monster := creature as MonsterCreature
+		monster.master_controlled = bool(record.get("master_controlled", false))
+		monster.restore_hp(int(record.get("hp", monster.max_hp)))
+		set_note(monster, str(record.get("note", "")))
+
+
 # --- lookup and listing -----------------------------------------------------
 
 ## Finds a creature by node name first, then display name / nickname.

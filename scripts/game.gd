@@ -33,6 +33,7 @@ var spell_template: SpellTemplate = null
 @onready var world_master: WorldMasterService = $WorldMasterService
 @onready var master_panel: MasterPanel = $MasterPanel
 @onready var spell_panel: SpellPanel = $SpellPanel
+@onready var session_save: SessionSaveService = $SessionSaveService
 @onready var inventory_panel: InventoryPanel = $InventoryPanel
 @onready var level_up_panel: LevelUpPanel = $LevelUpPanel
 @onready var inventory_button: Button = $HUD/TopRightMenu/InventoryButton
@@ -44,6 +45,7 @@ var _ready_peers: Dictionary = {}
 var _local_player: PlayerCharacter = null
 var _stats_player: PlayerCharacter = null
 var _nearest_interactable: Node = null
+var _static_pickup_names: Array[String] = []
 
 
 func _enter_tree() -> void:
@@ -72,6 +74,7 @@ func _ready() -> void:
 	level_up_button.disabled = true
 	_add_camp_marker()
 	_add_merchant()
+	_capture_static_pickups()
 
 	if NetworkManager.is_online() and not NetworkManager.is_host():
 		# Client: tell the server this scene (and its spawner) exists.
@@ -627,3 +630,99 @@ func _on_network_disconnected() -> void:
 	NetworkManager.last_message_is_error = true
 	get_tree().paused = false
 	get_tree().change_scene_to_file(NetworkManager.MENU_SCENE)
+
+
+# --- session save / load ----------------------------------------------------
+
+func _capture_static_pickups() -> void:
+	_static_pickup_names.clear()
+	for child in get_children():
+		if child is ItemPickup:
+			_static_pickup_names.append(str(child.name))
+
+
+func export_static_pickups() -> Array:
+	var out: Array = []
+	for node_name in _static_pickup_names:
+		if get_node_or_null(node_name) != null:
+			out.append(node_name)
+	return out
+
+
+func restore_static_pickups(present: Variant) -> void:
+	var present_set := {}
+	if present is Array:
+		for node_name in present:
+			present_set[str(node_name)] = true
+	for node_name in _static_pickup_names:
+		if present_set.has(node_name):
+			continue
+		var node := get_node_or_null(node_name)
+		if node != null:
+			node.queue_free()
+
+
+func export_dropped_items() -> Array:
+	var out: Array = []
+	for child in dropped_items.get_children():
+		if not (child is ItemPickup):
+			continue
+		var pickup := child as ItemPickup
+		if pickup.instance == null:
+			continue
+		out.append({
+			"data": pickup.instance.to_dict(),
+			"position": [
+				pickup.global_position.x,
+				pickup.global_position.y,
+				pickup.global_position.z,
+			],
+		})
+	return out
+
+
+func clear_dropped_items() -> void:
+	for child in dropped_items.get_children():
+		child.queue_free()
+
+
+func restore_dropped_items(records: Array) -> void:
+	for record in records:
+		if not (record is Dictionary):
+			continue
+		var data: Variant = record.get("data", null)
+		if not (data is Dictionary):
+			continue
+		var point := Vector3.ZERO
+		var raw_position: Variant = record.get("position", null)
+		if raw_position is Array and raw_position.size() == 3:
+			point = Vector3(float(raw_position[0]), float(raw_position[1]), float(raw_position[2]))
+		var instance := ItemInstance.from_dict(data as Dictionary)
+		if instance != null:
+			spawn_dropped_item(instance, point)
+
+
+func find_player_by_nickname(nickname: String) -> PlayerCharacter:
+	for child in players_root.get_children():
+		if not (child is PlayerCharacter):
+			continue
+		var player := child as PlayerCharacter
+		if player.nickname == nickname or player.get_display_name() == nickname:
+			return player
+	return null
+
+
+func save_session(slot: String = SessionSaveService.DEFAULT_SLOT) -> Dictionary:
+	var result := session_save.save_session(slot)
+	if combat_log_panel != null:
+		combat_log_panel.add_message(str(result.get("text", "")), bool(result.get("ok", false)))
+	return result
+
+
+func load_session(slot: String = SessionSaveService.DEFAULT_SLOT) -> Dictionary:
+	var result := session_save.load_session(slot)
+	if combat_log_panel != null:
+		combat_log_panel.add_message(str(result.get("text", "")), bool(result.get("ok", false)))
+	if bool(result.get("ok", false)) and master_panel != null and master_panel.visible:
+		master_panel.refresh()
+	return result

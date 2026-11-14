@@ -15,6 +15,7 @@ func _ready() -> void:
 	resume_button.pressed.connect(close)
 	lobby_button.pressed.connect(_on_lobby_pressed)
 	quit_button.pressed.connect(_on_quit_pressed)
+	_build_session_buttons()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -50,3 +51,56 @@ func _on_lobby_pressed() -> void:
 
 func _on_quit_pressed() -> void:
 	NetworkManager.quit_game()
+
+
+# --- session save / load ----------------------------------------------------
+
+func _build_session_buttons() -> void:
+	var content := get_node_or_null("Center/Panel/Content")
+	if content == null:
+		return
+	var host := not NetworkManager.is_online() or NetworkManager.is_host()
+	var save_button := Button.new()
+	save_button.text = "СОХРАНИТЬ СЕССИЮ"
+	save_button.disabled = not host
+	save_button.pressed.connect(_on_save_session)
+	content.add_child(save_button)
+	content.move_child(save_button, 2)
+
+	var load_button := Button.new()
+	load_button.text = "ЗАГРУЗИТЬ СЕССИЮ"
+	load_button.disabled = not host
+	load_button.pressed.connect(_on_load_session)
+	content.add_child(load_button)
+	content.move_child(load_button, 3)
+
+	var hint := Label.new()
+	hint.name = "SessionHint"
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	content.add_child(hint)
+	content.move_child(hint, 4)
+	if not host:
+		hint.text = "Сессию сохраняет только хост."
+
+
+func _on_save_session() -> void:
+	var game := get_parent()
+	if game == null or not game.has_method("save_session"):
+		return
+	var result: Dictionary = game.save_session("default")
+	_set_session_hint(str(result.get("text", "")), bool(result.get("ok", false)))
+
+
+func _on_load_session() -> void:
+	var game := get_parent()
+	if game == null or not game.has_method("load_session"):
+		return
+	var result: Dictionary = game.load_session("default")
+	_set_session_hint(str(result.get("text", "")), bool(result.get("ok", false)))
+
+
+func _set_session_hint(text: String, ok: bool) -> void:
+	var hint := get_node_or_null("Center/Panel/Content/SessionHint") as Label
+	if hint != null:
+		hint.text = text
+		hint.modulate = Color(0.7, 1.0, 0.7) if ok else Color(1.0, 0.6, 0.6)
