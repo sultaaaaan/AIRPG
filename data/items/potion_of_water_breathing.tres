@@ -1,17 +1,26 @@
 [gd_resource type="Resource" script_class="ItemDefinition" format=3]
 
-[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_r6v45"]
-[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_ac2do"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_ac2do"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_3sdxu"]
+[ext_resource type="Script" path="res://scripts/items/item_use_profile.gd" id="3_j274o"]
 
-[sub_resource type="Resource" id="Resource_3sdxu"]
-script = ExtResource("1_r6v45")
+[sub_resource type="Resource" id="Resource_ufuse"]
+script = ExtResource("1_ac2do")
+
+[sub_resource type="Resource" id="Resource_gi3i0"]
+script = ExtResource("3_j274o")
+effects = Array[Dictionary]([{
+"apply_to": "self",
+"duration": 86400.0,
+"type": "water_breathing"
+}])
 
 [resource]
-script = ExtResource("2_ac2do")
+script = ExtResource("2_3sdxu")
 id = &"potion_of_water_breathing"
 display_name = "Зелье дыхания под водой"
 display_name_en = "Potion of Water Breathing"
-description = "Позволяет дышать под водой 24 часа. Механика пока не реализована."
+description = "Позволяет дышать под водой 24 часа. Тратится."
 category = 2
 subcategory = &"potion"
 tags = Array[StringName]([&"magical", &"consumable"])
@@ -19,4 +28,5 @@ rarity = 1
 weight_lb = 0.5
 value_cp = 15000
 max_stack = 5
-requirements = SubResource("Resource_3sdxu")
+requirements = SubResource("Resource_ufuse")
+use = SubResource("Resource_gi3i0")

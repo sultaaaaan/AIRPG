@@ -192,7 +192,7 @@
     "id": "potion_of_climbing",
     "name": "Зелье лазания",
     "name_en": "Potion of Climbing",
-    "description": "Даёт скорость лазания, равную скорости, и преимущество на Атлетику для лазания на 1 час. Механика пока не реализована.",
+    "description": "Даёт скорость лазания, равную скорости, на 1 час. Преимущество на Атлетику пока не моделируется. Тратится.",
     "category": "consumable",
     "subcategory": "potion",
     "tags": ["magical", "consumable"],
@@ -200,7 +200,20 @@
     "weight_lb": 0.5,
     "value_cp": 5000,
     "max_stack": 5,
-    "equip_slots": []
+    "equip_slots": [],
+    "use": {
+      "action": "action",
+      "target": "self",
+      "effects": [
+        {
+          "type": "climb",
+          "equal_speed": true,
+          "duration": 3600.0,
+          "apply_to": "self"
+        }
+      ],
+      "consumes": true
+    }
   },
   {
     "id": "potion_of_animal_friendship",
@@ -303,7 +316,7 @@
     "id": "potion_of_water_breathing",
     "name": "Зелье дыхания под водой",
     "name_en": "Potion of Water Breathing",
-    "description": "Позволяет дышать под водой 24 часа. Механика пока не реализована.",
+    "description": "Позволяет дышать под водой 24 часа. Тратится.",
     "category": "consumable",
     "subcategory": "potion",
     "tags": ["magical", "consumable"],
@@ -311,7 +324,19 @@
     "weight_lb": 0.5,
     "value_cp": 15000,
     "max_stack": 5,
-    "equip_slots": []
+    "equip_slots": [],
+    "use": {
+      "action": "action",
+      "target": "self",
+      "effects": [
+        {
+          "type": "water_breathing",
+          "duration": 86400.0,
+          "apply_to": "self"
+        }
+      ],
+      "consumes": true
+    }
   },
   {
     "id": "potion_of_resistance",

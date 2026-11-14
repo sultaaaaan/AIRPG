@@ -663,7 +663,7 @@
     "id": "ring_of_water_walking",
     "name": "Кольцо хождения по воде",
     "name_en": "Ring of Water Walking",
-    "description": "Позволяет накладывать «Хождение по воде» только на себя. Настройка не требуется. Механика пока не реализована.",
+    "description": "Позволяет ходить по поверхности воды. Настройка не требуется.",
     "category": "magic_item",
     "subcategory": "ring",
     "tags": ["magical"],
@@ -677,6 +677,7 @@
       "requires_attunement": false,
       "charges_max": 0,
       "recharge": "none",
+      "water_walking": true,
       "bonuses": []
     }
   },
@@ -684,7 +685,7 @@
     "id": "ring_of_swimming",
     "name": "Кольцо плавания",
     "name_en": "Ring of Swimming",
-    "description": "Даёт скорость плавания 40 футов. Настройка не требуется. Механика пока не реализована.",
+    "description": "Даёт скорость плавания 40 футов. Настройка не требуется.",
     "category": "magic_item",
     "subcategory": "ring",
     "tags": ["magical"],
@@ -698,6 +699,7 @@
       "requires_attunement": false,
       "charges_max": 0,
       "recharge": "none",
+      "swim_speed_ft": 40,
       "bonuses": []
     }
   },
@@ -1008,7 +1010,7 @@
     "id": "boots_of_striding_and_springing",
     "name": "Сапоги шага и прыжка",
     "name_en": "Boots of Striding and Springing",
-    "description": "Скорость становится 30 футов, если она ниже, и не снижается от перегруза или тяжёлой брони; раз в ход можно прыгнуть на 30 футов за 10 футов движения. Требует настройки. Механика пока не реализована.",
+    "description": "Скорость становится не ниже 30 футов. Длинный прыжок на 30 футов пока не моделируется. Требует настройки.",
     "category": "magic_item",
     "subcategory": "wondrous",
     "tags": ["magical"],
@@ -1022,6 +1024,7 @@
       "requires_attunement": true,
       "charges_max": 0,
       "recharge": "none",
+      "speed_floor_ft": 30,
       "bonuses": []
     }
   },
@@ -1079,7 +1082,7 @@
     "id": "slippers_of_spider_climbing",
     "name": "Туфли паучьего лазания",
     "name_en": "Slippers of Spider Climbing",
-    "description": "Дают скорость лазания, равную скорости, позволяя двигаться по стенам и потолкам без рук, кроме скользких поверхностей. Требуют настройки. Механика пока не реализована.",
+    "description": "Дают скорость лазания, равную скорости; позволяют взбираться по вертикальным стенам, удерживая прыжок. Требуют настройки.",
     "category": "magic_item",
     "subcategory": "wondrous",
     "tags": ["magical"],
@@ -1093,6 +1096,7 @@
       "requires_attunement": true,
       "charges_max": 0,
       "recharge": "none",
+      "climb_speed_equal": true,
       "bonuses": []
     }
   },
@@ -1100,7 +1104,7 @@
     "id": "gloves_of_swimming_and_climbing",
     "name": "Перчатки плавания и лазания",
     "name_en": "Gloves of Swimming and Climbing",
-    "description": "Дают скорость лазания и плавания, равные скорости, и +5 к проверкам Силы (Атлетика) для лазания и плавания. Требуют настройки. Механика пока не реализована.",
+    "description": "Дают скорость лазания и плавания, равные скорости; +5 к Атлетике пока не моделируется. Требуют настройки.",
     "category": "magic_item",
     "subcategory": "wondrous",
     "tags": ["magical"],
@@ -1114,6 +1118,8 @@
       "requires_attunement": true,
       "charges_max": 0,
       "recharge": "none",
+      "climb_speed_equal": true,
+      "swim_speed_equal": true,
       "bonuses": []
     }
   },
@@ -1142,7 +1148,7 @@
     "id": "goggles_of_night",
     "name": "Очки ночного зрения",
     "name_en": "Goggles of Night",
-    "description": "Дают тёмное зрение на 60 футов или увеличивают существующее на 60 футов. Настройка не требуется. Механика пока не реализована.",
+    "description": "Дают тёмное зрение на 60 футов или увеличивают существующее на 60 футов. Настройка не требуется.",
     "category": "magic_item",
     "subcategory": "wondrous",
     "tags": ["magical"],
@@ -1156,6 +1162,7 @@
       "requires_attunement": false,
       "charges_max": 0,
       "recharge": "none",
+      "darkvision_bonus_ft": 60,
       "bonuses": []
     }
   },

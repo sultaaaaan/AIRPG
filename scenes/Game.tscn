@@ -1,4 +1,4 @@
-[gd_scene load_steps=24 format=3 uid="uid://c1u0tejjkrari"]
+[gd_scene load_steps=33 format=3 uid="uid://c1u0tejjkrari"]
 
 [ext_resource type="Script" uid="uid://cqppray4js083" path="res://scripts/game.gd" id="1_game"]
 [ext_resource type="Script" path="res://scripts/pause_menu.gd" id="2_pause"]
@@ -14,6 +14,8 @@
 [ext_resource type="Script" path="res://scripts/ui/level_up_panel.gd" id="14_levelup"]
 [ext_resource type="Script" path="res://scripts/summons/summon_service.gd" id="15_summons"]
 [ext_resource type="PackedScene" path="res://scenes/TrainingDummy.tscn" id="16_dummy"]
+[ext_resource type="Script" path="res://scripts/world/water_volume.gd" id="17_water"]
+[ext_resource type="Script" path="res://scripts/world/day_night_cycle.gd" id="18_daynight"]
 
 [sub_resource type="Environment" id="Environment_main"]
 background_mode = 1
@@ -44,6 +46,31 @@ size = Vector3(2, 2, 2)
 
 [sub_resource type="BoxShape3D" id="BoxShape_box"]
 size = Vector3(2, 2, 2)
+
+[sub_resource type="BoxMesh" id="BoxMesh_water"]
+size = Vector3(10, 3, 10)
+
+[sub_resource type="StandardMaterial3D" id="Material_water"]
+transparency = 1
+albedo_color = Color(0.08, 0.35, 0.75, 0.55)
+roughness = 0.12
+metallic = 0.15
+
+[sub_resource type="BoxMesh" id="BoxMesh_mountain"]
+size = Vector3(14, 12, 14)
+
+[sub_resource type="BoxShape3D" id="BoxShape_mountain"]
+size = Vector3(14, 12, 14)
+
+[sub_resource type="BoxMesh" id="BoxMesh_peak"]
+size = Vector3(8, 6, 8)
+
+[sub_resource type="BoxShape3D" id="BoxShape_peak"]
+size = Vector3(8, 6, 8)
+
+[sub_resource type="StandardMaterial3D" id="Material_mountain"]
+albedo_color = Color(0.36, 0.34, 0.32, 1)
+roughness = 0.95
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pause"]
 content_margin_left = 28.0
@@ -92,6 +119,13 @@ environment = SubResource("Environment_main")
 transform = Transform3D(1, 0, 0, 0, 0.5, 0.866025, 0, -0.866025, 0.5, 0, 12, 0)
 shadow_enabled = true
 
+[node name="DayNight" type="Node" parent="."]
+script = ExtResource("18_daynight")
+sun_path = NodePath("../Sun")
+environment_path = NodePath("../WorldEnvironment")
+cycle_seconds = 180.0
+start_hour = 9.0
+
 [node name="Ground" type="StaticBody3D" parent="." unique_id=727144637]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
 
@@ -137,6 +171,55 @@ mesh = SubResource("BoxMesh_box")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Crate4" unique_id=866710696]
 shape = SubResource("BoxShape_box")
+
+[node name="WaterVolume" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 1.5, -12)
+script = ExtResource("17_water")
+size = Vector3(10, 3, 10)
+
+[node name="WaterMesh" type="MeshInstance3D" parent="WaterVolume"]
+mesh = SubResource("BoxMesh_water")
+material_override = SubResource("Material_water")
+
+[node name="Label" type="Label3D" parent="WaterVolume"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.2, 0)
+billboard = 1
+no_depth_test = true
+outline_size = 12
+text = "ВОДА"
+font_size = 48
+outline_modulate = Color(0, 0, 0, 0.85)
+pixel_size = 0.004
+
+[node name="Mountain" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15, 6, 14)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Mountain"]
+mesh = SubResource("BoxMesh_mountain")
+material_override = SubResource("Material_mountain")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Mountain"]
+shape = SubResource("BoxShape_mountain")
+
+[node name="Peak" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15, 15, 14)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Peak"]
+mesh = SubResource("BoxMesh_peak")
+material_override = SubResource("Material_mountain")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Peak"]
+shape = SubResource("BoxShape_peak")
+
+[node name="Label" type="Label3D" parent="Peak"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.0, 0)
+billboard = 1
+no_depth_test = true
+outline_size = 12
+text = "ГОРА"
+font_size = 48
+outline_modulate = Color(0, 0, 0, 0.85)
+pixel_size = 0.004
 
 [node name="Chest1" parent="." instance=ExtResource("4_chest")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 0, -10)

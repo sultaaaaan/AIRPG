@@ -45,6 +45,7 @@ func _initialize() -> void:
 	_smoke_temporary_item_buffs()
 	_smoke_movement_items()
 	_smoke_defensive_armor()
+	_smoke_water_and_climb_items()
 	_smoke_transformations()
 	_smoke_rest_controller()
 	_smoke_weight_and_loot()
@@ -2108,6 +2109,153 @@ func _smoke_defensive_armor() -> void:
 	_expect(equipment.has_vulnerability(&"piercing", inventory), true, "vulnerability armor is pierced")
 	_expect(equipment.has_vulnerability(&"bludgeoning", inventory), true, "vulnerability armor is crushed")
 	_expect(equipment.has_vulnerability(&"fire", inventory), false, "vulnerability armor ignores fire")
+
+
+## D4b: water, climbing, darkvision and breathing data.
+func _smoke_water_and_climb_items() -> void:
+	var slippers := ItemDatabase.find(&"slippers_of_spider_climbing")
+	if slippers == null or slippers.magic == null:
+		_fail("D4b: slippers_of_spider_climbing is missing magic")
+	else:
+		_expect(slippers.magic.climb_speed_equal, true, "slippers grant climb speed")
+
+	var gloves := ItemDatabase.find(&"gloves_of_swimming_and_climbing")
+	if gloves == null or gloves.magic == null:
+		_fail("D4b: gloves_of_swimming_and_climbing is missing magic")
+	else:
+		_expect(gloves.magic.climb_speed_equal, true, "gloves grant climb speed")
+		_expect(gloves.magic.swim_speed_equal, true, "gloves grant swim speed")
+
+	var swimming := ItemDatabase.find(&"ring_of_swimming")
+	if swimming == null or swimming.magic == null:
+		_fail("D4b: ring_of_swimming is missing magic")
+	else:
+		_expect(swimming.magic.swim_speed_ft, 40, "ring of swimming speed")
+
+	var walking := ItemDatabase.find(&"ring_of_water_walking")
+	if walking == null or walking.magic == null:
+		_fail("D4b: ring_of_water_walking is missing magic")
+	else:
+		_expect(walking.magic.water_walking, true, "ring of water walking is passive")
+
+	var goggles := ItemDatabase.find(&"goggles_of_night")
+	if goggles == null or goggles.magic == null:
+		_fail("D4b: goggles_of_night is missing magic")
+	else:
+		_expect(goggles.magic.darkvision_bonus_ft, 60, "goggles darkvision bonus")
+
+	var striding := ItemDatabase.find(&"boots_of_striding_and_springing")
+	if striding == null or striding.magic == null:
+		_fail("D4b: boots_of_striding_and_springing is missing magic")
+	else:
+		_expect(striding.magic.speed_floor_ft, 30, "striding boots speed floor")
+
+	var climbing_potion := ItemDatabase.find(&"potion_of_climbing")
+	if climbing_potion == null or climbing_potion.use == null:
+		_fail("D4b: potion_of_climbing is missing use")
+	else:
+		_expect(climbing_potion.use.effects.size(), 1, "climbing potion has one effect")
+		if climbing_potion.use.effects.size() == 1:
+			_expect(
+				StringName(str(climbing_potion.use.effects[0].get("type", ""))),
+				&"climb",
+				"climbing potion effect type"
+			)
+
+	var breathing_potion := ItemDatabase.find(&"potion_of_water_breathing")
+	if breathing_potion == null or breathing_potion.use == null:
+		_fail("D4b: potion_of_water_breathing is missing use")
+	else:
+		_expect(breathing_potion.use.effects.size(), 1, "water breathing potion has one effect")
+		if breathing_potion.use.effects.size() == 1:
+			_expect(
+				StringName(str(breathing_potion.use.effects[0].get("type", ""))),
+				&"water_breathing",
+				"water breathing potion effect type"
+			)
+
+	var creature := Creature.new()
+	creature.apply_climb_speed(30, 60.0)
+	_expect(creature.climb_speed_boost(), 30, "timed climb speed applied")
+	creature.apply_water_breathing(60.0)
+	_expect(creature.has_timed_water_breathing(), true, "timed water breathing applied")
+	creature._tick_statuses(61.0)
+	_expect(creature.climb_speed_boost(), 0, "timed climb speed expires")
+	_expect(creature.has_timed_water_breathing(), false, "timed water breathing expires")
+	creature.free()
+
+	var inventory := Inventory.new()
+	inventory.setup([], 0, 9_000_000)
+	for item_id in [
+		&"slippers_of_spider_climbing", &"gloves_of_swimming_and_climbing",
+		&"ring_of_swimming", &"ring_of_water_walking",
+		&"goggles_of_night", &"boots_of_striding_and_springing",
+	]:
+		inventory.add_item(item_id, "", 1)
+	var fighter := _fighter_context()
+
+	var slippers_equipment := EquipmentState.new()
+	var slippers_uid := _uid_of(inventory, &"slippers_of_spider_climbing")
+	slippers_equipment.equip(
+		inventory.find_uid(slippers_uid), ItemTypes.Slot.BOOTS, inventory, fighter
+	)
+	_expect(
+		slippers_equipment.climb_speed_ft(30, inventory),
+		0,
+		"slippers need attunement"
+	)
+	_expect(
+		slippers_equipment.attune(inventory.find_uid(slippers_uid), inventory),
+		true,
+		"slippers attuned"
+	)
+	_expect(
+		slippers_equipment.climb_speed_ft(30, inventory),
+		30,
+		"slippers climb at normal speed"
+	)
+
+	var ring_equipment := EquipmentState.new()
+	ring_equipment.equip(
+		inventory.find_uid(_uid_of(inventory, &"ring_of_swimming")),
+		ItemTypes.Slot.RING_1,
+		inventory,
+		fighter
+	)
+	_expect(ring_equipment.swim_speed_ft(30, inventory), 40, "ring swim speed")
+	ring_equipment.equip(
+		inventory.find_uid(_uid_of(inventory, &"ring_of_water_walking")),
+		ItemTypes.Slot.RING_2,
+		inventory,
+		fighter
+	)
+	_expect(ring_equipment.has_water_walking(inventory), true, "water walking ring")
+
+	var head_equipment := EquipmentState.new()
+	head_equipment.equip(
+		inventory.find_uid(_uid_of(inventory, &"goggles_of_night")),
+		ItemTypes.Slot.HEAD,
+		inventory,
+		fighter
+	)
+	_expect(head_equipment.darkvision_bonus_ft(inventory), 60, "goggles darkvision")
+
+	var boots_equipment := EquipmentState.new()
+	var striding_uid := _uid_of(inventory, &"boots_of_striding_and_springing")
+	boots_equipment.equip(
+		inventory.find_uid(striding_uid), ItemTypes.Slot.BOOTS, inventory, fighter
+	)
+	_expect(
+		boots_equipment.speed_floor_ft(inventory),
+		0,
+		"striding boots need attunement"
+	)
+	_expect(
+		boots_equipment.attune(inventory.find_uid(striding_uid), inventory),
+		true,
+		"striding boots attuned"
+	)
+	_expect(boots_equipment.speed_floor_ft(inventory), 30, "striding boots speed floor")
 
 
 ## Timed transformation data and the item-effect path used by potions.

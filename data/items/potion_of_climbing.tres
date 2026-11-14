@@ -1,21 +1,32 @@
 [gd_resource type="Resource" script_class="ItemDefinition" format=3]
 
-[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_3grkb"]
-[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_egkqf"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_egkqf"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_ky0lh"]
+[ext_resource type="Script" path="res://scripts/items/item_use_profile.gd" id="3_iwwlu"]
 
-[sub_resource type="Resource" id="Resource_ky0lh"]
-script = ExtResource("1_3grkb")
+[sub_resource type="Resource" id="Resource_s3tgj"]
+script = ExtResource("1_egkqf")
+
+[sub_resource type="Resource" id="Resource_tl7h7"]
+script = ExtResource("3_iwwlu")
+effects = Array[Dictionary]([{
+"apply_to": "self",
+"duration": 3600.0,
+"equal_speed": true,
+"type": "climb"
+}])
 
 [resource]
-script = ExtResource("2_egkqf")
+script = ExtResource("2_ky0lh")
 id = &"potion_of_climbing"
 display_name = "Зелье лазания"
 display_name_en = "Potion of Climbing"
-description = "Даёт скорость лазания, равную скорости, и преимущество на Атлетику для лазания на 1 час. Механика пока не реализована."
+description = "Даёт скорость лазания, равную скорости, на 1 час. Преимущество на Атлетику пока не моделируется. Тратится."
 category = 2
 subcategory = &"potion"
 tags = Array[StringName]([&"magical", &"consumable"])
 weight_lb = 0.5
 value_cp = 5000
 max_stack = 5
-requirements = SubResource("Resource_ky0lh")
+requirements = SubResource("Resource_s3tgj")
+use = SubResource("Resource_tl7h7")

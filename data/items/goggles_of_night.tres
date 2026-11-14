@@ -7,6 +7,7 @@
 
 [sub_resource type="Resource" id="Resource_1kskm"]
 script = ExtResource("2_4b2b8")
+darkvision_bonus_ft = 60
 
 [sub_resource type="Resource" id="Resource_0tpnl"]
 script = ExtResource("3_in83b")
@@ -16,7 +17,7 @@ script = ExtResource("4_rji76")
 id = &"goggles_of_night"
 display_name = "Очки ночного зрения"
 display_name_en = "Goggles of Night"
-description = "Дают тёмное зрение на 60 футов или увеличивают существующее на 60 футов. Настройка не требуется. Механика пока не реализована."
+description = "Дают тёмное зрение на 60 футов или увеличивают существующее на 60 футов. Настройка не требуется."
 category = 3
 subcategory = &"wondrous"
 tags = Array[StringName]([&"magical"])

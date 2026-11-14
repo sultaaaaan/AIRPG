@@ -992,6 +992,7 @@ func _derived_payload() -> Dictionary:
 		"proficiency": proficiency_bonus(),
 		"initiative": initiative(),
 		"passive_perception": passive_perception(),
+		"darkvision": species.darkvision_range if species != null else 0,
 		"speed_ft": species.speed if species != null else 30,
 		"size": String(resolved_size()),
 		"armor_training": _string_array(armor_training()),

@@ -771,6 +771,12 @@ data/items/*.tres                     # сгенерированные опре�
   отменяет критические попадания (Adamantine), а `is_crit_immune` проверяется
   в атаках игрока, скелета и призывов. `EquipmentState.has_vulnerability`
   и `has_crit_immunity` работают только для надетых и настроенных предметов.
+- Окружение: `WaterVolume` отвечает на «точка внутри» и высоту поверхности;
+  `PlayerCharacter` включает плавание, хождение по воде, лазание по стенам и
+  утопление. `DayNightCycle` вращает солнце и меняет ambient/фон, а
+  `darkvision_ft` (видовое + `magic.darkvision_bonus_ft`) управляет личным
+  `OmniLight3D`. Лазание требует `climb_speed_ft`, который приходит из
+  `magic.climb_speed_*` или временного эффекта `climb`.
 - Пассивные свойства: `MagicProfile.immunities`, `attacker_disadvantage`,
   `initiative_advantage`; `EquipmentState` собирает их с надетых и настроенных
   предметов. Инициатива с преимуществом учитывается CombatManager.

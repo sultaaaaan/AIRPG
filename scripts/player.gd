@@ -44,6 +44,7 @@ var character: Dictionary = {}
 var hero_class: String = ""
 var passive_perception: int = 10
 var _base_passive_perception: int = 10
+var base_darkvision_ft: int = 0
 var skills: Dictionary = {}
 var ability_scores: Dictionary = {}
 var proficiency_bonus_value: int = 2
@@ -85,6 +86,10 @@ var inventory_open: bool = false
 
 var _last_attack_ms: int = -ATTACK_COOLDOWN_MS
 var _rng := RandomNumberGenerator.new()
+const BREATH_SECONDS: float = 60.0
+const DROWN_INTERVAL: float = 6.0
+var _breath_left: float = BREATH_SECONDS
+var _drown_timer: float = 0.0
 ## Cached transformation visual so per-frame status ticks do not rebuild materials.
 var _visual_transform_id: StringName = &""
 var _visual_alpha: float = 1.0
@@ -94,6 +99,7 @@ var _visual_alpha: float = 1.0
 @onready var body: MeshInstance3D = $Body
 @onready var visor: MeshInstance3D = $Visor
 @onready var abilities: AbilityComponent = $AbilityComponent
+@onready var darkvision_light: OmniLight3D = $DarkvisionLight
 
 var _gravity: float = float(ProjectSettings.get_setting("physics/3d/default_gravity", 9.8))
 var _sync_timer: float = 0.0
@@ -158,6 +164,7 @@ func _apply_character_stats(preserve_hp: bool = true) -> void:
 		current_hp = max_hp
 	_base_passive_perception = int(derived.get("passive_perception", 10))
 	passive_perception = _base_passive_perception
+	base_darkvision_ft = int(derived.get("darkvision", 0))
 	speed_ft = int(derived.get("speed_ft", 30))
 	initiative_bonus = int(derived.get("initiative", 0))
 	move_speed = float(speed_ft) * 0.2
@@ -340,7 +347,23 @@ func _physics_process(delta: float) -> void:
 	var can_move := can_move_in_combat()
 	var flying := is_flying()
 	var was_on_floor := is_on_floor()
+	var water := water_volume_at(global_position)
+	var in_water := water != null
+	var water_surface := float(water.call("surface_y")) if water != null else global_position.y
+	var water_walking := in_water and not flying and has_water_walking()
+	var swimming := in_water and not flying and not water_walking
+	var submerged := in_water and not flying and global_position.y < water_surface - 0.5
+	var climb_speed := _climb_speed_units()
+	var climbing := false
+	if not flying and not in_water and climb_speed > 0.0 and is_on_wall():
+		climbing = Input.is_action_pressed("jump") or Input.is_key_pressed(KEY_SHIFT)
 	var current_speed := _effective_move_speed()
+	if swimming:
+		current_speed = _swim_speed_units()
+
+	if water_walking:
+		global_position.y = water_surface
+		velocity.y = 0.0
 	if flying:
 		# Flight suspends gravity. Space ascends, Shift descends, otherwise hover.
 		var vertical := 0.0
@@ -350,6 +373,24 @@ func _physics_process(delta: float) -> void:
 			elif Input.is_key_pressed(KEY_SHIFT):
 				vertical = -current_speed
 		velocity.y = move_toward(velocity.y, vertical, ground_acceleration * delta)
+	elif water_walking:
+		velocity.y = 0.0
+	elif swimming:
+		var swim_vertical := 0.0
+		if can_move:
+			if Input.is_action_pressed("jump"):
+				swim_vertical = current_speed
+			elif Input.is_key_pressed(KEY_SHIFT):
+				swim_vertical = -current_speed
+		velocity.y = move_toward(velocity.y, swim_vertical, ground_acceleration * delta)
+	elif climbing:
+		var climb_vertical := 0.0
+		if can_move:
+			if Input.is_action_pressed("jump"):
+				climb_vertical = climb_speed
+			elif Input.is_key_pressed(KEY_SHIFT):
+				climb_vertical = -climb_speed
+		velocity.y = climb_vertical
 	else:
 		if not is_on_floor():
 			velocity.y -= _gravity * delta
@@ -360,7 +401,13 @@ func _physics_process(delta: float) -> void:
 	var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_back") if can_move else Vector2.ZERO
 	var direction := Vector3(input_dir.x, 0.0, input_dir.y)
 	var target := direction * current_speed
-	var acceleration := ground_acceleration if (is_on_floor() or flying) else air_acceleration
+	if climbing:
+		var wall_normal := get_wall_normal()
+		var into_wall := -Vector3(wall_normal.x, 0.0, wall_normal.z).normalized()
+		target = into_wall * current_speed
+	var acceleration := ground_acceleration \
+		if (is_on_floor() or flying or swimming or water_walking or climbing) \
+		else air_acceleration
 
 	velocity.x = move_toward(velocity.x, target.x, acceleration * delta)
 	velocity.z = move_toward(velocity.z, target.z, acceleration * delta)
@@ -372,13 +419,16 @@ func _physics_process(delta: float) -> void:
 
 	var before_move := global_position
 	var landing_speed := 0.0
-	if not flying and not was_on_floor and velocity.y < 0.0:
+	if not flying and not swimming and not climbing and not water_walking \
+			and not was_on_floor and velocity.y < 0.0:
 		landing_speed = -velocity.y
 	move_and_slide()
 	if in_combat:
 		spend_movement(_flat_distance_to(before_move))
-	if not flying and not was_on_floor and is_on_floor() and landing_speed > 0.0:
+	if not flying and not swimming and not climbing and not water_walking \
+			and not was_on_floor and is_on_floor() and landing_speed > 0.0:
 		_request_fall_damage(landing_speed)
+	_update_breath(delta, submerged)
 
 	_sync_timer += delta
 	if _sync_timer >= 1.0 / sync_rate:
@@ -388,6 +438,7 @@ func _physics_process(delta: float) -> void:
 
 func _process(delta: float) -> void:
 	super._process(delta)
+	_update_darkvision_light()
 	if _is_server_context():
 		_tick_rest()
 		_tick_persistence(delta)
@@ -411,6 +462,25 @@ func _process(delta: float) -> void:
 
 func _is_authority() -> bool:
 	return multiplayer.has_multiplayer_peer() and is_multiplayer_authority()
+
+
+## Darkvision is represented by a small personal light. It only turns on when
+## the day/night cycle reports darkness; without a cycle (tests) it stays on
+## when the character has darkvision.
+func _update_darkvision_light() -> void:
+	if darkvision_light == null:
+		return
+	var range_ft := darkvision_ft()
+	var dark := true
+	var cycle := get_tree().get_first_node_in_group(&"day_night")
+	if cycle != null and cycle.has_method("is_dark"):
+		dark = bool(cycle.is_dark())
+	if range_ft > 0 and dark:
+		darkvision_light.omni_range = float(range_ft) * 0.2
+		darkvision_light.light_energy = 1.4
+	else:
+		darkvision_light.omni_range = 0.0
+		darkvision_light.light_energy = 0.0
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -1174,7 +1244,99 @@ func _effective_move_speed() -> float:
 		var form_speed := profile.fly_speed_ft if profile.fly_speed_ft > 0 else profile.speed_ft
 		if form_speed > 0:
 			return float(form_speed) * 0.2 * haste
-	return move_speed * haste
+	var base := move_speed
+	var floor_ft := equipment.speed_floor_ft(inventory)
+	if floor_ft > 0:
+		base = maxf(base, float(floor_ft) * 0.2)
+	return base * haste
+
+
+## Equipment/timed movement modes for water, climbing and darkvision.
+func water_volume_at(point: Vector3) -> Node:
+	for node in get_tree().get_nodes_in_group(&"water"):
+		if node.has_method("contains_point") and bool(node.call("contains_point", point)):
+			return node
+	return null
+
+
+func has_water_walking() -> bool:
+	return equipment.has_water_walking(inventory)
+
+
+func has_water_breathing() -> bool:
+	return equipment.has_water_breathing(inventory) or has_timed_water_breathing()
+
+
+func swim_speed_ft() -> int:
+	var gear := equipment.swim_speed_ft(speed_ft, inventory)
+	if gear > 0:
+		return gear
+	return maxi(1, int(floor(float(speed_ft) * 0.5)))
+
+
+func climb_speed_ft() -> int:
+	return maxi(equipment.climb_speed_ft(speed_ft, inventory), climb_speed_boost())
+
+
+func darkvision_ft() -> int:
+	var bonus := equipment.darkvision_bonus_ft(inventory)
+	if bonus <= 0:
+		return base_darkvision_ft
+	if base_darkvision_ft > 0:
+		return base_darkvision_ft + bonus
+	return maxi(base_darkvision_ft, bonus)
+
+
+func _swim_speed_units() -> float:
+	return float(swim_speed_ft()) * 0.2
+
+
+func _climb_speed_units() -> float:
+	return float(climb_speed_ft()) * 0.2
+
+
+func _update_breath(delta: float, submerged: bool) -> void:
+	if not submerged or has_water_breathing():
+		_breath_left = BREATH_SECONDS
+		_drown_timer = 0.0
+		return
+	_breath_left = maxf(0.0, _breath_left - delta)
+	if _breath_left > 0.0:
+		return
+	_drown_timer -= delta
+	if _drown_timer <= 0.0:
+		_drown_timer = DROWN_INTERVAL
+		_request_drowning_damage()
+
+
+func _request_drowning_damage() -> void:
+	if _is_server_context():
+		_apply_drowning_damage()
+	elif multiplayer.has_multiplayer_peer():
+		_drowning_damage_request.rpc_id(1)
+
+
+@rpc("any_peer", "reliable")
+func _drowning_damage_request() -> void:
+	if not multiplayer.is_server() or not is_alive:
+		return
+	var sender := multiplayer.get_remote_sender_id()
+	if sender != 0 and sender != get_multiplayer_authority():
+		return
+	_apply_drowning_damage()
+
+
+func _apply_drowning_damage() -> void:
+	if not _is_server_context() or not is_alive:
+		return
+	var water := water_volume_at(global_position)
+	if water == null or global_position.y >= float(water.call("surface_y")) - 0.5:
+		return
+	if has_water_breathing():
+		return
+	var damage := modify_incoming_damage(_rng.randi_range(1, 6))
+	receive_damage.rpc(damage)
+	_notify_attacker("Утопление: %d урона." % damage, false)
 
 
 ## Gaseous Form grants flight for its duration without touching the potion

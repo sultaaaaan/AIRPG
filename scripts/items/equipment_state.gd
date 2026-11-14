@@ -290,6 +290,56 @@ func has_feather_fall(inventory: Inventory) -> bool:
 	return false
 
 
+func climb_speed_ft(current_speed: int, inventory: Inventory) -> int:
+	var best := 0
+	for definition in _active_magics(inventory):
+		if definition.magic.climb_speed_equal:
+			best = maxi(best, current_speed)
+		elif definition.magic.climb_speed_ft > best:
+			best = definition.magic.climb_speed_ft
+	return best
+
+
+func swim_speed_ft(current_speed: int, inventory: Inventory) -> int:
+	var best := 0
+	for definition in _active_magics(inventory):
+		if definition.magic.swim_speed_equal:
+			best = maxi(best, current_speed)
+		elif definition.magic.swim_speed_ft > best:
+			best = definition.magic.swim_speed_ft
+	return best
+
+
+func has_water_walking(inventory: Inventory) -> bool:
+	for definition in _active_magics(inventory):
+		if definition.magic.water_walking:
+			return true
+	return false
+
+
+func has_water_breathing(inventory: Inventory) -> bool:
+	for definition in _active_magics(inventory):
+		if definition.magic.water_breathing:
+			return true
+	return false
+
+
+func darkvision_bonus_ft(inventory: Inventory) -> int:
+	var best := 0
+	for definition in _active_magics(inventory):
+		if definition.magic.darkvision_bonus_ft > best:
+			best = definition.magic.darkvision_bonus_ft
+	return best
+
+
+func speed_floor_ft(inventory: Inventory) -> int:
+	var best := 0
+	for definition in _active_magics(inventory):
+		if definition.magic.speed_floor_ft > best:
+			best = definition.magic.speed_floor_ft
+	return best
+
+
 ## Equipped, attuned magic definitions in slot order.
 func _active_magics(inventory: Inventory) -> Array[ItemDefinition]:
 	var out: Array[ItemDefinition] = []

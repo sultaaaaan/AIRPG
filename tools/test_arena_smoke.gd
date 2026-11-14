@@ -68,6 +68,80 @@ func _ready() -> void:
 		game.level_up_panel.close()
 		await get_tree().process_frame
 
+	# --- D4b environment: day/night, water, mountain ---------------------
+	var day_night := game.get_node_or_null("DayNight")
+	if day_night == null:
+		_fail("Game.tscn has no DayNight cycle")
+	else:
+		day_night.call("set_hour", 0.0)
+		_expect(day_night.call("is_dark"), true, "midnight is dark")
+		day_night.call("set_hour", 12.0)
+		_expect(day_night.call("is_dark"), false, "noon is bright")
+		day_night.call("set_hour", 9.0)
+
+	var water := game.get_node_or_null("WaterVolume")
+	if water == null:
+		_fail("Game.tscn has no WaterVolume")
+	else:
+		_expect(
+			water.call("contains_point", water.global_position),
+			true,
+			"water contains its centre"
+		)
+		_expect(
+			water.call("contains_point", water.global_position + Vector3(8.0, 0.0, 0.0)),
+			false,
+			"water has a finite size"
+		)
+		_expect(
+			is_equal_approx(float(water.call("surface_y")), 3.0),
+			true,
+			"water surface height"
+		)
+		_expect(local.water_volume_at(water.global_position), water, "player finds water")
+
+	if game.get_node_or_null("Mountain") == null or game.get_node_or_null("Peak") == null:
+		_fail("Game.tscn has no climbable mountain")
+
+	# --- D4b items on the live player ------------------------------------
+	_expect(local.darkvision_ft(), 120, "dwarf base darkvision")
+	_expect(local.climb_speed_ft(), 0, "climb speed starts at zero")
+	_expect(local.swim_speed_ft(), 15, "swimming without a swim speed is half speed")
+
+	local.server_add_item(&"goggles_of_night", "Очки ночного зрения", 1)
+	local.request_equip_slot(_uid_for(local, &"goggles_of_night"), ItemCatalog.Slot.HEAD)
+	await get_tree().process_frame
+	_expect(local.darkvision_ft(), 180, "goggles extend existing darkvision")
+	local.equipment.unequip(ItemCatalog.Slot.HEAD)
+	local.server_remove_item(&"goggles_of_night", 1)
+
+	local.server_add_item(&"slippers_of_spider_climbing", "Туфли паучьего лазания", 1)
+	var slippers_uid := _uid_for(local, &"slippers_of_spider_climbing")
+	local.request_equip_slot(slippers_uid, ItemCatalog.Slot.BOOTS)
+	await get_tree().process_frame
+	_expect(local.climb_speed_ft(), 0, "slippers need attunement")
+	local.equipment.attune(local.inventory.find_uid(slippers_uid), local.inventory)
+	_expect(local.climb_speed_ft(), 30, "slippers grant normal climb speed")
+	local.equipment.unequip(ItemCatalog.Slot.BOOTS)
+	local.equipment.unattune(slippers_uid)
+	local.server_remove_item(&"slippers_of_spider_climbing", 1)
+
+	local.server_add_item(&"ring_of_swimming", "Кольцо плавания", 1)
+	local.request_equip_slot(_uid_for(local, &"ring_of_swimming"), ItemCatalog.Slot.RING_1)
+	await get_tree().process_frame
+	_expect(local.swim_speed_ft(), 40, "ring of swimming sets swim speed")
+	local.equipment.unequip(ItemCatalog.Slot.RING_1)
+	local.server_remove_item(&"ring_of_swimming", 1)
+
+	local.server_add_item(&"ring_of_water_walking", "Кольцо хождения по воде", 1)
+	local.request_equip_slot(
+		_uid_for(local, &"ring_of_water_walking"), ItemCatalog.Slot.RING_1
+	)
+	await get_tree().process_frame
+	_expect(local.has_water_walking(), true, "ring of water walking is active")
+	local.equipment.unequip(ItemCatalog.Slot.RING_1)
+	local.server_remove_item(&"ring_of_water_walking", 1)
+
 	# --- The dummy respawns after death ----------------------------------
 	dummy.receive_damage(dummy.max_hp + 10)
 	await get_tree().process_frame
@@ -94,6 +168,13 @@ func _fighter_draft() -> CharacterDraft:
 	draft.skill_choices = [&"athletics", &"perception"]
 	draft.select_option(&"fighting_style", &"dueling")
 	return draft
+
+
+func _uid_for(player: PlayerCharacter, item_id: StringName) -> int:
+	for instance in player.inventory.slots:
+		if instance.def_id == item_id:
+			return instance.uid
+	return 0
 
 
 func _expect(actual: Variant, expected: Variant, label: String) -> void:

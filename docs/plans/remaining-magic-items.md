@@ -327,11 +327,15 @@ godot --headless --path . res://tools/UiSmoke.tscn
   D3: временные сопротивления, иммунитеты, бонус оружию, очарование и снятие
   отравления (`potion_of_resistance`, `oil_of_sharpness`,
   `oil_of_slipperiness`, `philter_of_love`, `potion_of_vitality`).
-  D4 (частично): `ring_of_jumping`, `ring_of_feather_falling`,
-  `eyes_of_the_eagle` и серверный урон от падения. D6 (частично):
-  `adamantine_chain_mail`, `mithral_chain_mail`, `armor_of_resistance`,
-  `armor_of_vulnerability`, уязвимость и иммунитет к критам.
-  Осталось 62 data-only магических предмета, разбитых на D4b–D7 в
+  D4: `ring_of_jumping`, `ring_of_feather_falling`, `eyes_of_the_eagle`
+  и серверный урон от падения. D4b: вода/плавание, гора/лазание, день/ночь
+  и тёмное зрение; закрыты `slippers_of_spider_climbing`,
+  `gloves_of_swimming_and_climbing`, `ring_of_swimming`,
+  `ring_of_water_walking`, `goggles_of_night`, `potion_of_climbing`,
+  `potion_of_water_breathing`, `boots_of_striding_and_springing`.
+  D6 (частично): `adamantine_chain_mail`, `mithral_chain_mail`,
+  `armor_of_resistance`, `armor_of_vulnerability`, уязвимость и иммунитет
+  к критам. Осталось 54 data-only магических предмета, разбитых на D5–D7 в
   `docs/plans/data-only-item-effects.md`.
 - Дальше: добивать data-only предметы по плану, добавлять новые
   заклинания в каталог и балансировать существующие эффекты.

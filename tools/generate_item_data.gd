@@ -246,6 +246,14 @@ func _magic(value: Dictionary, item_id: StringName) -> MagicProfile:
 		str(value.get("on_hit_charge_damage_type", ""))
 	)
 	out.feather_fall = bool(value.get("feather_fall", false))
+	out.climb_speed_ft = int(value.get("climb_speed_ft", 0))
+	out.climb_speed_equal = bool(value.get("climb_speed_equal", false))
+	out.swim_speed_ft = int(value.get("swim_speed_ft", 0))
+	out.swim_speed_equal = bool(value.get("swim_speed_equal", false))
+	out.water_walking = bool(value.get("water_walking", false))
+	out.water_breathing = bool(value.get("water_breathing", false))
+	out.darkvision_bonus_ft = int(value.get("darkvision_bonus_ft", 0))
+	out.speed_floor_ft = int(value.get("speed_floor_ft", 0))
 
 	var bonuses: Array[BonusEntry] = []
 	for raw in value.get("bonuses", []):

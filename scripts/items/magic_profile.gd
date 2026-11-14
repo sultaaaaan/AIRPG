@@ -58,6 +58,15 @@ const KNOWN_ON_HIT_TRIGGERS := [&"hit", &"crit"]
 @export var on_hit_charge_damage_type: StringName = &""
 ## Ring of Feather Falling and similar items: ignore fall damage.
 @export var feather_fall: bool = false
+## Movement and vision properties used by D4b items.
+@export var climb_speed_ft: int = 0
+@export var climb_speed_equal: bool = false
+@export var swim_speed_ft: int = 0
+@export var swim_speed_equal: bool = false
+@export var water_walking: bool = false
+@export var water_breathing: bool = false
+@export var darkvision_bonus_ft: int = 0
+@export var speed_floor_ft: int = 0
 
 
 func validate() -> PackedStringArray:
@@ -90,6 +99,14 @@ func validate() -> PackedStringArray:
 			problems.append("magic.immunities has unknown condition '%s'" % condition)
 	if on_hit_trigger not in KNOWN_ON_HIT_TRIGGERS:
 		problems.append("magic.on_hit_trigger must be 'hit' or 'crit'")
+	if climb_speed_ft < 0:
+		problems.append("magic.climb_speed_ft cannot be negative")
+	if swim_speed_ft < 0:
+		problems.append("magic.swim_speed_ft cannot be negative")
+	if darkvision_bonus_ft < 0:
+		problems.append("magic.darkvision_bonus_ft cannot be negative")
+	if speed_floor_ft < 0:
+		problems.append("magic.speed_floor_ft cannot be negative")
 	if on_hit_charge_cost < 0:
 		problems.append("magic.on_hit_charge_cost cannot be negative")
 	if on_hit_max_charges < 0:

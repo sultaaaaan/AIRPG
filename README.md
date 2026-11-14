@@ -284,8 +284,13 @@
 - Движение и восприятие: Ring of Jumping даёт `jump` x3 на минуту, урон от
   падения считается как `1d6` за 10 футов (максимум `20d6`), Ring of Feather
   Falling полностью его отменяет, Eyes of the Eagle дают +5 к пассивному
-  Восприятию. Вода, лазание, темнота и активные проверки навыков пока не
-  моделируются — эти предметы отложены в D4b.
+  Восприятию.
+- Окружение: на арене есть бассейн (`WaterVolume`) и гора (`Mountain`/`Peak`).
+  В воде можно плавать (Space вверх, Shift вниз), Ring of Water Walking держит
+  на поверхности, Potion of Water Breathing снимает утопление. По стенам горы
+  можно лазать при наличии `climb_speed_ft` (slippers, gloves, potion),
+  удерживая прыжок/Shift. `DayNightCycle` меняет день и ночь за 180 секунд;
+  Goggles of Night и видовое тёмное зрение включают персональный свет.
 - Защита: Adamantine Chain Mail отменяет критические попадания, Armor of
   Resistance даёт сопротивление огню, Armor of Vulnerability — сопротивление
   рубящему и уязвимость к дробящему/колющему (уязвимость удваивает урон,
@@ -417,6 +422,8 @@
 | `scripts/ui/inventory_panel.gd` | Меню I: статы, 12 слотов, рюкзак, прокачка, обмен |
 | `scripts/ui/level_up_panel.gd` | Внутриигровой редактор уровня: подкласс, ASI, фичи |
 | `scripts/ui/nearby_panel.gd` | Авто-панель «Рядом» с кнопками «Взять» |
+| `scripts/world/water_volume.gd` | Водоём: точка внутри и высота поверхности для плавания |
+| `scripts/world/day_night_cycle.gd` | Солнце, ambient и фон; `is_dark()` для тёмного зрения |
 | `scripts/world/item_pickup.gd` | Предмет на земле: подбор по E, серверная проверка |
 | `scripts/world/loot_chest.gd` | Общий сундук: стартовый лут, перенос предметов |
 | `scenes/ItemPickup.tscn` | Визуал предмета на земле |

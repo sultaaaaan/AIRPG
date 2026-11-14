@@ -8,6 +8,7 @@
 [sub_resource type="Resource" id="Resource_247u3"]
 script = ExtResource("2_ybket")
 requires_attunement = true
+climb_speed_equal = true
 
 [sub_resource type="Resource" id="Resource_a3f3r"]
 script = ExtResource("3_puiu6")
@@ -17,7 +18,7 @@ script = ExtResource("4_rvxrr")
 id = &"slippers_of_spider_climbing"
 display_name = "Туфли паучьего лазания"
 display_name_en = "Slippers of Spider Climbing"
-description = "Дают скорость лазания, равную скорости, позволяя двигаться по стенам и потолкам без рук, кроме скользких поверхностей. Требуют настройки. Механика пока не реализована."
+description = "Дают скорость лазания, равную скорости; позволяют взбираться по вертикальным стенам, удерживая прыжок. Требуют настройки."
 category = 3
 subcategory = &"wondrous"
 tags = Array[StringName]([&"magical"])

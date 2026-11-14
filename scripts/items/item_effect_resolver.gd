@@ -11,6 +11,8 @@ extends RefCounted
 ##   {"type": "status_immunity", "condition": "restrained", "duration": 28800.0}
 ##   {"type": "weapon_bonus", "attack": 3, "damage": 3, "duration": 60.0}
 ##   {"type": "jump", "multiplier": 3.0, "duration": 60.0}
+##   {"type": "climb", "equal_speed": true, "duration": 3600.0}
+##   {"type": "water_breathing", "duration": 86400.0}
 ##   {"type": "clear_condition", "condition": "poisoned"}
 ##   {"type": "spell", "spell": "fear"}
 ##
@@ -25,7 +27,7 @@ const KNOWN_EFFECTS := [
 	&"heal", &"damage", &"condition", &"flight",
 	&"temp_hp", &"invulnerability", &"haste", &"strength_override",
 	&"transform", &"resistance", &"status_immunity", &"weapon_bonus",
-	&"jump", &"clear_condition",
+	&"jump", &"climb", &"water_breathing", &"clear_condition",
 ]
 
 
@@ -195,6 +197,21 @@ static func apply_effects(
 				var jump_duration := maxf(0.0, float(effect.get("duration", 60.0)))
 				subject.apply_jump_boost(jump_value, jump_duration)
 				notes.append("прыжок x%.1f на %.0f с" % [jump_value, jump_duration])
+			&"climb":
+				if subject == null:
+					return {"ok": false, "text": "Нужна цель для лазания."}
+				var climb_value := int(effect.get("speed_ft", 0))
+				if bool(effect.get("equal_speed", false)) or climb_value <= 0:
+					climb_value = subject.speed_ft
+				var climb_duration := maxf(0.0, float(effect.get("duration", 3600.0)))
+				subject.apply_climb_speed(climb_value, climb_duration)
+				notes.append("лазание %d фт на %.0f с" % [climb_value, climb_duration])
+			&"water_breathing":
+				if subject == null:
+					return {"ok": false, "text": "Нужна цель для дыхания под водой."}
+				var breath_duration := maxf(0.0, float(effect.get("duration", 86400.0)))
+				subject.apply_water_breathing(breath_duration)
+				notes.append("дыхание под водой на %.0f с" % breath_duration)
 			&"clear_condition":
 				if subject == null:
 					return {"ok": false, "text": "Нужна цель для снятия состояния."}

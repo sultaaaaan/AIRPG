@@ -1,0 +1,73 @@
+class_name DayNightCycle
+extends Node
+## Simple sun cycle for the arena. It drives the DirectionalLight3D and the
+## WorldEnvironment ambient/background colours; other scripts ask `is_dark()`
+## to decide whether darkvision should be active.
+
+@export var sun_path: NodePath = ^"../Sun"
+@export var environment_path: NodePath = ^"../WorldEnvironment"
+## Real seconds for a full 24-hour cycle.
+@export var cycle_seconds: float = 180.0
+@export_range(0.0, 24.0, 0.5) var start_hour: float = 9.0
+
+const DAY_BACKGROUND := Color(0.32, 0.42, 0.58, 1.0)
+const NIGHT_BACKGROUND := Color(0.015, 0.02, 0.05, 1.0)
+const DAY_AMBIENT := Color(0.55, 0.62, 0.72, 1.0)
+const NIGHT_AMBIENT := Color(0.08, 0.1, 0.2, 1.0)
+const DAY_LIGHT := Color(1.0, 0.97, 0.9, 1.0)
+const NIGHT_LIGHT := Color(0.35, 0.45, 0.75, 1.0)
+
+var time_hours: float = 9.0
+var _sun: DirectionalLight3D
+var _world_environment: WorldEnvironment
+
+
+func _ready() -> void:
+	add_to_group(&"day_night")
+	_sun = get_node_or_null(sun_path) as DirectionalLight3D
+	_world_environment = get_node_or_null(environment_path) as WorldEnvironment
+	time_hours = start_hour
+	_apply()
+
+
+func _process(delta: float) -> void:
+	if cycle_seconds <= 0.0:
+		return
+	time_hours = fmod(time_hours + delta * 24.0 / cycle_seconds, 24.0)
+	_apply()
+
+
+## 0 at night, 1 at noon.
+func daylight() -> float:
+	if time_hours < 6.0 or time_hours > 18.0:
+		return 0.0
+	var angle := (time_hours - 6.0) / 12.0 * PI
+	return clampf(sin(angle), 0.0, 1.0)
+
+
+func is_dark() -> bool:
+	return daylight() < 0.18
+
+
+func set_hour(hour: float) -> void:
+	time_hours = fmod(maxf(0.0, hour), 24.0)
+	_apply()
+
+
+func advance_hours(hours: float) -> void:
+	set_hour(time_hours + hours)
+
+
+func _apply() -> void:
+	var light := daylight()
+	if _sun != null:
+		var angle := (time_hours - 6.0) / 12.0 * PI
+		_sun.rotation_degrees.x = -rad_to_deg(angle)
+		_sun.light_energy = lerpf(0.02, 1.25, light)
+		_sun.light_color = NIGHT_LIGHT.lerp(DAY_LIGHT, light)
+	if _world_environment == null or _world_environment.environment == null:
+		return
+	var environment := _world_environment.environment
+	environment.ambient_light_energy = lerpf(0.04, 0.7, light)
+	environment.ambient_light_color = NIGHT_AMBIENT.lerp(DAY_AMBIENT, light)
+	environment.background_color = NIGHT_BACKGROUND.lerp(DAY_BACKGROUND, light)

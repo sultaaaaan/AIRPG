@@ -8,6 +8,7 @@
 [sub_resource type="Resource" id="Resource_wjmw3"]
 script = ExtResource("2_6mter")
 requires_attunement = true
+speed_floor_ft = 30
 
 [sub_resource type="Resource" id="Resource_b1v1a"]
 script = ExtResource("3_uhc06")
@@ -17,7 +18,7 @@ script = ExtResource("4_vl03x")
 id = &"boots_of_striding_and_springing"
 display_name = "Сапоги шага и прыжка"
 display_name_en = "Boots of Striding and Springing"
-description = "Скорость становится 30 футов, если она ниже, и не снижается от перегруза или тяжёлой брони; раз в ход можно прыгнуть на 30 футов за 10 футов движения. Требует настройки. Механика пока не реализована."
+description = "Скорость становится не ниже 30 футов. Длинный прыжок на 30 футов пока не моделируется. Требует настройки."
 category = 3
 subcategory = &"wondrous"
 tags = Array[StringName]([&"magical"])

@@ -133,6 +133,10 @@ var timed_weapon_bonus_time: float = 0.0
 ## Timed jump multiplier from Ring of Jumping.
 var jump_multiplier_value: float = 1.0
 var jump_boost_time: float = 0.0
+## Timed climb speed and water breathing from potions.
+var timed_climb_speed_ft: int = 0
+var climb_speed_time: float = 0.0
+var water_breathing_time: float = 0.0
 ## Timed transformation state. The profile itself is resolved by id from
 ## TransformationCatalog on every peer; only id + time travel over the network.
 var transform_id: StringName = &""
@@ -242,6 +246,14 @@ func _tick_statuses(amount: float) -> void:
 		jump_boost_time = maxf(0.0, jump_boost_time - amount)
 		if jump_boost_time <= 0.0:
 			jump_multiplier_value = 1.0
+		changed = true
+	if climb_speed_time > 0.0:
+		climb_speed_time = maxf(0.0, climb_speed_time - amount)
+		if climb_speed_time <= 0.0:
+			timed_climb_speed_ft = 0
+		changed = true
+	if water_breathing_time > 0.0:
+		water_breathing_time = maxf(0.0, water_breathing_time - amount)
 		changed = true
 	if transform_time > 0.0:
 		transform_time = maxf(0.0, transform_time - amount)
@@ -985,11 +997,53 @@ func clear_jump_boost() -> void:
 	status_changed.emit()
 
 
+func apply_climb_speed(speed_ft: int, duration: float) -> void:
+	if not _is_server_context() or not is_alive or speed_ft <= 0 or duration <= 0.0:
+		return
+	timed_climb_speed_ft = maxi(timed_climb_speed_ft, speed_ft)
+	climb_speed_time = maxf(climb_speed_time, duration)
+	status_changed.emit()
+	_broadcast_status()
+
+
+func climb_speed_boost() -> int:
+	return timed_climb_speed_ft if climb_speed_time > 0.0 else 0
+
+
+func clear_climb_speed() -> void:
+	if climb_speed_time <= 0.0:
+		return
+	timed_climb_speed_ft = 0
+	climb_speed_time = 0.0
+	status_changed.emit()
+
+
+func apply_water_breathing(duration: float) -> void:
+	if not _is_server_context() or not is_alive or duration <= 0.0:
+		return
+	water_breathing_time = maxf(water_breathing_time, duration)
+	status_changed.emit()
+	_broadcast_status()
+
+
+func has_timed_water_breathing() -> bool:
+	return water_breathing_time > 0.0
+
+
+func clear_water_breathing() -> void:
+	if water_breathing_time <= 0.0:
+		return
+	water_breathing_time = 0.0
+	status_changed.emit()
+
+
 func clear_timed_buffs() -> void:
 	clear_timed_resistances()
 	clear_timed_immunities()
 	clear_weapon_bonus()
 	clear_jump_boost()
+	clear_climb_speed()
+	clear_water_breathing()
 
 
 func clear_transformation(restore_hp: bool = true) -> void:
@@ -1093,6 +1147,9 @@ func _broadcast_status() -> void:
 		"weapon_bonus_time": timed_weapon_bonus_time,
 		"jump_multiplier": jump_multiplier_value,
 		"jump_boost_time": jump_boost_time,
+		"climb_speed_ft": timed_climb_speed_ft,
+		"climb_speed_time": climb_speed_time,
+		"water_breathing_time": water_breathing_time,
 		"transform_id": transform_id,
 		"transform_beast": transform_beast,
 		"transform_time": transform_time,
@@ -1142,6 +1199,9 @@ func _status_sync(state: Dictionary) -> void:
 	timed_weapon_bonus_time = maxf(0.0, float(state.get("weapon_bonus_time", 0.0)))
 	jump_multiplier_value = maxf(1.0, float(state.get("jump_multiplier", 1.0)))
 	jump_boost_time = maxf(0.0, float(state.get("jump_boost_time", 0.0)))
+	timed_climb_speed_ft = maxi(0, int(state.get("climb_speed_ft", 0)))
+	climb_speed_time = maxf(0.0, float(state.get("climb_speed_time", 0.0)))
+	water_breathing_time = maxf(0.0, float(state.get("water_breathing_time", 0.0)))
 	var previous_id := transform_id
 	var previous_beast := transform_beast
 	transform_id = StringName(str(state.get("transform_id", "")))

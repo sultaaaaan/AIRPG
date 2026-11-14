@@ -7,6 +7,7 @@
 
 [sub_resource type="Resource" id="Resource_dfg22"]
 script = ExtResource("2_opfkf")
+swim_speed_ft = 40
 
 [sub_resource type="Resource" id="Resource_3vqvq"]
 script = ExtResource("3_t2toe")
@@ -16,7 +17,7 @@ script = ExtResource("4_e5aip")
 id = &"ring_of_swimming"
 display_name = "Кольцо плавания"
 display_name_en = "Ring of Swimming"
-description = "Даёт скорость плавания 40 футов. Настройка не требуется. Механика пока не реализована."
+description = "Даёт скорость плавания 40 футов. Настройка не требуется."
 category = 3
 subcategory = &"ring"
 tags = Array[StringName]([&"magical"])
