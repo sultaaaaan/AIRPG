@@ -1,17 +1,28 @@
 [gd_resource type="Resource" script_class="ItemDefinition" format=3]
 
-[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_40ica"]
-[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_ypiap"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_ypiap"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_fuygs"]
+[ext_resource type="Script" path="res://scripts/items/item_use_profile.gd" id="3_7gsvh"]
 
-[sub_resource type="Resource" id="Resource_fuygs"]
-script = ExtResource("1_40ica")
+[sub_resource type="Resource" id="Resource_klutk"]
+script = ExtResource("1_ypiap")
+
+[sub_resource type="Resource" id="Resource_qyk3g"]
+script = ExtResource("3_7gsvh")
+effects = Array[Dictionary]([{
+"apply_to": "self",
+"attack": 3.0,
+"damage": 3.0,
+"duration": 60.0,
+"type": "weapon_bonus"
+}])
 
 [resource]
-script = ExtResource("2_ypiap")
+script = ExtResource("2_fuygs")
 id = &"oil_of_sharpness"
 display_name = "Масло остроты"
 display_name_en = "Oil of Sharpness"
-description = "Покрывает немагическое оружие ближнего боя или 20 боеприпасов, делая их +3 на 1 минуту. Механика пока не реализована."
+description = "Покрывает оружие: +3 к атаке и урону на 1 минуту. Боеприпасы пока не моделируются. Тратится."
 category = 2
 subcategory = &"potion"
 tags = Array[StringName]([&"magical", &"consumable"])
@@ -19,4 +30,5 @@ rarity = 3
 weight_lb = 0.5
 value_cp = 135000
 max_stack = 5
-requirements = SubResource("Resource_fuygs")
+requirements = SubResource("Resource_klutk")
+use = SubResource("Resource_qyk3g")

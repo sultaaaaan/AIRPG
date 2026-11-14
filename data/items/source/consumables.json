@@ -317,7 +317,7 @@
     "id": "potion_of_resistance",
     "name": "Зелье сопротивления",
     "name_en": "Potion of Resistance",
-    "description": "Даёт сопротивление одному типу урона на 1 час. Механика пока не реализована.",
+    "description": "Даёт сопротивление огню на 1 час; в прототипе тип фиксирован — огонь. Тратится.",
     "category": "consumable",
     "subcategory": "potion",
     "tags": ["magical", "consumable"],
@@ -325,13 +325,26 @@
     "weight_lb": 0.5,
     "value_cp": 15000,
     "max_stack": 5,
-    "equip_slots": []
+    "equip_slots": [],
+    "use": {
+      "action": "action",
+      "target": "self",
+      "effects": [
+        {
+          "type": "resistance",
+          "damage_type": "fire",
+          "duration": 3600.0,
+          "apply_to": "self"
+        }
+      ],
+      "consumes": true
+    }
   },
   {
     "id": "philter_of_love",
     "name": "Приворотное зелье",
     "name_en": "Philter of Love",
-    "description": "Через 10 минут после употребления очаровывает первым увиденным существом на 1 час. Механика пока не реализована.",
+    "description": "Очаровывает вас первым увиденным существом на 1 час; в игре цель выбирается сразу, без задержки в 10 минут. Тратится.",
     "category": "consumable",
     "subcategory": "potion",
     "tags": ["magical", "consumable"],
@@ -339,13 +352,28 @@
     "weight_lb": 0.5,
     "value_cp": 15000,
     "max_stack": 5,
-    "equip_slots": []
+    "equip_slots": [],
+    "use": {
+      "action": "action",
+      "target": "creature",
+      "range_ft": 60,
+      "effects": [
+        {
+          "type": "condition",
+          "condition": "charmed",
+          "duration": 3600.0,
+          "source": "target",
+          "apply_to": "self"
+        }
+      ],
+      "consumes": true
+    }
   },
   {
     "id": "oil_of_slipperiness",
     "name": "Масло скольжения",
     "name_en": "Oil of Slipperiness",
-    "description": "Покрывает существо или 10-футовую площадь; даёт эффект свободы перемещения или «Смазки» на 8 часов. Механика пока не реализована.",
+    "description": "Покрывает существо на 8 часов: оно не может быть опутано. Площадь и «Смазка» пока не моделируются. Тратится.",
     "category": "consumable",
     "subcategory": "potion",
     "tags": ["magical", "consumable"],
@@ -353,7 +381,20 @@
     "weight_lb": 0.5,
     "value_cp": 15000,
     "max_stack": 5,
-    "equip_slots": []
+    "equip_slots": [],
+    "use": {
+      "action": "action",
+      "target": "self",
+      "effects": [
+        {
+          "type": "status_immunity",
+          "condition": "restrained",
+          "duration": 28800.0,
+          "apply_to": "self"
+        }
+      ],
+      "consumes": true
+    }
   },
   {
     "id": "potion_of_poison",
@@ -528,7 +569,7 @@
     "id": "potion_of_vitality",
     "name": "Зелье жизненной силы",
     "name_en": "Potion of Vitality",
-    "description": "Снимает истощение и отравление; 24 часа максимизирует лечение от костей хитов. Механика пока не реализована.",
+    "description": "Снимает отравление. Истощение и максимизация лечения от костей хитов пока не моделируются. Тратится.",
     "category": "consumable",
     "subcategory": "potion",
     "tags": ["magical", "consumable"],
@@ -536,13 +577,25 @@
     "weight_lb": 0.5,
     "value_cp": 135000,
     "max_stack": 5,
-    "equip_slots": []
+    "equip_slots": [],
+    "use": {
+      "action": "action",
+      "target": "self",
+      "effects": [
+        {
+          "type": "clear_condition",
+          "condition": "poisoned",
+          "apply_to": "self"
+        }
+      ],
+      "consumes": true
+    }
   },
   {
     "id": "oil_of_sharpness",
     "name": "Масло остроты",
     "name_en": "Oil of Sharpness",
-    "description": "Покрывает немагическое оружие ближнего боя или 20 боеприпасов, делая их +3 на 1 минуту. Механика пока не реализована.",
+    "description": "Покрывает оружие: +3 к атаке и урону на 1 минуту. Боеприпасы пока не моделируются. Тратится.",
     "category": "consumable",
     "subcategory": "potion",
     "tags": ["magical", "consumable"],
@@ -550,7 +603,21 @@
     "weight_lb": 0.5,
     "value_cp": 135000,
     "max_stack": 5,
-    "equip_slots": []
+    "equip_slots": [],
+    "use": {
+      "action": "action",
+      "target": "self",
+      "effects": [
+        {
+          "type": "weapon_bonus",
+          "attack": 3,
+          "damage": 3,
+          "duration": 60.0,
+          "apply_to": "self"
+        }
+      ],
+      "consumes": true
+    }
   },
   {
     "id": "spell_scroll_healing_word",

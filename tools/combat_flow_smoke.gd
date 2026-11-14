@@ -238,6 +238,31 @@ func _ready() -> void:
 	if local.damage_modifier() != base_damage + 1:
 		_fail("+1 weapon should add one to damage")
 
+	# Oil of Sharpness: timed weapon bonus reaches attack and damage rolls.
+	var buffed_attack := local.attack_bonus()
+	var buffed_damage := local.damage_modifier()
+	local.apply_weapon_bonus(3, 3, 60.0)
+	if local.attack_bonus() != buffed_attack + 3:
+		_fail("timed weapon bonus should add three to attack")
+	if local.damage_modifier() != buffed_damage + 3:
+		_fail("timed weapon bonus should add three to damage")
+	local.clear_weapon_bonus()
+	if local.attack_bonus() != buffed_attack:
+		_fail("clearing the weapon bonus should restore attack")
+
+	# Potion of Resistance and Oil of Slipperiness on the live player.
+	local.apply_resistance(&"fire", 60.0)
+	if local.modify_incoming_damage(10, &"fire") != 5:
+		_fail("timed resistance should halve fire damage")
+	if local.modify_incoming_damage(10, &"cold") != 10:
+		_fail("timed resistance should not cover other types")
+	local.clear_timed_resistances()
+	local.apply_status_immunity(&"restrained", 60.0)
+	local.apply_restrained(60.0)
+	if local.is_restrained():
+		_fail("timed immunity should block restrained")
+	local.clear_timed_immunities()
+
 	local.server_add_item(&"boots_of_the_winterlands", "Сапоги зимних земель", 1)
 	var resistance_uid := _uid_for(local, &"boots_of_the_winterlands")
 	local.request_equip_slot(resistance_uid, ItemCatalog.Slot.BOOTS)

@@ -275,6 +275,12 @@
   Sword of Life Stealing на естественной 20 добавляет +15 некротического и даёт
   15 временных HP, Sword of Sharpness — +14 рубящего. Урон входит в тот же удар;
   временные HP и состояния идут через `ItemEffectResolver`.
+- Временные баффы (`effect: resistance`, `status_immunity`, `weapon_bonus`,
+  `clear_condition`): Potion of Resistance даёт сопротивление огню на 1 час,
+  Oil of Sharpness — +3 к атаке и урону на минуту, Oil of Slipperiness —
+  иммунитет к `restrained` на 8 часов, Potion of Vitality снимает отравление,
+  Philter of Love очаровывает пьющего выбранным существом. Состояния
+  синхронизируются через `_status_sync` и тикают вне боя.
 - Пассивные свойства предметов: иммунитет к состояниям, помеха атакующим,
   преимущество на инициативу. Работает у Ring of Free Action, Cloak of
   Displacement, Stone of Good Luck, Sentinel Shield и Weapon of Warning.

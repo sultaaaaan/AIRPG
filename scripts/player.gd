@@ -1058,7 +1058,8 @@ func modify_incoming_damage(amount: int, damage_type: StringName = &"") -> int:
 	if amount <= 0:
 		return 0
 	var multiplier := abilities.incoming_damage_multiplier()
-	if equipment.has_resistance(damage_type, inventory):
+	if has_timed_resistance(damage_type) \
+			or equipment.has_resistance(damage_type, inventory):
 		multiplier = minf(multiplier, 0.5)
 	if is_invulnerable():
 		multiplier = minf(multiplier, 0.5)
@@ -2012,7 +2013,8 @@ func _roll_attack_d20(target: Creature) -> int:
 
 
 func has_status_immunity(condition: StringName) -> bool:
-	return equipment.has_immunity(condition, inventory)
+	return super.has_status_immunity(condition) \
+		or equipment.has_immunity(condition, inventory)
 
 
 func has_attacker_disadvantage() -> bool:
@@ -2147,6 +2149,7 @@ func attack_bonus() -> int:
 	if WeaponTable.is_proficient(weapon, weapon_training):
 		bonus += proficiency_bonus_value
 	bonus += equipment.total_bonus(&"attack", inventory, _equipment_context())
+	bonus += weapon_attack_bonus()
 	var main_uid := equipment.equipped_uid(ItemTypes.Slot.MAIN_HAND)
 	var main_instance := inventory.find_uid(main_uid) if main_uid > 0 else null
 	if main_instance != null and main_instance.condition == ItemTypes.Condition.DAMAGED:
@@ -2161,7 +2164,8 @@ func damage_modifier() -> int:
 	if beast != null:
 		return beast.damage_bonus
 	var modifier := ability_modifier_for(attack_ability()) \
-		+ equipment.total_bonus(&"damage", inventory, _equipment_context())
+		+ equipment.total_bonus(&"damage", inventory, _equipment_context()) \
+		+ weapon_damage_bonus()
 	var main_uid := equipment.equipped_uid(ItemTypes.Slot.MAIN_HAND)
 	var main_instance := inventory.find_uid(main_uid) if main_uid > 0 else null
 	if main_instance != null and main_instance.condition == ItemTypes.Condition.DAMAGED:

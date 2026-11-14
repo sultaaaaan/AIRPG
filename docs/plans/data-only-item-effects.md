@@ -1,6 +1,6 @@
 # Handoff — data-only effects of items
 
-Статус на 2026-11-14: батчи **D1 и D2** закрыты. В SRD-манифесте по-прежнему
+Статус на 2026-11-14: батчи **D1–D3** закрыты. В SRD-манифесте по-прежнему
 **446 предметов / 428 covered / 0 pending**; работа идёт не над новым контентом,
 а над механикой уже существующих предметов.
 
@@ -13,7 +13,7 @@
 Описание такого предмета обычно заканчивается словами «Механика пока не
 реализована».
 
-Сейчас таких магических предметов **74**. Обычное оружие и броня без магии в
+Сейчас таких магических предметов **69**. Обычное оружие и броня без магии в
 этот счёт не входят: у них механика задаётся профилями `weapon`/`armor`.
 
 ## D1 — закрыто: предметы на существующих примитивах
@@ -56,26 +56,40 @@
 - `ammunition_of_slaying` — в игре пока нет расхода боеприпасов и выбора их типа;
 - `dancing_sword` — нужен отдельный управляемый призыв оружия.
 
-### D3. Временные баффы и сопротивления (6–8 предметов)
+### D3. Временные баффы и сопротивления — ✅ частично закрыто
 
-`potion_of_resistance`, `oil_of_sharpness`, `oil_of_slipperiness`,
-`philter_of_love`, `potion_of_vitality`, `potion_of_water_breathing`,
-`potion_of_climbing`.
+Сделано:
 
-Нужны новые эффекты: временное сопротивление, временный бонус оружию,
-иммунитет к `restrained`, спасбросок от `charmed`, снятие состояний и
-временное увеличение максимума HP. Для `potion_of_resistance` хорошо подходит
-тот же словарь эффектов с полем `damage_type`.
+- `potion_of_resistance` — `resistance` на 1 час; в прототипе тип фиксирован
+  (огонь).
+- `oil_of_sharpness` — `weapon_bonus` +3 к атаке и урону на 1 минуту.
+- `oil_of_slipperiness` — `status_immunity` к `restrained` на 8 часов.
+- `philter_of_love` — очарование пьющего выбранным существом на 1 час
+  (`source: "target"` + `apply_to: "self"`); задержка 10 минут не моделируется.
+- `potion_of_vitality` — `clear_condition` для отравления; истощение и Hit Dice
+  не моделируются.
 
-### D4. Движение и восприятие (10+ предметов)
+Новый слой: `Creature.timed_resistances`, `timed_immunities`,
+`timed_weapon_*`, синхронизация в `_status_sync`; эффекты `resistance`,
+`status_immunity`, `weapon_bonus`, `clear_condition`; опциональные
+`save_dc`/`save_ability` и `source` у `condition`.
+
+Отложено в D4:
+
+- `potion_of_water_breathing` — нет системы дыхания/утопления;
+- `potion_of_climbing` — нет скорости лазания и проверок Атлетики.
+
+### D4. Движение и восприятие (12+ предметов)
 
 `boots_of_elvenkind`, `boots_of_striding_and_springing`,
 `slippers_of_spider_climbing`, `gloves_of_swimming_and_climbing`,
 `goggles_of_night`, `eyes_of_the_eagle`, `ring_of_swimming`,
-`ring_of_water_walking`, `ring_of_jumping`, `ring_of_feather_falling`.
+`ring_of_water_walking`, `ring_of_jumping`, `ring_of_feather_falling`,
+`potion_of_climbing`, `potion_of_water_breathing`.
 
 Это вертикальный срез: нужны скорости плавания/лазания, тёмное зрение,
-прыжок и урон от падения. Без них предметы останутся текстом.
+дыхание под водой, прыжок и урон от падения. Без них предметы останутся
+текстом.
 
 ### D5. Утилита, поиск и детекция (15+ предметов)
 

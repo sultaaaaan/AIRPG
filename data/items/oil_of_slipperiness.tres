@@ -1,17 +1,27 @@
 [gd_resource type="Resource" script_class="ItemDefinition" format=3]
 
-[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_bhwwh"]
-[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_wdjsa"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_wdjsa"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_mnskj"]
+[ext_resource type="Script" path="res://scripts/items/item_use_profile.gd" id="3_yl7tl"]
 
-[sub_resource type="Resource" id="Resource_mnskj"]
-script = ExtResource("1_bhwwh")
+[sub_resource type="Resource" id="Resource_frmig"]
+script = ExtResource("1_wdjsa")
+
+[sub_resource type="Resource" id="Resource_sth04"]
+script = ExtResource("3_yl7tl")
+effects = Array[Dictionary]([{
+"apply_to": "self",
+"condition": "restrained",
+"duration": 28800.0,
+"type": "status_immunity"
+}])
 
 [resource]
-script = ExtResource("2_wdjsa")
+script = ExtResource("2_mnskj")
 id = &"oil_of_slipperiness"
 display_name = "Масло скольжения"
 display_name_en = "Oil of Slipperiness"
-description = "Покрывает существо или 10-футовую площадь; даёт эффект свободы перемещения или «Смазки» на 8 часов. Механика пока не реализована."
+description = "Покрывает существо на 8 часов: оно не может быть опутано. Площадь и «Смазка» пока не моделируются. Тратится."
 category = 2
 subcategory = &"potion"
 tags = Array[StringName]([&"magical", &"consumable"])
@@ -19,4 +29,5 @@ rarity = 1
 weight_lb = 0.5
 value_cp = 15000
 max_stack = 5
-requirements = SubResource("Resource_mnskj")
+requirements = SubResource("Resource_frmig")
+use = SubResource("Resource_sth04")

@@ -755,6 +755,13 @@ data/items/*.tres                     # сгенерированные опре�
   урон в основной пакет удара, тратит заряды и отправляет не-урон эффекты
   (временные HP, состояния) через `ItemEffectResolver`. Работает у Staff of
   Striking/Withering, Sword of Life Stealing и Sword of Sharpness.
+- Временные баффы: `Creature.timed_resistances`, `timed_immunities` и
+  `timed_weapon_*` с синхронизацией в `_status_sync`. Эффекты `resistance`,
+  `status_immunity`, `weapon_bonus` и `clear_condition` работают у Potion of
+  Resistance, Oil of Sharpness, Oil of Slipperiness и Potion of Vitality.
+  `condition` поддерживает `source: "target"` для Philter of Love и
+  необязательный спасбросок `save_dc`/`save_ability`. Иммунитеты к состояниям
+  проверяются в `apply_*` всех статусов, а не только у `restrained`/`paralyzed`.
 - Пассивные свойства: `MagicProfile.immunities`, `attacker_disadvantage`,
   `initiative_advantage`; `EquipmentState` собирает их с надетых и настроенных
   предметов. Инициатива с преимуществом учитывается CombatManager.

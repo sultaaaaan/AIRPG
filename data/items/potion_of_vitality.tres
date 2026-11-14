@@ -1,17 +1,26 @@
 [gd_resource type="Resource" script_class="ItemDefinition" format=3]
 
-[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_et14y"]
-[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_rs2mm"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_rs2mm"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_txher"]
+[ext_resource type="Script" path="res://scripts/items/item_use_profile.gd" id="3_3uibf"]
 
-[sub_resource type="Resource" id="Resource_txher"]
-script = ExtResource("1_et14y")
+[sub_resource type="Resource" id="Resource_08fxb"]
+script = ExtResource("1_rs2mm")
+
+[sub_resource type="Resource" id="Resource_gc55j"]
+script = ExtResource("3_3uibf")
+effects = Array[Dictionary]([{
+"apply_to": "self",
+"condition": "poisoned",
+"type": "clear_condition"
+}])
 
 [resource]
-script = ExtResource("2_rs2mm")
+script = ExtResource("2_txher")
 id = &"potion_of_vitality"
 display_name = "Зелье жизненной силы"
 display_name_en = "Potion of Vitality"
-description = "Снимает истощение и отравление; 24 часа максимизирует лечение от костей хитов. Механика пока не реализована."
+description = "Снимает отравление. Истощение и максимизация лечения от костей хитов пока не моделируются. Тратится."
 category = 2
 subcategory = &"potion"
 tags = Array[StringName]([&"magical", &"consumable"])
@@ -19,4 +28,5 @@ rarity = 3
 weight_lb = 0.5
 value_cp = 135000
 max_stack = 5
-requirements = SubResource("Resource_txher")
+requirements = SubResource("Resource_08fxb")
+use = SubResource("Resource_gc55j")

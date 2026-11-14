@@ -1,17 +1,27 @@
 [gd_resource type="Resource" script_class="ItemDefinition" format=3]
 
-[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_4j0ga"]
-[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_hxvlh"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_hxvlh"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_pdsg7"]
+[ext_resource type="Script" path="res://scripts/items/item_use_profile.gd" id="3_sqsol"]
 
-[sub_resource type="Resource" id="Resource_pdsg7"]
-script = ExtResource("1_4j0ga")
+[sub_resource type="Resource" id="Resource_ogaqn"]
+script = ExtResource("1_hxvlh")
+
+[sub_resource type="Resource" id="Resource_w1ytg"]
+script = ExtResource("3_sqsol")
+effects = Array[Dictionary]([{
+"apply_to": "self",
+"damage_type": "fire",
+"duration": 3600.0,
+"type": "resistance"
+}])
 
 [resource]
-script = ExtResource("2_hxvlh")
+script = ExtResource("2_pdsg7")
 id = &"potion_of_resistance"
 display_name = "Зелье сопротивления"
 display_name_en = "Potion of Resistance"
-description = "Даёт сопротивление одному типу урона на 1 час. Механика пока не реализована."
+description = "Даёт сопротивление огню на 1 час; в прототипе тип фиксирован — огонь. Тратится."
 category = 2
 subcategory = &"potion"
 tags = Array[StringName]([&"magical", &"consumable"])
@@ -19,4 +29,5 @@ rarity = 1
 weight_lb = 0.5
 value_cp = 15000
 max_stack = 5
-requirements = SubResource("Resource_pdsg7")
+requirements = SubResource("Resource_ogaqn")
+use = SubResource("Resource_w1ytg")

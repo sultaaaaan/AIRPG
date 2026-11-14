@@ -42,6 +42,7 @@ func _initialize() -> void:
 	_smoke_figurines()
 	_smoke_random_effects()
 	_smoke_data_only_item_effects()
+	_smoke_temporary_item_buffs()
 	_smoke_transformations()
 	_smoke_rest_controller()
 	_smoke_weight_and_loot()
@@ -1849,6 +1850,142 @@ func _effect_type(effects: Array[Dictionary], index: int) -> StringName:
 	if index < 0 or index >= effects.size():
 		return &""
 	return StringName(str(effects[index].get("type", "")))
+
+
+## D3: timed resistance, status immunity, weapon bonus, charm source and
+## condition cleansing from potions and oils.
+func _smoke_temporary_item_buffs() -> void:
+	var resistance := ItemDatabase.find(&"potion_of_resistance")
+	if resistance == null or resistance.use == null:
+		_fail("D3: potion_of_resistance is missing use")
+	else:
+		_expect(resistance.use.effects.size(), 1, "potion of resistance has one effect")
+		if resistance.use.effects.size() == 1:
+			var effect := resistance.use.effects[0]
+			_expect(
+				StringName(str(effect.get("type", ""))),
+				&"resistance",
+				"potion of resistance effect type"
+			)
+			_expect(
+				StringName(str(effect.get("damage_type", ""))),
+				&"fire",
+				"potion of resistance damage type"
+			)
+
+	var sharpness := ItemDatabase.find(&"oil_of_sharpness")
+	if sharpness == null or sharpness.use == null:
+		_fail("D3: oil_of_sharpness is missing use")
+	else:
+		_expect(sharpness.use.effects.size(), 1, "oil of sharpness has one effect")
+		if sharpness.use.effects.size() == 1:
+			var effect := sharpness.use.effects[0]
+			_expect(
+				StringName(str(effect.get("type", ""))),
+				&"weapon_bonus",
+				"oil of sharpness effect type"
+			)
+			_expect(int(effect.get("attack", 0)), 3, "oil of sharpness attack bonus")
+			_expect(int(effect.get("damage", 0)), 3, "oil of sharpness damage bonus")
+
+	var slipperiness := ItemDatabase.find(&"oil_of_slipperiness")
+	if slipperiness == null or slipperiness.use == null:
+		_fail("D3: oil_of_slipperiness is missing use")
+	else:
+		_expect(slipperiness.use.effects.size(), 1, "oil of slipperiness has one effect")
+		if slipperiness.use.effects.size() == 1:
+			_expect(
+				StringName(str(slipperiness.use.effects[0].get("condition", ""))),
+				&"restrained",
+				"oil of slipperiness blocks restrained"
+			)
+
+	var love := ItemDatabase.find(&"philter_of_love")
+	if love == null or love.use == null:
+		_fail("D3: philter_of_love is missing use")
+	else:
+		_expect(love.use.target, ItemTypes.UseTarget.CREATURE, "philter targets a creature")
+		_expect(love.use.effects.size(), 1, "philter has one effect")
+		if love.use.effects.size() == 1:
+			_expect(str(love.use.effects[0].get("source", "")), "target", "philter charm source")
+			_expect(str(love.use.effects[0].get("apply_to", "")), "self", "philter charms the drinker")
+
+	var vitality := ItemDatabase.find(&"potion_of_vitality")
+	if vitality == null or vitality.use == null:
+		_fail("D3: potion_of_vitality is missing use")
+	else:
+		_expect(vitality.use.effects.size(), 1, "potion of vitality has one effect")
+		if vitality.use.effects.size() == 1:
+			_expect(
+				StringName(str(vitality.use.effects[0].get("type", ""))),
+				&"clear_condition",
+				"potion of vitality clears a condition"
+			)
+
+	var subject := Creature.new()
+	subject.apply_resistance(&"fire", 60.0)
+	_expect(subject.has_timed_resistance(&"fire"), true, "timed resistance applied")
+	_expect(subject.has_timed_resistance(&"cold"), false, "timed resistance is typed")
+	subject.apply_status_immunity(&"restrained", 60.0)
+	subject.apply_restrained(60.0)
+	_expect(subject.is_restrained(), false, "timed immunity blocks restrained")
+	subject.clear_timed_immunities()
+	subject.apply_restrained(60.0)
+	_expect(subject.is_restrained(), true, "restrained works after immunity ends")
+	subject.clear_restrained()
+	subject.apply_weapon_bonus(3, 3, 60.0)
+	_expect(subject.weapon_attack_bonus(), 3, "timed weapon attack bonus")
+	_expect(subject.weapon_damage_bonus(), 3, "timed weapon damage bonus")
+	subject._tick_statuses(61.0)
+	_expect(subject.has_timed_resistance(&"fire"), false, "timed resistance expires")
+	_expect(subject.weapon_attack_bonus(), 0, "timed weapon bonus expires")
+	subject.free()
+
+	var user := Creature.new()
+	var target := Creature.new()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 41
+	var charm := ItemEffectResolver.apply_effects(
+		"Приворотное зелье",
+		[{
+			"type": "condition",
+			"condition": "charmed",
+			"duration": 60.0,
+			"source": "target",
+			"apply_to": "self",
+		}],
+		user,
+		target,
+		rng
+	)
+	_expect(bool(charm.get("ok", false)), true, "philter charm resolves")
+	_expect(user.is_charmed_by(target), true, "philter charms the drinker by the target")
+	_expect(target.is_charmed(), false, "philter does not charm the target")
+	user.clear_statuses()
+
+	user.apply_poisoned(60.0)
+	_expect(user.is_poisoned(), true, "poison applied before cleansing")
+	var cleanse := ItemEffectResolver.apply_effects(
+		"Зелье жизненной силы",
+		[{ "type": "clear_condition", "condition": "poisoned", "apply_to": "self" }],
+		user,
+		user,
+		rng
+	)
+	_expect(bool(cleanse.get("ok", false)), true, "potion of vitality resolves")
+	_expect(user.is_poisoned(), false, "potion of vitality removes poison")
+
+	var resisted := ItemEffectResolver.apply_effects(
+		"Зелье сопротивления",
+		[{ "type": "resistance", "damage_type": "fire", "duration": 60.0 }],
+		user,
+		user,
+		rng
+	)
+	_expect(bool(resisted.get("ok", false)), true, "potion of resistance resolves")
+	_expect(user.has_timed_resistance(&"fire"), true, "potion of resistance applies")
+	user.free()
+	target.free()
 
 
 ## Timed transformation data and the item-effect path used by potions.

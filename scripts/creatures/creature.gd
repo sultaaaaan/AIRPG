@@ -122,6 +122,14 @@ var haste_time: float = 0.0
 ## Timed Strength override from Potions of Giant Strength.
 var strength_override_value: int = 0
 var strength_override_time: float = 0.0
+## Timed damage resistances and condition immunities from potions/oils.
+## Keys are damage types or condition names; values are seconds left.
+var timed_resistances: Dictionary = {}
+var timed_immunities: Dictionary = {}
+## Timed weapon bonus from Oil of Sharpness.
+var timed_weapon_attack_bonus: int = 0
+var timed_weapon_damage_bonus: int = 0
+var timed_weapon_bonus_time: float = 0.0
 ## Timed transformation state. The profile itself is resolved by id from
 ## TransformationCatalog on every peer; only id + time travel over the network.
 var transform_id: StringName = &""
@@ -210,6 +218,22 @@ func _tick_statuses(amount: float) -> void:
 		strength_override_time = maxf(0.0, strength_override_time - amount)
 		if strength_override_time <= 0.0:
 			strength_override_value = 0
+		changed = true
+	for key in timed_resistances.keys():
+		timed_resistances[key] = maxf(0.0, float(timed_resistances[key]) - amount)
+		if float(timed_resistances[key]) <= 0.0:
+			timed_resistances.erase(key)
+		changed = true
+	for key in timed_immunities.keys():
+		timed_immunities[key] = maxf(0.0, float(timed_immunities[key]) - amount)
+		if float(timed_immunities[key]) <= 0.0:
+			timed_immunities.erase(key)
+		changed = true
+	if timed_weapon_bonus_time > 0.0:
+		timed_weapon_bonus_time = maxf(0.0, timed_weapon_bonus_time - amount)
+		if timed_weapon_bonus_time <= 0.0:
+			timed_weapon_attack_bonus = 0
+			timed_weapon_damage_bonus = 0
 		changed = true
 	if transform_time > 0.0:
 		transform_time = maxf(0.0, transform_time - amount)
@@ -483,6 +507,7 @@ func _kill() -> void:
 	clear_invulnerability()
 	clear_haste()
 	clear_strength_override()
+	clear_timed_buffs()
 	clear_transformation(false)
 	_on_alive_changed(false)
 	died.emit(self)
@@ -506,6 +531,7 @@ func revive_at(position: Vector3, hp: int) -> void:
 	clear_invulnerability()
 	clear_haste()
 	clear_strength_override()
+	clear_timed_buffs()
 	_on_alive_changed(true)
 	health_changed.emit(current_hp, max_hp)
 	_on_vitals_changed()
@@ -541,6 +567,8 @@ func _alive_sync(alive: bool) -> void:
 func apply_turned(duration: float, source_position: Vector3 = Vector3.ZERO) -> void:
 	if not _is_server_context() or not is_alive or duration <= 0.0 or not is_undead():
 		return
+	if has_status_immunity(&"turned"):
+		return
 	turned_time = maxf(turned_time, duration)
 	turn_source = source_position
 	_on_status_applied(true)
@@ -550,6 +578,8 @@ func apply_turned(duration: float, source_position: Vector3 = Vector3.ZERO) -> v
 ## Abjure Foes and future fear effects.
 func apply_frightened(duration: float, source_position: Vector3 = Vector3.ZERO) -> void:
 	if not _is_server_context() or not is_alive or duration <= 0.0:
+		return
+	if has_status_immunity(&"frightened"):
 		return
 	frightened_time = maxf(frightened_time, duration)
 	fright_source = source_position
@@ -614,6 +644,8 @@ func clear_flight() -> void:
 func apply_charmed(duration: float, source: Creature) -> void:
 	if not _is_server_context() or not is_alive or duration <= 0.0 or source == null:
 		return
+	if has_status_immunity(&"charmed"):
+		return
 	charmed_time = maxf(charmed_time, duration)
 	charm_source = source
 	status_changed.emit()
@@ -673,6 +705,8 @@ func is_charmed_by(source: Creature) -> bool:
 func apply_poisoned(duration: float) -> void:
 	if not _is_server_context() or not is_alive or duration <= 0.0:
 		return
+	if has_status_immunity(&"poisoned"):
+		return
 	poisoned_time = maxf(poisoned_time, duration)
 	status_changed.emit()
 	_broadcast_status()
@@ -730,6 +764,8 @@ func clear_paralyzed() -> void:
 
 func apply_stunned(duration: float) -> void:
 	if not _is_server_context() or not is_alive or duration <= 0.0:
+		return
+	if has_status_immunity(&"stunned"):
 		return
 	stunned_time = maxf(stunned_time, duration)
 	status_changed.emit()
@@ -831,6 +867,101 @@ func clear_strength_override() -> void:
 	status_changed.emit()
 
 
+## Potion of Resistance. Multiple types can run at once; the longest timer wins.
+func apply_resistance(damage_type: StringName, duration: float) -> void:
+	if not _is_server_context() or not is_alive or damage_type == &"" or duration <= 0.0:
+		return
+	timed_resistances[damage_type] = maxf(
+		float(timed_resistances.get(damage_type, 0.0)),
+		duration
+	)
+	status_changed.emit()
+	_broadcast_status()
+
+
+func has_timed_resistance(damage_type: StringName) -> bool:
+	return float(timed_resistances.get(damage_type, 0.0)) > 0.0
+
+
+func clear_timed_resistances() -> void:
+	if timed_resistances.is_empty():
+		return
+	timed_resistances.clear()
+	status_changed.emit()
+
+
+## Oil of Slipperiness-style protection. Only conditions that use
+## `has_status_immunity` are covered.
+func apply_status_immunity(condition: StringName, duration: float) -> void:
+	if not _is_server_context() or not is_alive or condition == &"" or duration <= 0.0:
+		return
+	timed_immunities[condition] = maxf(
+		float(timed_immunities.get(condition, 0.0)),
+		duration
+	)
+	# Gaining immunity immediately ends a matching condition already in effect.
+	match condition:
+		&"restrained":
+			clear_restrained()
+		&"paralyzed":
+			clear_paralyzed()
+		&"poisoned":
+			clear_poisoned()
+		&"stunned":
+			clear_stunned()
+	status_changed.emit()
+	_broadcast_status()
+
+
+func has_timed_status_immunity(condition: StringName) -> bool:
+	return float(timed_immunities.get(condition, 0.0)) > 0.0
+
+
+func clear_timed_immunities() -> void:
+	if timed_immunities.is_empty():
+		return
+	timed_immunities.clear()
+	status_changed.emit()
+
+
+## Oil of Sharpness. Stacks with the item's own magic bonuses by design.
+func apply_weapon_bonus(attack: int, damage: int, duration: float) -> void:
+	if not _is_server_context() or not is_alive or duration <= 0.0:
+		return
+	if attack <= 0 and damage <= 0:
+		return
+	timed_weapon_attack_bonus = maxi(timed_weapon_attack_bonus, attack)
+	timed_weapon_damage_bonus = maxi(timed_weapon_damage_bonus, damage)
+	timed_weapon_bonus_time = maxf(timed_weapon_bonus_time, duration)
+	status_changed.emit()
+	_broadcast_status()
+
+
+func weapon_attack_bonus() -> int:
+	return timed_weapon_attack_bonus if timed_weapon_bonus_time > 0.0 else 0
+
+
+func weapon_damage_bonus() -> int:
+	return timed_weapon_damage_bonus if timed_weapon_bonus_time > 0.0 else 0
+
+
+func clear_weapon_bonus() -> void:
+	if timed_weapon_bonus_time <= 0.0 \
+			and timed_weapon_attack_bonus == 0 \
+			and timed_weapon_damage_bonus == 0:
+		return
+	timed_weapon_attack_bonus = 0
+	timed_weapon_damage_bonus = 0
+	timed_weapon_bonus_time = 0.0
+	status_changed.emit()
+
+
+func clear_timed_buffs() -> void:
+	clear_timed_resistances()
+	clear_timed_immunities()
+	clear_weapon_bonus()
+
+
 func clear_transformation(restore_hp: bool = true) -> void:
 	if transform_id == &"" and transform_time <= 0.0 and _transform_snapshot.is_empty():
 		return
@@ -925,6 +1056,11 @@ func _broadcast_status() -> void:
 		"haste": haste_time,
 		"strength_override": strength_override_value,
 		"strength_override_time": strength_override_time,
+		"resistances": timed_resistances.duplicate(),
+		"immunities": timed_immunities.duplicate(),
+		"weapon_bonus_attack": timed_weapon_attack_bonus,
+		"weapon_bonus_damage": timed_weapon_damage_bonus,
+		"weapon_bonus_time": timed_weapon_bonus_time,
 		"transform_id": transform_id,
 		"transform_beast": transform_beast,
 		"transform_time": transform_time,
@@ -955,6 +1091,23 @@ func _status_sync(state: Dictionary) -> void:
 	haste_time = maxf(0.0, float(state.get("haste", 0.0)))
 	strength_override_value = int(state.get("strength_override", 0))
 	strength_override_time = maxf(0.0, float(state.get("strength_override_time", 0.0)))
+	timed_resistances.clear()
+	var raw_resistances: Variant = state.get("resistances", {})
+	if raw_resistances is Dictionary:
+		for key in raw_resistances:
+			timed_resistances[StringName(str(key))] = maxf(
+				0.0, float(raw_resistances[key])
+			)
+	timed_immunities.clear()
+	var raw_immunities: Variant = state.get("immunities", {})
+	if raw_immunities is Dictionary:
+		for key in raw_immunities:
+			timed_immunities[StringName(str(key))] = maxf(
+				0.0, float(raw_immunities[key])
+			)
+	timed_weapon_attack_bonus = int(state.get("weapon_bonus_attack", 0))
+	timed_weapon_damage_bonus = int(state.get("weapon_bonus_damage", 0))
+	timed_weapon_bonus_time = maxf(0.0, float(state.get("weapon_bonus_time", 0.0)))
 	var previous_id := transform_id
 	var previous_beast := transform_beast
 	transform_id = StringName(str(state.get("transform_id", "")))
@@ -1029,8 +1182,8 @@ func _on_status_applied(_turned: bool) -> void:
 
 
 ## Passive equipment hooks. PlayerCharacter overrides these from EquipmentState.
-func has_status_immunity(_condition: StringName) -> bool:
-	return false
+func has_status_immunity(condition: StringName) -> bool:
+	return has_timed_status_immunity(condition)
 
 
 func has_attacker_disadvantage() -> bool:

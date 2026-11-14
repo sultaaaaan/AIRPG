@@ -7,16 +7,24 @@ extends RefCounted
 ##   {"type": "damage", "dice": "1d4", "bonus": 0, "damage_type": "fire"}
 ##   {"type": "condition", "condition": "frightened", "duration": 6.0}
 ##   {"type": "flight", "duration": 3600.0, "speed_ft": 30}
+##   {"type": "resistance", "damage_type": "fire", "duration": 3600.0}
+##   {"type": "status_immunity", "condition": "restrained", "duration": 28800.0}
+##   {"type": "weapon_bonus", "attack": 3, "damage": 3, "duration": 60.0}
+##   {"type": "clear_condition", "condition": "poisoned"}
 ##   {"type": "spell", "spell": "fear"}
 ##
 ## `apply_to` is optional. Default is the selected target; `"self"` applies the
 ## effect to the user even when the item was used on another creature. Random
 ## tables use it for rows such as "you are stunned".
+##
+## `condition` effects accept an optional `save_dc`/`save_ability` and a
+## `source` of `"target"` for charms such as Philter of Love.
 
 const KNOWN_EFFECTS := [
 	&"heal", &"damage", &"condition", &"flight",
 	&"temp_hp", &"invulnerability", &"haste", &"strength_override",
-	&"transform",
+	&"transform", &"resistance", &"status_immunity", &"weapon_bonus",
+	&"clear_condition",
 ]
 
 
@@ -74,6 +82,14 @@ static func apply_effects(
 					return {"ok": false, "text": "Нужна цель для эффекта."}
 				var condition := StringName(str(effect.get("condition", "")))
 				var duration := maxf(0.0, float(effect.get("duration", 6.0)))
+				var save_dc := int(effect.get("save_dc", 0))
+				if save_dc > 0:
+					var save_ability := StringName(str(effect.get("save_ability", "wisdom")))
+					var save_natural := rng.randi_range(1, 20)
+					var save_total := save_natural + subject.get_save_bonus(save_ability)
+					if save_natural == 20 or (save_natural != 1 and save_total >= save_dc):
+						notes.append("цель сопротивлялась эффекту")
+						continue
 				match condition:
 					&"frightened":
 						subject.apply_frightened(duration, user.global_position)
@@ -87,7 +103,10 @@ static func apply_effects(
 						subject.apply_invisible(duration, break_on_attack, break_on_damage)
 						notes.append("невидимость на %.0f с" % duration)
 					&"charmed":
-						subject.apply_charmed(duration, user)
+						var charm_source := user
+						if str(effect.get("source", "")) == "target" and target != null:
+							charm_source = target
+						subject.apply_charmed(duration, charm_source)
 						notes.append("очарование на %.0f с" % duration)
 					&"poisoned":
 						subject.apply_poisoned(duration)
@@ -136,6 +155,65 @@ static func apply_effects(
 				var strength_duration := maxf(0.0, float(effect.get("duration", 3600.0)))
 				subject.apply_strength_override(strength_value, strength_duration)
 				notes.append("Сила %d на %.0f с" % [strength_value, strength_duration])
+			&"resistance":
+				if subject == null:
+					return {"ok": false, "text": "Нужна цель для сопротивления."}
+				var resistance_type := StringName(str(effect.get("damage_type", "")))
+				if resistance_type == &"":
+					return {"ok": false, "text": "Не указан тип урона."}
+				var resistance_duration := maxf(0.0, float(effect.get("duration", 3600.0)))
+				subject.apply_resistance(resistance_type, resistance_duration)
+				notes.append("сопротивление %s на %.0f с" % [
+					resistance_type, resistance_duration,
+				])
+			&"status_immunity":
+				if subject == null:
+					return {"ok": false, "text": "Нужна цель для иммунитета."}
+				var immunity_condition := StringName(str(effect.get("condition", "")))
+				if immunity_condition == &"":
+					return {"ok": false, "text": "Не указано состояние."}
+				var immunity_duration := maxf(0.0, float(effect.get("duration", 3600.0)))
+				subject.apply_status_immunity(immunity_condition, immunity_duration)
+				notes.append("иммунитет к %s на %.0f с" % [
+					immunity_condition, immunity_duration,
+				])
+			&"weapon_bonus":
+				if subject == null:
+					return {"ok": false, "text": "Нужна цель для бонуса оружию."}
+				var weapon_attack := int(effect.get("attack", 0))
+				var weapon_damage := int(effect.get("damage", 0))
+				var weapon_duration := maxf(0.0, float(effect.get("duration", 60.0)))
+				subject.apply_weapon_bonus(weapon_attack, weapon_damage, weapon_duration)
+				notes.append("оружие %+d/%+d на %.0f с" % [
+					weapon_attack, weapon_damage, weapon_duration,
+				])
+			&"clear_condition":
+				if subject == null:
+					return {"ok": false, "text": "Нужна цель для снятия состояния."}
+				var cleared := StringName(str(effect.get("condition", "")))
+				match cleared:
+					&"poisoned":
+						subject.clear_poisoned()
+					&"restrained":
+						subject.clear_restrained()
+					&"paralyzed":
+						subject.clear_paralyzed()
+					&"stunned":
+						subject.clear_stunned()
+					&"invisible":
+						subject.clear_invisibility()
+					&"flight":
+						subject.clear_flight()
+					&"temp_hp":
+						subject.clear_temp_hp()
+					&"invulnerability":
+						subject.clear_invulnerability()
+					&"haste":
+						subject.clear_haste()
+					_:
+						notes.append("неизвестное состояние")
+						continue
+				notes.append("снято состояние %s" % cleared)
 			&"transform":
 				if subject == null:
 					return {"ok": false, "text": "Нужна цель для превращения."}
