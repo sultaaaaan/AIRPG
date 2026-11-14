@@ -8,6 +8,8 @@
 [sub_resource type="Resource" id="Resource_cqge2"]
 script = ExtResource("2_kevcg")
 requires_attunement = true
+spell_save_advantage = true
+spell_turning = true
 
 [sub_resource type="Resource" id="Resource_2ltmd"]
 script = ExtResource("3_lg27g")
@@ -17,7 +19,7 @@ script = ExtResource("4_1xmkc")
 id = &"ring_of_spell_turning"
 display_name = "Кольцо отражения заклинаний"
 display_name_en = "Ring of Spell Turning"
-description = "Даёт преимущество на спасброски от заклинаний; при успехе заклинание 7 уровня и ниже не действует. Требует настройки. Механика пока не реализована."
+description = "Даёт преимущество на спасброски от заклинаний; успех на 10+ помечает заклинание как отражённое. Применение отражения к цели пока не моделируется. Требует настройки."
 category = 3
 subcategory = &"ring"
 tags = Array[StringName]([&"magical"])

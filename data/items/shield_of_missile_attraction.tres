@@ -17,6 +17,7 @@ doff_time = "1 действие"
 script = ExtResource("3_7c1j7")
 requires_attunement = true
 cursed = true
+ranged_damage_resistance = true
 
 [sub_resource type="Resource" id="Resource_t3aji"]
 script = ExtResource("4_gvh4n")
@@ -27,7 +28,7 @@ script = ExtResource("5_f33wl")
 id = &"shield_of_missile_attraction"
 display_name = "Щит притяжения снарядов"
 display_name_en = "Shield of Missile Attraction"
-description = "Даёт сопротивление урону от дальнобойного оружия. Проклят: притягивает атаки по союзникам в 10 футах. Требует настройки. Механика пока не реализована."
+description = "Даёт сопротивление урону от дальнобойного оружия. Проклятие-притяжение атак по союзникам пока не моделируется. Требует настройки."
 category = 1
 subcategory = &"shield"
 tags = Array[StringName]([&"magical"])

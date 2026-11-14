@@ -300,6 +300,11 @@
   Resurrection лечит за 1 из 5 зарядов, Ring of Animal Influence накладывает
   «Дружбу с животными», Robe of the Archmagi даёт КД 15 + Ловкость и +2 к КС
   заклинаний, Ring of Djinni Summoning призывает джинна на 1 час.
+- Реакции и защита: Arrow-Catching Shield даёт +2 КД против дальнобойных атак,
+  Shield of Missile Attraction — сопротивление дальнобойному урону, Spellguard
+  Shield и Ring of Spell Turning — преимущество на спасброски от заклинаний,
+  Ring of Evasion реакцией превращает проваленный спасбросок Ловкости в успех.
+  Бонусы `saving_throws` с экипировки теперь входят в спасброски игрока.
 - Защита: Adamantine Chain Mail отменяет критические попадания, Armor of
   Resistance даёт сопротивление огню, Armor of Vulnerability — сопротивление
   рубящему и уязвимость к дробящему/колющему (уязвимость удваивает урон,

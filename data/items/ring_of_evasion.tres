@@ -10,6 +10,7 @@ script = ExtResource("2_y6s0a")
 requires_attunement = true
 charges_max = 3
 recharge = 1
+evasion = true
 
 [sub_resource type="Resource" id="Resource_xaud4"]
 script = ExtResource("3_ddn3y")
@@ -19,7 +20,7 @@ script = ExtResource("4_onm2t")
 id = &"ring_of_evasion"
 display_name = "Кольцо уклонения"
 display_name_en = "Ring of Evasion"
-description = "3 заряда, восстановление 1d3 на рассвете. Реакцией можно потратить заряд и заменить проваленный спасбросок Ловкости на успех. Требует настройки. Механика пока не реализована."
+description = "3 заряда, восстановление 1d3 на рассвете. Реакцией тратит заряд и заменяет проваленный спасбросок Ловкости на успех. Требует настройки."
 category = 3
 subcategory = &"ring"
 tags = Array[StringName]([&"magical"])

@@ -151,6 +151,7 @@ var in_combat: bool = false
 var is_current_turn: bool = false
 var action_available: bool = true
 var bonus_available: bool = true
+var reaction_available: bool = true
 var movement_left: float = 0.0
 var turn_start_position: Vector3 = Vector3.ZERO
 var selected_action: StringName = &""
@@ -345,6 +346,7 @@ func begin_combat_turn() -> void:
 	var incapacitated := is_incapacitated()
 	action_available = not incapacitated
 	bonus_available = not incapacitated
+	reaction_available = not incapacitated
 	movement_left = 0.0 if (incapacitated or is_restrained()) else movement_budget_units()
 	turn_start_position = global_position
 
@@ -359,7 +361,18 @@ func enter_combat() -> void:
 	is_current_turn = false
 	action_available = false
 	bonus_available = false
+	reaction_available = false
 	movement_left = 0.0
+
+
+## Outside combat there is no turn to consume, so reactions are always allowed.
+func consume_reaction() -> bool:
+	if not in_combat:
+		return true
+	if not reaction_available:
+		return false
+	reaction_available = false
+	return true
 
 
 func leave_combat() -> void:
@@ -471,9 +484,35 @@ func heal(amount: int) -> void:
 
 
 ## Override when a creature reduces incoming damage (e.g. Rage or item
-## resistance). `damage_type` is empty for untyped damage.
-func modify_incoming_damage(amount: int, _damage_type: StringName = &"") -> int:
+## resistance). `damage_type` is empty for untyped damage. `ranged` lets
+## shields distinguish ranged weapon attacks from melee ones.
+func modify_incoming_damage(
+	amount: int, _damage_type: StringName = &"", _ranged: bool = false
+) -> int:
 	return maxi(0, amount)
+
+
+func armor_class_against(_ranged: bool) -> int:
+	return armor_class
+
+
+## Generic saving throw used by item effects and future spells. PlayerCharacter
+## overrides it with equipment bonuses, advantage and Evasion.
+func roll_saving_throw(
+	ability: StringName, dc: int, rng: RandomNumberGenerator, _is_spell: bool = false
+) -> Dictionary:
+	var natural := rng.randi_range(1, 20)
+	var total := natural + get_save_bonus(ability)
+	var success := natural == 20 or (natural != 1 and total >= dc)
+	return {
+		"natural": natural,
+		"total": total,
+		"success": success,
+		"advantage": false,
+		"evaded": false,
+		"turned": false,
+		"absorbed": false,
+	}
 
 
 ## Server -> everyone. Subclasses normally do not override this; use the

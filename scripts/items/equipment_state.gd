@@ -348,6 +348,41 @@ func _unarmored_ac_base(inventory: Inventory) -> int:
 	return best
 
 
+func ranged_ac_bonus(inventory: Inventory) -> int:
+	var best := 0
+	for definition in _active_magics(inventory):
+		best = maxi(best, definition.magic.ac_vs_ranged)
+	return best
+
+
+func has_ranged_damage_resistance(inventory: Inventory) -> bool:
+	for definition in _active_magics(inventory):
+		if definition.magic.ranged_damage_resistance:
+			return true
+	return false
+
+
+func has_spell_save_advantage(inventory: Inventory) -> bool:
+	for definition in _active_magics(inventory):
+		if definition.magic.spell_save_advantage:
+			return true
+	return false
+
+
+func has_spell_turning(inventory: Inventory) -> bool:
+	for definition in _active_magics(inventory):
+		if definition.magic.spell_turning:
+			return true
+	return false
+
+
+func has_evasion(inventory: Inventory) -> bool:
+	for definition in _active_magics(inventory):
+		if definition.magic.evasion:
+			return true
+	return false
+
+
 ## Equipped, attuned magic definitions in slot order.
 func _active_magics(inventory: Inventory) -> Array[ItemDefinition]:
 	var out: Array[ItemDefinition] = []

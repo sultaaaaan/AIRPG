@@ -340,6 +340,84 @@ func _ready() -> void:
 			local.inventory.get_item_count(&"adamantine_chain_mail"),
 		])
 
+	# Reaction and spell/ranged defense items.
+	local.server_add_item(&"arrow_catching_shield", "Щит ловли стрел", 1)
+	var arrow_uid := _uid_for(local, &"arrow_catching_shield")
+	local.request_equip_slot(arrow_uid, ItemCatalog.Slot.OFF_HAND)
+	await get_tree().process_frame
+	if not local.equipment.attune(local.inventory.find_uid(arrow_uid), local.inventory):
+		_fail("arrow-catching shield should attune")
+	var shield_ac := local.armor_class
+	if local.armor_class_against(true) != shield_ac + 2:
+		_fail("arrow-catching shield should add two ranged AC")
+	if local.armor_class_against(false) != shield_ac:
+		_fail("arrow-catching shield should not add melee AC")
+	local.equipment.unequip(ItemCatalog.Slot.OFF_HAND)
+	local.equipment.unattune(arrow_uid)
+	local.server_remove_item(&"arrow_catching_shield", 1)
+
+	local.server_add_item(&"shield_of_missile_attraction", "Щит притяжения снарядов", 1)
+	var missile_uid := _uid_for(local, &"shield_of_missile_attraction")
+	local.request_equip_slot(missile_uid, ItemCatalog.Slot.OFF_HAND)
+	await get_tree().process_frame
+	if not local.equipment.attune(local.inventory.find_uid(missile_uid), local.inventory):
+		_fail("missile attraction shield should attune")
+	if local.modify_incoming_damage(10, &"piercing", true) != 5:
+		_fail("missile shield should halve ranged damage")
+	if local.modify_incoming_damage(10, &"piercing", false) != 10:
+		_fail("missile shield should not halve melee damage")
+	local.equipment.unequip(ItemCatalog.Slot.OFF_HAND)
+	local.equipment.unattune(missile_uid)
+	local.server_remove_item(&"shield_of_missile_attraction", 1)
+
+	local.server_add_item(&"spellguard_shield", "Щит защиты от заклинаний", 1)
+	var spellguard_uid := _uid_for(local, &"spellguard_shield")
+	local.request_equip_slot(spellguard_uid, ItemCatalog.Slot.OFF_HAND)
+	await get_tree().process_frame
+	if not local.equipment.attune(
+		local.inventory.find_uid(spellguard_uid), local.inventory
+	):
+		_fail("spellguard shield should attune")
+	var save_rng := RandomNumberGenerator.new()
+	save_rng.seed = 71
+	var spell_save := local.roll_saving_throw(&"wisdom", 15, save_rng, true)
+	if not bool(spell_save.get("advantage", false)):
+		_fail("spellguard shield should grant spell save advantage")
+	local.equipment.unequip(ItemCatalog.Slot.OFF_HAND)
+	local.equipment.unattune(spellguard_uid)
+	local.server_remove_item(&"spellguard_shield", 1)
+
+	local.server_add_item(&"ring_of_evasion", "Кольцо уклонения", 1)
+	var evasion_uid := _uid_for(local, &"ring_of_evasion")
+	local.request_equip_slot(evasion_uid, ItemCatalog.Slot.RING_1)
+	await get_tree().process_frame
+	if not local.equipment.attune(local.inventory.find_uid(evasion_uid), local.inventory):
+		_fail("ring of evasion should attune")
+	var evasion_instance := local.inventory.find_uid(evasion_uid)
+	evasion_instance.charges = 3
+	var evasion_save := local.roll_saving_throw(&"dexterity", 30, save_rng, false)
+	if not bool(evasion_save.get("success", false)) \
+			or not bool(evasion_save.get("evaded", false)):
+		_fail("ring of evasion should turn a failed Dex save into a success")
+	if evasion_instance.charges != 2:
+		_fail("ring of evasion should spend one charge")
+	local.equipment.unequip(ItemCatalog.Slot.RING_1)
+	local.equipment.unattune(evasion_uid)
+	local.server_remove_item(&"ring_of_evasion", 1)
+
+	local.server_add_item(&"ring_of_spell_turning", "Кольцо отражения заклинаний", 1)
+	var turning_uid := _uid_for(local, &"ring_of_spell_turning")
+	local.request_equip_slot(turning_uid, ItemCatalog.Slot.RING_1)
+	await get_tree().process_frame
+	if not local.equipment.attune(local.inventory.find_uid(turning_uid), local.inventory):
+		_fail("ring of spell turning should attune")
+	var turning_save := local.roll_saving_throw(&"wisdom", 15, save_rng, true)
+	if not bool(turning_save.get("advantage", false)):
+		_fail("ring of spell turning should grant spell save advantage")
+	local.equipment.unequip(ItemCatalog.Slot.RING_1)
+	local.equipment.unattune(turning_uid)
+	local.server_remove_item(&"ring_of_spell_turning", 1)
+
 	local.apply_invisible(60.0, true, true)
 	await get_tree().process_frame
 	if not local.is_invisible():

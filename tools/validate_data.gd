@@ -48,6 +48,7 @@ func _initialize() -> void:
 	_smoke_water_and_climb_items()
 	_smoke_detection_items()
 	_smoke_high_tier_items()
+	_smoke_reaction_defense()
 	_smoke_transformations()
 	_smoke_rest_controller()
 	_smoke_weight_and_loot()
@@ -2445,6 +2446,117 @@ func _smoke_high_tier_items() -> void:
 		fighter
 	)
 	_expect(ring_equipment.has_resistance(&"fire", inventory), true, "ring resistance applies")
+
+
+## Reactions, ranged defense and spell-save advantage data.
+func _smoke_reaction_defense() -> void:
+	var arrow := ItemDatabase.find(&"arrow_catching_shield")
+	if arrow == null or arrow.magic == null:
+		_fail("D6b: arrow_catching_shield is missing magic")
+	else:
+		_expect(arrow.magic.ac_vs_ranged, 2, "arrow shield ranged AC")
+
+	var missile := ItemDatabase.find(&"shield_of_missile_attraction")
+	if missile == null or missile.magic == null:
+		_fail("D6b: shield_of_missile_attraction is missing magic")
+	else:
+		_expect(missile.magic.ranged_damage_resistance, true, "missile shield ranged resistance")
+
+	var spellguard := ItemDatabase.find(&"spellguard_shield")
+	if spellguard == null or spellguard.magic == null:
+		_fail("D6b: spellguard_shield is missing magic")
+	else:
+		_expect(spellguard.magic.spell_save_advantage, true, "spellguard save advantage")
+
+	var evasion := ItemDatabase.find(&"ring_of_evasion")
+	if evasion == null or evasion.magic == null:
+		_fail("D6b: ring_of_evasion is missing magic")
+	else:
+		_expect(evasion.magic.evasion, true, "ring of evasion effect")
+
+	var turning := ItemDatabase.find(&"ring_of_spell_turning")
+	if turning == null or turning.magic == null:
+		_fail("D6b: ring_of_spell_turning is missing magic")
+	else:
+		_expect(turning.magic.spell_save_advantage, true, "spell turning save advantage")
+		_expect(turning.magic.spell_turning, true, "spell turning reflection flag")
+
+	var inventory := Inventory.new()
+	inventory.setup([], 0, 9_000_000)
+	for item_id in [
+		&"arrow_catching_shield", &"shield_of_missile_attraction",
+		&"spellguard_shield", &"ring_of_evasion", &"ring_of_spell_turning",
+	]:
+		inventory.add_item(item_id, "", 1)
+	var fighter := _fighter_context()
+
+	var arrow_equipment := EquipmentState.new()
+	var arrow_uid := _uid_of(inventory, &"arrow_catching_shield")
+	arrow_equipment.equip(
+		inventory.find_uid(arrow_uid), ItemTypes.Slot.OFF_HAND, inventory, fighter
+	)
+	_expect(
+		arrow_equipment.attune(inventory.find_uid(arrow_uid), inventory),
+		true,
+		"arrow shield attuned"
+	)
+	_expect(arrow_equipment.ranged_ac_bonus(inventory), 2, "ranged AC bonus applies")
+
+	var missile_equipment := EquipmentState.new()
+	var missile_uid := _uid_of(inventory, &"shield_of_missile_attraction")
+	missile_equipment.equip(
+		inventory.find_uid(missile_uid), ItemTypes.Slot.OFF_HAND, inventory, fighter
+	)
+	_expect(
+		missile_equipment.attune(inventory.find_uid(missile_uid), inventory),
+		true,
+		"missile shield attuned"
+	)
+	_expect(
+		missile_equipment.has_ranged_damage_resistance(inventory),
+		true,
+		"ranged damage resistance applies"
+	)
+
+	var spellguard_equipment := EquipmentState.new()
+	var spellguard_uid := _uid_of(inventory, &"spellguard_shield")
+	spellguard_equipment.equip(
+		inventory.find_uid(spellguard_uid), ItemTypes.Slot.OFF_HAND, inventory, fighter
+	)
+	_expect(
+		spellguard_equipment.attune(inventory.find_uid(spellguard_uid), inventory),
+		true,
+		"spellguard shield attuned"
+	)
+	_expect(
+		spellguard_equipment.has_spell_save_advantage(inventory),
+		true,
+		"spell save advantage applies"
+	)
+
+	var evasion_equipment := EquipmentState.new()
+	var evasion_uid := _uid_of(inventory, &"ring_of_evasion")
+	evasion_equipment.equip(
+		inventory.find_uid(evasion_uid), ItemTypes.Slot.RING_1, inventory, fighter
+	)
+	_expect(
+		evasion_equipment.attune(inventory.find_uid(evasion_uid), inventory),
+		true,
+		"ring of evasion attuned"
+	)
+	_expect(evasion_equipment.has_evasion(inventory), true, "evasion applies")
+
+	var turning_equipment := EquipmentState.new()
+	var turning_uid := _uid_of(inventory, &"ring_of_spell_turning")
+	turning_equipment.equip(
+		inventory.find_uid(turning_uid), ItemTypes.Slot.RING_1, inventory, fighter
+	)
+	_expect(
+		turning_equipment.attune(inventory.find_uid(turning_uid), inventory),
+		true,
+		"ring of spell turning attuned"
+	)
+	_expect(turning_equipment.has_spell_turning(inventory), true, "spell turning applies")
 
 
 ## Timed transformation data and the item-effect path used by potions.

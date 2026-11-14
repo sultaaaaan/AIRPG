@@ -255,6 +255,11 @@ func _magic(value: Dictionary, item_id: StringName) -> MagicProfile:
 	out.darkvision_bonus_ft = int(value.get("darkvision_bonus_ft", 0))
 	out.speed_floor_ft = int(value.get("speed_floor_ft", 0))
 	out.unarmored_ac_base = int(value.get("unarmored_ac_base", 0))
+	out.ac_vs_ranged = int(value.get("ac_vs_ranged", 0))
+	out.ranged_damage_resistance = bool(value.get("ranged_damage_resistance", false))
+	out.spell_save_advantage = bool(value.get("spell_save_advantage", false))
+	out.spell_turning = bool(value.get("spell_turning", false))
+	out.evasion = bool(value.get("evasion", false))
 
 	var bonuses: Array[BonusEntry] = []
 	for raw in value.get("bonuses", []):

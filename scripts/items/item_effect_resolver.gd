@@ -94,10 +94,15 @@ static func apply_effects(
 				var save_dc := int(effect.get("save_dc", 0))
 				if save_dc > 0:
 					var save_ability := StringName(str(effect.get("save_ability", "wisdom")))
-					var save_natural := rng.randi_range(1, 20)
-					var save_total := save_natural + subject.get_save_bonus(save_ability)
-					if save_natural == 20 or (save_natural != 1 and save_total >= save_dc):
-						notes.append("цель сопротивлялась эффекту")
+					var is_spell := bool(effect.get("_from_spell", false))
+					var saved := subject.roll_saving_throw(save_ability, save_dc, rng, is_spell)
+					if bool(saved.get("success", false)):
+						if bool(saved.get("turned", false)):
+							notes.append("заклинание отражено")
+						elif bool(saved.get("evaded", false)):
+							notes.append("уклонение")
+						else:
+							notes.append("цель сопротивлялась эффекту")
 						continue
 				match condition:
 					&"frightened":
@@ -280,9 +285,9 @@ static func apply_effects(
 				var save_dc := int(effect.get("save_dc", 0))
 				if save_dc > 0 and subject != user and subject.is_hostile_to(user):
 					var save_ability := StringName(str(effect.get("save_ability", "wisdom")))
-					var save_natural := rng.randi_range(1, 20)
-					var save_total := save_natural + subject.get_save_bonus(save_ability)
-					if save_natural == 20 or (save_natural != 1 and save_total >= save_dc):
+					var is_spell := bool(effect.get("_from_spell", false))
+					var saved := subject.roll_saving_throw(save_ability, save_dc, rng, is_spell)
+					if bool(saved.get("success", false)):
 						notes.append("цель сопротивлялась превращению")
 						continue
 				var transform_duration := maxf(0.0, float(effect.get("duration", 0.0)))
@@ -321,6 +326,7 @@ static func _expand_spells(effects: Array) -> Array:
 		var spell_id := StringName(str(effect.get("spell", "")))
 		for sub in SpellEffectCatalog.effects_for(spell_id):
 			var merged: Dictionary = sub
+			merged["_from_spell"] = true
 			for key in effect:
 				if key == "type" or key == "spell":
 					continue

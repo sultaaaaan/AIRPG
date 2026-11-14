@@ -1133,12 +1133,15 @@ func _turn_target_name(target: Node) -> String:
 ## Server helper used by attacks and item damage. Rage halves incoming weapon
 ## damage; equipped magic items can grant resistance to a specific damage type.
 ## Resistance and Rage do not stack — the stronger half is applied once.
-func modify_incoming_damage(amount: int, damage_type: StringName = &"") -> int:
+func modify_incoming_damage(
+	amount: int, damage_type: StringName = &"", ranged: bool = false
+) -> int:
 	if amount <= 0:
 		return 0
 	var multiplier := abilities.incoming_damage_multiplier()
 	var resistant := has_timed_resistance(damage_type) \
-		or equipment.has_resistance(damage_type, inventory)
+		or equipment.has_resistance(damage_type, inventory) \
+		or (ranged and equipment.has_ranged_damage_resistance(inventory))
 	var vulnerable := equipment.has_vulnerability(damage_type, inventory)
 	if vulnerable and (resistant or multiplier <= 0.5):
 		# Resistance and vulnerability cancel, including Rage resistance.
@@ -2168,18 +2171,20 @@ func perform_attack(target: Creature) -> void:
 		_broadcast_ability_state()
 	var prefix := "Всплеск действий · " if free_attack else ""
 
+	var attack_ranged := false if beast != null else bool(weapon.get("ranged", false))
+	var melee := not attack_ranged
+	var target_ac := target.armor_class_against(attack_ranged)
 	var natural := _roll_attack_d20(target)
 	if natural == 1 and beast == null:
 		_wear_equipped_weapon(1)
 	var total := natural + attack_bonus()
-	var hit: bool = natural != 1 and (natural == 20 or total >= int(target.armor_class))
+	var hit: bool = natural != 1 and (natural == 20 or total >= target_ac)
 
 	if not hit:
-		_notify_attacker("%sПромах по «%s»: %d против КД %d." % [prefix, target.get_display_name(), total, target.armor_class], false)
+		_notify_attacker("%sПромах по «%s»: %d против КД %d." % [prefix, target.get_display_name(), total, target_ac], false)
 		return
 
 	var critical := natural == 20
-	var melee := true if beast != null else not bool(weapon.get("ranged", false))
 	# A paralyzed target is automatically critically hit by melee attacks.
 	if melee and target.is_paralyzed():
 		critical = true
@@ -2201,16 +2206,18 @@ func perform_attack(target: Creature) -> void:
 	damage += smite_damage
 	var damage_type := beast.damage_type if beast != null \
 		else StringName(str(weapon.get("damage_type", "")))
-	damage = target.modify_incoming_damage(damage, damage_type)
+	damage = target.modify_incoming_damage(damage, damage_type, attack_ranged)
 	if beast == null:
 		var bonus_damage := weapon_bonus_damage(target, critical)
 		if bonus_damage > 0:
-			bonus_damage = target.modify_incoming_damage(bonus_damage, weapon_bonus_damage_type())
+			bonus_damage = target.modify_incoming_damage(
+				bonus_damage, weapon_bonus_damage_type(), attack_ranged
+			)
 			damage += bonus_damage
 	# Charged weapon properties (Staff of Striking/Withering, Sword of Life
 	# Stealing/Sharpness) add damage and may apply self-buffs such as temp HP.
 	var on_hit := _apply_weapon_on_hit(
-		target, natural == 20 and not target.is_crit_immune(), critical
+		target, natural == 20 and not target.is_crit_immune(), critical, attack_ranged
 	)
 	damage += int(on_hit.get("damage", 0))
 	target.receive_damage.rpc(damage)
@@ -2248,6 +2255,67 @@ func has_feather_fall() -> bool:
 
 func is_crit_immune() -> bool:
 	return equipment.has_crit_immunity(inventory)
+
+
+func get_save_bonus(ability: StringName) -> int:
+	return super.get_save_bonus(ability) \
+		+ equipment.total_bonus(&"saving_throws", inventory, _equipment_context())
+
+
+func armor_class_against(ranged: bool) -> int:
+	var value := armor_class
+	if ranged:
+		value += equipment.ranged_ac_bonus(inventory)
+	return value
+
+
+## Player saving throws add equipment bonuses, spell-save advantage,
+## Evasion (Dex only) and Spell Turning metadata.
+func roll_saving_throw(
+	ability: StringName, dc: int, rng: RandomNumberGenerator, is_spell: bool = false
+) -> Dictionary:
+	var advantage := is_spell and (
+		equipment.has_spell_save_advantage(inventory)
+		or equipment.has_spell_turning(inventory)
+	)
+	var natural := rng.randi_range(1, 20)
+	if advantage:
+		natural = maxi(natural, rng.randi_range(1, 20))
+	var total := natural + get_save_bonus(ability)
+	var success := natural == 20 or (natural != 1 and total >= dc)
+	var evaded := false
+	if not success and ability == &"dexterity" and equipment.has_evasion(inventory):
+		if consume_reaction() and _spend_evasion_charge():
+			success = true
+			evaded = true
+	var turned := success and is_spell and equipment.has_spell_turning(inventory) \
+		and total >= dc + 10
+	return {
+		"natural": natural,
+		"total": total,
+		"success": success,
+		"advantage": advantage,
+		"evaded": evaded,
+		"turned": turned,
+		"absorbed": false,
+	}
+
+
+func _spend_evasion_charge() -> bool:
+	for slot in equipment.slots:
+		var uid := equipment.equipped_uid(slot)
+		var instance := inventory.find_uid(uid) if uid > 0 else null
+		if instance == null:
+			continue
+		var definition := ItemDatabase.find(instance.def_id)
+		if definition == null or definition.magic == null or not definition.magic.evasion:
+			continue
+		if instance.charges <= 0:
+			continue
+		instance.charges = maxi(0, instance.charges - 1)
+		_broadcast_inventory()
+		return true
+	return false
 
 
 func has_status_immunity(condition: StringName) -> bool:
@@ -2470,7 +2538,7 @@ func weapon_bonus_damage_type() -> StringName:
 ## resistances and a log suffix. Damage effects are folded into the main hit;
 ## non-damage effects (temp HP, conditions) go through ItemEffectResolver.
 func _apply_weapon_on_hit(
-	target: Creature, natural_crit: bool, critical: bool
+	target: Creature, natural_crit: bool, critical: bool, ranged: bool = false
 ) -> Dictionary:
 	var empty := {"damage": 0, "note": ""}
 	if polymorph_beast() != null or target == null or not target.is_alive:
@@ -2507,7 +2575,7 @@ func _apply_weapon_on_hit(
 		var charge_type := magic.on_hit_charge_damage_type
 		if charge_type == &"":
 			charge_type = StringName(str(weapon.get("damage_type", "")))
-		extra += target.modify_incoming_damage(charge_damage, charge_type)
+		extra += target.modify_incoming_damage(charge_damage, charge_type, ranged)
 
 	var deferred: Array[Dictionary] = []
 	for raw in magic.on_hit_effects:
@@ -2522,7 +2590,7 @@ func _apply_weapon_on_hit(
 			var damage_type := StringName(str(effect.get("damage_type", "")))
 			if damage_type == &"":
 				damage_type = StringName(str(weapon.get("damage_type", "")))
-			extra += target.modify_incoming_damage(amount, damage_type)
+			extra += target.modify_incoming_damage(amount, damage_type, ranged)
 		else:
 			deferred.append(effect)
 

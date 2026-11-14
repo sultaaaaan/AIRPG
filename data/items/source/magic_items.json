@@ -459,7 +459,7 @@
     "id": "ring_of_evasion",
     "name": "Кольцо уклонения",
     "name_en": "Ring of Evasion",
-    "description": "3 заряда, восстановление 1d3 на рассвете. Реакцией можно потратить заряд и заменить проваленный спасбросок Ловкости на успех. Требует настройки. Механика пока не реализована.",
+    "description": "3 заряда, восстановление 1d3 на рассвете. Реакцией тратит заряд и заменяет проваленный спасбросок Ловкости на успех. Требует настройки.",
     "category": "magic_item",
     "subcategory": "ring",
     "tags": ["magical"],
@@ -473,6 +473,7 @@
       "requires_attunement": true,
       "charges_max": 3,
       "recharge": "dawn",
+      "evasion": true,
       "bonuses": []
     }
   },
@@ -796,7 +797,7 @@
     "id": "ring_of_spell_turning",
     "name": "Кольцо отражения заклинаний",
     "name_en": "Ring of Spell Turning",
-    "description": "Даёт преимущество на спасброски от заклинаний; при успехе заклинание 7 уровня и ниже не действует. Требует настройки. Механика пока не реализована.",
+    "description": "Даёт преимущество на спасброски от заклинаний; успех на 10+ помечает заклинание как отражённое. Применение отражения к цели пока не моделируется. Требует настройки.",
     "category": "magic_item",
     "subcategory": "ring",
     "tags": ["magical"],
@@ -810,6 +811,8 @@
       "requires_attunement": true,
       "charges_max": 0,
       "recharge": "none",
+      "spell_save_advantage": true,
+      "spell_turning": true,
       "bonuses": []
     }
   },

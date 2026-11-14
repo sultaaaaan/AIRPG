@@ -16,6 +16,7 @@ doff_time = "1 действие"
 [sub_resource type="Resource" id="Resource_2nviw"]
 script = ExtResource("3_ouula")
 requires_attunement = true
+spell_save_advantage = true
 
 [sub_resource type="Resource" id="Resource_g7eog"]
 script = ExtResource("4_8s7bl")
@@ -26,7 +27,7 @@ script = ExtResource("5_51w08")
 id = &"spellguard_shield"
 display_name = "Щит защиты от заклинаний"
 display_name_en = "Spellguard Shield"
-description = "Даёт преимущество на спасброски от заклинаний и магии, а заклинательные атаки по вам совершаются с помехой. Требует настройки."
+description = "Даёт преимущество на спасброски от заклинаний и магии; помеха заклинательным атакам по вам пока не моделируется. Требует настройки."
 category = 1
 subcategory = &"shield"
 tags = Array[StringName]([&"magical"])

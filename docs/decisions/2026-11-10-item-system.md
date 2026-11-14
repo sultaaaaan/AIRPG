@@ -786,6 +786,13 @@ data/items/*.tres                     # сгенерированные опре�
   прибавляется в `spell_save_dc_for`. `Rod of Resurrection` использует
   `spell: heal`, а `Ring of Djinni Summoning` — обычный `summon`-профиль
   с джинном на 1 час и одним зарядом в день.
+- Реакции и спасброски: `Creature.reaction_available` сбрасывается в начале
+  хода; `armor_class_against(ranged)` и третий аргумент
+  `modify_incoming_damage(..., ranged)` различают дальнобойные атаки.
+  `roll_saving_throw` в Player добавляет бонусы `saving_throws`, преимущество
+  от Spellguard/Ring of Spell Turning и Evasion (Dex) с тратой заряда.
+  Эффекты `spell` помечают развёрнутые состояния `_from_spell`, чтобы
+  спасброски от заклинаний работали и для свитков/жезлов.
 - Пассивные свойства: `MagicProfile.immunities`, `attacker_disadvantage`,
   `initiative_advantage`; `EquipmentState` собирает их с надетых и настроенных
   предметов. Инициатива с преимуществом учитывается CombatManager.

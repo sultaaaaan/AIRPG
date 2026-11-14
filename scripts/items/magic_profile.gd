@@ -69,6 +69,12 @@ const KNOWN_ON_HIT_TRIGGERS := [&"hit", &"crit"]
 @export var speed_floor_ft: int = 0
 ## Robe of the Archmagi: base AC while not wearing body armor, before Dex.
 @export var unarmored_ac_base: int = 0
+## Defensive reactions and attack-type properties.
+@export var ac_vs_ranged: int = 0
+@export var ranged_damage_resistance: bool = false
+@export var spell_save_advantage: bool = false
+@export var spell_turning: bool = false
+@export var evasion: bool = false
 
 
 func validate() -> PackedStringArray:
@@ -111,6 +117,8 @@ func validate() -> PackedStringArray:
 		problems.append("magic.speed_floor_ft cannot be negative")
 	if unarmored_ac_base < 0:
 		problems.append("magic.unarmored_ac_base cannot be negative")
+	if ac_vs_ranged < 0:
+		problems.append("magic.ac_vs_ranged cannot be negative")
 	if on_hit_charge_cost < 0:
 		problems.append("magic.on_hit_charge_cost cannot be negative")
 	if on_hit_max_charges < 0:

@@ -665,7 +665,7 @@
     "id": "spellguard_shield",
     "name": "Щит защиты от заклинаний",
     "name_en": "Spellguard Shield",
-    "description": "Даёт преимущество на спасброски от заклинаний и магии, а заклинательные атаки по вам совершаются с помехой. Требует настройки.",
+    "description": "Даёт преимущество на спасброски от заклинаний и магии; помеха заклинательным атакам по вам пока не моделируется. Требует настройки.",
     "category": "armor",
     "subcategory": "shield",
     "tags": ["magical"],
@@ -688,6 +688,7 @@
       "requires_attunement": true,
       "charges_max": 0,
       "recharge": "none",
+      "spell_save_advantage": true,
       "bonuses": []
     }
   },
@@ -847,7 +848,7 @@
     "id": "arrow_catching_shield",
     "name": "Щит ловли стрел",
     "name_en": "Arrow-Catching Shield",
-    "description": "+2 к КД против дальнобойных атак; реакцией можно перехватить атаку по союзнику в 5 футах. Требует настройки. Механика пока не реализована.",
+    "description": "+2 к КД против дальнобойных атак. Реакция-перехват атаки по союзнику пока не моделируется. Требует настройки.",
     "category": "armor",
     "subcategory": "shield",
     "tags": ["magical"],
@@ -870,6 +871,7 @@
       "requires_attunement": true,
       "charges_max": 0,
       "recharge": "none",
+      "ac_vs_ranged": 2,
       "bonuses": []
     }
   },
@@ -877,7 +879,7 @@
     "id": "shield_of_missile_attraction",
     "name": "Щит притяжения снарядов",
     "name_en": "Shield of Missile Attraction",
-    "description": "Даёт сопротивление урону от дальнобойного оружия. Проклят: притягивает атаки по союзникам в 10 футах. Требует настройки. Механика пока не реализована.",
+    "description": "Даёт сопротивление урону от дальнобойного оружия. Проклятие-притяжение атак по союзникам пока не моделируется. Требует настройки.",
     "category": "armor",
     "subcategory": "shield",
     "tags": ["magical"],
@@ -901,6 +903,7 @@
       "charges_max": 0,
       "recharge": "none",
       "cursed": true,
+      "ranged_damage_resistance": true,
       "bonuses": []
     }
   },
