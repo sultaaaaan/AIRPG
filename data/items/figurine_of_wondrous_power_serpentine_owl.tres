@@ -1,0 +1,56 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_grqyp"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_bosnw"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_xhn4o"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_llc1r"]
+[ext_resource type="Script" path="res://scripts/summons/summon_profile.gd" id="5_7xe6v"]
+[ext_resource type="Script" path="res://scripts/items/item_use_profile.gd" id="6_argoi"]
+
+[sub_resource type="Resource" id="Resource_wseac"]
+script = ExtResource("2_bosnw")
+charges_max = 1
+recharge = 1
+
+[sub_resource type="Resource" id="Resource_my024"]
+script = ExtResource("3_xhn4o")
+
+[sub_resource type="Resource" id="Resource_i4ibg"]
+script = ExtResource("5_7xe6v")
+display_name = "Гигантская сова"
+duration_sec = 28800.0
+stats = {
+"armor_class": 12.0,
+"attack_bonus": 3.0,
+"creature_kind": "beast",
+"damage_bonus": 1.0,
+"damage_dice": "2d6",
+"damage_type": "slashing",
+"initiative_bonus": 1.0,
+"level": 2.0,
+"max_hp": 19.0,
+"reach_ft": 5.0,
+"speed_ft": 60.0
+}
+
+[sub_resource type="Resource" id="Resource_qnbdv"]
+script = ExtResource("6_argoi")
+consumes = false
+charges_cost = 1
+
+[resource]
+script = ExtResource("4_llc1r")
+id = &"figurine_of_wondrous_power_serpentine_owl"
+display_name = "Змеиная сова (фигурка)"
+display_name_en = "Figurine of Wondrous Power (Serpentine Owl)"
+description = "Действием фигурка превращается в гигантскую сову — союзника на 8 часов. Полёт пока не моделируется: сова передвигается по земле со скоростью полёта. Ночное зрение и мысленная связь не механизированы. Фигурка не расходуется; один заряд восстанавливается на рассвете (в SRD — перезарядка 2 дня). Настройка не требуется."
+category = 3
+subcategory = &"wondrous"
+tags = Array[StringName]([&"magical"])
+rarity = 1
+weight_lb = 0.5
+value_cp = 40000
+requirements = SubResource("Resource_my024")
+use = SubResource("Resource_qnbdv")
+magic = SubResource("Resource_wseac")
+summon = SubResource("Resource_i4ibg")

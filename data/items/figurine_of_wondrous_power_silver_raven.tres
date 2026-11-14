@@ -1,0 +1,56 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_k7qbk"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_k2txi"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_pd543"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_cm2jx"]
+[ext_resource type="Script" path="res://scripts/summons/summon_profile.gd" id="5_4ph40"]
+[ext_resource type="Script" path="res://scripts/items/item_use_profile.gd" id="6_ajgof"]
+
+[sub_resource type="Resource" id="Resource_5ahqj"]
+script = ExtResource("2_k2txi")
+charges_max = 1
+recharge = 1
+
+[sub_resource type="Resource" id="Resource_30lmh"]
+script = ExtResource("3_pd543")
+
+[sub_resource type="Resource" id="Resource_jvi1l"]
+script = ExtResource("5_4ph40")
+display_name = "Серебряный ворон"
+duration_sec = 43200.0
+stats = {
+"armor_class": 12.0,
+"attack_bonus": 2.0,
+"creature_kind": "beast",
+"damage_bonus": 1.0,
+"damage_dice": "",
+"damage_type": "piercing",
+"initiative_bonus": 2.0,
+"level": 1.0,
+"max_hp": 1.0,
+"reach_ft": 5.0,
+"speed_ft": 50.0
+}
+
+[sub_resource type="Resource" id="Resource_l0wx2"]
+script = ExtResource("6_ajgof")
+consumes = false
+charges_cost = 1
+
+[resource]
+script = ExtResource("4_cm2jx")
+id = &"figurine_of_wondrous_power_silver_raven"
+display_name = "Серебряный ворон (фигурка)"
+display_name_en = "Figurine of Wondrous Power (Silver Raven)"
+description = "Действием фигурка превращается в серебряного ворона — союзника на 12 часов. Полёт пока не моделируется: ворон передвигается по земле со скоростью полёта. Заклинание Animal Messenger не механизировано. Фигурка не расходуется; один заряд восстанавливается на рассвете (в SRD — перезарядка 2 дня). Настройка не требуется."
+category = 3
+subcategory = &"wondrous"
+tags = Array[StringName]([&"magical"])
+rarity = 1
+weight_lb = 0.1
+value_cp = 40000
+requirements = SubResource("Resource_30lmh")
+use = SubResource("Resource_l0wx2")
+magic = SubResource("Resource_5ahqj")
+summon = SubResource("Resource_jvi1l")

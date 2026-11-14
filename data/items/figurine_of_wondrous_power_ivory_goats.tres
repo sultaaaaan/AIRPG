@@ -1,0 +1,56 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_uosib"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_j8pe7"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_2j0wm"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_wbuc1"]
+[ext_resource type="Script" path="res://scripts/summons/summon_profile.gd" id="5_lcdcr"]
+[ext_resource type="Script" path="res://scripts/items/item_use_profile.gd" id="6_armoc"]
+
+[sub_resource type="Resource" id="Resource_k1qwt"]
+script = ExtResource("2_j8pe7")
+charges_max = 1
+recharge = 1
+
+[sub_resource type="Resource" id="Resource_g0ve4"]
+script = ExtResource("3_2j0wm")
+
+[sub_resource type="Resource" id="Resource_8uhjk"]
+script = ExtResource("5_lcdcr")
+display_name = "Козёл ужаса"
+duration_sec = 10800.0
+stats = {
+"armor_class": 11.0,
+"attack_bonus": 4.0,
+"creature_kind": "beast",
+"damage_bonus": 2.0,
+"damage_dice": "1d8",
+"damage_type": "bludgeoning",
+"initiative_bonus": 0.0,
+"level": 2.0,
+"max_hp": 39.0,
+"reach_ft": 5.0,
+"speed_ft": 40.0
+}
+
+[sub_resource type="Resource" id="Resource_gvbso"]
+script = ExtResource("6_armoc")
+consumes = false
+charges_cost = 1
+
+[resource]
+script = ExtResource("4_wbuc1")
+id = &"figurine_of_wondrous_power_ivory_goats"
+display_name = "Козлы из слоновой кости (фигурка)"
+display_name_en = "Figurine of Wondrous Power (Ivory Goats)"
+description = "Действием фигурка превращается в козла на 3 часа. В SRD есть три формы — travelling (ездовая), travail (рабочая) и terror (боевая); механизирована только боевая форма «козёл ужаса». Фигурка не расходуется; один заряд восстанавливается на рассвете (в SRD — перезарядка 15 дней). Настройка не требуется."
+category = 3
+subcategory = &"wondrous"
+tags = Array[StringName]([&"magical"])
+rarity = 2
+weight_lb = 1.0
+value_cp = 400000
+requirements = SubResource("Resource_g0ve4")
+use = SubResource("Resource_gvbso")
+magic = SubResource("Resource_k1qwt")
+summon = SubResource("Resource_8uhjk")

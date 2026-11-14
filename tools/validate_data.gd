@@ -39,6 +39,7 @@ func _initialize() -> void:
 	_smoke_temp_hp_and_buffs()
 	_smoke_strength_override()
 	_smoke_summons()
+	_smoke_figurines()
 	_smoke_transformations()
 	_smoke_rest_controller()
 	_smoke_weight_and_loot()
@@ -1515,6 +1516,64 @@ func _smoke_summons() -> void:
 	_expect(gem.summon.random_table.size(), 4, "summon: elemental gem has four variants")
 	_expect(gem.summon.max_active, 1, "summon: elemental gem active limit")
 	_expect(gem.use != null and gem.use.consumes, true, "summon: elemental gem is consumed")
+
+
+## Figurine of Wondrous Power: nine reusable dawn-recharge summon items.
+func _smoke_figurines() -> void:
+	var expected := [
+		{"id": &"figurine_of_wondrous_power_bronze_griffon", "hp": 59, "ac": 12, "dice": "2d6", "duration": 21600.0, "count": 1},
+		{"id": &"figurine_of_wondrous_power_ebony_fly", "hp": 19, "ac": 11, "dice": "1d6", "duration": 43200.0, "count": 1},
+		{"id": &"figurine_of_wondrous_power_golden_lions", "hp": 26, "ac": 12, "dice": "1d8", "duration": 3600.0, "count": 2},
+		{"id": &"figurine_of_wondrous_power_ivory_goats", "hp": 39, "ac": 11, "dice": "1d8", "duration": 10800.0, "count": 1},
+		{"id": &"figurine_of_wondrous_power_marble_elephant", "hp": 76, "ac": 12, "dice": "3d8", "duration": 86400.0, "count": 1},
+		{"id": &"figurine_of_wondrous_power_obsidian_steed", "hp": 68, "ac": 13, "dice": "2d8", "duration": 86400.0, "count": 1},
+		{"id": &"figurine_of_wondrous_power_onyx_dog", "hp": 5, "ac": 12, "dice": "1d6", "duration": 21600.0, "count": 1},
+		{"id": &"figurine_of_wondrous_power_serpentine_owl", "hp": 19, "ac": 12, "dice": "2d6", "duration": 28800.0, "count": 1},
+		{"id": &"figurine_of_wondrous_power_silver_raven", "hp": 1, "ac": 12, "dice": "", "duration": 43200.0, "count": 1},
+	]
+	for record in expected:
+		var item_id: StringName = record["id"]
+		var definition := ItemDatabase.find(item_id)
+		if definition == null:
+			_fail("figurine: %s is missing" % item_id)
+			continue
+		if definition.summon == null or definition.use == null or definition.magic == null:
+			_fail("figurine: %s has no summon, use or magic profile" % item_id)
+			continue
+		for problem in definition.summon.validate():
+			_fail("figurine %s: %s" % [item_id, problem])
+		_expect(definition.use.consumes, false, "figurine: %s is reusable" % item_id)
+		_expect(definition.use.charges_cost, 1, "figurine: %s spends one charge" % item_id)
+		_expect(definition.magic.charges_max, 1, "figurine: %s has one charge" % item_id)
+		_expect(
+			definition.magic.recharge,
+			ItemTypes.Recharge.DAWN,
+			"figurine: %s recharges at dawn" % item_id
+		)
+		_expect(definition.summon.spawn_count, int(record["count"]), "figurine: %s spawn count" % item_id)
+		_expect(definition.summon.max_active, int(record["count"]), "figurine: %s active limit" % item_id)
+		_expect(
+			definition.summon.duration_sec,
+			float(record["duration"]),
+			"figurine: %s duration" % item_id
+		)
+		_expect(definition.summon.random_table.size(), 0, "figurine: %s has a fixed statblock" % item_id)
+		_expect(
+			int(definition.summon.stats.get("max_hp", 0)),
+			int(record["hp"]),
+			"figurine: %s HP" % item_id
+		)
+		_expect(
+			int(definition.summon.stats.get("armor_class", 0)),
+			int(record["ac"]),
+			"figurine: %s AC" % item_id
+		)
+		_expect(
+			str(definition.summon.stats.get("damage_dice", "")),
+			str(record["dice"]),
+			"figurine: %s damage" % item_id
+		)
+	_expect(expected.size(), 9, "figurines: nine SRD figurines")
 
 
 ## Timed transformation data and the item-effect path used by potions.

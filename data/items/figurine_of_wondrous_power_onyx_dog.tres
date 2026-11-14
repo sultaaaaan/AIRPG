@@ -1,0 +1,56 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_ge7ku"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_svc5m"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_cqub4"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_xs7ni"]
+[ext_resource type="Script" path="res://scripts/summons/summon_profile.gd" id="5_bktnd"]
+[ext_resource type="Script" path="res://scripts/items/item_use_profile.gd" id="6_077ql"]
+
+[sub_resource type="Resource" id="Resource_vff5t"]
+script = ExtResource("2_svc5m")
+charges_max = 1
+recharge = 1
+
+[sub_resource type="Resource" id="Resource_ninp2"]
+script = ExtResource("3_cqub4")
+
+[sub_resource type="Resource" id="Resource_8825g"]
+script = ExtResource("5_bktnd")
+display_name = "Ониксовый мастиф"
+duration_sec = 21600.0
+stats = {
+"armor_class": 12.0,
+"attack_bonus": 3.0,
+"creature_kind": "beast",
+"damage_bonus": 1.0,
+"damage_dice": "1d6",
+"damage_type": "piercing",
+"initiative_bonus": 2.0,
+"level": 1.0,
+"max_hp": 5.0,
+"reach_ft": 5.0,
+"speed_ft": 40.0
+}
+
+[sub_resource type="Resource" id="Resource_vx0cv"]
+script = ExtResource("6_077ql")
+consumes = false
+charges_cost = 1
+
+[resource]
+script = ExtResource("4_xs7ni")
+id = &"figurine_of_wondrous_power_onyx_dog"
+display_name = "Ониксовый пёс (фигурка)"
+display_name_en = "Figurine of Wondrous Power (Onyx Dog)"
+description = "Действием фигурка превращается в ониксового мастифа — союзника на 6 часов. Чутьё невидимых и скрытых существ не моделируется. Фигурка не расходуется; один заряд восстанавливается на рассвете (в SRD — перезарядка 7 дней). Настройка не требуется."
+category = 3
+subcategory = &"wondrous"
+tags = Array[StringName]([&"magical"])
+rarity = 2
+weight_lb = 0.5
+value_cp = 400000
+requirements = SubResource("Resource_ninp2")
+use = SubResource("Resource_vx0cv")
+magic = SubResource("Resource_vff5t")
+summon = SubResource("Resource_8825g")

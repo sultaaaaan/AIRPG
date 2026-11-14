@@ -31,6 +31,8 @@ const DICE_STATS := ["damage_dice"]
 @export var duration_sec: float = 3600.0
 ## How many copies of this summon one owner may have at once.
 @export_range(1, 20, 1) var max_active: int = 1
+## How many creatures one item use creates. Golden Lions spawn a pair.
+@export_range(1, 8, 1) var spawn_count: int = 1
 ## Creature.Faction value of the summoned ally.
 @export var faction: int = FACTION_PLAYERS
 
@@ -86,6 +88,10 @@ func validate() -> PackedStringArray:
 		problems.append("summon.duration_sec cannot be negative")
 	if max_active < 1:
 		problems.append("summon.max_active must be at least 1")
+	if spawn_count < 1:
+		problems.append("summon.spawn_count must be at least 1")
+	elif spawn_count > max_active:
+		problems.append("summon.spawn_count cannot exceed max_active")
 	if faction < FACTION_PLAYERS or faction > FACTION_NEUTRAL:
 		problems.append("summon.faction is invalid")
 

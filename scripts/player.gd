@@ -610,7 +610,28 @@ func _use_summon_item(definition: ItemDefinition, instance: ItemInstance) -> Dic
 	var service := get_tree().get_first_node_in_group(SummonService.SERVICE_GROUP) as SummonService
 	if service == null:
 		return {"ok": false, "text": "Призыв недоступен в этой сцене."}
-	return service.request_summon(definition.summon, self, definition.id, instance.uid)
+	var profile := definition.summon
+	var spawn_count := maxi(1, profile.spawn_count)
+	var free_slots := profile.max_active - service.active_count(self, definition.id)
+	if free_slots < spawn_count:
+		return {"ok": false, "text": "Этот призыв уже действует."}
+
+	# One item use may create several creatures (Golden Lions). The service
+	# still owns the per-item limit; this loop only asks it N times.
+	var spawned: Array[Node] = []
+	for _index in spawn_count:
+		var result := service.request_summon(profile, self, definition.id, instance.uid)
+		if not bool(result.get("ok", false)):
+			for summon in spawned:
+				service.despawn(summon, &"partial")
+			return result
+		var creature: Variant = result.get("summon")
+		if creature is Node:
+			spawned.append(creature as Node)
+
+	if spawned.size() > 1:
+		return {"ok": true, "text": "Рядом появляются союзники (%d)." % spawned.size()}
+	return {"ok": true, "text": "«%s» появляется рядом с вами." % profile.display_name}
 
 
 ## Server-only. A long rest is the prototype's "next dawn": temporary allies

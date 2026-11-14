@@ -2842,5 +2842,464 @@
       "recharge": "none",
       "bonuses": []
     }
+  },
+  {
+    "id": "figurine_of_wondrous_power_bronze_griffon",
+    "name": "Бронзовый грифон (фигурка)",
+    "name_en": "Figurine of Wondrous Power (Bronze Griffon)",
+    "description": "Действием фигурка превращается в бронзового грифона — союзника на 6 часов; он атакует ближайшего врага. Полёт пока не моделируется: грифон передвигается по земле со скоростью полёта. Фигурка не расходуется; один заряд восстанавливается на рассвете (в SRD — перезарядка 5 дней). Настройка не требуется.",
+    "category": "magic_item",
+    "subcategory": "wondrous",
+    "tags": ["magical"],
+    "rarity": "rare",
+    "weight_lb": 1.0,
+    "value_cp": 400000,
+    "max_stack": 1,
+    "equip_slots": [],
+    "requirements": { "proficiency": [] },
+    "use": {
+      "action": "action",
+      "target": "self",
+      "effects": [],
+      "consumes": false,
+      "charges_cost": 1
+    },
+    "summon": {
+      "scene": "res://scenes/summons/SummonedBeast.tscn",
+      "display_name": "Бронзовый грифон",
+      "duration_sec": 21600,
+      "max_active": 1,
+      "spawn_count": 1,
+      "faction": "players",
+      "controllable": false,
+      "despawn_on_death": true,
+      "stats": {
+        "creature_kind": "monstrosity",
+        "max_hp": 59,
+        "armor_class": 12,
+        "speed_ft": 80,
+        "attack_bonus": 6,
+        "damage_dice": "2d6",
+        "damage_bonus": 4,
+        "damage_type": "slashing",
+        "reach_ft": 5,
+        "level": 3,
+        "initiative_bonus": 2
+      }
+    },
+    "magic": {
+      "requires_attunement": false,
+      "charges_max": 1,
+      "recharge": "dawn",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "figurine_of_wondrous_power_ebony_fly",
+    "name": "Эбеновая муха (фигурка)",
+    "name_en": "Figurine of Wondrous Power (Ebony Fly)",
+    "description": "Действием фигурка превращается в гигантскую муху — союзника на 12 часов. Полёт пока не моделируется: муха передвигается по земле со скоростью полёта. Фигурка не расходуется; один заряд восстанавливается на рассвете (в SRD — перезарядка 2 дня). Настройка не требуется.",
+    "category": "magic_item",
+    "subcategory": "wondrous",
+    "tags": ["magical"],
+    "rarity": "uncommon",
+    "weight_lb": 0.5,
+    "value_cp": 40000,
+    "max_stack": 1,
+    "equip_slots": [],
+    "requirements": { "proficiency": [] },
+    "use": {
+      "action": "action",
+      "target": "self",
+      "effects": [],
+      "consumes": false,
+      "charges_cost": 1
+    },
+    "summon": {
+      "scene": "res://scenes/summons/SummonedBeast.tscn",
+      "display_name": "Гигантская муха",
+      "duration_sec": 43200,
+      "max_active": 1,
+      "spawn_count": 1,
+      "faction": "players",
+      "controllable": false,
+      "despawn_on_death": true,
+      "stats": {
+        "creature_kind": "beast",
+        "max_hp": 19,
+        "armor_class": 11,
+        "speed_ft": 60,
+        "attack_bonus": 3,
+        "damage_dice": "1d6",
+        "damage_bonus": 1,
+        "damage_type": "piercing",
+        "reach_ft": 5,
+        "level": 2,
+        "initiative_bonus": 1
+      }
+    },
+    "magic": {
+      "requires_attunement": false,
+      "charges_max": 1,
+      "recharge": "dawn",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "figurine_of_wondrous_power_golden_lions",
+    "name": "Золотые львы (фигурка)",
+    "name_en": "Figurine of Wondrous Power (Golden Lions)",
+    "description": "Действием фигурка превращается в двух золотых львов — союзников на 1 час; одно применение создаёт обоих. Фигурка не расходуется; один заряд восстанавливается на рассвете (в SRD — перезарядка 7 дней). Настройка не требуется.",
+    "category": "magic_item",
+    "subcategory": "wondrous",
+    "tags": ["magical"],
+    "rarity": "rare",
+    "weight_lb": 1.0,
+    "value_cp": 400000,
+    "max_stack": 1,
+    "equip_slots": [],
+    "requirements": { "proficiency": [] },
+    "use": {
+      "action": "action",
+      "target": "self",
+      "effects": [],
+      "consumes": false,
+      "charges_cost": 1
+    },
+    "summon": {
+      "scene": "res://scenes/summons/SummonedBeast.tscn",
+      "display_name": "Золотой лев",
+      "duration_sec": 3600,
+      "max_active": 2,
+      "spawn_count": 2,
+      "faction": "players",
+      "controllable": false,
+      "despawn_on_death": true,
+      "stats": {
+        "creature_kind": "beast",
+        "max_hp": 26,
+        "armor_class": 12,
+        "speed_ft": 50,
+        "attack_bonus": 5,
+        "damage_dice": "1d8",
+        "damage_bonus": 3,
+        "damage_type": "piercing",
+        "reach_ft": 5,
+        "level": 2,
+        "initiative_bonus": 2
+      }
+    },
+    "magic": {
+      "requires_attunement": false,
+      "charges_max": 1,
+      "recharge": "dawn",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "figurine_of_wondrous_power_ivory_goats",
+    "name": "Козлы из слоновой кости (фигурка)",
+    "name_en": "Figurine of Wondrous Power (Ivory Goats)",
+    "description": "Действием фигурка превращается в козла на 3 часа. В SRD есть три формы — travelling (ездовая), travail (рабочая) и terror (боевая); механизирована только боевая форма «козёл ужаса». Фигурка не расходуется; один заряд восстанавливается на рассвете (в SRD — перезарядка 15 дней). Настройка не требуется.",
+    "category": "magic_item",
+    "subcategory": "wondrous",
+    "tags": ["magical"],
+    "rarity": "rare",
+    "weight_lb": 1.0,
+    "value_cp": 400000,
+    "max_stack": 1,
+    "equip_slots": [],
+    "requirements": { "proficiency": [] },
+    "use": {
+      "action": "action",
+      "target": "self",
+      "effects": [],
+      "consumes": false,
+      "charges_cost": 1
+    },
+    "summon": {
+      "scene": "res://scenes/summons/SummonedBeast.tscn",
+      "display_name": "Козёл ужаса",
+      "duration_sec": 10800,
+      "max_active": 1,
+      "spawn_count": 1,
+      "faction": "players",
+      "controllable": false,
+      "despawn_on_death": true,
+      "stats": {
+        "creature_kind": "beast",
+        "max_hp": 39,
+        "armor_class": 11,
+        "speed_ft": 40,
+        "attack_bonus": 4,
+        "damage_dice": "1d8",
+        "damage_bonus": 2,
+        "damage_type": "bludgeoning",
+        "reach_ft": 5,
+        "level": 2,
+        "initiative_bonus": 0
+      }
+    },
+    "magic": {
+      "requires_attunement": false,
+      "charges_max": 1,
+      "recharge": "dawn",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "figurine_of_wondrous_power_marble_elephant",
+    "name": "Мраморный слон (фигурка)",
+    "name_en": "Figurine of Wondrous Power (Marble Elephant)",
+    "description": "Действием фигурка превращается в мраморного слона — союзника на 24 часа. Перевозка всадника и груза пока не моделируется. Фигурка не расходуется; один заряд восстанавливается на рассвете (в SRD — перезарядка 7 дней). Настройка не требуется.",
+    "category": "magic_item",
+    "subcategory": "wondrous",
+    "tags": ["magical"],
+    "rarity": "rare",
+    "weight_lb": 2.0,
+    "value_cp": 400000,
+    "max_stack": 1,
+    "equip_slots": [],
+    "requirements": { "proficiency": [] },
+    "use": {
+      "action": "action",
+      "target": "self",
+      "effects": [],
+      "consumes": false,
+      "charges_cost": 1
+    },
+    "summon": {
+      "scene": "res://scenes/summons/SummonedBeast.tscn",
+      "display_name": "Мраморный слон",
+      "duration_sec": 86400,
+      "max_active": 1,
+      "spawn_count": 1,
+      "faction": "players",
+      "controllable": false,
+      "despawn_on_death": true,
+      "stats": {
+        "creature_kind": "beast",
+        "max_hp": 76,
+        "armor_class": 12,
+        "speed_ft": 40,
+        "attack_bonus": 8,
+        "damage_dice": "3d8",
+        "damage_bonus": 6,
+        "damage_type": "piercing",
+        "reach_ft": 5,
+        "level": 5,
+        "initiative_bonus": 0
+      }
+    },
+    "magic": {
+      "requires_attunement": false,
+      "charges_max": 1,
+      "recharge": "dawn",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "figurine_of_wondrous_power_obsidian_steed",
+    "name": "Обсидиановый скакун (фигурка)",
+    "name_en": "Figurine of Wondrous Power (Obsidian Steed)",
+    "description": "Действием фигурка превращается в кошмара — союзника на 24 часа. Полёт и переход в Эфирный план не моделируются. Десятипроцентный шанс, что скакун не подчинится, тоже не механизирован. Фигурка не расходуется; один заряд восстанавливается на рассвете (в SRD — перезарядка 5 дней). Настройка не требуется.",
+    "category": "magic_item",
+    "subcategory": "wondrous",
+    "tags": ["magical"],
+    "rarity": "very_rare",
+    "weight_lb": 1.0,
+    "value_cp": 2000000,
+    "max_stack": 1,
+    "equip_slots": [],
+    "requirements": { "proficiency": [] },
+    "use": {
+      "action": "action",
+      "target": "self",
+      "effects": [],
+      "consumes": false,
+      "charges_cost": 1
+    },
+    "summon": {
+      "scene": "res://scenes/summons/SummonedBeast.tscn",
+      "display_name": "Обсидиановый кошмар",
+      "duration_sec": 86400,
+      "max_active": 1,
+      "spawn_count": 1,
+      "faction": "players",
+      "controllable": false,
+      "despawn_on_death": true,
+      "stats": {
+        "creature_kind": "fiend",
+        "max_hp": 68,
+        "armor_class": 13,
+        "speed_ft": 60,
+        "attack_bonus": 6,
+        "damage_dice": "2d8",
+        "damage_bonus": 4,
+        "damage_type": "bludgeoning",
+        "reach_ft": 5,
+        "level": 5,
+        "initiative_bonus": 2
+      }
+    },
+    "magic": {
+      "requires_attunement": false,
+      "charges_max": 1,
+      "recharge": "dawn",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "figurine_of_wondrous_power_onyx_dog",
+    "name": "Ониксовый пёс (фигурка)",
+    "name_en": "Figurine of Wondrous Power (Onyx Dog)",
+    "description": "Действием фигурка превращается в ониксового мастифа — союзника на 6 часов. Чутьё невидимых и скрытых существ не моделируется. Фигурка не расходуется; один заряд восстанавливается на рассвете (в SRD — перезарядка 7 дней). Настройка не требуется.",
+    "category": "magic_item",
+    "subcategory": "wondrous",
+    "tags": ["magical"],
+    "rarity": "rare",
+    "weight_lb": 0.5,
+    "value_cp": 400000,
+    "max_stack": 1,
+    "equip_slots": [],
+    "requirements": { "proficiency": [] },
+    "use": {
+      "action": "action",
+      "target": "self",
+      "effects": [],
+      "consumes": false,
+      "charges_cost": 1
+    },
+    "summon": {
+      "scene": "res://scenes/summons/SummonedBeast.tscn",
+      "display_name": "Ониксовый мастиф",
+      "duration_sec": 21600,
+      "max_active": 1,
+      "spawn_count": 1,
+      "faction": "players",
+      "controllable": false,
+      "despawn_on_death": true,
+      "stats": {
+        "creature_kind": "beast",
+        "max_hp": 5,
+        "armor_class": 12,
+        "speed_ft": 40,
+        "attack_bonus": 3,
+        "damage_dice": "1d6",
+        "damage_bonus": 1,
+        "damage_type": "piercing",
+        "reach_ft": 5,
+        "level": 1,
+        "initiative_bonus": 2
+      }
+    },
+    "magic": {
+      "requires_attunement": false,
+      "charges_max": 1,
+      "recharge": "dawn",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "figurine_of_wondrous_power_serpentine_owl",
+    "name": "Змеиная сова (фигурка)",
+    "name_en": "Figurine of Wondrous Power (Serpentine Owl)",
+    "description": "Действием фигурка превращается в гигантскую сову — союзника на 8 часов. Полёт пока не моделируется: сова передвигается по земле со скоростью полёта. Ночное зрение и мысленная связь не механизированы. Фигурка не расходуется; один заряд восстанавливается на рассвете (в SRD — перезарядка 2 дня). Настройка не требуется.",
+    "category": "magic_item",
+    "subcategory": "wondrous",
+    "tags": ["magical"],
+    "rarity": "uncommon",
+    "weight_lb": 0.5,
+    "value_cp": 40000,
+    "max_stack": 1,
+    "equip_slots": [],
+    "requirements": { "proficiency": [] },
+    "use": {
+      "action": "action",
+      "target": "self",
+      "effects": [],
+      "consumes": false,
+      "charges_cost": 1
+    },
+    "summon": {
+      "scene": "res://scenes/summons/SummonedBeast.tscn",
+      "display_name": "Гигантская сова",
+      "duration_sec": 28800,
+      "max_active": 1,
+      "spawn_count": 1,
+      "faction": "players",
+      "controllable": false,
+      "despawn_on_death": true,
+      "stats": {
+        "creature_kind": "beast",
+        "max_hp": 19,
+        "armor_class": 12,
+        "speed_ft": 60,
+        "attack_bonus": 3,
+        "damage_dice": "2d6",
+        "damage_bonus": 1,
+        "damage_type": "slashing",
+        "reach_ft": 5,
+        "level": 2,
+        "initiative_bonus": 1
+      }
+    },
+    "magic": {
+      "requires_attunement": false,
+      "charges_max": 1,
+      "recharge": "dawn",
+      "bonuses": []
+    }
+  },
+  {
+    "id": "figurine_of_wondrous_power_silver_raven",
+    "name": "Серебряный ворон (фигурка)",
+    "name_en": "Figurine of Wondrous Power (Silver Raven)",
+    "description": "Действием фигурка превращается в серебряного ворона — союзника на 12 часов. Полёт пока не моделируется: ворон передвигается по земле со скоростью полёта. Заклинание Animal Messenger не механизировано. Фигурка не расходуется; один заряд восстанавливается на рассвете (в SRD — перезарядка 2 дня). Настройка не требуется.",
+    "category": "magic_item",
+    "subcategory": "wondrous",
+    "tags": ["magical"],
+    "rarity": "uncommon",
+    "weight_lb": 0.1,
+    "value_cp": 40000,
+    "max_stack": 1,
+    "equip_slots": [],
+    "requirements": { "proficiency": [] },
+    "use": {
+      "action": "action",
+      "target": "self",
+      "effects": [],
+      "consumes": false,
+      "charges_cost": 1
+    },
+    "summon": {
+      "scene": "res://scenes/summons/SummonedBeast.tscn",
+      "display_name": "Серебряный ворон",
+      "duration_sec": 43200,
+      "max_active": 1,
+      "spawn_count": 1,
+      "faction": "players",
+      "controllable": false,
+      "despawn_on_death": true,
+      "stats": {
+        "creature_kind": "beast",
+        "max_hp": 1,
+        "armor_class": 12,
+        "speed_ft": 50,
+        "attack_bonus": 2,
+        "damage_dice": "",
+        "damage_bonus": 1,
+        "damage_type": "piercing",
+        "reach_ft": 5,
+        "level": 1,
+        "initiative_bonus": 2
+      }
+    },
+    "magic": {
+      "requires_attunement": false,
+      "charges_max": 1,
+      "recharge": "dawn",
+      "bonuses": []
+    }
   }
 ]

@@ -1,0 +1,57 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_084ug"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_dxhlv"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_y18ub"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_pgabf"]
+[ext_resource type="Script" path="res://scripts/summons/summon_profile.gd" id="5_eoiua"]
+[ext_resource type="Script" path="res://scripts/items/item_use_profile.gd" id="6_l0jir"]
+
+[sub_resource type="Resource" id="Resource_f0f67"]
+script = ExtResource("2_dxhlv")
+charges_max = 1
+recharge = 1
+
+[sub_resource type="Resource" id="Resource_884rx"]
+script = ExtResource("3_y18ub")
+
+[sub_resource type="Resource" id="Resource_gcny0"]
+script = ExtResource("5_eoiua")
+display_name = "Золотой лев"
+max_active = 2
+spawn_count = 2
+stats = {
+"armor_class": 12.0,
+"attack_bonus": 5.0,
+"creature_kind": "beast",
+"damage_bonus": 3.0,
+"damage_dice": "1d8",
+"damage_type": "piercing",
+"initiative_bonus": 2.0,
+"level": 2.0,
+"max_hp": 26.0,
+"reach_ft": 5.0,
+"speed_ft": 50.0
+}
+
+[sub_resource type="Resource" id="Resource_f3xc8"]
+script = ExtResource("6_l0jir")
+consumes = false
+charges_cost = 1
+
+[resource]
+script = ExtResource("4_pgabf")
+id = &"figurine_of_wondrous_power_golden_lions"
+display_name = "Золотые львы (фигурка)"
+display_name_en = "Figurine of Wondrous Power (Golden Lions)"
+description = "Действием фигурка превращается в двух золотых львов — союзников на 1 час; одно применение создаёт обоих. Фигурка не расходуется; один заряд восстанавливается на рассвете (в SRD — перезарядка 7 дней). Настройка не требуется."
+category = 3
+subcategory = &"wondrous"
+tags = Array[StringName]([&"magical"])
+rarity = 2
+weight_lb = 1.0
+value_cp = 400000
+requirements = SubResource("Resource_884rx")
+use = SubResource("Resource_f3xc8")
+magic = SubResource("Resource_f0f67")
+summon = SubResource("Resource_gcny0")

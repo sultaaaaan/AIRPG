@@ -1,0 +1,56 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_w5475"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_j8aik"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_fo7ie"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_cr2xi"]
+[ext_resource type="Script" path="res://scripts/summons/summon_profile.gd" id="5_ugt8a"]
+[ext_resource type="Script" path="res://scripts/items/item_use_profile.gd" id="6_yfvfv"]
+
+[sub_resource type="Resource" id="Resource_1dhmg"]
+script = ExtResource("2_j8aik")
+charges_max = 1
+recharge = 1
+
+[sub_resource type="Resource" id="Resource_rbfqg"]
+script = ExtResource("3_fo7ie")
+
+[sub_resource type="Resource" id="Resource_y4nxc"]
+script = ExtResource("5_ugt8a")
+display_name = "Бронзовый грифон"
+duration_sec = 21600.0
+stats = {
+"armor_class": 12.0,
+"attack_bonus": 6.0,
+"creature_kind": "monstrosity",
+"damage_bonus": 4.0,
+"damage_dice": "2d6",
+"damage_type": "slashing",
+"initiative_bonus": 2.0,
+"level": 3.0,
+"max_hp": 59.0,
+"reach_ft": 5.0,
+"speed_ft": 80.0
+}
+
+[sub_resource type="Resource" id="Resource_w1h0o"]
+script = ExtResource("6_yfvfv")
+consumes = false
+charges_cost = 1
+
+[resource]
+script = ExtResource("4_cr2xi")
+id = &"figurine_of_wondrous_power_bronze_griffon"
+display_name = "Бронзовый грифон (фигурка)"
+display_name_en = "Figurine of Wondrous Power (Bronze Griffon)"
+description = "Действием фигурка превращается в бронзового грифона — союзника на 6 часов; он атакует ближайшего врага. Полёт пока не моделируется: грифон передвигается по земле со скоростью полёта. Фигурка не расходуется; один заряд восстанавливается на рассвете (в SRD — перезарядка 5 дней). Настройка не требуется."
+category = 3
+subcategory = &"wondrous"
+tags = Array[StringName]([&"magical"])
+rarity = 2
+weight_lb = 1.0
+value_cp = 400000
+requirements = SubResource("Resource_rbfqg")
+use = SubResource("Resource_w1h0o")
+magic = SubResource("Resource_1dhmg")
+summon = SubResource("Resource_y4nxc")

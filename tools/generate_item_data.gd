@@ -264,6 +264,7 @@ func _summon(value: Dictionary, _item_id: StringName) -> SummonProfile:
 	out.display_name = str(value.get("display_name", "Призванное существо"))
 	out.duration_sec = maxf(0.0, float(value.get("duration_sec", 3600.0)))
 	out.max_active = maxi(1, int(value.get("max_active", 1)))
+	out.spawn_count = maxi(1, int(value.get("spawn_count", 1)))
 	out.faction = int(SummonProfile.FACTION_KEYS.get(
 		StringName(str(value.get("faction", "players"))),
 		SummonProfile.FACTION_PLAYERS
