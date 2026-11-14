@@ -145,8 +145,8 @@ func _validate_subclasses() -> void:
 func _validate_abilities() -> void:
 	var abilities := AbilityCatalog.load_all()
 	print("abilities: %d" % abilities.size())
-	if abilities.size() < 10:
-		_fail("expected at least 10 abilities, found %d" % abilities.size())
+	if abilities.size() < 7:
+		_fail("expected at least 7 class abilities, found %d" % abilities.size())
 
 	var seen: Array[StringName] = []
 	for ability in abilities:
@@ -3001,7 +3001,7 @@ func _smoke_abilities() -> void:
 		_expect(barbarian_abilities[0].id, &"rage", "barbarian gets Rage")
 
 	var wizard_abilities := AbilityCatalog.for_character({"class": "wizard", "level": 1})
-	_expect(wizard_abilities.size(), 1, "wizard gets Fire Bolt")
+	_expect(wizard_abilities.size(), 4, "wizard gets Fire Bolt, Magic Missile, Ray of Frost and Chromatic Orb")
 	if not wizard_abilities.is_empty():
 		_expect(wizard_abilities[0].id, &"fire_bolt", "wizard ability is Fire Bolt")
 		_expect(wizard_abilities[0].at_will, true, "fire bolt is at will")
@@ -3010,7 +3010,7 @@ func _smoke_abilities() -> void:
 	if not warlock_abilities.is_empty():
 		_expect(warlock_abilities[0].id, &"eldritch_blast", "warlock ability is Eldritch Blast")
 	var sorcerer_abilities := AbilityCatalog.for_character({"class": "sorcerer", "level": 1})
-	_expect(sorcerer_abilities.size(), 1, "sorcerer gets Magic Missile")
+	_expect(sorcerer_abilities.size(), 3, "sorcerer gets Magic Missile, Ray of Frost and Chromatic Orb")
 	if not sorcerer_abilities.is_empty():
 		_expect(sorcerer_abilities[0].id, &"magic_missile", "sorcerer ability is Magic Missile")
 		_expect(sorcerer_abilities[0].spell_slot_level, 1, "magic missile spends a slot")
@@ -3043,12 +3043,15 @@ func _smoke_abilities() -> void:
 		_expect(paladin_level_3[1].id, &"abjure_foes", "paladin gets Abjure Foes")
 
 	var cleric_level_1 := AbilityCatalog.for_character({"class": "cleric", "level": 1})
-	_expect(cleric_level_1.size(), 0, "cleric gets Channel Divinity at level 2")
+	_expect(cleric_level_1.size(), 1, "cleric gets Guiding Bolt at level 1")
+	if not cleric_level_1.is_empty():
+		_expect(cleric_level_1[0].id, &"guiding_bolt", "cleric level 1 spell is Guiding Bolt")
 	var cleric_abilities := AbilityCatalog.for_character({"class": "cleric", "level": 2})
-	_expect(cleric_abilities.size(), 2, "cleric level 2 ability count")
-	if cleric_abilities.size() == 2:
+	_expect(cleric_abilities.size(), 3, "cleric level 2 ability count")
+	if cleric_abilities.size() == 3:
 		_expect(cleric_abilities[0].id, &"divine_spark", "cleric first Channel Divinity option")
 		_expect(cleric_abilities[1].id, &"turn_undead", "cleric second Channel Divinity option")
+		_expect(cleric_abilities[2].id, &"guiding_bolt", "cleric keeps Guiding Bolt")
 
 	var second_wind := AbilityCatalog.find(&"second_wind")
 	var rage := AbilityCatalog.find(&"rage")

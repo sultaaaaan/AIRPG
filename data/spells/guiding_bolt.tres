@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="SpellDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/spells/spell_definition.gd" id="1_6p0if"]
+
+[resource]
+script = ExtResource("1_6p0if")
+id = &"guiding_bolt"
+display_name = "Направляющий снаряд"
+display_name_en = "Guiding Bolt"
+description = "Дальняя атака заклинанием. При попадании 4d6 урона излучением. Преимущество следующей атаке по цели не моделируется. Ячейка выше 1 уровня добавляет 1d6."
+level = 1
+classes = Array[StringName]([&"cleric"])
+range_ft = 120
+components = Array[StringName]([&"verbal", &"somatic"])
+dice_count = 4
+damage_type = &"radiant"
+upcast_dice = 1

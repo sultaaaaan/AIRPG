@@ -121,6 +121,8 @@ enum EffectKind {
 @export var spell_damage_type: StringName = &""
 ## Fire Bolt adds the spellcasting modifier; Magic Missile does not.
 @export var add_spell_modifier: bool = true
+## Extra damage dice per slot level above the spell's base level.
+@export_range(0, 10, 1) var spell_upcast_dice: int = 0
 
 
 ## Cheap sanity check used by the content validator.

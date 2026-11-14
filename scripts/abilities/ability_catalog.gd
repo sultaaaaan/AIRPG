@@ -65,6 +65,21 @@ static func for_character(character: Dictionary) -> Array[AbilityData]:
 	for ability in load_all():
 		if ability.class_id == class_id and ability.min_level <= level:
 			out.append(ability)
+
+	# Spells ride the same runtime as class features: AbilityComponent already
+	# owns slots, action economy and the network state. Class features keep
+	# their original order; spells are appended after them.
+	var known := {}
+	for ability in out:
+		known[ability.id] = true
+	for spell in SpellCatalog.for_character(character):
+		if known.has(spell.id):
+			continue
+		var adapted := SpellAdapter.to_ability(spell, class_id)
+		if adapted != null:
+			out.append(adapted)
+			known[adapted.id] = true
+	out.sort_custom(_sort_before)
 	return out
 
 

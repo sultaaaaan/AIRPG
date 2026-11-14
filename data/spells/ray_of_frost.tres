@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SpellDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/spells/spell_definition.gd" id="1_woq3t"]
+
+[resource]
+script = ExtResource("1_woq3t")
+id = &"ray_of_frost"
+display_name = "Луч холода"
+display_name_en = "Ray of Frost"
+description = "Дальняя атака заклинанием. При попадании 1d8 урона холодом. Снижение скорости на 10 футов не моделируется."
+classes = Array[StringName]([&"wizard", &"sorcerer"])
+order = 30
+range_ft = 60
+components = Array[StringName]([&"verbal", &"somatic"])
+dice_faces = 8
+damage_type = &"cold"

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SpellDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/spells/spell_definition.gd" id="1_m46uo"]
+
+[resource]
+script = ExtResource("1_m46uo")
+id = &"eldritch_blast"
+display_name = "Мистический заряд"
+display_name_en = "Eldritch Blast"
+description = "Дальняя атака заклинанием. При попадании 1d10 силового урона. Дополнительные лучи на высоких уровнях и Agonizing Blast не моделируются."
+classes = Array[StringName]([&"warlock"])
+range_ft = 120
+components = Array[StringName]([&"verbal", &"somatic"])
+dice_faces = 10
+damage_type = &"force"

@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="SpellDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/spells/spell_definition.gd" id="1_u0usf"]
+
+[resource]
+script = ExtResource("1_u0usf")
+id = &"magic_missile"
+display_name = "Волшебная стрела"
+display_name_en = "Magic Missile"
+description = "Три дротика попадают автоматически: 3d4+3 силового урона. Ячейка выше 1 уровня добавляет 1d4."
+level = 1
+classes = Array[StringName]([&"wizard", &"sorcerer"])
+order = 20
+range_ft = 120
+components = Array[StringName]([&"verbal", &"somatic"])
+effect = 1
+dice_count = 3
+dice_faces = 4
+flat_damage = 3
+damage_type = &"force"
+upcast_dice = 1

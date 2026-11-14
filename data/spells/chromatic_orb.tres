@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="SpellDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/spells/spell_definition.gd" id="1_yyb7i"]
+
+[resource]
+script = ExtResource("1_yyb7i")
+id = &"chromatic_orb"
+display_name = "Хроматический шар"
+display_name_en = "Chromatic Orb"
+description = "Дальняя атака заклинанием. При попадании 3d8 урона огнём. Выбор типа урона при касте не моделируется. Ячейка выше 1 уровня добавляет 1d8."
+level = 1
+classes = Array[StringName]([&"wizard", &"sorcerer"])
+order = 40
+range_ft = 90
+components = Array[StringName]([&"verbal", &"somatic", &"material"])
+material = "алмаз стоимостью 50 зм"
+dice_count = 3
+dice_faces = 8
+upcast_dice = 1

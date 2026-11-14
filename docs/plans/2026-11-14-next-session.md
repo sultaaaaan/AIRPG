@@ -8,9 +8,11 @@ data-only предметов: **33 осталось** (D9a закрыт). Дал
 
 **M1 (мастер мира) закрыт 2026-11-14.** Этап B (монстры) тоже закрыт: 51 вид
 CR 0–5 тремя батчами, плюс B4 (снаряды, боеприпасы, регенерация, полёт). Этап C
-(режим мастера) закрыт: камера, палитра, инспектор, бой и заметки. Следующий
-этап — D (заклинания 0–3 круга) по `docs/plans/2026-11-14-vision-roadmap.md`;
-data-only предметы больше не приоритет и не смешиваются с мастером.
+(режим мастера) закрыт: камера, палитра, инспектор, бой и заметки. D1
+(заклинания: данные + 6 заклинаний) тоже закрыт. Следующий батч — D2
+(спасброски, лечение, условия, концентрация) по
+`docs/plans/2026-11-14-vision-roadmap.md`; data-only предметы больше не
+приоритет и не смешиваются с мастером.
 
 ## Быстрый старт
 
@@ -34,7 +36,8 @@ data-only предметы больше не приоритет и не смеш
 ```text
 CombatFlowSmoke, TestArenaSmoke, UiSmoke, AbilitySmoke,
 TransformationSmoke, SummonSmoke, FigurineSmoke,
-BagOfBeansSmoke, WorldMasterSmoke, MonsterSmoke, MasterUiSmoke, profile_io_smoke
+BagOfBeansSmoke, WorldMasterSmoke, MonsterSmoke, MasterUiSmoke,
+SpellSmoke, profile_io_smoke
 ```
 
 Генератор после правок данных:
@@ -105,6 +108,9 @@ BagOfBeansSmoke, WorldMasterSmoke, MonsterSmoke, MasterUiSmoke, profile_io_smoke
   полёт.
 - Режим мастера (C): `MasterPanel`, свободная камера, палитра 51 монстра,
   инспектор с заметкой, панель боя, `control_locked`; `MasterUiSmoke`.
+- Заклинания (D1): `SpellDefinition`/`SpellCatalog`/`SpellAdapter`,
+  `data/spells`, генератор и валидатор, `SpellSmoke`; 6 заклинаний 0–1 круга,
+  ячейки из `AbilityComponent`, upcast-кости, бонус атаки и КС по классу.
 
 ## Осталось 33 data-only предмета
 
@@ -158,11 +164,14 @@ divination/чтения мыслей.
 
 Порядок крупных этапов задаёт `docs/plans/2026-11-14-vision-roadmap.md`.
 
-1. **D — заклинания 0–3 круга как данные.** Мастер, монстры и бой готовы;
-   дальше общий слой заклинаний (школа, круг, дистанция, область, спасбросок,
-   концентрация), перевод Fire Bolt / Eldritch Blast / Magic Missile и списки
-   классов 1–5 уровня.
-2. **E — сохранения сессий.**
+1. **D2 — спасброски, лечение, условия, концентрация.** Добавить в
+   `SpellDefinition` рабочие эффекты SAVE_DAMAGE / HEAL / CONDITION, выбор круга
+   ячейки в UI, проверку концентрации при уроне и заклинания вроде Burning
+   Hands (площадь — D3), Cure Wounds, Healing Word, Bless.
+2. **D3 — площади и шаблоны.** Сфера, конус, линия, куб; шаблон на земле;
+   мультицель на сервере.
+3. **D4 — списки классов 1–5 уровня** и заклинания монстров.
+4. **E — сохранения сессий.**
 3. **D — заклинания 0–3 круга** как данные.
 4. **E — сохранения сессий.**
 

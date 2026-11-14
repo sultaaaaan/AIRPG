@@ -995,9 +995,9 @@ func _apply_ability_result(ability: AbilityData, result: Dictionary, target: Cre
 		AbilityData.EffectKind.ABJURE_FOES:
 			_resolve_abjure_foes(ability)
 		AbilityData.EffectKind.SPELL_ATTACK:
-			_resolve_spell_attack(ability, target)
+			_resolve_spell_attack(ability, target, int(result.get("slot_level", ability.spell_slot_level)))
 		AbilityData.EffectKind.AUTO_DAMAGE:
-			_resolve_auto_damage(ability, target)
+			_resolve_auto_damage(ability, target, int(result.get("slot_level", ability.spell_slot_level)))
 
 
 ## Spell attack bonus: proficiency + spellcasting ability modifier + item bonus.
@@ -1011,7 +1011,7 @@ func spell_attack_bonus(ability: AbilityData) -> int:
 
 ## Server-side ranged spell attack. The action/slot is already spent by
 ## AbilityComponent, so a miss still consumes the resource.
-func _resolve_spell_attack(ability: AbilityData, target: Creature) -> void:
+func _resolve_spell_attack(ability: AbilityData, target: Creature, slot_level: int = -1) -> void:
 	if target == null:
 		_notify_attacker("Нужна цель заклинания.", false)
 		return
@@ -1030,7 +1030,7 @@ func _resolve_spell_attack(ability: AbilityData, target: Creature) -> void:
 	var critical := natural == 20
 	if critical and target.is_crit_immune():
 		critical = false
-	var damage := _roll_spell_damage(ability, critical)
+	var damage := _roll_spell_damage(ability, critical, slot_level)
 	damage = target.modify_incoming_damage(damage, damage_type)
 	target.note_damage_type(damage_type)
 	target.receive_damage.rpc(damage)
@@ -1045,7 +1045,7 @@ func _resolve_spell_attack(ability: AbilityData, target: Creature) -> void:
 
 
 ## Auto-hit spells such as Magic Missile.
-func _resolve_auto_damage(ability: AbilityData, target: Creature) -> void:
+func _resolve_auto_damage(ability: AbilityData, target: Creature, slot_level: int = -1) -> void:
 	if target == null:
 		_notify_attacker("Нужна цель заклинания.", false)
 		return
@@ -1053,7 +1053,7 @@ func _resolve_auto_damage(ability: AbilityData, target: Creature) -> void:
 		break_invisibility()
 	var damage_type := _spell_damage_type(ability)
 	play_projectile.rpc(global_position, target.global_position, damage_type)
-	var damage := _roll_spell_damage(ability, false)
+	var damage := _roll_spell_damage(ability, false, slot_level)
 	damage = target.modify_incoming_damage(damage, damage_type)
 	target.note_damage_type(damage_type)
 	target.receive_damage.rpc(damage)
@@ -1062,11 +1062,14 @@ func _resolve_auto_damage(ability: AbilityData, target: Creature) -> void:
 	], true)
 
 
-func _roll_spell_damage(ability: AbilityData, critical: bool) -> int:
+func _roll_spell_damage(ability: AbilityData, critical: bool, slot_level: int = -1) -> int:
 	var total := ability.spell_flat_damage
 	if ability.add_spell_modifier:
 		total += ability_modifier_for(ability.spell_ability)
-	var rolls := ability.spell_dice_count * (2 if critical else 1)
+	var base_slot := maxi(1, ability.spell_slot_level)
+	var used_slot := slot_level if slot_level > 0 else base_slot
+	var upcast := maxi(0, used_slot - base_slot) * ability.spell_upcast_dice
+	var rolls := (ability.spell_dice_count + upcast) * (2 if critical else 1)
 	for _index in rolls:
 		total += _rng.randi_range(1, maxi(1, ability.spell_dice_faces))
 	return maxi(1, total)

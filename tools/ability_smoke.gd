@@ -144,12 +144,14 @@ func _ready() -> void:
 	# A level-2 cleric gets Divine Spark with two Channel Divinity charges.
 	var cleric := _spawn_player(_cleric_payload(), 5)
 	await get_tree().process_frame
-	if cleric.abilities.granted().size() != 2:
-		_fail("cleric should have two Channel Divinity options, got %d" % cleric.abilities.granted().size())
+	if cleric.abilities.granted().size() != 3:
+		_fail("cleric should have two Channel Divinity options and Guiding Bolt, got %d" % cleric.abilities.granted().size())
 	elif cleric.abilities.granted()[0].id != &"divine_spark":
 		_fail("cleric first ability is %s" % cleric.abilities.granted()[0].id)
 	elif cleric.abilities.granted()[1].id != &"turn_undead":
 		_fail("cleric second ability is %s" % cleric.abilities.granted()[1].id)
+	elif cleric.abilities.granted()[2].id != &"guiding_bolt":
+		_fail("cleric third ability is %s" % cleric.abilities.granted()[2].id)
 	if cleric.abilities.uses_left(&"divine_spark") != 2:
 		_fail("cleric should start with two Channel Divinity charges")
 	var spark_ability := cleric.abilities.granted()[0]
