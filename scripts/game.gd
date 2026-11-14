@@ -11,6 +11,12 @@ const CAMERA_FOLLOW_SPEED := 8.0
 ## Long rest is only available inside this camp circle.
 const CAMP_POSITION := Vector3(-14.0, 0.0, 0.0)
 const CAMP_RADIUS := 3.5
+const MASTER_CAMERA_SPEED := 18.0
+const MASTER_CAMERA_MIN_HEIGHT := 6.0
+const MASTER_CAMERA_MAX_HEIGHT := 70.0
+
+var master_mode: bool = false
+var master_camera: Camera3D = null
 
 @onready var spawner: MultiplayerSpawner = $MultiplayerSpawner
 @onready var players_root: Node3D = $Players
@@ -24,6 +30,7 @@ const CAMP_RADIUS := 3.5
 @onready var combat_manager: CombatManager = $CombatManager
 @onready var summon_service: SummonService = $SummonService
 @onready var world_master: WorldMasterService = $WorldMasterService
+@onready var master_panel: MasterPanel = $MasterPanel
 @onready var inventory_panel: InventoryPanel = $InventoryPanel
 @onready var level_up_panel: LevelUpPanel = $LevelUpPanel
 @onready var inventory_button: Button = $HUD/TopRightMenu/InventoryButton
@@ -49,6 +56,8 @@ func _ready() -> void:
 	spawner.spawn_function = _spawn_player_node
 	# Fixed Hades-style angle: ~58 degrees down, no yaw.
 	arena_camera.rotation_degrees = Vector3(-58.0, 0.0, 0.0)
+	_ensure_master_camera()
+	master_panel.bind(self)
 	NetworkManager.players_updated.connect(_on_players_updated)
 	NetworkManager.disconnected.connect(_on_network_disconnected)
 	inventory_panel.toggled.connect(_on_inventory_toggled)
@@ -68,6 +77,9 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if master_mode:
+		_process_master_camera(delta)
+		return
 	if not is_instance_valid(_local_player):
 		_local_player = _find_local_player()
 	if _local_player == null:
@@ -96,6 +108,115 @@ func _find_local_player() -> PlayerCharacter:
 		if child is PlayerCharacter and child.is_multiplayer_authority():
 			return child
 	return null
+
+
+# --- master mode ------------------------------------------------------------
+
+## Only the host (or a local/offline run) may become the master.
+func _can_be_master() -> bool:
+	return not NetworkManager.is_online() or NetworkManager.is_host()
+
+
+func is_master_mode() -> bool:
+	return master_mode
+
+
+## Toggles the invisible-director camera and the master overlay.
+func set_master_mode(enabled: bool) -> bool:
+	if enabled and not _can_be_master():
+		return false
+	master_mode = enabled
+	_ensure_master_camera()
+	if master_camera != null:
+		master_camera.current = enabled
+	if not enabled and arena_camera != null:
+		arena_camera.current = true
+
+	if _local_player == null or not is_instance_valid(_local_player):
+		_local_player = _find_local_player()
+	if is_instance_valid(_local_player):
+		_local_player.control_locked = enabled
+		if enabled:
+			master_camera.global_position = _local_player.global_position + Vector3(0.0, 24.0, 14.0)
+
+	if master_panel != null:
+		if enabled:
+			master_panel.open()
+		else:
+			master_panel.close()
+	return true
+
+
+func _ensure_master_camera() -> void:
+	if master_camera != null and is_instance_valid(master_camera):
+		return
+	master_camera = Camera3D.new()
+	master_camera.name = "MasterCamera"
+	master_camera.fov = 55.0
+	master_camera.far = 400.0
+	master_camera.rotation_degrees = Vector3(-62.0, 0.0, 0.0)
+	add_child(master_camera)
+	master_camera.global_position = Vector3(0.0, 24.0, 14.0)
+	master_camera.current = false
+
+
+func _process_master_camera(delta: float) -> void:
+	if master_camera == null:
+		return
+	var direction := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	var speed := MASTER_CAMERA_SPEED
+	if Input.is_key_pressed(KEY_SHIFT):
+		speed *= 2.0
+	var position := master_camera.global_position
+	position.x += direction.x * speed * delta
+	position.z += direction.y * speed * delta
+	if Input.is_key_pressed(KEY_Q):
+		position.y -= speed * delta
+	if Input.is_key_pressed(KEY_E):
+		position.y += speed * delta
+	position.y = clampf(position.y, MASTER_CAMERA_MIN_HEIGHT, MASTER_CAMERA_MAX_HEIGHT)
+	master_camera.global_position = position
+
+
+func _active_camera() -> Camera3D:
+	if master_mode and master_camera != null:
+		return master_camera
+	return arena_camera
+
+
+## Point under the master camera's screen centre, used for spawn and teleport.
+func master_target_point() -> Vector3:
+	_ensure_master_camera()
+	var viewport_size := get_viewport().get_visible_rect().size
+	var centre := viewport_size * 0.5
+	var from := master_camera.project_ray_origin(centre)
+	var to := from + master_camera.project_ray_normal(centre) * 300.0
+	var query := PhysicsRayQueryParameters3D.create(from, to, 1)
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	if not hit.is_empty():
+		var point: Vector3 = hit.get("position", Vector3.ZERO)
+		return point + Vector3(0.0, 0.1, 0.0)
+	var fallback := master_camera.global_position
+	return Vector3(fallback.x, 0.1, fallback.z + 6.0)
+
+
+## Host-only: spawns a monster from the catalog at the camera centre.
+func master_spawn(monster_id: String) -> Dictionary:
+	if not master_mode:
+		return {"ok": false, "text": "Сначала включите режим мастера (M)."}
+	var result := world_master.spawn_creature(monster_id, master_target_point())
+	if bool(result.get("ok", false)):
+		var creature: Variant = result.get("creature")
+		if creature is Creature and master_panel != null:
+			master_panel.select_creature(creature)
+	return result
+
+
+func master_select_at(screen_position: Vector2) -> Creature:
+	var creature := _pick_creature_at(screen_position)
+	if creature != null and master_panel != null:
+		master_panel.select_creature(creature)
+	return creature
 
 
 func is_in_camp(position: Vector3) -> bool:
@@ -207,6 +328,9 @@ func _on_level_up_button_pressed() -> void:
 
 ## Esc priority: close the open interface window before opening the pause menu.
 func try_close_top_ui() -> bool:
+	if master_mode:
+		set_master_mode(false)
+		return true
 	if level_up_panel.visible:
 		level_up_panel.close()
 		return true
@@ -254,6 +378,19 @@ func _update_interaction_prompt() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("master_mode") and _can_be_master():
+		set_master_mode(not master_mode)
+		get_viewport().set_input_as_handled()
+		return
+
+	if master_mode:
+		if event is InputEventMouseButton and event.pressed \
+				and event.button_index == MOUSE_BUTTON_LEFT:
+			if master_select_at(event.position) != null:
+				get_viewport().set_input_as_handled()
+			return
+		return
+
 	if event is InputEventMouseButton and event.pressed \
 			and event.button_index == MOUSE_BUTTON_LEFT:
 		if _try_combat_click(event.position):
@@ -300,11 +437,12 @@ func _try_combat_click(screen_position: Vector2) -> bool:
 
 
 func _pick_creature_at(screen_position: Vector2) -> Creature:
-	var from := arena_camera.project_ray_origin(screen_position)
-	var to := from + arena_camera.project_ray_normal(screen_position) * 100.0
+	var camera := _active_camera()
+	var from := camera.project_ray_origin(screen_position)
+	var to := from + camera.project_ray_normal(screen_position) * 100.0
 	var query := PhysicsRayQueryParameters3D.create(from, to, 2 | 4)
 	query.collide_with_areas = false
-	var hit := arena_camera.get_world_3d().direct_space_state.intersect_ray(query)
+	var hit := camera.get_world_3d().direct_space_state.intersect_ray(query)
 	if hit.is_empty():
 		return null
 	var collider: Variant = hit.get("collider")

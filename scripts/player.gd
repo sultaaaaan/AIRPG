@@ -99,6 +99,9 @@ var _death_save_timer: float = 0.0
 var _stable_timer: float = 0.0
 ## Set by the inventory panel; while open, the attack key is ignored.
 var inventory_open: bool = false
+## Set by the master-mode camera: the local hero stands still while the host
+## directs the world.
+var control_locked: bool = false
 
 var _last_attack_ms: int = -ATTACK_COOLDOWN_MS
 var _rng := RandomNumberGenerator.new()
@@ -361,7 +364,7 @@ func _physics_process(delta: float) -> void:
 		velocity = Vector3.ZERO
 		return
 
-	var can_move := can_move_in_combat()
+	var can_move := can_move_in_combat() and not control_locked
 	var flying := is_flying()
 	var was_on_floor := is_on_floor()
 	var water := water_volume_at(global_position)
@@ -503,7 +506,7 @@ func _update_darkvision_light() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not _is_authority() or not is_alive or inventory_open \
+	if not _is_authority() or not is_alive or inventory_open or control_locked \
 			or is_dying() or is_stable():
 		return
 	# Turn-based combat uses action selection + LMB targeting; ignore F/1-4.

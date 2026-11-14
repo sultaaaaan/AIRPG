@@ -117,6 +117,11 @@
 
 ### Этап C. Режим мастера: панели и камера
 
+**Статус: закрыт 2026-11-14.** Реализация: `scripts/ui/master_panel.gd`,
+`Game.set_master_mode()`, `MasterCamera`, `PlayerCharacter.control_locked`;
+smoke: `tools/MasterUiSmoke.tscn`; решения:
+`docs/decisions/2026-11-14-master-mode-ui.md`.
+
 Цель: вести игру мышью, а не командами.
 
 - Свободная камера мастера (отдельный `Camera3D`, переключение роли).
