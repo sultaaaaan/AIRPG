@@ -431,6 +431,16 @@ func damage_bonus() -> int:
 	return total
 
 
+## Extra attack rolls from active buffs (Bardic Inspiration).
+func attack_bonus() -> int:
+	var total := 0
+	for ability_id in _buffs.keys():
+		var ability := find(StringName(ability_id))
+		if ability != null:
+			total += ability.attack_bonus
+	return total
+
+
 func has_damage_resistance() -> bool:
 	for ability_id in _buffs.keys():
 		var ability := find(StringName(ability_id))

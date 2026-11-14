@@ -13,14 +13,16 @@ extends PanelContainer
 ## asks PlayerCharacter to send the intent.
 
 const COLUMNS: int = 8
-const ROWS: int = 2
+const ROWS: int = 3
 const SLOT_COUNT: int = COLUMNS * ROWS
 const SLOT_ATTACK: int = 0
 const SLOT_ABILITY_START: int = 1
-const SLOT_ABILITY_END: int = 5
+const SLOT_ABILITY_ROW1_END: int = 5
 const SLOT_CANCEL: int = 6
 const SLOT_END_TURN: int = 7
-const MAX_ABILITIES: int = SLOT_ABILITY_END - SLOT_ABILITY_START + 1
+const SLOT_ABILITY_ROW2_START: int = 8
+## 5 ability slots in the first row plus the 16 slots of rows two and three.
+const MAX_ABILITIES: int = 21
 const REFRESH_INTERVAL: float = 0.1
 
 @onready var grid: GridContainer = $Grid
@@ -72,15 +74,31 @@ func _disconnect_player() -> void:
 	_player = null
 
 
-## Spells live in the spell panel; the action grid keeps class features only.
+## Spells and class features share the action grid; the spell panel adds
+## preparation and slot selection on top of the same actions.
 func _visible_abilities() -> Array[AbilityData]:
 	var out: Array[AbilityData] = []
 	if _player == null or not is_instance_valid(_player):
 		return out
 	for ability in _player.abilities.granted():
-		if ability != null and not ability.is_spell:
+		if ability != null:
 			out.append(ability)
 	return out
+
+
+## Grid slot index for ability number `index`, or -1 for non-ability slots.
+func _ability_index_for_slot(slot: int) -> int:
+	if slot >= SLOT_ABILITY_START and slot <= SLOT_ABILITY_ROW1_END:
+		return slot - SLOT_ABILITY_START
+	if slot >= SLOT_ABILITY_ROW2_START and slot < SLOT_COUNT:
+		return (SLOT_ABILITY_ROW1_END - SLOT_ABILITY_START + 1) + (slot - SLOT_ABILITY_ROW2_START)
+	return -1
+
+
+func _slot_for_ability(index: int) -> int:
+	if index < SLOT_ABILITY_ROW1_END - SLOT_ABILITY_START + 1:
+		return SLOT_ABILITY_START + index
+	return SLOT_ABILITY_ROW2_START + (index - (SLOT_ABILITY_ROW1_END - SLOT_ABILITY_START + 1))
 
 
 func _rebuild() -> void:
@@ -106,8 +124,8 @@ func _rebuild() -> void:
 			button.text = "АТАКА"
 			button.tooltip_text = "Обычная атака оружием. Выберите цель кликом."
 			button.pressed.connect(_on_attack_pressed)
-		elif index >= SLOT_ABILITY_START and index <= SLOT_ABILITY_END:
-			var ability_index := index - SLOT_ABILITY_START
+		elif _ability_index_for_slot(index) >= 0:
+			var ability_index := _ability_index_for_slot(index)
 			if ability_index < abilities.size():
 				var ability := abilities[ability_index]
 				button.tooltip_text = "%s\n%s" % [ability.display_name, ability.description]
@@ -162,6 +180,11 @@ func _on_ability_pressed(ability_id: StringName) -> void:
 	var ability := _player.abilities.find(ability_id)
 	if ability == null:
 		return
+	if ability.is_spell and not _player.is_spell_prepared(ability.id):
+		return
+	if ability.is_spell and ability.spell_area_shape != SpellDefinition.AreaShape.NONE:
+		_player.begin_spell_targeting(ability.id, 0, true)
+		return
 	if _player.in_combat:
 		if ability.requires_target:
 			_player.select_action(ability_id)
@@ -189,7 +212,7 @@ func _refresh() -> void:
 
 	for ability_index in mini(abilities.size(), MAX_ABILITIES):
 		var ability := abilities[ability_index]
-		var button := _buttons[SLOT_ABILITY_START + ability_index]
+		var button := _buttons[_slot_for_ability(ability_index)]
 		var uses := _player.abilities.uses_left(ability.id)
 		var capacity := _player.abilities.uses_capacity(ability.id)
 		var cooldown := _player.abilities.cooldown_left(ability.id)
@@ -197,9 +220,12 @@ func _refresh() -> void:
 		var extra := _player.abilities.extra_attacks_left()
 		var smite_active := _player.abilities.has_smite()
 		var selected := fighting and _player.selected_action == ability.id
+		var prepared := not ability.is_spell or _player.is_spell_prepared(ability.id)
 
 		var status := ""
-		if selected:
+		if not prepared:
+			status = "не подготовлено"
+		elif selected:
 			status = "ВЫБРАНО" if not ability.requires_target else "ВЫБРАНО · цель"
 		elif extra > 0:
 			status = "доп. атака %.0f" % _player.abilities.extra_attack_time_left()
@@ -232,6 +258,7 @@ func _refresh() -> void:
 		]
 		button.disabled = (
 			not _player.is_alive
+			or not prepared
 			or uses <= 0
 			or cooldown > 0.0
 			or combat_blocked

@@ -1345,6 +1345,8 @@ func _apply_ability_result(ability: AbilityData, result: Dictionary, target: Cre
 				heal(healed)
 			_notify_attacker("«%s»: восстановлено %d HP." % [ability.display_name, healed], true)
 		AbilityData.EffectKind.SELF_BUFF:
+			if ability.self_haste:
+				apply_haste(ability.duration)
 			_notify_attacker("«%s»: активно %.0f с." % [
 				ability.display_name, float(result.get("duration", 0.0)),
 			], true)
@@ -1375,6 +1377,14 @@ func _apply_ability_result(ability: AbilityData, result: Dictionary, target: Cre
 			_resolve_spell_condition(ability, target, int(result.get("slot_level", ability.spell_slot_level)))
 		AbilityData.EffectKind.SPELL_UTILITY:
 			_resolve_spell_utility(ability)
+		AbilityData.EffectKind.WILD_SHAPE:
+			var profile := TransformationCatalog.find(ability.transform_id)
+			if profile != null:
+				var transformed := TransformationService.apply(self, profile, ability.duration)
+				_notify_attacker(
+					str(transformed.get("text", "")),
+					bool(transformed.get("ok", false))
+				)
 
 
 ## Spell attack bonus: proficiency + spellcasting ability modifier + item bonus.
@@ -1383,7 +1393,8 @@ func spell_attack_bonus(ability: AbilityData) -> int:
 		return proficiency_bonus_value
 	return proficiency_bonus_value \
 		+ ability_modifier_for(ability.spell_ability) \
-		+ equipment.total_bonus(&"spell_attack", inventory, _equipment_context())
+		+ equipment.total_bonus(&"spell_attack", inventory, _equipment_context()) \
+		+ abilities.attack_bonus()
 
 
 ## Server-side ranged spell attack. Multi-ray spells (Scorching Ray) roll each
@@ -3357,6 +3368,7 @@ func attack_bonus() -> int:
 	if WeaponTable.is_proficient(weapon, weapon_training):
 		bonus += proficiency_bonus_value
 	bonus += equipment.total_bonus(&"attack", inventory, _equipment_context())
+	bonus += abilities.attack_bonus()
 	bonus += weapon_attack_bonus()
 	var main_uid := equipment.equipped_uid(ItemTypes.Slot.MAIN_HAND)
 	var main_instance := inventory.find_uid(main_uid) if main_uid > 0 else null

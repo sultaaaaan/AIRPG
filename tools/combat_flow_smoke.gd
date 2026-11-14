@@ -56,8 +56,8 @@ func _ready() -> void:
 	await get_tree().process_frame
 	if not game.combat_hud.turn_panel.visible:
 		_fail("CombatHUD should show the turn panel during combat")
-	if game.ability_bar._buttons.size() != 16:
-		_fail("Action grid should have 16 slots, got %d" % game.ability_bar._buttons.size())
+	if game.ability_bar._buttons.size() != 24:
+		_fail("Action grid should have 24 slots, got %d" % game.ability_bar._buttons.size())
 	if not game.ability_bar.has_action_text("АТАКА"):
 		_fail("Action grid is missing Attack")
 	if not game.ability_bar.has_action_text("ЗАВЕРШИТЬ"):

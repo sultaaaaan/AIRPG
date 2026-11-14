@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="TransformationProfile" format=3]
+
+[ext_resource type="Script" path="res://scripts/transformations/transformation_profile.gd" id="1_i6ws7"]
+
+[resource]
+script = ExtResource("1_i6ws7")
+id = &"wild_shape"
+display_name = "Дикий облик"
+polymorph = true
+beast_id = &"wolf"
+can_use_abilities = false

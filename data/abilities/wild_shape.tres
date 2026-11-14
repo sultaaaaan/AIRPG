@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="AbilityData" format=3]
+
+[ext_resource type="Script" path="res://scripts/abilities/ability_data.gd" id="1_ability"]
+
+[resource]
+script = ExtResource("1_ability")
+id = &"wild_shape"
+display_name = "Дикий облик"
+description = "Действием превращаетесь в волка на 1 час. В форме зверя нельзя использовать способности и заклинания. 2 применения."
+class_id = &"druid"
+min_level = 1
+order = 10
+effect_kind = 13
+action_cost = 1
+max_uses = 2
+cooldown = 2.0
+duration = 3600.0
+transform_id = &"wild_shape"

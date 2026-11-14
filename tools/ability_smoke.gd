@@ -38,8 +38,8 @@ func _ready() -> void:
 	bar.bind_player(player)
 	await get_tree().process_frame
 
-	if bar._buttons.size() != 16:
-		_fail("action grid should have 16 slots, got %d" % bar._buttons.size())
+	if bar._buttons.size() != 24:
+		_fail("action grid should have 24 slots, got %d" % bar._buttons.size())
 	if not bar.has_action_text("Второе дыхание"):
 		_fail("action grid is missing Second Wind")
 	if not bar.has_action_text("АТАКА") or not bar.has_action_text("ЗАВЕРШИТЬ"):
@@ -356,6 +356,40 @@ func _ready() -> void:
 		_fail("warlock spell attack bonus is wrong: %d" % warlock.spell_attack_bonus(blast))
 
 
+	# --- abilities for the remaining classes -----------------------------
+	var monk := _spawn_player(_class_payload(&"monk"), 9)
+	var rogue := _spawn_player(_class_payload(&"rogue"), 10)
+	var bard := _spawn_player(_class_payload(&"bard"), 11)
+	var ranger := _spawn_player(_class_payload(&"ranger"), 12)
+	var druid := _spawn_player(_class_payload(&"druid"), 13)
+	await get_tree().process_frame
+
+	_expect(monk.abilities.find(&"flurry_of_blows") != null, true, "monk has Flurry of Blows")
+	_expect(monk.combat_use_ability(&"flurry_of_blows"), true, "Flurry activates")
+	_expect(monk.abilities.extra_attacks_left(), 2, "Flurry grants two attacks")
+	_expect(monk.abilities.find(&"patient_defense") != null, true, "monk has Patient Defense")
+
+	_expect(rogue.abilities.find(&"cunning_action") != null, true, "rogue has Cunning Action")
+	_expect(rogue.combat_use_ability(&"cunning_action"), true, "Cunning Action activates")
+	_expect(rogue.haste_time > 0.0, true, "Cunning Action applies haste")
+
+	_expect(bard.abilities.find(&"bardic_inspiration") != null, true, "bard has Bardic Inspiration")
+	_expect(bard.combat_use_ability(&"bardic_inspiration"), true, "Bardic Inspiration activates")
+	_expect(bard.abilities.attack_bonus(), 2, "Bardic Inspiration adds +2 to attacks")
+
+	_expect(ranger.abilities.find(&"hunters_mark") != null, true, "ranger has Hunter's Mark")
+	_expect(ranger.combat_use_ability(&"hunters_mark"), true, "Hunter's Mark activates")
+	_expect(ranger.abilities.damage_bonus(), 2, "Hunter's Mark adds +2 damage")
+
+	_expect(druid.abilities.find(&"wild_shape") != null, true, "druid has Wild Shape")
+	_expect(druid.combat_use_ability(&"wild_shape"), true, "Wild Shape activates")
+	_expect(druid.is_transformed(), true, "Wild Shape transforms the druid")
+	_expect(druid.transform_beast, &"wolf", "Wild Shape uses the wolf form")
+
+	bar.bind_player(wizard)
+	await get_tree().process_frame
+	_expect(bar.has_action_text("Огненный снаряд"), true, "spells appear in the action grid")
+
 	var game_scene: Node = (load("res://scenes/Game.tscn") as PackedScene).instantiate()
 	add_child(game_scene)
 	await get_tree().process_frame
@@ -394,6 +428,21 @@ func _spawn_player(character: Dictionary, peer_id: int) -> PlayerCharacter:
 	player.character = character
 	add_child(player)
 	return player
+
+
+func _class_payload(class_id: StringName) -> Dictionary:
+	var draft := CharacterDraft.new()
+	draft.character_name = String(class_id).capitalize()
+	draft.class_data = ClassRepository.find(class_id)
+	draft.background = BackgroundRepository.find(&"soldier")
+	draft.species = SpeciesRepository.find(&"human")
+	draft.apply_standard_array({
+		&"strength": 14, &"dexterity": 14, &"constitution": 13,
+		&"intelligence": 10, &"wisdom": 12, &"charisma": 10,
+	})
+	draft.background_targets = [&"strength", &"dexterity", &"constitution"]
+	draft.skill_choices = [&"athletics", &"perception"]
+	return draft.to_payload()
 
 
 func _fighter_payload() -> Dictionary:
@@ -491,6 +540,11 @@ func _cleric_payload() -> Dictionary:
 	draft.chosen_languages = [&"elvish"]
 	draft.select_option(&"divine_order", &"protector")
 	return draft.to_payload()
+
+
+func _expect(actual: Variant, expected: Variant, label: String) -> void:
+	if actual != expected:
+		_fail("%s (expected %s, got %s)" % [label, expected, actual])
 
 
 func _fail(message: String) -> void:

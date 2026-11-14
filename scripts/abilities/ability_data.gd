@@ -39,6 +39,8 @@ enum EffectKind {
 	SPELL_CONDITION,
 	## Spell with a non-damage effect (Guidance, utility).
 	SPELL_UTILITY,
+	## Druid Wild Shape: applies a TransformationProfile.
+	WILD_SHAPE,
 }
 
 ## Stable machine id, e.g. &"second_wind". Never localise this.
@@ -87,6 +89,10 @@ enum EffectKind {
 @export_range(0.0, 600.0, 0.1) var duration: float = 0.0
 ## Extra damage added to melee attacks while the buff is active.
 @export_range(0, 20, 1) var damage_bonus: int = 0
+## Extra attack rolls while the buff is active (Bardic Inspiration stand-in).
+@export_range(0, 20, 1) var attack_bonus: int = 0
+## Applies the haste status for the buff duration (Cunning Action stand-in).
+@export var self_haste: bool = false
 ## Halves incoming weapon damage while the buff is active.
 @export var damage_resistance: bool = false
 
@@ -117,6 +123,10 @@ enum EffectKind {
 @export_group("Abjure Foes")
 ## How long the frightened condition lasts, in seconds.
 @export_range(0.0, 600.0, 0.1) var fear_duration: float = 10.0
+
+@export_group("Wild Shape")
+## TransformationCatalog id applied by a WILD_SHAPE ability.
+@export var transform_id: StringName = &""
 
 @export_group("Ranged spell")
 ## Spellcasting ability used for the spell attack roll or damage modifier.
@@ -179,8 +189,8 @@ func validate() -> PackedStringArray:
 	elif effect_kind == EffectKind.SELF_BUFF:
 		if duration <= 0.0:
 			problems.append("duration must be positive for a buff")
-		if damage_bonus <= 0 and not damage_resistance:
-			problems.append("buff has neither damage_bonus nor damage_resistance")
+		if damage_bonus <= 0 and not damage_resistance and attack_bonus <= 0 and not self_haste:
+			problems.append("buff has no effect")
 	elif effect_kind == EffectKind.SELF_ATTACK_SURGE:
 		if extra_attacks < 1:
 			problems.append("extra_attacks must be at least 1")
@@ -232,4 +242,9 @@ func validate() -> PackedStringArray:
 			damage_type = &"fire" if effect_kind == EffectKind.SPELL_ATTACK else &"force"
 		if damage_type not in MagicProfile.KNOWN_DAMAGE_TYPES:
 			problems.append("spell_damage_type is unknown")
+	elif effect_kind == EffectKind.WILD_SHAPE:
+		if transform_id == &"":
+			problems.append("wild shape has no transform_id")
+		if duration <= 0.0:
+			problems.append("wild shape has no duration")
 	return problems

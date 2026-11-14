@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="AbilityData" format=3]
+
+[ext_resource type="Script" path="res://scripts/abilities/ability_data.gd" id="1_ability"]
+
+[resource]
+script = ExtResource("1_ability")
+id = &"patient_defense"
+display_name = "Оборона монаха"
+description = "Бонусным действием принимаете сосредоточенную стойку: сопротивление входящему урону на 6 секунд (приближение Dodge). 2 применения."
+class_id = &"monk"
+min_level = 1
+order = 20
+effect_kind = 1
+action_cost = 2
+max_uses = 2
+cooldown = 2.0
+duration = 6.0
+damage_resistance = true
