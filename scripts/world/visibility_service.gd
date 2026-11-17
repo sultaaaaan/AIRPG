@@ -108,15 +108,24 @@ func _is_visible(observer: PlayerCharacter, target: Creature) -> bool:
 		return false
 	if _forced_visible.has(key):
 		return true
+	var distance := _flat_distance(observer.global_position, target.global_position)
 	if target.is_invisible():
+		var reveals := observer.has_method("reveals_invisible") \
+			and bool(observer.call("reveals_invisible", distance))
+		if not reveals:
+			return false
+	if distance > _view_range_units(observer):
 		return false
-	if _flat_distance(observer.global_position, target.global_position) > _view_range_units(observer):
-		return false
+	# Ring of X-Ray Vision: walls stop mattering inside its 30 ft radius.
+	if observer.has_method("applies_x_ray") and bool(observer.call("applies_x_ray", distance)):
+		return true
 	return _has_line_of_sight(observer, target)
 
 
 func _view_range_units(observer: PlayerCharacter) -> float:
 	var range_ft := view_range_ft
+	if observer.has_method("vision_range_bonus_ft"):
+		range_ft += int(observer.call("vision_range_bonus_ft"))
 	var cycle := get_tree().get_first_node_in_group("day_night")
 	if cycle != null and cycle.has_method("is_dark") and bool(cycle.is_dark()):
 		var darkvision := 0

@@ -315,6 +315,11 @@ func is_hostile_to(other: Creature) -> bool:
 	return other in combat_enemies or self in other.combat_enemies
 
 
+## Ring of Mind Shielding / Amulet of Proof; players override from equipment.
+func is_divination_blocked() -> bool:
+	return false
+
+
 func add_combat_enemy(other: Creature) -> void:
 	if other == null or other == self:
 		return

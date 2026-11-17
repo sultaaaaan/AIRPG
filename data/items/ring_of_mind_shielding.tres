@@ -8,6 +8,7 @@
 [sub_resource type="Resource" id="Resource_ny0xl"]
 script = ExtResource("2_o7dri")
 requires_attunement = true
+divination_blocked = true
 
 [sub_resource type="Resource" id="Resource_85sf3"]
 script = ExtResource("3_k0djr")
@@ -17,7 +18,7 @@ script = ExtResource("4_rg7i6")
 id = &"ring_of_mind_shielding"
 display_name = "Кольцо защиты разума"
 display_name_en = "Ring of Mind Shielding"
-description = "Защищает разум от чтения мыслей, определения лжи, мировоззрения и типа существа; позволяет скрыть кольцо. Требует настройки. Механика пока не реализована."
+description = "Защищает разум от чтения мыслей, определения лжи, мировоззрения и типа существа; позволяет скрыть кольцо. Требует настройки. Блокирует обнаружение магии на носителе; чтение мыслей и определение лжи не моделируются."
 category = 3
 subcategory = &"ring"
 tags = Array[StringName]([&"magical"])

@@ -313,6 +313,14 @@ func death_save_floor(inventory: Inventory) -> int:
 	return best
 
 
+## Ring of Mind Shielding / Amulet of Proof: divination cannot inspect the owner.
+func divination_blocked(inventory: Inventory) -> bool:
+	for definition in _active_magics(inventory):
+		if definition.magic.divination_blocked:
+			return true
+	return false
+
+
 func has_feather_fall(inventory: Inventory) -> bool:
 	for definition in _active_magics(inventory):
 		if definition.magic.feather_fall:

@@ -47,6 +47,8 @@ const CHEST_LOOT := {
 		[&"immovable_rod", "Неподвижный стержень", 1],
 		[&"wand_of_secrets", "Жезл секретов", 1],
 		[&"rations", "Рационы", 2],
+		[&"lantern_of_revealing", "Фонарь проявления", 1],
+		[&"potion_of_clairvoyance", "Зелье ясновидения", 1],
 	],
 	&"secret_cache": [
 		[&"potion_of_invisibility", "Зелье невидимости", 1],
@@ -54,6 +56,9 @@ const CHEST_LOOT := {
 		[&"sending_stones", "Камни посланий", 1],
 		[&"bead_of_nourishment", "Бусина питания", 1],
 		[&"rations", "Рационы", 2],
+		[&"ring_of_x_ray_vision", "Кольцо рентгеновского зрения", 1],
+		[&"ring_of_mind_shielding", "Кольцо защиты разума", 1],
+		[&"amulet_of_proof_against_detection_and_location", "Амулет защиты от обнаружения", 1],
 	],
 }
 

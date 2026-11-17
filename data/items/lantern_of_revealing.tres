@@ -1,27 +1,38 @@
 [gd_resource type="Resource" script_class="ItemDefinition" format=3]
 
-[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_f7q7v"]
-[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_3tgs6"]
-[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_06xln"]
-[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_vojl8"]
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_3tgs6"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_06xln"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_vojl8"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_oeaox"]
+[ext_resource type="Script" path="res://scripts/items/item_use_profile.gd" id="5_xo5us"]
 
-[sub_resource type="Resource" id="Resource_oeaox"]
-script = ExtResource("2_3tgs6")
+[sub_resource type="Resource" id="Resource_b484c"]
+script = ExtResource("2_06xln")
 
-[sub_resource type="Resource" id="Resource_xo5us"]
-script = ExtResource("3_06xln")
+[sub_resource type="Resource" id="Resource_7wr8f"]
+script = ExtResource("3_vojl8")
+
+[sub_resource type="Resource" id="Resource_3kx3f"]
+script = ExtResource("5_xo5us")
+effects = Array[Dictionary]([{
+"duration": 3600.0,
+"range_ft": 30.0,
+"type": "reveal_invisible"
+}])
+consumes = false
 
 [resource]
-script = ExtResource("4_vojl8")
+script = ExtResource("4_oeaox")
 id = &"lantern_of_revealing"
 display_name = "Фонарь проявления"
 display_name_en = "Lantern of Revealing"
-description = "Горящий фонарь светит 6 часов на пинте масла и делает невидимых существ и предметы видимыми в ярком свете. Настройка не требуется. Механика пока не реализована."
+description = "Горящий фонарь светит 6 часов на пинте масла и делает невидимых существ и предметы видимыми в ярком свете. Настройка не требуется. Действием зажигается на 1 час и проявляет невидимых существ в радиусе 30 футов; масло и яркий свет не моделируются."
 category = 3
 subcategory = &"wondrous"
 tags = Array[StringName]([&"magical"])
 rarity = 1
 weight_lb = 2.0
 value_cp = 40000
-requirements = SubResource("Resource_xo5us")
-magic = SubResource("Resource_oeaox")
+requirements = SubResource("Resource_7wr8f")
+use = SubResource("Resource_3kx3f")
+magic = SubResource("Resource_b484c")

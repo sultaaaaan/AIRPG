@@ -8,6 +8,7 @@
 [sub_resource type="Resource" id="Resource_wm8vl"]
 script = ExtResource("2_6gh15")
 requires_attunement = true
+divination_blocked = true
 
 [sub_resource type="Resource" id="Resource_ejdgr"]
 script = ExtResource("3_qk7a6")
@@ -17,7 +18,7 @@ script = ExtResource("4_op16x")
 id = &"amulet_of_proof_against_detection_and_location"
 display_name = "Амулет защиты от обнаружения и поиска"
 display_name_en = "Amulet of Proof against Detection and Location"
-description = "Защищает от заклинаний прорицания и магического наблюдения, если вы не разрешаете обратное. Требует настройки. Механика пока не реализована."
+description = "Защищает от заклинаний прорицания и магического наблюдения, если вы не разрешаете обратное. Требует настройки. Блокирует обнаружение магии на носителе; поиск местоположения и наблюдение не моделируются."
 category = 3
 subcategory = &"wondrous"
 tags = Array[StringName]([&"magical"])

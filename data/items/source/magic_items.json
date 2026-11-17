@@ -552,7 +552,7 @@
     "id": "ring_of_mind_shielding",
     "name": "Кольцо защиты разума",
     "name_en": "Ring of Mind Shielding",
-    "description": "Защищает разум от чтения мыслей, определения лжи, мировоззрения и типа существа; позволяет скрыть кольцо. Требует настройки. Механика пока не реализована.",
+    "description": "Защищает разум от чтения мыслей, определения лжи, мировоззрения и типа существа; позволяет скрыть кольцо. Требует настройки. Блокирует обнаружение магии на носителе; чтение мыслей и определение лжи не моделируются.",
     "category": "magic_item",
     "subcategory": "ring",
     "tags": ["magical"],
@@ -566,6 +566,7 @@
       "requires_attunement": true,
       "charges_max": 0,
       "recharge": "none",
+      "divination_blocked": true,
       "bonuses": []
     }
   },
@@ -755,7 +756,7 @@
     "id": "ring_of_x_ray_vision",
     "name": "Кольцо рентгеновского зрения",
     "name_en": "Ring of X-Ray Vision",
-    "description": "Действием магии даёт рентгеновское зрение на 30 футов на 1 минуту; повторное использование до длинного отдыха требует спасброска Телосложения СЛ 15. Требует настройки. Механика пока не реализована.",
+    "description": "Действием магии даёт рентгеновское зрение на 30 футов на 1 минуту; повторное использование до длинного отдыха требует спасброска Телосложения СЛ 15. Требует настройки. Рентген видит существ сквозь стены в радиусе 30 футов; спасбросок и истощение после повторного использования не моделируются.",
     "category": "magic_item",
     "subcategory": "ring",
     "tags": ["magical"],
@@ -765,6 +766,14 @@
     "max_stack": 1,
     "equip_slots": ["ring_1", "ring_2"],
     "requirements": { "proficiency": [] },
+    "use": {
+      "action": "action",
+      "target": "self",
+      "effects": [
+        { "type": "x_ray_vision", "duration": 60.0, "range_ft": 30 }
+      ],
+      "consumes": false
+    },
     "magic": {
       "requires_attunement": true,
       "charges_max": 0,
@@ -1362,7 +1371,7 @@
     "id": "amulet_of_proof_against_detection_and_location",
     "name": "Амулет защиты от обнаружения и поиска",
     "name_en": "Amulet of Proof against Detection and Location",
-    "description": "Защищает от заклинаний прорицания и магического наблюдения, если вы не разрешаете обратное. Требует настройки. Механика пока не реализована.",
+    "description": "Защищает от заклинаний прорицания и магического наблюдения, если вы не разрешаете обратное. Требует настройки. Блокирует обнаружение магии на носителе; поиск местоположения и наблюдение не моделируются.",
     "category": "magic_item",
     "subcategory": "wondrous",
     "tags": ["magical"],
@@ -1376,6 +1385,7 @@
       "requires_attunement": true,
       "charges_max": 0,
       "recharge": "none",
+      "divination_blocked": true,
       "bonuses": []
     }
   },
@@ -1530,7 +1540,7 @@
     "id": "lantern_of_revealing",
     "name": "Фонарь проявления",
     "name_en": "Lantern of Revealing",
-    "description": "Горящий фонарь светит 6 часов на пинте масла и делает невидимых существ и предметы видимыми в ярком свете. Настройка не требуется. Механика пока не реализована.",
+    "description": "Горящий фонарь светит 6 часов на пинте масла и делает невидимых существ и предметы видимыми в ярком свете. Настройка не требуется. Действием зажигается на 1 час и проявляет невидимых существ в радиусе 30 футов; масло и яркий свет не моделируются.",
     "category": "magic_item",
     "subcategory": "wondrous",
     "tags": ["magical"],
@@ -1540,6 +1550,14 @@
     "max_stack": 1,
     "equip_slots": [],
     "requirements": { "proficiency": [] },
+    "use": {
+      "action": "action",
+      "target": "self",
+      "effects": [
+        { "type": "reveal_invisible", "duration": 3600.0, "range_ft": 30 }
+      ],
+      "consumes": false
+    },
     "magic": {
       "requires_attunement": false,
       "charges_max": 0,

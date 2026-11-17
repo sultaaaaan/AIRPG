@@ -139,12 +139,9 @@
 
 Отложено:
 
-- `lantern_of_revealing` — нужен общий слой «кто кого видит», а не только
-  личное тёмное зрение;
-- `helm_of_comprehending_languages`, `hat_of_disguise` — нет языков и маскировки;
-- `ring_of_mind_shielding`, `amulet_of_proof_against_detection_and_location` —
-  нет divination/чтения мыслей;
-- `ring_of_x_ray_vision`, `ring_of_telekinesis` — нет соответствующих систем.
+- `helm_of_comprehending_languages`, `hat_of_disguise` — нет языков и маскировки
+  (D9c2);
+- `ring_of_telekinesis` — нет системы телекинеза.
 
 ### D6. Защита и реакции — ✅ частично закрыто
 
@@ -283,6 +280,30 @@
 Проверки D9b: `validate_data` (`_smoke_physical_item_objects`), `D9bSmoke`
 (верёвка, вода, стержень, скрытый тайник), полный набор smoke.
 
+### D9c. Восприятие и защита разума — ✅ частично закрыто
+
+Сделано:
+
+- `ring_of_x_ray_vision` — эффект `x_ray_vision`: 1 минута, существа видны
+  сквозь стены в радиусе 30 футов. Толщина камня, спасбросок Телосложения и
+  истощение не моделируются.
+- `lantern_of_revealing` — эффект `reveal_invisible`: 1 час, невидимые существа
+  в радиусе 30 футов видны носителю. Масло и яркий свет не моделируются.
+- `potion_of_clairvoyance` — эффект `clairvoyance`: обзор +60 футов на 10 минут
+  без концентрации. Сенсор в другом месте не моделируется.
+- `ring_of_mind_shielding`, `amulet_of_proof_against_detection_and_location` —
+  `magic.divination_blocked`: `detect_magic` не видит магию носителя. Чтение
+  мыслей, определение лжи, наблюдение и поиск местоположения не моделируются.
+- Новый слой: `VisibilityService` учитывает рентген, ауру проявления и бонус
+  обзора; `MagicProfile.divination_blocked`, `EquipmentState.divination_blocked`,
+  `Creature.is_divination_blocked`.
+
+Проверки: `validate_data` (`_smoke_perception_items`), `D9cSmoke`
+(стена/рентген, невидимость/фонарь, дальний обзор, кольца и амулет).
+
+Отложено (D9c2): `helm_of_comprehending_languages`, `hat_of_disguise` — нужны
+языки и смена внешности.
+
 ## Правила батча
 
 1. Сначала данные и существующие примитивы; новый код — только если без него
@@ -319,6 +340,9 @@
 
 & 'H:\Godot\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe' `
   --headless --path . res://tools/D9b2Smoke.tscn
+
+& 'H:\Godot\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe' `
+  --headless --path . res://tools/D9cSmoke.tscn
 ```
 
 ## Ссылки

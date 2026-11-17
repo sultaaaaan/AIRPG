@@ -52,6 +52,7 @@ func _initialize() -> void:
 	_smoke_regeneration_and_shield()
 	_smoke_skills_and_death()
 	_smoke_physical_item_objects()
+	_smoke_perception_items()
 	_smoke_transformations()
 	_smoke_rest_controller()
 	_smoke_weight_and_loot()
@@ -2766,6 +2767,67 @@ func _smoke_physical_item_objects() -> void:
 			StringName(str(rations.use.effects[0].get("type", ""))),
 			&"nourish",
 			"rations effect type"
+		)
+
+
+## D9c: perception and divination data.
+func _smoke_perception_items() -> void:
+	var lantern := ItemDatabase.find(&"lantern_of_revealing")
+	if lantern == null or lantern.use == null or lantern.use.effects.is_empty():
+		_fail("D9c: lantern_of_revealing is missing use")
+	else:
+		_expect(
+			StringName(str(lantern.use.effects[0].get("type", ""))),
+			&"reveal_invisible",
+			"lantern effect type"
+		)
+		_expect(int(lantern.use.effects[0].get("range_ft", 0)), 30, "lantern range")
+
+	var xray := ItemDatabase.find(&"ring_of_x_ray_vision")
+	if xray == null or xray.use == null or xray.use.effects.is_empty():
+		_fail("D9c: ring_of_x_ray_vision is missing use")
+	else:
+		_expect(
+			StringName(str(xray.use.effects[0].get("type", ""))),
+			&"x_ray_vision",
+			"x-ray ring effect type"
+		)
+		_expect(bool(xray.magic.requires_attunement), true, "x-ray ring needs attunement")
+
+	var clairvoyance := ItemDatabase.find(&"potion_of_clairvoyance")
+	if clairvoyance == null or clairvoyance.use == null or clairvoyance.use.effects.is_empty():
+		_fail("D9c: potion_of_clairvoyance is missing use")
+	else:
+		_expect(
+			StringName(str(clairvoyance.use.effects[0].get("type", ""))),
+			&"clairvoyance",
+			"clairvoyance potion effect type"
+		)
+		_expect(clairvoyance.use.consumes, true, "clairvoyance potion is consumed")
+
+	for blocked_id in [
+		&"ring_of_mind_shielding",
+		&"amulet_of_proof_against_detection_and_location",
+	]:
+		var blocked := ItemDatabase.find(StringName(str(blocked_id)))
+		if blocked == null or blocked.magic == null:
+			_fail("D9c: %s is missing magic" % blocked_id)
+			continue
+		_expect(blocked.magic.divination_blocked, true, "%s blocks divination" % blocked_id)
+		_expect(
+			blocked.description.contains("Механика пока не реализована"),
+			false,
+			"%s no longer claims to lack mechanics" % blocked_id
+		)
+
+	# D9c2: languages and disguise still have no system behind them.
+	for deferred_id in [&"helm_of_comprehending_languages", &"hat_of_disguise"]:
+		var deferred := ItemDatabase.find(StringName(str(deferred_id)))
+		_expect(deferred != null, true, "D9c2: %s exists" % deferred_id)
+		_expect(
+			deferred != null and deferred.use == null,
+			true,
+			"D9c2: %s has no use yet" % deferred_id
 		)
 
 

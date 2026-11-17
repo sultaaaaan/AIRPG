@@ -86,6 +86,8 @@ const KNOWN_ON_HIT_TRIGGERS := [&"hit", &"crit"]
 ## Periapt of Wound Closure: death saving throws below this value count as it.
 ## 0 means no floor; 10 matches the SRD item.
 @export var death_save_floor: int = 0
+## Ring of Mind Shielding / Amulet of Proof: divination cannot inspect the owner.
+@export var divination_blocked: bool = false
 
 
 func validate() -> PackedStringArray:

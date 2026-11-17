@@ -19,6 +19,9 @@ extends RefCounted
 ##   {"type": "create_water", "size": [3.0, 2.0, 3.0]}
 ##   {"type": "immovable_rod"}
 ##   {"type": "nourish", "days": 1}
+##   {"type": "x_ray_vision", "duration": 60.0, "range_ft": 30}
+##   {"type": "reveal_invisible", "duration": 3600.0, "range_ft": 30}
+##   {"type": "clairvoyance", "duration": 600.0, "bonus_ft": 60}
 ##   {"type": "animated_shield", "duration": 60.0}
 ##   {"type": "clear_condition", "condition": "poisoned"}
 ##   {"type": "spell", "spell": "fear"}
@@ -36,7 +39,8 @@ const KNOWN_EFFECTS := [
 	&"transform", &"resistance", &"status_immunity", &"weapon_bonus",
 	&"jump", &"climb", &"water_breathing", &"detect_enemy",
 	&"detect_magic", &"detect_secret", &"create_water", &"immovable_rod",
-	&"nourish", &"animated_shield", &"clear_condition",
+	&"nourish", &"x_ray_vision", &"reveal_invisible", &"clairvoyance",
+	&"animated_shield", &"clear_condition",
 ]
 
 
@@ -306,6 +310,31 @@ static func apply_effects(
 				var food := maxi(1, int(effect.get("days", 1)))
 				subject.call("add_food_days", food)
 				notes.append("еды в запасе +%d дн." % food)
+			&"x_ray_vision":
+				if subject == null or not subject.has_method("apply_x_ray_vision"):
+					return {"ok": false, "text": "Это существо не может видеть сквозь стены."}
+				var xray_duration := maxf(0.0, float(effect.get("duration", 60.0)))
+				var xray_range := maxi(0, int(effect.get("range_ft", 30)))
+				subject.call("apply_x_ray_vision", xray_duration, xray_range)
+				notes.append("рентгеновское зрение %d фт на %.0f с" % [
+					xray_range, xray_duration,
+				])
+			&"reveal_invisible":
+				if subject == null or not subject.has_method("apply_reveal_invisible"):
+					return {"ok": false, "text": "Это существо не может проявить невидимое."}
+				var reveal_duration := maxf(0.0, float(effect.get("duration", 3600.0)))
+				var reveal_range := maxi(1, int(effect.get("range_ft", 30)))
+				subject.call("apply_reveal_invisible", reveal_duration, reveal_range)
+				notes.append("невидимые видны в %d фт на %.0f с" % [
+					reveal_range, reveal_duration,
+				])
+			&"clairvoyance":
+				if subject == null or not subject.has_method("apply_far_sight"):
+					return {"ok": false, "text": "Это существо не может получить ясновидение."}
+				var sight_duration := maxf(0.0, float(effect.get("duration", 600.0)))
+				var sight_bonus := maxi(0, int(effect.get("bonus_ft", 60)))
+				subject.call("apply_far_sight", sight_duration, sight_bonus)
+				notes.append("обзор +%d фт на %.0f с" % [sight_bonus, sight_duration])
 			&"animated_shield":
 				if subject == null:
 					return {"ok": false, "text": "Нужна цель для щита."}
@@ -453,6 +482,9 @@ static func _magic_sources(observer: Creature, range_units: float) -> Array:
 	for node in tree.get_nodes_in_group("creatures"):
 		var other := node as Creature
 		if other == null or other == observer or not other.is_alive:
+			continue
+		# Mind shielding / proof against detection hides the carrier's magic.
+		if other.is_divination_blocked():
 			continue
 		if _flat_distance(observer, other) > range_units:
 			continue

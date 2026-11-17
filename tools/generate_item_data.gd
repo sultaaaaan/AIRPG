@@ -267,6 +267,7 @@ func _magic(value: Dictionary, item_id: StringName) -> MagicProfile:
 	out.skill_bonuses = _skill_bonuses(value.get("skill_bonuses", {}))
 	out.skill_advantages = _string_name_array(value.get("skill_advantages", []))
 	out.death_save_floor = clampi(int(value.get("death_save_floor", 0)), 0, 20)
+	out.divination_blocked = bool(value.get("divination_blocked", false))
 
 	var bonuses: Array[BonusEntry] = []
 	for raw in value.get("bonuses", []):

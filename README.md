@@ -8,7 +8,7 @@
 где живой мастер ведёт сессию для группы до четырёх игроков: управляет миром,
 спавнит существ, вселяется в NPC и начинает бой. Сейчас отработаны механики
 героя, предметов и боя; мастер мира, монстры, заклинания, сохранения и
-энкаунтеры уже есть. Дальше — оставшиеся data-only предметы (D9c, D10);
+энкаунтеры уже есть. Дальше — оставшиеся data-only предметы (D9c2, D10);
 мобильный этап вычеркнут из текущего плана. Замысел и порядок этапов:
 `docs/decisions/2026-11-14-project-vision.md` и
 `docs/plans/2026-11-14-vision-roadmap.md`. `Game.tscn` — тестовая
@@ -558,6 +558,12 @@ godot --headless --path . res://tools/DialogueSmoke.tscn
   отдых тратит день и без еды запрещён. Камни посланий отправляют текст всем
   игрокам раз в день до рассвета; парность камней и ответ не моделируются.
   Дни провизии сохраняются в сейве сессии, история сообщений — нет.
+- Восприятие и разум (D9c): Ring of X-Ray Vision на минуту показывает существ
+  сквозь стены в 30 футах; Lantern of Revealing на час проявляет невидимых в
+  30 футах; Potion of Clairvoyance на 10 минут расширяет обзор на 60 футов.
+  Ring of Mind Shielding и Amulet of Proof скрывают магию носителя от
+  обнаружения. Толщина стен, масло фонаря, чтение мыслей и поиск
+  местоположения не моделируются.
 - Защита: Adamantine Chain Mail отменяет критические попадания, Armor of
   Resistance даёт сопротивление огню, Armor of Vulnerability — сопротивление
   рубящему и уязвимость к дробящему/колющему (уязвимость удваивает урон,
@@ -730,7 +736,7 @@ godot --headless --path . res://tools/DialogueSmoke.tscn
 | `scripts/creatures/monster_creature.gd` | Generic-монстр: статблок, AI, атаки, сопротивления, синхронизация |
 | `scripts/creatures/ai_profile.gd` | Профили поведения: melee, pack, ranged, coward |
 | `scripts/session/session_save_service.gd` | Снимок сессии: персонажи, мир, предметы, сундуки, заметки |
-| `scripts/world/visibility_service.gd` | Туман войны: дистанция, линия взгляда, невидимость, укрытие |
+| `scripts/world/visibility_service.gd` | Туман войны: дистанция, линия взгляда, невидимость, укрытие, рентген и аура проявления |
 | `scripts/encounters/*.gd`, `data/encounters/*.tres` | Энкаунтеры: данные, каталог, триггеры, старт/сброс |
 | `scripts/dialogues/*.gd`, `data/dialogues/*.tres` | Диалоги: узлы, варианты, проверки, эффекты |
 | `scripts/ui/dialogue_panel.gd`, `scenes/DialogueNpc.tscn` | Панель диалога и NPC с `dialogue_id` |
@@ -904,6 +910,9 @@ godot --headless --path . res://tools/D9bSmoke.tscn
 
 # D9b2: дни провизии, запрет длинного отдыха без еды и камни посланий
 godot --headless --path . res://tools/D9b2Smoke.tscn
+
+# D9c: рентген, фонарь проявления, ясновидение и защита от прорицания
+godot --headless --path . res://tools/D9cSmoke.tscn
 
 # Превращения: газообразная форма, запреты, полёт и снятие
 godot --headless --path . res://tools/TransformationSmoke.tscn

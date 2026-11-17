@@ -1,9 +1,9 @@
 # Handoff — новая сессия (2026-11-14)
 
-Точка входа для следующей сессии. HEAD после D9b2: **`d773fba`** + коммит
-D9b2. В SRD-манифесте **446 предметов / 428 covered / 0 pending**. Механизация
-data-only предметов: **27 осталось** (D9a, D9b и D9b2 закрыты). Дальний бой R1
-закрыт: оружие, боеприпасы и три дальнобойных заклинания.
+Точка входа для следующей сессии. HEAD после D9c: **`388a908`** + коммит
+D9c. В SRD-манифесте **446 предметов / 428 covered / 0 pending**. Механизация
+data-only предметов: **22 осталось** (D9a, D9b, D9b2 и D9c закрыты). Дальний
+бой R1 закрыт: оружие, боеприпасы и три дальнобойных заклинания.
 
 **M1 (мастер мира) закрыт 2026-11-14.** Этапы B (52 монстра, CR 0–5), C
 (режим мастера), D (23 заклинания 0–3 круга, заклинания монстров),
@@ -12,11 +12,12 @@ E (сохранение сессии), F (туман войны) и G (энка�
 открываются выборами при повышении уровня, подготовка удалена.
 
 Этап H (mobile / touch) **вычеркнут из текущего плана** — к нему не
-возвращаемся, пока не будет отдельного решения. **D9b и D9b2 закрыты
+возвращаемся, пока не будет отдельного решения. **D9b, D9b2 и D9c закрыты
 2026-11-17**: верёвка, графин, стержень, жезл секретов, бусы пропитания,
-рационы и камни посланий механизированы. Следующая работа — **D9c**
-(восприятие, языки и разум), затем D10; один батч — один коммит, не смешивать
-с мастером и монстрами.
+рационы, камни посланий, рентген, фонарь проявления, ясновидение и защита
+разума механизированы. Следующая работа — **D9c2** (шлем языков и шляпа
+маскировки), затем D10; один батч — один коммит, не смешивать с мастером и
+монстрами.
 
 ## Быстрый старт
 
@@ -40,7 +41,7 @@ E (сохранение сессии), F (туман войны) и G (энка�
 ```text
 CombatFlowSmoke, TestArenaSmoke, UiSmoke, AbilitySmoke,
 TransformationSmoke, SummonSmoke, FigurineSmoke,
-BagOfBeansSmoke, D9bSmoke, D9b2Smoke, WorldMasterSmoke, MonsterSmoke,
+BagOfBeansSmoke, D9bSmoke, D9b2Smoke, D9cSmoke, WorldMasterSmoke, MonsterSmoke,
 MasterUiSmoke,
 SpellSmoke, SessionSaveSmoke, VisibilitySmoke, EncounterSmoke, DialogueSmoke, profile_io_smoke
 ```
@@ -147,17 +148,20 @@ SpellSmoke, SessionSaveSmoke, VisibilitySmoke, EncounterSmoke, DialogueSmoke, pr
   запрещён (`no_food`). `SendingStonePanel` и `request_sending_message`:
   текст до 280 символов всем игрокам, 1 заряд до рассвета, в бою нельзя.
   `food_days` сохраняется в сейве; история сообщений — нет. `D9b2Smoke`.
+- Восприятие и разум (D9c, 2026-11-17): эффекты `x_ray_vision`,
+  `reveal_invisible`, `clairvoyance`; `VisibilityService` учитывает рентген,
+  ауру проявления и бонус обзора; `MagicProfile.divination_blocked` скрывает
+  магию носителя от `detect_magic`. `D9cSmoke`.
 
-## Осталось 27 data-only предметов
+## Осталось 22 data-only предмета
 
-### Навыки, личность, защита разума (4)
+### Навыки, личность, защита разума (2)
 
-`helm_of_comprehending_languages`, `hat_of_disguise`,
-`amulet_of_proof_against_detection_and_location`, `ring_of_mind_shielding`.
+`helm_of_comprehending_languages`, `hat_of_disguise`.
 
 D9a закрыл `boots_of_elvenkind`, `gloves_of_thievery` и
-`periapt_of_wound_closure`. Остались языки, маскировка и защита от
-divination/чтения мыслей.
+`periapt_of_wound_closure`; D9c закрыл `amulet_of_proof...` и
+`ring_of_mind_shielding`. Остались языки и маскировка (D9c2).
 
 ### Физические объекты, еда и связь — ✅ закрыто (D9b/D9b2)
 
@@ -167,12 +171,12 @@ divination/чтения мыслей.
 `docs/decisions/2026-11-17-physical-item-objects.md` и
 `docs/decisions/2026-11-17-food-and-messages.md`.
 
-### Восприятие и скрытность (3)
+### Восприятие и скрытность — ✅ закрыто (D9c)
 
-`ring_of_x_ray_vision`, `lantern_of_revealing`, `potion_of_clairvoyance`.
-
-Что нужно: «кто кого видит», рентген, развеивание невидимости в свете,
-наблюдение/скраинг.
+`ring_of_x_ray_vision`, `lantern_of_revealing`, `potion_of_clairvoyance`
+механизированы. `ring_of_mind_shielding` и
+`amulet_of_proof_against_detection_and_location` закрывают защиту разума.
+Решения: `docs/decisions/2026-11-17-perception-mind.md`.
 
 ### Реакции и заклинания (1)
 
@@ -202,9 +206,8 @@ divination/чтения мыслей.
 
 1. ~~**H — mobile / touch.**~~ **Вычеркнут**: не делать, пока не будет
    отдельного решения.
-2. **D9c — восприятие, языки и разум.** Рентген, lantern of revealing,
-   clairvoyance, mind shielding/amulet of proof, helm of comprehending
-   languages, hat of disguise.
+2. **D9c2 — языки и маскировка.** `helm_of_comprehending_languages` требует
+   языков и текста на них, `hat_of_disguise` — смены внешности/имени.
 3. **D10 — артефакты.** Ring of Shooting Stars, Elemental Command,
    Spell Storing, Three Wishes, dragon orb, talismans, sphere, deck.
 4. **I — LLM-помощник (опционально).**
@@ -242,6 +245,7 @@ Data-only предметы из списка выше — фоновый бэк�
 | `scripts/world/loot_chest.gd` | сундуки, скрытые тайники (`hidden`/`reveal`) |
 | `tools/d9b_smoke.gd` | smoke D9b: верёвка, вода, стержень, тайник |
 | `tools/d9b2_smoke.gd` | smoke D9b2: еда, длинный отдых, камни посланий |
+| `tools/d9c_smoke.gd` | smoke D9c: рентген, фонарь, ясновидение, защита разума |
 | `scripts/ui/sending_stone_panel.gd` | окно Камней посланий |
 | `scripts/world/day_night_cycle.gd` | солнце/темнота |
 | `scripts/world/skill_challenge.gd` | интерактивная проверка навыка (E) |
@@ -265,6 +269,11 @@ Data-only предметы из списка выше — фоновый бэк�
 - D9b2: голод моделируется только через дни провизии и длинный отдых; у камней
   посланий нет парности, дальности и ответа, а история сообщений не сохраняется.
   В бою камни не работают; текст ограничен 280 символами.
+- D9c: рентген не учитывает толщину стен и не вызывает истощение; фонарь не
+  требует масла и яркого света; ясновидение — это бонус обзора, а не сенсор в
+  другой точке; защита разума блокирует только `detect_magic`, а не чтение
+  мыслей, наблюдение или поиск местоположения; таймеры эффектов не показываются
+  в HUD.
 - Есть только один тип воды и одна гора; вода не имеет течения/глубины.
 - Нет языков, маскировки, голода, чата и divination/чтения мыслей.
 - Спасброски от смерти — прототип: стабилизированный персонаж приходит в себя

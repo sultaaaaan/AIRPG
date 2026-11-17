@@ -1,17 +1,26 @@
 [gd_resource type="Resource" script_class="ItemDefinition" format=3]
 
-[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_ulh3w"]
-[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_3f4to"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_3f4to"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_sxhis"]
+[ext_resource type="Script" path="res://scripts/items/item_use_profile.gd" id="3_kleu7"]
 
-[sub_resource type="Resource" id="Resource_sxhis"]
-script = ExtResource("1_ulh3w")
+[sub_resource type="Resource" id="Resource_uqs1o"]
+script = ExtResource("1_3f4to")
+
+[sub_resource type="Resource" id="Resource_l2ifx"]
+script = ExtResource("3_kleu7")
+effects = Array[Dictionary]([{
+"bonus_ft": 60.0,
+"duration": 600.0,
+"type": "clairvoyance"
+}])
 
 [resource]
-script = ExtResource("2_3f4to")
+script = ExtResource("2_sxhis")
 id = &"potion_of_clairvoyance"
 display_name = "Зелье ясновидения"
 display_name_en = "Potion of Clairvoyance"
-description = "Даёт эффект «Ясновидения» без концентрации. Механика пока не реализована."
+description = "Даёт эффект «Ясновидения» без концентрации. В прототипе на 10 минут расширяет обзор на 60 футов; сенсор в другом месте не моделируется."
 category = 2
 subcategory = &"potion"
 tags = Array[StringName]([&"magical", &"consumable"])
@@ -19,4 +28,5 @@ rarity = 2
 weight_lb = 0.5
 value_cp = 45000
 max_stack = 5
-requirements = SubResource("Resource_sxhis")
+requirements = SubResource("Resource_uqs1o")
+use = SubResource("Resource_l2ifx")

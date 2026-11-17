@@ -94,6 +94,12 @@ var equipment: EquipmentState = EquipmentState.new()
 var rest: RestController = RestController.new()
 ## Days of food the character has eaten ahead. A long rest spends one day.
 var food_days: int = 1
+## D9c timed perception. VisibilityService reads these on the server.
+var x_ray_time: float = 0.0
+var reveal_invisible_time: float = 0.0
+var reveal_invisible_ft: int = 30
+var far_sight_time: float = 0.0
+var far_sight_bonus_ft: int = 0
 var _rest_start_position: Vector3 = Vector3.ZERO
 var _persist_timer: float = 0.0
 var _regen_timer: float = 0.0
@@ -481,6 +487,7 @@ func _process(delta: float) -> void:
 		_tick_persistence(delta)
 		_tick_regeneration(delta)
 		_tick_death_saves(delta)
+		_tick_sight(delta)
 	# Only remote copies interpolate; the authority is driven by physics.
 	if _is_authority() or not _has_remote_target:
 		return
@@ -1881,6 +1888,58 @@ func darkvision_ft() -> int:
 	if base_darkvision_ft > 0:
 		return base_darkvision_ft + bonus
 	return maxi(base_darkvision_ft, bonus)
+
+
+# --- perception from D9c items ---------------------------------------------
+
+## Ring of X-Ray Vision: see creatures through walls within 30 ft.
+func apply_x_ray_vision(duration: float, range_ft: int = 30) -> void:
+	x_ray_time = maxf(x_ray_time, maxf(0.0, duration))
+
+
+func x_ray_active() -> bool:
+	return x_ray_time > 0.0
+
+
+func applies_x_ray(distance_units: float) -> bool:
+	return x_ray_active() and distance_units <= 30.0 * 0.2
+
+
+## Lantern of Revealing: invisible creatures inside the lit radius become visible.
+func apply_reveal_invisible(duration: float, range_ft: int = 30) -> void:
+	reveal_invisible_ft = maxi(1, range_ft)
+	reveal_invisible_time = maxf(reveal_invisible_time, maxf(0.0, duration))
+
+
+func reveals_invisible(distance_units: float) -> bool:
+	return reveal_invisible_time > 0.0 \
+		and distance_units <= float(reveal_invisible_ft) * 0.2
+
+
+## Potion of Clairvoyance: the prototype model is a longer sight radius.
+func apply_far_sight(duration: float, bonus_ft: int = 60) -> void:
+	far_sight_bonus_ft = maxi(far_sight_bonus_ft, maxi(0, bonus_ft))
+	far_sight_time = maxf(far_sight_time, maxf(0.0, duration))
+
+
+func vision_range_bonus_ft() -> int:
+	return far_sight_bonus_ft if far_sight_time > 0.0 else 0
+
+
+## Ring of Mind Shielding / Amulet of Proof: divination skips this creature.
+func is_divination_blocked() -> bool:
+	return equipment.divination_blocked(inventory)
+
+
+func _tick_sight(delta: float) -> void:
+	if x_ray_time > 0.0:
+		x_ray_time = maxf(0.0, x_ray_time - delta)
+	if reveal_invisible_time > 0.0:
+		reveal_invisible_time = maxf(0.0, reveal_invisible_time - delta)
+	if far_sight_time > 0.0:
+		far_sight_time = maxf(0.0, far_sight_time - delta)
+		if far_sight_time <= 0.0:
+			far_sight_bonus_ft = 0
 
 
 func _swim_speed_units() -> float:

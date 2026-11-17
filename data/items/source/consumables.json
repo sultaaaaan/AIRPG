@@ -448,7 +448,7 @@
     "id": "potion_of_clairvoyance",
     "name": "Зелье ясновидения",
     "name_en": "Potion of Clairvoyance",
-    "description": "Даёт эффект «Ясновидения» без концентрации. Механика пока не реализована.",
+    "description": "Даёт эффект «Ясновидения» без концентрации. В прототипе на 10 минут расширяет обзор на 60 футов; сенсор в другом месте не моделируется.",
     "category": "consumable",
     "subcategory": "potion",
     "tags": ["magical", "consumable"],
@@ -456,7 +456,15 @@
     "weight_lb": 0.5,
     "value_cp": 45000,
     "max_stack": 5,
-    "equip_slots": []
+    "equip_slots": [],
+    "use": {
+      "action": "action",
+      "target": "self",
+      "effects": [
+        { "type": "clairvoyance", "duration": 600.0, "bonus_ft": 60 }
+      ],
+      "consumes": true
+    }
   },
   {
     "id": "potion_of_gaseous_form",
