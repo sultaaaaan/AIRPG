@@ -106,13 +106,6 @@ var control_locked: bool = false
 var selected_spell_id: StringName = &""
 var selected_spell_slot: int = 0
 var selected_spell_is_area: bool = false
-## Server-authoritative prepared/known lists. Empty before the first sync on a
-## client; the server fills them from the character's class list.
-var prepared_cantrips: Array[StringName] = []
-var prepared_spells: Array[StringName] = []
-var prepared_ready: bool = false
-
-signal prepared_changed
 
 var _last_attack_ms: int = -ATTACK_COOLDOWN_MS
 var _rng := RandomNumberGenerator.new()
@@ -249,8 +242,6 @@ func _setup_abilities() -> void:
 	for key in ability_scores:
 		modifiers[str(key)] = ability_modifier_for(StringName(str(key)))
 	abilities.setup(AbilityCatalog.for_character(character), level, slots, modifiers)
-	if _is_server_context():
-		_initialize_prepared_spells()
 
 
 ## Client -> server: re-validate and apply a changed character build (level-up).
@@ -270,7 +261,10 @@ func _request_character_update(payload: Dictionary) -> void:
 	var sender := multiplayer.get_remote_sender_id()
 	if sender != 0 and sender != get_multiplayer_authority():
 		return
-	var draft := CharacterDraft.from_payload(payload)
+	var safe_payload := payload.duplicate(true)
+	# Pick budget from legacy migration is server-owned; never trust the client.
+	safe_payload["learning_bonus"] = int(character.get("learning_bonus", 0))
+	var draft := CharacterDraft.from_payload(safe_payload)
 	if draft == null or not draft.validate().is_empty():
 		return
 	var validated := draft.to_payload()
@@ -550,32 +544,9 @@ func request_use_ability(ability_id: StringName, slot_level: int = 0) -> void:
 		request_ability.rpc_id(1, ability_id, slot_level)
 
 
-# --- prepared spells --------------------------------------------------------
-
-func _initialize_prepared_spells() -> void:
-	prepared_cantrips.clear()
-	prepared_spells.clear()
-	var cantrip_limit := SpellCatalog.cantrip_limit(character)
-	var spell_limit := SpellCatalog.spell_limit(character)
-	for spell in SpellCatalog.for_character(character):
-		if spell.is_cantrip():
-			if prepared_cantrips.size() < cantrip_limit:
-				prepared_cantrips.append(spell.id)
-		elif prepared_spells.size() < spell_limit:
-			prepared_spells.append(spell.id)
-	prepared_ready = true
-	_broadcast_prepared_state()
-
-
 # --- session save / load ----------------------------------------------------
 
 func export_session_state() -> Dictionary:
-	var cantrips: Array = []
-	for spell_id in prepared_cantrips:
-		cantrips.append(String(spell_id))
-	var leveled: Array = []
-	for spell_id in prepared_spells:
-		leveled.append(String(spell_id))
 	return {
 		"nickname": nickname,
 		"character": character,
@@ -583,8 +554,6 @@ func export_session_state() -> Dictionary:
 		"hp": current_hp,
 		"inventory": inventory.to_payload(),
 		"equipment": equipment.to_payload(),
-		"prepared_cantrips": cantrips,
-		"prepared_spells": leveled,
 	}
 
 
@@ -631,101 +600,7 @@ func apply_session_state(record: Dictionary) -> bool:
 		velocity = Vector3.ZERO
 		health_changed.emit(current_hp, max_hp)
 		_update_health_label()
-	restore_prepared(
-		record.get("prepared_cantrips", []),
-		record.get("prepared_spells", [])
-	)
 	return true
-
-
-func restore_prepared(cantrip_ids: Variant, spell_ids: Variant) -> void:
-	prepared_cantrips.clear()
-	if cantrip_ids is Array:
-		for spell_id in cantrip_ids:
-			prepared_cantrips.append(StringName(str(spell_id)))
-	prepared_spells.clear()
-	if spell_ids is Array:
-		for spell_id in spell_ids:
-			prepared_spells.append(StringName(str(spell_id)))
-	prepared_ready = true
-	_broadcast_prepared_state()
-
-
-func is_spell_prepared(spell_id: StringName) -> bool:
-	var spell := SpellCatalog.find(spell_id)
-	if spell == null:
-		return true
-	if not prepared_ready:
-		return true
-	if spell.is_cantrip():
-		return prepared_cantrips.has(spell_id)
-	return prepared_spells.has(spell_id)
-
-
-func prepared_limit_for(spell_id: StringName) -> int:
-	var spell := SpellCatalog.find(spell_id)
-	if spell == null:
-		return 0
-	return SpellCatalog.cantrip_limit(character) if spell.is_cantrip() \
-		else SpellCatalog.spell_limit(character)
-
-
-func request_prepare_spell(spell_id: StringName, should_prepare: bool) -> void:
-	if not _is_authority() or not is_alive:
-		return
-	if multiplayer.is_server():
-		_server_prepare_spell(spell_id, should_prepare)
-	else:
-		_request_prepare_spell.rpc_id(1, spell_id, should_prepare)
-
-
-@rpc("any_peer", "reliable")
-func _request_prepare_spell(spell_id: StringName, should_prepare: bool) -> void:
-	if not multiplayer.is_server() or not is_alive:
-		return
-	var sender := multiplayer.get_remote_sender_id()
-	if sender != 0 and sender != get_multiplayer_authority():
-		return
-	_server_prepare_spell(spell_id, should_prepare)
-
-
-func _server_prepare_spell(spell_id: StringName, should_prepare: bool) -> void:
-	var spell := SpellCatalog.find(spell_id)
-	if spell == null:
-		return
-	var class_id := StringName(str(character.get("class", "")))
-	if not spell.classes.has(class_id):
-		_notify_attacker("Это заклинание не из списка класса.", false)
-		return
-	var list := prepared_cantrips if spell.is_cantrip() else prepared_spells
-	if should_prepare:
-		if list.has(spell_id):
-			return
-		if list.size() >= prepared_limit_for(spell_id):
-			_notify_attacker("Лимит подготовленных заклинаний исчерпан.", false)
-			return
-		list.append(spell_id)
-	else:
-		list.erase(spell_id)
-	_broadcast_prepared_state()
-
-
-func _broadcast_prepared_state() -> void:
-	prepared_changed.emit()
-	if multiplayer.has_multiplayer_peer() and not multiplayer.get_peers().is_empty():
-		_prepared_sync.rpc(prepared_cantrips, prepared_spells)
-
-
-@rpc("authority", "call_local", "reliable")
-func _prepared_sync(cantrips: Array, spells: Array) -> void:
-	prepared_cantrips.clear()
-	for spell_id in cantrips:
-		prepared_cantrips.append(StringName(str(spell_id)))
-	prepared_spells.clear()
-	for spell_id in spells:
-		prepared_spells.append(StringName(str(spell_id)))
-	prepared_ready = true
-	prepared_changed.emit()
 
 
 # --- turn-based combat intent ------------------------------------------------
@@ -867,9 +742,6 @@ func combat_cast_area_spell(
 	if ability == null or ability.effect_kind != AbilityData.EffectKind.SPELL_SAVE_DAMAGE \
 			or ability.spell_area_shape == SpellDefinition.AreaShape.NONE:
 		return false
-	if not is_spell_prepared(spell_id):
-		_notify_attacker("Это заклинание не подготовлено.", false)
-		return false
 	var result := abilities.try_activate(spell_id, slot_level)
 	if not bool(result.get("ok", false)):
 		_notify_attacker(_ability_failure_text(String(result.get("reason", ""))), false)
@@ -912,7 +784,9 @@ func execute_selected_action(target: Creature) -> void:
 	elif action == &"attack":
 		request_combat_attack(target)
 	else:
-		request_combat_ability(action, target)
+		# request_spell_cast routes to CombatManager in combat and to the
+		# out-of-combat caster otherwise, so targeted abilities work in both.
+		request_spell_cast(action, target)
 
 
 # --- item use ---------------------------------------------------------------
@@ -1298,9 +1172,6 @@ func combat_use_ability(
 
 	var requested := abilities.find(ability_id)
 	if requested == null:
-		return false
-	if requested.is_spell and not is_spell_prepared(ability_id):
-		_notify_attacker("Это заклинание не подготовлено.", false)
 		return false
 	if requested.effect_kind == AbilityData.EffectKind.TURN_UNDEAD \
 			and _find_turn_targets(requested).is_empty():

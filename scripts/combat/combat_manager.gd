@@ -34,7 +34,10 @@ var time_left: float = 0.0
 var _initiative_by_name: Dictionary = {}
 var _order_entries: Array[Dictionary] = []
 var _join_scan_timer: float = 0.0
-var _ai_running: bool = false
+## turn_serial the current AI task was started for. A new turn has a new serial,
+## so an AI coroutine left over from a previous turn can never block the next
+## enemy's turn (e.g. when two monsters act back to back).
+var _ai_turn_serial: int = -1
 var _last_turn_serial: Dictionary = {}
 var _death_check_pending: bool = false
 
@@ -97,6 +100,7 @@ func start_combat(initiator: Creature, target: Creature = null) -> bool:
 	time_left = 0.0
 	_join_scan_timer = 0.0
 	_last_turn_serial.clear()
+	_ai_turn_serial = -1
 	combat_started.emit()
 	_begin_next_turn()
 	return true
@@ -129,6 +133,7 @@ func end_combat() -> void:
 	time_left = 0.0
 	_initiative_by_name.clear()
 	_last_turn_serial.clear()
+	_ai_turn_serial = -1
 	_publish_state()
 	combat_ended.emit()
 
@@ -419,7 +424,11 @@ func request_ability(
 		attacker.notify_combat("Сейчас не ваш ход.", false)
 		return
 
-	var ability := AbilityCatalog.find(ability_id)
+	# Spells live in the caster's AbilityComponent (adapters built at runtime),
+	# not in the class-ability catalog, so resolve there first.
+	var ability := actor.abilities.find(ability_id)
+	if ability == null:
+		ability = AbilityCatalog.find(ability_id)
 	if ability == null:
 		return
 	var target: Creature = null
@@ -543,19 +552,38 @@ func request_end_turn(attacker_name: String) -> void:
 # --- AI ---------------------------------------------------------------------
 
 func _run_ai_turn(creature: Creature) -> void:
-	if _ai_running:
+	if not active or creature == null or current_creature() != creature:
 		return
-	_ai_running = true
+	# Guard against scheduling the same turn twice. Comparing the serial (not a
+	# plain bool) means the next turn's AI is never blocked by the coroutine of
+	# the turn that just ended.
+	if _ai_turn_serial == turn_serial:
+		return
+	_ai_turn_serial = turn_serial
+	var serial := turn_serial
+
 	await get_tree().create_timer(AI_THINK_DELAY).timeout
-	if not active or current_creature() != creature or not creature.is_alive \
-			or creature.master_controlled:
-		_ai_running = false
+	if not is_instance_valid(creature) or not _can_continue_ai(creature, serial):
 		return
 	await creature.take_combat_turn(self)
 	await get_tree().create_timer(AI_AFTER_ACTION_DELAY).timeout
-	if active and current_creature() == creature and not creature.master_controlled:
-		end_turn(creature)
-	_ai_running = false
+	if not is_instance_valid(creature) or not _can_continue_ai(creature, serial):
+		return
+	_ai_turn_serial = -1
+	end_turn(creature)
+
+
+## True while `creature` still owns the turn that started this AI task.
+func _can_continue_ai(creature: Creature, serial: int) -> bool:
+	if not active or serial != turn_serial or current_creature() != creature:
+		if _ai_turn_serial == serial:
+			_ai_turn_serial = -1
+		return false
+	if not creature.is_alive or creature.master_controlled:
+		if _ai_turn_serial == serial:
+			_ai_turn_serial = -1
+		return false
+	return true
 
 
 ## World master released a possessed creature during its turn: let AI finish it.

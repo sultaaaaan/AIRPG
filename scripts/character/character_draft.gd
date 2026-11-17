@@ -123,6 +123,13 @@ var chosen_languages: Array[StringName] = []
 
 var equipment_mode: EquipmentMode = EquipmentMode.PACK
 
+## Ability and spell ids bought with level-up picks. The starter kit is
+## automatic and is not stored here.
+var learned_abilities: Array[StringName] = []
+var learned_spells: Array[StringName] = []
+## Extra pick budget from legacy migration so old characters keep their kit.
+var learning_bonus: int = 0
+
 
 func _init() -> void:
 	reset_base_scores()
@@ -613,6 +620,160 @@ func subclass_choices() -> Array[ChoiceGroupData]:
 	return out
 
 
+# --- learning abilities and spells -----------------------------------------
+
+## Two picks per level after the first, plus any legacy migration bonus.
+func pick_allowance() -> int:
+	return Learning.pick_allowance(level, learning_bonus)
+
+
+func picks_used() -> int:
+	var used := 0
+	for ability_id in learned_abilities:
+		if ability_id != &"":
+			used += 1
+	for spell_id in learned_spells:
+		if spell_id != &"":
+			used += 1
+	return used
+
+
+func picks_remaining() -> int:
+	return picks_remaining_for(level)
+
+
+func picks_remaining_for(at_level: int) -> int:
+	return maxi(0, Learning.pick_allowance(at_level, learning_bonus) - picks_used())
+
+
+## Starter kit plus every pick the character has already spent.
+func known_ability_ids() -> Array[StringName]:
+	if class_data == null:
+		return []
+	return Learning.known_ability_ids(class_data.id, level, learned_abilities)
+
+
+func known_spell_ids() -> Array[StringName]:
+	if class_data == null:
+		return []
+	return Learning.known_spell_ids(class_data.id, level, learned_spells)
+
+
+## Unlearned options available at `at_level` (defaults to the current level).
+## Rows are plain dictionaries so the UI can mix abilities and spells.
+func learning_options(at_level: int = -1) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if class_data == null:
+		return out
+	var target_level := level if at_level < 0 else at_level
+	var known_abilities := Learning.known_ability_ids(
+		class_data.id, target_level, learned_abilities
+	)
+	for ability in Learning.ability_options(class_data.id, target_level):
+		if ability.id in known_abilities:
+			continue
+		out.append({
+			"kind": &"ability",
+			"id": ability.id,
+			"name": ability.display_name,
+			"detail": "способность · %d ур." % ability.min_level,
+		})
+	var known_spells := Learning.known_spell_ids(
+		class_data.id, target_level, learned_spells
+	)
+	for spell in Learning.spell_options(class_data.id, target_level):
+		if spell.id in known_spells:
+			continue
+		var circle := "заговор" if spell.level == 0 else "%d круг" % spell.level
+		out.append({
+			"kind": &"spell",
+			"id": spell.id,
+			"name": spell.display_name,
+			"detail": circle,
+		})
+	return out
+
+
+func learn_ability(ability_id: StringName, at_level: int = -1) -> bool:
+	if ability_id == &"":
+		return false
+	var target_level := level if at_level < 0 else at_level
+	if class_data == null or picks_remaining_for(target_level) <= 0:
+		return false
+	if ability_id in learned_abilities:
+		return false
+	if ability_id in Learning.known_ability_ids(
+		class_data.id, target_level, learned_abilities
+	):
+		return false
+	for ability in Learning.ability_options(class_data.id, target_level):
+		if ability.id == ability_id:
+			learned_abilities.append(ability_id)
+			return true
+	return false
+
+
+func learn_spell(spell_id: StringName, at_level: int = -1) -> bool:
+	if spell_id == &"":
+		return false
+	var target_level := level if at_level < 0 else at_level
+	if class_data == null or picks_remaining_for(target_level) <= 0:
+		return false
+	if spell_id in learned_spells:
+		return false
+	if spell_id in Learning.known_spell_ids(
+		class_data.id, target_level, learned_spells
+	):
+		return false
+	for spell in Learning.spell_options(class_data.id, target_level):
+		if spell.id == spell_id:
+			learned_spells.append(spell_id)
+			return true
+	return false
+
+
+func learn(kind: StringName, entry_id: StringName, at_level: int = -1) -> bool:
+	if kind == &"ability":
+		return learn_ability(entry_id, at_level)
+	if kind == &"spell":
+		return learn_spell(entry_id, at_level)
+	return false
+
+
+## Called when the class changes. Old picks belong to the old class, so they are
+## dropped. With `grant_legacy` a hero keeps everything the new class could
+## already use, matching the legacy-save migration rule.
+func reset_learning(grant_legacy: bool = false) -> void:
+	learned_abilities.clear()
+	learned_spells.clear()
+	learning_bonus = 0
+	if not grant_legacy or class_data == null:
+		return
+	var legacy := Learning.legacy_picks(class_data.id, level)
+	for ability_id in legacy.get("abilities", []):
+		learned_abilities.append(StringName(str(ability_id)))
+	for spell_id in legacy.get("spells", []):
+		learned_spells.append(StringName(str(spell_id)))
+	learning_bonus = maxi(
+		0, picks_used() - Learning.pick_allowance(level)
+	)
+
+
+func unlearn_ability(ability_id: StringName) -> void:
+	learned_abilities.erase(ability_id)
+
+
+func unlearn_spell(spell_id: StringName) -> void:
+	learned_spells.erase(spell_id)
+
+
+func unlearn(kind: StringName, entry_id: StringName) -> void:
+	if kind == &"ability":
+		unlearn_ability(entry_id)
+	elif kind == &"spell":
+		unlearn_spell(entry_id)
+
+
 # --- choices ----------------------------------------------------------------
 
 func select_option(choice_id: StringName, option_id: StringName) -> void:
@@ -680,6 +841,7 @@ func validate() -> PackedStringArray:
 	if class_data != null:
 		problems.append_array(_validate_class())
 		problems.append_array(_validate_progression())
+		problems.append_array(_validate_learning())
 	if species != null:
 		problems.append_array(_validate_species())
 
@@ -743,6 +905,17 @@ func _validate_progression() -> PackedStringArray:
 		if int(key) > level:
 			problems.append("характеристики: улучшение уровня %s ещё недоступно" % key)
 	return problems
+
+
+## Level-up picks: availability, duplicates and the per-level budget.
+func _validate_learning() -> PackedStringArray:
+	return Learning.validate(
+		class_data.id,
+		level,
+		learned_abilities,
+		learned_spells,
+		learning_bonus
+	)
 
 
 func _validate_asi_level(asi_level: int) -> PackedStringArray:
@@ -835,6 +1008,9 @@ func copy_from(other: CharacterDraft) -> void:
 	chosen_size = other.chosen_size
 	chosen_languages = other.chosen_languages.duplicate()
 	equipment_mode = other.equipment_mode
+	learned_abilities = other.learned_abilities.duplicate()
+	learned_spells = other.learned_spells.duplicate()
+	learning_bonus = other.learning_bonus
 
 
 # --- payload ----------------------------------------------------------------
@@ -872,6 +1048,9 @@ func to_payload() -> Dictionary:
 		"size": String(chosen_size),
 		"languages": _string_array(chosen_languages),
 		"equipment_mode": int(equipment_mode),
+		"learn_abilities": _string_array(learned_abilities),
+		"learn_spells": _string_array(learned_spells),
+		"learning_bonus": learning_bonus,
 		"derived": _derived_payload(),
 	}
 
@@ -930,6 +1109,15 @@ static func from_payload(data: Dictionary) -> CharacterDraft:
 		for key in modes:
 			draft.asi_modes[int(key)] = int(modes[key])
 
+	if Learning.has_learning(data):
+		draft.learned_abilities = _read_string_names(data.get("learn_abilities", []))
+		draft.learned_spells = _read_string_names(data.get("learn_spells", []))
+		draft.learning_bonus = maxi(0, int(data.get("learning_bonus", 0)))
+	elif draft.class_data != null:
+		# Legacy payload: keep everything the hero could already use and grow
+		# the budget by the overflow so the save stays valid.
+		draft.reset_learning(true)
+
 	return draft
 
 
@@ -944,7 +1132,9 @@ static func _read_string_names(value: Variant) -> Array[StringName]:
 	var out: Array[StringName] = []
 	if value is Array:
 		for entry in value:
-			out.append(StringName(str(entry)))
+			var entry_id := StringName(str(entry))
+			if entry_id != &"":
+				out.append(entry_id)
 	return out
 
 

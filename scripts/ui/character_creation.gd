@@ -259,6 +259,11 @@ func _on_class_selected(index: int) -> void:
 		draft.class_data = picked
 		draft.skill_choices.clear()
 		draft.option_choices.clear()
+		draft.subclass = null
+		# Learning picks belong to the class: carrying sorcerer/wizard spells
+		# into another class makes them "недоступно". An existing hero keeps
+		# what the new class could already use, like a migrated save.
+		draft.reset_learning(PlayerProfile.draft != null)
 	_rebuild_page.call_deferred(Page.CLASS)
 	_refresh_sheet()
 	_refresh_footer()

@@ -50,6 +50,10 @@ static func find(ability_id: StringName) -> AbilityData:
 
 
 ## Abilities granted to a validated character payload, in bar order.
+##
+## With the learning fields present only the starter kit plus the picks the
+## player spent are returned. Legacy payloads (old saves, raw test dictionaries)
+## keep the previous "everything up to the level" behaviour.
 static func for_character(character: Dictionary) -> Array[AbilityData]:
 	var out: Array[AbilityData] = []
 	if character.is_empty():
@@ -61,9 +65,20 @@ static func for_character(character: Dictionary) -> Array[AbilityData]:
 		derived_class = str(derived.get("class_id", ""))
 	var class_id := StringName(str(character.get("class", derived_class)))
 	var level := maxi(1, int(character.get("level", 1)))
+	var learning := Learning.has_learning(character)
+	var known_abilities: Array[StringName] = []
+	var known_spells: Array[StringName] = []
+	if learning:
+		known_abilities = Learning.known_ability_ids_from_character(character)
+		known_spells = Learning.known_spell_ids_from_character(character)
 
 	for ability in load_all():
-		if ability.class_id == class_id and ability.min_level <= level:
+		if ability.class_id != class_id:
+			continue
+		if learning:
+			if ability.id in known_abilities:
+				out.append(ability)
+		elif ability.min_level <= level:
 			out.append(ability)
 
 	# Spells ride the same runtime as class features: AbilityComponent already
@@ -73,6 +88,8 @@ static func for_character(character: Dictionary) -> Array[AbilityData]:
 	for ability in out:
 		known[ability.id] = true
 	for spell in SpellCatalog.for_character(character):
+		if learning and spell.id not in known_spells:
+			continue
 		if known.has(spell.id):
 			continue
 		var adapted := SpellAdapter.to_ability(spell, class_id)

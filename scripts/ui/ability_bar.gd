@@ -180,16 +180,15 @@ func _on_ability_pressed(ability_id: StringName) -> void:
 	var ability := _player.abilities.find(ability_id)
 	if ability == null:
 		return
-	if ability.is_spell and not _player.is_spell_prepared(ability.id):
-		return
 	if ability.is_spell and ability.spell_area_shape != SpellDefinition.AreaShape.NONE:
 		_player.begin_spell_targeting(ability.id, 0, true)
 		return
+	# Targeted abilities wait for an LMB target both inside and outside combat.
+	if ability.requires_target:
+		_player.select_action(ability_id)
+		return
 	if _player.in_combat:
-		if ability.requires_target:
-			_player.select_action(ability_id)
-		else:
-			_player.request_combat_ability(ability_id)
+		_player.request_combat_ability(ability_id)
 		return
 	_player.request_use_ability(ability_id)
 
@@ -219,13 +218,10 @@ func _refresh() -> void:
 		var buff := _player.abilities.buff_left(ability.id)
 		var extra := _player.abilities.extra_attacks_left()
 		var smite_active := _player.abilities.has_smite()
-		var selected := fighting and _player.selected_action == ability.id
-		var prepared := not ability.is_spell or _player.is_spell_prepared(ability.id)
+		var selected := _player.selected_action == ability.id
 
 		var status := ""
-		if not prepared:
-			status = "не подготовлено"
-		elif selected:
+		if selected:
 			status = "ВЫБРАНО" if not ability.requires_target else "ВЫБРАНО · цель"
 		elif extra > 0:
 			status = "доп. атака %.0f" % _player.abilities.extra_attack_time_left()
@@ -258,7 +254,6 @@ func _refresh() -> void:
 		]
 		button.disabled = (
 			not _player.is_alive
-			or not prepared
 			or uses <= 0
 			or cooldown > 0.0
 			or combat_blocked

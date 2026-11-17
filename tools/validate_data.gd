@@ -403,6 +403,15 @@ func _smoke_subclass() -> void:
 	if champion.class_id != &"fighter":
 		_fail("subclass: champion belongs to %s" % champion.class_id)
 	draft.subclass = champion
+	# Spend the learning picks so the only open question is the subclass.
+	var legacy := Learning.legacy_picks(draft.class_data.id, draft.level)
+	for ability_id in legacy.get("abilities", []):
+		draft.learned_abilities.append(StringName(str(ability_id)))
+	for spell_id in legacy.get("spells", []):
+		draft.learned_spells.append(StringName(str(spell_id)))
+	draft.learning_bonus = maxi(
+		0, draft.picks_used() - Learning.pick_allowance(draft.level)
+	)
 	for problem in draft.validate():
 		_fail("subclass draft: %s" % problem)
 

@@ -17,6 +17,10 @@ var _player: PlayerCharacter = null
 var _draft: CharacterDraft = null
 ## asi_level -> fixed-slot picks, including empty placeholders.
 var _asi_edit: Dictionary = {}
+## Picks the character already had when the panel opened. Only newer picks can
+## be undone inside this level-up, so a level-up is not a free respec.
+var _learning_baseline_abilities: Array[StringName] = []
+var _learning_baseline_spells: Array[StringName] = []
 
 var _title: Label
 var _subtitle: Label
@@ -42,6 +46,8 @@ func open(player: PlayerCharacter, draft: CharacterDraft) -> void:
 	_player = player
 	_draft = draft
 	_asi_edit.clear()
+	_learning_baseline_abilities = draft.learned_abilities.duplicate()
+	_learning_baseline_spells = draft.learned_spells.duplicate()
 	_problem_label.text = ""
 	visible = true
 	_refresh()
@@ -180,6 +186,7 @@ func _refresh() -> void:
 
 	_add_feature_preview(next_level)
 	_add_subclass_section(next_level)
+	_add_learning_section(next_level)
 	_add_asi_section(next_level)
 
 
@@ -241,6 +248,77 @@ func _add_subclass_section(next_level: int) -> void:
 		choice_picker.item_selected.connect(_on_subclass_choice_selected.bind(group, choice_picker))
 		row.add_child(choice_picker)
 		_content.add_child(row)
+
+
+## Ability/spell picks for the new level. The player must spend every pick that
+## still has an option; validation enforces it on confirm.
+func _add_learning_section(next_level: int) -> void:
+	_content.add_child(_section("Обучение"))
+	if _draft.class_data == null:
+		return
+	var allowance := Learning.pick_allowance(next_level, _draft.learning_bonus)
+	var remaining := _draft.picks_remaining_for(next_level)
+	_content.add_child(_hint(
+		"Выборов осталось: %d из %d. Каждый уровень после 1-го даёт %d выбора на новые способности и заклинания."
+		% [remaining, allowance, Learning.PICKS_PER_LEVEL]
+	))
+
+	var fresh: Array = []
+	for ability_id in _draft.learned_abilities:
+		if ability_id not in _learning_baseline_abilities:
+			fresh.append([&"ability", ability_id])
+	for spell_id in _draft.learned_spells:
+		if spell_id not in _learning_baseline_spells:
+			fresh.append([&"spell", spell_id])
+	if not fresh.is_empty():
+		_content.add_child(_hint("Выбрано на этом уровне:"))
+		for entry in fresh:
+			var row := HBoxContainer.new()
+			row.add_theme_constant_override("separation", 8)
+			var label := Label.new()
+			label.text = _learning_entry_name(entry[0], entry[1])
+			label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			row.add_child(label)
+			var undo := Button.new()
+			undo.text = "Отменить"
+			undo.pressed.connect(_on_unlearn_pressed.bind(entry[0], entry[1]))
+			row.add_child(undo)
+			_content.add_child(row)
+
+	var options := _draft.learning_options(next_level)
+	if options.is_empty():
+		_content.add_child(_hint("Все доступные на этом уровне варианты уже изучены."))
+		return
+	for option in options:
+		var button := Button.new()
+		button.text = "Выучить: %s (%s)" % [option["name"], option["detail"]]
+		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		button.disabled = remaining <= 0
+		button.pressed.connect(_on_learn_pressed.bind(option["kind"], option["id"]))
+		_content.add_child(button)
+
+
+func _learning_entry_name(kind: StringName, entry_id: StringName) -> String:
+	if kind == &"ability":
+		var ability := AbilityCatalog.find(entry_id)
+		return ability.display_name if ability != null else String(entry_id)
+	var spell := SpellCatalog.find(entry_id)
+	return spell.display_name if spell != null else String(entry_id)
+
+
+func _on_learn_pressed(kind: StringName, entry_id: StringName) -> void:
+	var next_level := _draft.level + 1
+	if _draft.learn(kind, entry_id, next_level):
+		_refresh()
+
+
+func _on_unlearn_pressed(kind: StringName, entry_id: StringName) -> void:
+	if kind == &"ability" and entry_id in _learning_baseline_abilities:
+		return
+	if kind == &"spell" and entry_id in _learning_baseline_spells:
+		return
+	_draft.unlearn(kind, entry_id)
+	_refresh()
 
 
 func _add_asi_section(next_level: int) -> void:

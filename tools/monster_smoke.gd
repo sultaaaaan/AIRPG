@@ -111,6 +111,53 @@ func _run() -> void:
 	master.run("endfight")
 	await get_tree().process_frame
 
+	# --- consecutive AI turns -------------------------------------------
+	# Two enemies acting back to back: the AI task of the turn that just ended
+	# must not block the next enemy's turn.
+	master.run("teleport Боец 0 0")
+	var duel_a := game.world_master.spawn_creature(
+		"goblin", Vector3(30.0, 0.05, 0.0)
+	).get("creature") as MonsterCreature
+	var duel_b := game.world_master.spawn_creature(
+		"goblin", Vector3(34.0, 0.05, 0.0)
+	).get("creature") as MonsterCreature
+	if duel_a == null or duel_b == null:
+		_fail("two goblins should spawn for the consecutive-turn test")
+	else:
+		# Monsters are allies by faction; make this pair fight each other and
+		# keep the player out of the order so the two AI turns are adjacent.
+		# High HP keeps either goblin from ending the duel in one hit.
+		duel_a.max_hp = 100
+		duel_a.current_hp = 100
+		duel_b.max_hp = 100
+		duel_b.current_hp = 100
+		duel_a.add_combat_enemy(duel_b)
+		duel_a.initiative_bonus = 50
+		duel_b.initiative_bonus = 40
+		var started: Array = []
+		var finished: Array = []
+		var on_start := func(creature: Creature) -> void: started.append(creature)
+		var on_finish := func(creature: Creature) -> void: finished.append(creature)
+		combat.turn_started.connect(on_start)
+		combat.turn_ended.connect(on_finish)
+		combat.start_combat(duel_a, duel_b)
+		var deadline := Time.get_ticks_msec() + 8000
+		while Time.get_ticks_msec() < deadline:
+			if finished.has(duel_a) and finished.has(duel_b):
+				break
+			await get_tree().process_frame
+		combat.turn_started.disconnect(on_start)
+		combat.turn_ended.disconnect(on_finish)
+		_expect(started.has(duel_a) and started.has(duel_b), true,
+			"both adjacent enemies get a turn")
+		_expect(finished.has(duel_a) and finished.has(duel_b), true,
+			"both adjacent enemies finish their AI turn")
+		if combat.active:
+			combat.end_combat()
+		game.world_master.despawn_creature(duel_a)
+		game.world_master.despawn_creature(duel_b)
+		await get_tree().process_frame
+
 	# --- regeneration and flight (B4) -----------------------------------
 	var troll_result: Dictionary = game.world_master.spawn_creature("troll", Vector3(70.0, 0.05, 0.0))
 	var troll := troll_result.get("creature") as MonsterCreature

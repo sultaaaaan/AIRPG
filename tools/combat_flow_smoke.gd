@@ -584,6 +584,10 @@ func _ready() -> void:
 		_fail("Esc should close the level-up editor first")
 	game.inventory_panel._on_level_up_pressed()
 	await get_tree().process_frame
+	# Spend the new level's learning picks before confirming.
+	var learning_draft: CharacterDraft = game.level_up_panel._draft
+	for option in learning_draft.learning_options(learning_draft.level + 1):
+		game.level_up_panel._on_learn_pressed(option["kind"], option["id"])
 	game.level_up_panel._on_confirm_pressed()
 	await get_tree().process_frame
 	await get_tree().process_frame

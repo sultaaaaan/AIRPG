@@ -1,8 +1,8 @@
 class_name SessionSaveService
 extends Node
-## Server-authoritative session snapshot: characters, inventories, prepared
-## spells, master-spawned creatures, dropped items, static pickups, chests and
-## master notes.
+## Server-authoritative session snapshot: characters (including learned
+## abilities and spells), inventories, master-spawned creatures, dropped items,
+## static pickups, chests and master notes.
 ##
 ## The file is JSON with an explicit version. Loading rebuilds the current scene
 ## instead of changing scenes, so the host can save and continue in the same

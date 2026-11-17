@@ -126,7 +126,7 @@ func _run() -> void:
 	_expect(panel != null, true, "Game.tscn has a spell panel")
 	if panel != null:
 		panel.open()
-		_expect(panel.spell_button_count(), 13, "the wizard sees thirteen class spells at level 3")
+		_expect(panel.spell_button_count(), 13, "the wizard sees thirteen learned spells at level 4")
 		_expect(panel.status_text().contains("Ячейки"), true, "the panel shows the slot strip")
 		panel.select_slot(1)
 		_expect(panel.selected_slot_level(), 1, "the upcast selector keeps the chosen slot")
@@ -176,19 +176,13 @@ func _run() -> void:
 		template.clear()
 		_expect(template.active, false, "the template clears after casting")
 
-	# --- prepared list and attack-count spells (D4) ----------------------
-	_expect(local.is_spell_prepared(&"magic_missile"), true, "Magic Missile is prepared by default")
-	_expect(local.is_spell_prepared(&"invisibility"), false, "Invisibility exceeds the default prepared list")
-	local.request_prepare_spell(&"thunderwave", false)
-	local.request_prepare_spell(&"invisibility", true)
-	_expect(local.is_spell_prepared(&"invisibility"), true, "an emptied slot lets Invisibility be prepared")
+	# --- learned spells and attack-count spells (D4) ---------------------
+	_expect(local.abilities.find(&"invisibility") != null, true, "a picked spell is known")
+	_expect(local.abilities.find(&"fly") == null, true, "an unpicked spell is not known")
 
 	var scorching := local.abilities.find(&"scorching_ray")
 	_expect(scorching != null, true, "the wizard knows Scorching Ray")
 	if scorching != null:
-		local.request_prepare_spell(&"chromatic_orb", false)
-		local.request_prepare_spell(&"scorching_ray", true)
-		_expect(local.is_spell_prepared(&"scorching_ray"), true, "Scorching Ray can be prepared")
 		_expect(scorching.spell_attack_count, 3, "Scorching Ray makes three attacks")
 		var old_ac := dummy.armor_class
 		dummy.armor_class = -100
@@ -214,7 +208,7 @@ func _run() -> void:
 func _wizard_draft() -> CharacterDraft:
 	var draft := CharacterDraft.new()
 	draft.character_name = "Волшебник"
-	draft.level = 3
+	draft.level = 4
 	draft.class_data = ClassRepository.find(&"wizard")
 	draft.subclass = SubclassRepository.find(&"evocation")
 	draft.background = BackgroundRepository.find(&"sage")
@@ -227,6 +221,12 @@ func _wizard_draft() -> CharacterDraft:
 	})
 	draft.background_targets = [&"intelligence", &"constitution", &"wisdom"]
 	draft.skill_choices = [&"arcana", &"investigation"]
+	draft.set_asi_choice(4, [&"intelligence"])
+	for spell_id in [
+		&"hold_person", &"invisibility", &"scorching_ray",
+		&"burning_hands", &"shatter", &"thunderwave",
+	]:
+		draft.learn_spell(spell_id)
 	return draft
 
 

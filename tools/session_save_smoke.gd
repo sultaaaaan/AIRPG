@@ -57,9 +57,7 @@ func _run() -> void:
 
 	local.set_hp_local(7)
 	local.global_position = Vector3(5.0, 0.1, 5.0)
-	local.request_prepare_spell(&"thunderwave", false)
-	local.request_prepare_spell(&"invisibility", true)
-	_expect(local.is_spell_prepared(&"invisibility"), true, "a spell is prepared before saving")
+	_expect(local.abilities.find(&"invisibility") != null, true, "a learned spell is known before saving")
 
 	# --- save, mutate, load ----------------------------------------------
 	var saved: Dictionary = game.save_session("smoke")
@@ -70,8 +68,12 @@ func _run() -> void:
 	game.clear_dropped_items()
 	local.global_position = Vector3.ZERO
 	local.set_hp_local(local.max_hp)
-	local.restore_prepared([], [])
+	var forget: Array = local.character.get("learn_spells", [])
+	forget.erase("invisibility")
+	local.character["learn_spells"] = forget
+	local._apply_character_stats()
 	await get_tree().process_frame
+	_expect(local.abilities.find(&"invisibility") == null, true, "the spell is forgotten before loading")
 	_expect(master.find_creature("Master1") == null, true, "the world is cleared before loading")
 
 	var loaded: Dictionary = game.load_session("smoke")
@@ -90,8 +92,8 @@ func _run() -> void:
 		true,
 		"the player keeps its position"
 	)
-	_expect(local.is_spell_prepared(&"invisibility"), true, "the prepared list survives")
-	_expect(local.is_spell_prepared(&"thunderwave"), false, "the removed spell stays removed")
+	_expect(local.abilities.find(&"invisibility") != null, true, "learned spells survive the session save")
+	_expect(local.abilities.find(&"thunderwave") == null, true, "an unpicked spell stays unknown")
 
 	# --- version guard ----------------------------------------------------
 	var path := session.path_for("bad")
@@ -120,6 +122,8 @@ func _wizard_draft() -> CharacterDraft:
 	})
 	draft.background_targets = [&"intelligence", &"constitution", &"wisdom"]
 	draft.skill_choices = [&"arcana", &"investigation"]
+	for spell_id in [&"invisibility", &"hold_person", &"scorching_ray", &"shatter"]:
+		draft.learn_spell(spell_id)
 	return draft
 
 

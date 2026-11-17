@@ -47,9 +47,82 @@ func _ready() -> void:
 	if not bar.visible:
 		_fail("ability bar should be visible for a fighter")
 
+	# --- level-up learning ------------------------------------------------
+	var learn_draft := CharacterDraft.new()
+	learn_draft.character_name = "Ученик"
+	learn_draft.class_data = ClassRepository.find(&"wizard")
+	learn_draft.level = 1
+	_expect(learn_draft.picks_remaining(), 0, "level 1 starts with no picks")
+	_expect(learn_draft.known_spell_ids().has(&"fire_bolt"), true, "cantrips are starters")
+	_expect(learn_draft.known_spell_ids().has(&"fireball"), false, "Fireball is not a starter")
+	_expect(learn_draft.known_ability_ids().is_empty(), true, "a wizard has no starter class abilities")
+	learn_draft.level = 2
+	_expect(learn_draft.picks_remaining(), 2, "level 2 grants two picks")
+	_expect(learn_draft.learn_spell(&"magic_missile"), false, "a starter spell cannot be re-bought")
+	_expect(learn_draft.learn_spell(&"burning_hands"), true, "Burning Hands is a valid pick")
+	_expect(learn_draft.picks_remaining(), 1, "one pick was spent")
+	_expect(learn_draft.learn_spell(&"thunderwave"), true, "Thunderwave is a valid pick")
+	_expect(learn_draft.picks_remaining(), 0, "both picks were spent")
+	_expect(
+		Learning.validate(
+			&"wizard", 2, learn_draft.learned_abilities, learn_draft.learned_spells
+		).is_empty(),
+		true,
+		"a spent budget validates"
+	)
+	_expect(learn_draft.learn_spell(&"scorching_ray"), false, "no picks remain")
+	_expect(
+		Learning.validate(&"wizard", 2, [], []).is_empty(),
+		false,
+		"unspent picks are rejected"
+	)
+	_expect(
+		Learning.validate(
+			&"wizard", 2, [&"burning_hands", &"thunderwave"], [&"hold_person"]
+		).is_empty(),
+		false,
+		"an unavailable or over-budget pick is rejected"
+	)
+
+	# Legacy payloads (no learning fields) migrate to everything they had.
+	var legacy_payload := fighter_payload.duplicate(true)
+	legacy_payload["level"] = 3
+	legacy_payload.erase("learn_abilities")
+	legacy_payload.erase("learn_spells")
+	legacy_payload.erase("learning_bonus")
+	var migrated := CharacterDraft.from_payload(legacy_payload)
+	_expect(migrated != null, true, "a legacy payload still parses")
+	if migrated != null:
+		_expect(
+			migrated.known_ability_ids().has(&"action_surge"),
+			true,
+			"a legacy hero keeps the abilities of their level"
+		)
+
+	# Switching class in creation drops the old class's learning picks instead of
+	# turning them into "недоступно" errors.
+	var switch_draft := CharacterDraft.from_payload(legacy_payload)
+	switch_draft.level = 5
+	switch_draft.reset_learning(true)
+	switch_draft.class_data = ClassRepository.find(&"wizard")
+	switch_draft.reset_learning(true)
+	switch_draft.class_data = ClassRepository.find(&"fighter")
+	switch_draft.subclass = null
+	switch_draft.skill_choices.clear()
+	switch_draft.option_choices.clear()
+	switch_draft.reset_learning(true)
+	for problem in switch_draft.validate():
+		_expect(problem.begins_with("обучение"), false, "class switch keeps learning valid")
+	_expect(
+		Learning.validate(&"wizard", 1, [&""], [&""]).is_empty(),
+		true,
+		"empty learning picks are ignored"
+	)
+
 	# A level-2 fighter also gets Action Surge.
 	var surge_payload := fighter_payload.duplicate(true)
 	surge_payload["level"] = 2
+	surge_payload = _grant_all(CharacterDraft.from_payload(surge_payload)).to_payload()
 	var surge_player := _spawn_player(surge_payload, 3)
 	await get_tree().process_frame
 	if surge_player.abilities.granted().size() != 2:
@@ -224,6 +297,18 @@ func _ready() -> void:
 	if cleric.action_available:
 		_fail("a combat ability should spend the action")
 
+	# Spells are adapted at runtime and are not in AbilityCatalog; the manager
+	# must resolve them through the caster's AbilityComponent or targeted
+	# spells silently do nothing in combat.
+	cleric.abilities.tick_combat_round()
+	cleric.begin_combat_turn()
+	var slots_before := cleric.abilities.spell_slots_available(1)
+	combat.request_ability(str(cleric.name), &"guiding_bolt", str(skeleton.name))
+	if cleric.abilities.spell_slots_available(1) != slots_before - 1:
+		_fail("a combat spell should spend a spell slot")
+	if cleric.action_available:
+		_fail("a combat spell should spend the action")
+
 	combat.end_combat()
 	if combat.active:
 		_fail("combat manager should stop after end_combat")
@@ -390,6 +475,22 @@ func _ready() -> void:
 	await get_tree().process_frame
 	_expect(bar.has_action_text("Огненный снаряд"), true, "spells appear in the action grid")
 
+	# Action-bar targeting outside combat: a targeted ability is selected for an
+	# LMB, not cast immediately without a target.
+	var fire_index := -1
+	for index in wizard.abilities.granted().size():
+		if wizard.abilities.granted()[index].id == &"fire_bolt":
+			fire_index = index
+	if fire_index < 0:
+		_fail("wizard Fire Bolt is missing from the action bar")
+	else:
+		wizard.select_action(&"")
+		var fire_button := bar._buttons[bar._slot_for_ability(fire_index)]
+		fire_button.pressed.emit()
+		_expect(wizard.selected_action, &"fire_bolt",
+			"a targeted spell waits for a target outside combat")
+		wizard.select_action(&"")
+
 	var game_scene: Node = (load("res://scenes/Game.tscn") as PackedScene).instantiate()
 	add_child(game_scene)
 	await get_tree().process_frame
@@ -442,7 +543,7 @@ func _class_payload(class_id: StringName) -> Dictionary:
 	})
 	draft.background_targets = [&"strength", &"dexterity", &"constitution"]
 	draft.skill_choices = [&"athletics", &"perception"]
-	return draft.to_payload()
+	return _grant_all(draft).to_payload()
 
 
 func _fighter_payload() -> Dictionary:
@@ -458,7 +559,7 @@ func _fighter_payload() -> Dictionary:
 	draft.background_targets = [&"strength", &"dexterity", &"constitution"]
 	draft.skill_choices = [&"athletics", &"perception"]
 	draft.select_option(&"fighting_style", &"dueling")
-	return draft.to_payload()
+	return _grant_all(draft).to_payload()
 
 
 func _paladin_payload() -> Dictionary:
@@ -475,7 +576,7 @@ func _paladin_payload() -> Dictionary:
 	})
 	draft.background_targets = [&"strength", &"charisma", &"intelligence"]
 	draft.skill_choices = [&"athletics", &"persuasion"]
-	return draft.to_payload()
+	return _grant_all(draft).to_payload()
 
 
 func _wizard_payload() -> Dictionary:
@@ -490,7 +591,7 @@ func _wizard_payload() -> Dictionary:
 	})
 	draft.background_targets = [&"intelligence", &"constitution", &"dexterity"]
 	draft.skill_choices = [&"arcana", &"investigation"]
-	return draft.to_payload()
+	return _grant_all(draft).to_payload()
 
 
 func _sorcerer_payload() -> Dictionary:
@@ -505,7 +606,7 @@ func _sorcerer_payload() -> Dictionary:
 	})
 	draft.background_targets = [&"charisma", &"constitution", &"dexterity"]
 	draft.skill_choices = [&"arcana", &"persuasion"]
-	return draft.to_payload()
+	return _grant_all(draft).to_payload()
 
 
 func _warlock_payload() -> Dictionary:
@@ -520,7 +621,7 @@ func _warlock_payload() -> Dictionary:
 	})
 	draft.background_targets = [&"charisma", &"constitution", &"dexterity"]
 	draft.skill_choices = [&"arcana", &"deception"]
-	return draft.to_payload()
+	return _grant_all(draft).to_payload()
 
 
 func _cleric_payload() -> Dictionary:
@@ -539,7 +640,25 @@ func _cleric_payload() -> Dictionary:
 	draft.chosen_size = &"medium"
 	draft.chosen_languages = [&"elvish"]
 	draft.select_option(&"divine_order", &"protector")
-	return draft.to_payload()
+	return _grant_all(draft).to_payload()
+
+
+## Test helper: gives the draft everything available at its level, so the older
+## ability tests keep testing effects rather than the learning budget.
+func _grant_all(draft: CharacterDraft) -> CharacterDraft:
+	if draft.class_data == null:
+		return draft
+	var legacy := Learning.legacy_picks(draft.class_data.id, draft.level)
+	draft.learned_abilities.clear()
+	for ability_id in legacy.get("abilities", []):
+		draft.learned_abilities.append(StringName(str(ability_id)))
+	draft.learned_spells.clear()
+	for spell_id in legacy.get("spells", []):
+		draft.learned_spells.append(StringName(str(spell_id)))
+	draft.learning_bonus = maxi(
+		0, draft.picks_used() - Learning.pick_allowance(draft.level)
+	)
+	return draft
 
 
 func _expect(actual: Variant, expected: Variant, label: String) -> void:
