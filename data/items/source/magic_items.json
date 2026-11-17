@@ -899,7 +899,7 @@
     "id": "ring_of_spell_storing",
     "name": "Кольцо хранения заклинаний",
     "name_en": "Ring of Spell Storing",
-    "description": "Хранит до 5 уровней заклинаний; носитель может накладывать их. Требует настройки. Механика пока не реализована.",
+    "description": "Хранит до 5 уровней заклинаний. Пока кольцо надето и настроено, вы можете вложить в него изученное заклинание 1 круга или выше, потратив ячейку, а затем сотворить его из кольца без ячейки. Заклинания с областью пока не сохраняются; вложение и сотворение доступны вне боя.",
     "category": "magic_item",
     "subcategory": "ring",
     "tags": ["magical"],
@@ -909,9 +909,15 @@
     "max_stack": 1,
     "equip_slots": ["ring_1", "ring_2"],
     "requirements": { "proficiency": [] },
+    "use": {
+      "action": "action",
+      "target": "none",
+      "effects": [{ "type": "spell_storing" }],
+      "consumes": false
+    },
     "magic": {
       "requires_attunement": true,
-      "charges_max": 0,
+      "charges_max": 5,
       "recharge": "none",
       "bonuses": []
     }
@@ -920,7 +926,7 @@
     "id": "ring_of_telekinesis",
     "name": "Кольцо телекинеза",
     "name_en": "Ring of Telekinesis",
-    "description": "Позволяет накладывать «Телекинез». Требует настройки. Механика пока не реализована.",
+    "description": "Действием вы телекинетически толкаете существо в пределах 60 футов на 30 футов от себя. Цель совершает спасбросок Силы СЛ 15; при успехе не двигается. Стены и препятствия останавливают движение. Подъём и метание предметов пока не моделируются. Требует настройки.",
     "category": "magic_item",
     "subcategory": "ring",
     "tags": ["magical"],
@@ -930,6 +936,18 @@
     "max_stack": 1,
     "equip_slots": ["ring_1", "ring_2"],
     "requirements": { "proficiency": [] },
+    "use": {
+      "action": "action",
+      "target": "creature",
+      "range_ft": 60,
+      "effects": [{
+        "type": "telekinesis",
+        "distance_ft": 30,
+        "save_ability": "strength",
+        "save_dc": 15
+      }],
+      "consumes": false
+    },
     "magic": {
       "requires_attunement": true,
       "charges_max": 0,
@@ -2200,7 +2218,7 @@
     "id": "rod_of_security",
     "name": "Стержень безопасности",
     "name_en": "Rod of Security",
-    "description": "Действием магии переносит вас и до 199 существ в безопасный демиплан до 200 дней, где отдых восстанавливает HP. Раз в 10 дней. Настройка не требуется. Механика пока не реализована.",
+    "description": "Действием открывает безопасное убежище: вы получаете все эффекты длинного отдыха (HP, ячейки, применения, заряды «до рассвета») без еды и без лагеря. В прототипе нет отдельной сцены демиплана, другие существа не переносятся, а заряд восстанавливается на длинном отдыхе, а не раз в 10 дней. В бою не работает. Настройка не требуется.",
     "category": "magic_item",
     "subcategory": "rod",
     "tags": ["magical"],
@@ -2210,10 +2228,17 @@
     "max_stack": 1,
     "equip_slots": [],
     "requirements": { "proficiency": [] },
+    "use": {
+      "action": "action",
+      "target": "none",
+      "effects": [{ "type": "shelter" }],
+      "consumes": false,
+      "charges_cost": 1
+    },
     "magic": {
       "requires_attunement": false,
       "charges_max": 1,
-      "recharge": "none",
+      "recharge": "long_rest",
       "bonuses": []
     }
   },
@@ -3230,7 +3255,7 @@
     "id": "talisman_of_pure_good",
     "name": "Талисман чистого добра",
     "name_en": "Talisman of Pure Good",
-    "description": "Святыня добра: +2 к атакам заклинаниями; 7 зарядов, действие — уничтожить существо разломом (СЛ 20 Ловкости, исчадия и нежить с помехой). Требует настройки. Механика пока не реализована.",
+    "description": "Святыня добра: +2 к атакам заклинаниями; 7 зарядов, действие — уничтожить существо разломом (СЛ 20 Ловкости, исчадия и нежить с помехой). Требует настройки; мировоззрение в прототипе не проверяется.",
     "category": "magic_item",
     "subcategory": "wondrous",
     "tags": ["magical"],
@@ -3240,18 +3265,30 @@
     "max_stack": 1,
     "equip_slots": ["necklace"],
     "requirements": { "proficiency": [] },
+    "use": {
+      "action": "action",
+      "target": "creature",
+      "range_ft": 120,
+      "charges_cost": 1,
+      "effects": [{
+        "type": "destroy",
+        "save_ability": "dexterity",
+        "save_dc": 20,
+        "disadvantage_vs": ["fiend", "undead"]
+      }]
+    },
     "magic": {
       "requires_attunement": true,
       "charges_max": 7,
       "recharge": "none",
-      "bonuses": []
+      "bonuses": [{ "stat": "spell_attack", "value": 2 }]
     }
   },
   {
     "id": "talisman_of_ultimate_evil",
     "name": "Талисман абсолютного зла",
     "name_en": "Talisman of Ultimate Evil",
-    "description": "Символ зла: +2 к атакам заклинаниями; 6 зарядов, действие — уничтожить существо разломом (СЛ 20 Ловкости, небожители с помехой). Требует настройки. Механика пока не реализована.",
+    "description": "Символ зла: +2 к атакам заклинаниями; 6 зарядов, действие — уничтожить существо разломом (СЛ 20 Ловкости, небожители с помехой). Требует настройки; мировоззрение в прототипе не проверяется.",
     "category": "magic_item",
     "subcategory": "wondrous",
     "tags": ["magical"],
@@ -3261,18 +3298,30 @@
     "max_stack": 1,
     "equip_slots": ["necklace"],
     "requirements": { "proficiency": [] },
+    "use": {
+      "action": "action",
+      "target": "creature",
+      "range_ft": 120,
+      "charges_cost": 1,
+      "effects": [{
+        "type": "destroy",
+        "save_ability": "dexterity",
+        "save_dc": 20,
+        "disadvantage_vs": ["celestial"]
+      }]
+    },
     "magic": {
       "requires_attunement": true,
       "charges_max": 6,
       "recharge": "none",
-      "bonuses": []
+      "bonuses": [{ "stat": "spell_attack", "value": 2 }]
     }
   },
   {
     "id": "sphere_of_annihilation",
     "name": "Сфера аннигиляции",
     "name_en": "Sphere of Annihilation",
-    "description": "Двухфутовая сфера уничтожает материю; касание наносит 8d10 урона силой. Управляется проверкой Интеллекта (Магия) СЛ 25. Настройка не требуется. Механика пока не реализована.",
+    "description": "При первом использовании сфера появляется в 10 футах перед вами. Сфера наносит 8d10 урона силой каждому, кто окажется в её пространстве. Использование сферы — проверка Интеллекта (Магия) СЛ 25: при успехе сфера движется на 30 футов вперёд, при провале — на 1d10 футов в случайную сторону. Сфера живёт только в текущей сцене и не разрушает рельеф. Настройка не требуется.",
     "category": "magic_item",
     "subcategory": "wondrous",
     "tags": ["magical"],
@@ -3282,6 +3331,12 @@
     "max_stack": 1,
     "equip_slots": [],
     "requirements": { "proficiency": [] },
+    "use": {
+      "action": "action",
+      "target": "none",
+      "effects": [{ "type": "annihilation_sphere" }],
+      "consumes": false
+    },
     "magic": {
       "requires_attunement": false,
       "charges_max": 0,
@@ -3293,7 +3348,7 @@
     "id": "talisman_of_the_sphere",
     "name": "Талисман сферы",
     "name_en": "Talisman of the Sphere",
-    "description": "Даёт преимущество на проверки управления Сферой аннигиляции и позволяет двигать её дальше. Требует настройки. Механика пока не реализована.",
+    "description": "Пока талисман надет и настроен, вы совершаете проверки Интеллекта (Магия) для управления Сферой аннигиляции с преимуществом и двигаете её на 10 футов дальше за каждые 5, на которые результат превысил СЛ 25. Требует настройки.",
     "category": "magic_item",
     "subcategory": "wondrous",
     "tags": ["magical"],
@@ -3307,6 +3362,7 @@
       "requires_attunement": true,
       "charges_max": 0,
       "recharge": "none",
+      "sphere_control_advantage": true,
       "bonuses": []
     }
   },

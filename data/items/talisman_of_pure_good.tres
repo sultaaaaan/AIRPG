@@ -1,24 +1,44 @@
 [gd_resource type="Resource" script_class="ItemDefinition" format=3]
 
-[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_q7rpu"]
-[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_qjba4"]
-[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_83yw8"]
-[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_2gyqx"]
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_qjba4"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_83yw8"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_2gyqx"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_rj0lx"]
+[ext_resource type="Script" path="res://scripts/items/item_use_profile.gd" id="5_jew66"]
 
-[sub_resource type="Resource" id="Resource_rj0lx"]
-script = ExtResource("2_qjba4")
+[sub_resource type="Resource" id="Resource_x6omd"]
+script = ExtResource("1_qjba4")
+stat = &"spell_attack"
+value = 2
+source = &"talisman_of_pure_good"
+
+[sub_resource type="Resource" id="Resource_7mivk"]
+script = ExtResource("2_83yw8")
 requires_attunement = true
 charges_max = 7
+bonuses = Array[ExtResource("1_qjba4")]([SubResource("Resource_x6omd")])
 
-[sub_resource type="Resource" id="Resource_jew66"]
-script = ExtResource("3_83yw8")
+[sub_resource type="Resource" id="Resource_hbj5u"]
+script = ExtResource("3_2gyqx")
+
+[sub_resource type="Resource" id="Resource_5s8qs"]
+script = ExtResource("5_jew66")
+target = 1
+effects = Array[Dictionary]([{
+"disadvantage_vs": ["fiend", "undead"],
+"save_ability": "dexterity",
+"save_dc": 20.0,
+"type": "destroy"
+}])
+charges_cost = 1
+range_ft = 120
 
 [resource]
-script = ExtResource("4_2gyqx")
+script = ExtResource("4_rj0lx")
 id = &"talisman_of_pure_good"
 display_name = "Талисман чистого добра"
 display_name_en = "Talisman of Pure Good"
-description = "Святыня добра: +2 к атакам заклинаниями; 7 зарядов, действие — уничтожить существо разломом (СЛ 20 Ловкости, исчадия и нежить с помехой). Требует настройки. Механика пока не реализована."
+description = "Святыня добра: +2 к атакам заклинаниями; 7 зарядов, действие — уничтожить существо разломом (СЛ 20 Ловкости, исчадия и нежить с помехой). Требует настройки; мировоззрение в прототипе не проверяется."
 category = 3
 subcategory = &"wondrous"
 tags = Array[StringName]([&"magical"])
@@ -26,5 +46,6 @@ rarity = 4
 weight_lb = 0.1
 value_cp = 20000000
 equip_slots = Array[int]([6])
-requirements = SubResource("Resource_jew66")
-magic = SubResource("Resource_rj0lx")
+requirements = SubResource("Resource_hbj5u")
+use = SubResource("Resource_5s8qs")
+magic = SubResource("Resource_7mivk")

@@ -24,6 +24,10 @@ var condition: int = ItemTypes.Condition.NORMAL
 var identified: bool = true
 var bound_to: int = 0
 var custom_name: String = ""
+## Ring of Spell Storing: `[{"id": "magic_missile", "level": 1}]`.
+## Static item definitions cannot hold per-copy spells, so they live here and
+## travel with the normal inventory payload.
+var stored_spells: Array = []
 
 
 static func allocate_uid() -> int:
@@ -87,6 +91,14 @@ static func from_dict(data: Dictionary) -> ItemInstance:
 	instance.identified = bool(data.get("ident", data.get("identified", true)))
 	instance.bound_to = int(data.get("bind", data.get("bound_to", 0)))
 	instance.custom_name = str(data.get("name", data.get("custom_name", "")))
+	var stored: Variant = data.get("stored", [])
+	if stored is Array:
+		for raw in stored:
+			if raw is Dictionary:
+				var spell_id := str(raw.get("id", ""))
+				var level := int(raw.get("level", 0))
+				if not spell_id.is_empty() and level > 0:
+					instance.stored_spells.append({"id": spell_id, "level": level})
 	var definition := ItemDatabase.find(instance.def_id)
 	if definition != null and definition.durability_max > 0:
 		if instance.durability < 0:
@@ -106,6 +118,7 @@ func to_dict() -> Dictionary:
 		"ident": identified,
 		"bind": bound_to,
 		"name": custom_name,
+		"stored": stored_spells.duplicate(true),
 	}
 
 
@@ -165,7 +178,8 @@ func can_stack_with(other: ItemInstance) -> bool:
 		and durability == other.durability \
 		and identified == other.identified \
 		and bound_to == other.bound_to \
-		and custom_name == other.custom_name
+		and custom_name == other.custom_name \
+		and stored_spells == other.stored_spells
 
 
 func duplicate_with_new_uid(count: int) -> ItemInstance:
@@ -179,6 +193,7 @@ func duplicate_with_new_uid(count: int) -> ItemInstance:
 	copy.identified = identified
 	copy.bound_to = bound_to
 	copy.custom_name = custom_name
+	copy.stored_spells = stored_spells.duplicate(true)
 	return copy
 
 

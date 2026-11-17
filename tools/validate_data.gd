@@ -2904,19 +2904,74 @@ func _smoke_artifacts() -> void:
 	else:
 		_expect(deck.random_effect.entries.size(), 20, "deck has twenty cards")
 
-	# D10b: systems that are not modelled yet.
-	for deferred_id in [
-		&"ring_of_spell_storing", &"ring_of_telekinesis", &"rod_of_security",
-		&"talisman_of_pure_good", &"talisman_of_ultimate_evil",
-		&"sphere_of_annihilation", &"talisman_of_the_sphere",
-	]:
-		var deferred := ItemDatabase.find(StringName(str(deferred_id)))
-		_expect(deferred != null, true, "D10b: %s exists" % deferred_id)
+	# D10b: remaining artifacts now have executable mechanics.
+	var storing := ItemDatabase.find(&"ring_of_spell_storing")
+	if storing == null or storing.use == null or storing.magic == null:
+		_fail("D10b: ring_of_spell_storing is missing use or magic")
+	else:
+		_expect(storing.magic.charges_max, 5, "spell storing ring holds five levels")
 		_expect(
-			deferred != null and deferred.use == null and deferred.summon == null
-				and deferred.random_effect == null,
+			StringName(str(storing.use.effects[0].get("type", ""))),
+			&"spell_storing",
+			"spell storing ring effect type"
+		)
+
+	var telekinesis := ItemDatabase.find(&"ring_of_telekinesis")
+	if telekinesis == null or telekinesis.use == null:
+		_fail("D10b: ring_of_telekinesis is missing use")
+	else:
+		_expect(telekinesis.use.target, ItemTypes.UseTarget.CREATURE, "telekinesis targets a creature")
+		_expect(
+			StringName(str(telekinesis.use.effects[0].get("type", ""))),
+			&"telekinesis",
+			"telekinesis effect type"
+		)
+
+	var security := ItemDatabase.find(&"rod_of_security")
+	if security == null or security.use == null or security.magic == null:
+		_fail("D10b: rod_of_security is missing use or magic")
+	else:
+		_expect(
+			StringName(str(security.use.effects[0].get("type", ""))),
+			&"shelter",
+			"rod of security effect type"
+		)
+		_expect(security.magic.charges_max, 1, "rod of security has one charge")
+
+	for talisman_id in [&"talisman_of_pure_good", &"talisman_of_ultimate_evil"]:
+		var talisman := ItemDatabase.find(talisman_id)
+		if talisman == null or talisman.use == null or talisman.magic == null:
+			_fail("D10b: %s is missing use or magic" % talisman_id)
+			continue
+		_expect(
+			StringName(str(talisman.use.effects[0].get("type", ""))),
+			&"destroy",
+			"%s destroy effect type" % talisman_id
+		)
+		var spell_bonus := 0
+		for entry in talisman.magic.bonuses:
+			if entry != null and entry.stat == &"spell_attack":
+				spell_bonus = entry.value
+		_expect(spell_bonus, 2, "%s spell attack bonus" % talisman_id)
+
+	var sphere := ItemDatabase.find(&"sphere_of_annihilation")
+	if sphere == null or sphere.use == null:
+		_fail("D10b: sphere_of_annihilation is missing use")
+	else:
+		_expect(
+			StringName(str(sphere.use.effects[0].get("type", ""))),
+			&"annihilation_sphere",
+			"sphere effect type"
+		)
+
+	var sphere_talisman := ItemDatabase.find(&"talisman_of_the_sphere")
+	if sphere_talisman == null or sphere_talisman.magic == null:
+		_fail("D10b: talisman_of_the_sphere is missing magic")
+	else:
+		_expect(
+			sphere_talisman.magic.sphere_control_advantage,
 			true,
-			"D10b: %s has no mechanics yet" % deferred_id
+			"talisman of the sphere grants control advantage"
 		)
 
 

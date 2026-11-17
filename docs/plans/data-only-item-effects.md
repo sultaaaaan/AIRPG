@@ -139,7 +139,7 @@
 
 Отложено:
 
-- `ring_of_telekinesis` — нет системы телекинеза.
+- `ring_of_telekinesis` — закрыт позже в D10b вместе с остальными артефактами.
 
 ### D6. Защита и реакции — ✅ частично закрыто
 
@@ -310,7 +310,7 @@
   невидимости; без шлема диалог непонятен.
 - Проверки: `D9c2Smoke`, проверки в `validate_data`.
 
-### D10. Артефакты — ✅ частично закрыто (D10a)
+### D10. Артефакты — ✅ закрыто (D10a/D10b)
 
 Сделано в D10a:
 
@@ -330,9 +330,25 @@
   временные HP и союзник механизированы, остальные карты дают текст.
 - Проверки: `_smoke_artifacts` в `validate_data`, `D10aSmoke`.
 
-Отложено (D10b): `ring_of_spell_storing`, `ring_of_telekinesis`,
-`rod_of_security`, `talisman_of_pure_good`, `talisman_of_ultimate_evil`,
-`sphere_of_annihilation`, `talisman_of_the_sphere`.
+Сделано в D10b:
+
+- `ring_of_spell_storing` — до 5 уровней; `stored_spells` на экземпляре,
+  панель `SpellStoringPanel`. Вложение тратит ячейку, сотворение — нет;
+  только вне боя, областные заклинания не сохраняются.
+- `ring_of_telekinesis` — эффект `telekinesis`: спасбросок Силы СЛ 15 или
+  перемещение на 30 фт от носителя. Предметы не двигаются.
+- `rod_of_security` — эффект `shelter`: длинный отдых без еды и лагеря, один
+  заряд, перезарядка на длинном отдыхе. Отдельной сцены демиплана нет.
+- `talisman_of_pure_good` / `talisman_of_ultimate_evil` — +2 к атакам
+  заклинаниями и эффект `destroy`: спасбросок Ловкости СЛ 20, помеха для
+  исчадий/нежити или небожителей. Мировоззрение не моделируется.
+- `sphere_of_annihilation` — `AnnihilationSphere` в сцене: 8d10 силой при
+  касании, управление проверкой Интеллекта (Магия) СЛ 25, провал — 1d10 фт
+  в случайную сторону.
+- `talisman_of_the_sphere` — `magic.sphere_control_advantage`: преимущество
+  на проверку и +10 фт за каждые 5 сверх СЛ.
+- Проверки: расширенный `_smoke_artifacts` в `validate_data`, `D10bSmoke`.
+- Решения: `docs/decisions/2026-11-17-artifacts-b.md`.
 
 ## Правила батча
 
@@ -379,6 +395,9 @@
 
 & 'H:\Godot\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe' `
   --headless --path . res://tools/D10aSmoke.tscn
+
+& 'H:\Godot\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe' `
+  --headless --path . res://tools/D10bSmoke.tscn
 ```
 
 ## Ссылки

@@ -1363,6 +1363,22 @@ func master_teleport(position: Vector3) -> void:
 	velocity = Vector3.ZERO
 
 
+## Server-only: forced horizontal movement used by Telekinesis and similar
+## effects. `move_and_collide` stops at walls; the return value is the distance
+## actually covered in world units. Subclasses that stream their position
+## override this to broadcast the move to clients.
+func force_move(direction: Vector3, distance_units: float) -> float:
+	var horizontal := Vector3(direction.x, 0.0, direction.z)
+	if horizontal.length_squared() < 0.0001 or distance_units <= 0.0:
+		return 0.0
+	var start := global_position
+	move_and_collide(horizontal.normalized() * distance_units)
+	return Vector2(
+		global_position.x - start.x,
+		global_position.z - start.z
+	).length()
+
+
 ## Server-only: records the damage type for regeneration and future rules.
 func note_damage_type(damage_type: StringName) -> void:
 	if _is_server_context():

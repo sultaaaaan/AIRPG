@@ -39,6 +39,7 @@ var spell_template: SpellTemplate = null
 @onready var dialogue_service: DialogueService = $DialogueService
 @onready var dialogue_panel: DialoguePanel = $DialoguePanel
 @onready var sending_stone_panel: SendingStonePanel = $SendingStonePanel
+@onready var spell_storing_panel: SpellStoringPanel = $SpellStoringPanel
 @onready var inventory_panel: InventoryPanel = $InventoryPanel
 @onready var level_up_panel: LevelUpPanel = $LevelUpPanel
 @onready var inventory_button: Button = $HUD/TopRightMenu/InventoryButton
@@ -306,6 +307,7 @@ func _bind_stats(hero: PlayerCharacter) -> void:
 	inventory_panel.bind_level_up(level_up_panel)
 	spell_panel.bind_player(hero)
 	sending_stone_panel.bind_player(hero)
+	spell_storing_panel.bind_player(hero)
 	ability_bar.bind_player(hero)
 	combat_hud.bind_player(hero)
 	combat_hud.bind_combat(combat_manager)
@@ -367,6 +369,9 @@ func try_close_top_ui() -> bool:
 		return true
 	if sending_stone_panel != null and sending_stone_panel.visible:
 		sending_stone_panel.close()
+		return true
+	if spell_storing_panel != null and spell_storing_panel.visible:
+		spell_storing_panel.close()
 		return true
 	if level_up_panel.visible:
 		level_up_panel.close()
@@ -714,6 +719,70 @@ func _world_root(root_name: String) -> Node3D:
 		root.name = root_name
 		add_child(root)
 	return root
+
+
+# --- sphere of annihilation --------------------------------------------------
+
+const SPHERE_ROOT := "AnnihilationSpheres"
+
+## Server-only: true once the item has deployed the sphere into this scene.
+func has_annihilation_sphere() -> bool:
+	var root := get_node_or_null(SPHERE_ROOT)
+	return root != null and root.get_child_count() > 0
+
+
+func annihilation_sphere_position() -> Vector3:
+	var root := get_node_or_null(SPHERE_ROOT)
+	if root == null or root.get_child_count() == 0:
+		return Vector3.ZERO
+	return (root.get_child(0) as Node3D).global_position
+
+
+func place_annihilation_sphere(position: Vector3) -> void:
+	if NetworkManager.is_online() and not multiplayer.is_server():
+		return
+	if has_annihilation_sphere():
+		return
+	_place_annihilation_sphere.rpc(position)
+
+
+@rpc("authority", "call_local", "reliable")
+func _place_annihilation_sphere(position: Vector3) -> void:
+	var root := _world_root(SPHERE_ROOT)
+	if root.get_child_count() > 0:
+		return
+	var sphere := AnnihilationSphere.new()
+	sphere.name = "Sphere"
+	root.add_child(sphere)
+	sphere.global_position = position
+
+
+## Server-only: the item effect already resolved the control check.
+func move_annihilation_sphere(direction: Vector3, distance_units: float) -> void:
+	if NetworkManager.is_online() and not multiplayer.is_server():
+		return
+	if not has_annihilation_sphere():
+		return
+	_move_annihilation_sphere.rpc(direction, distance_units)
+
+
+@rpc("authority", "call_local", "reliable")
+func _move_annihilation_sphere(direction: Vector3, distance_units: float) -> void:
+	var root := get_node_or_null(SPHERE_ROOT)
+	if root == null or root.get_child_count() == 0:
+		return
+	var sphere := root.get_child(0) as AnnihilationSphere
+	if sphere != null:
+		sphere.move_by(direction, distance_units)
+
+
+## Test/debug helper.
+func clear_annihilation_sphere() -> void:
+	var root := get_node_or_null(SPHERE_ROOT)
+	if root == null:
+		return
+	for child in root.get_children():
+		child.queue_free()
 
 
 @rpc("any_peer", "reliable")

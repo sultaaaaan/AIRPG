@@ -55,12 +55,12 @@ D5–D7 закрыты частично (детекция, защита брон
 | Прокачка | `scripts/character/learning.gd`, `scripts/ui/level_up_panel.gd` | Стартовый набор 1 уровня + 2 выбора за уровень; серверная валидация; см. `docs/decisions/2026-11-15-ability-spell-progression.md` |
 | Физические предметы | `scripts/items/item_effect_resolver.gd`, `scripts/game.gd`, `scripts/world/loot_chest.gd`, `scripts/ui/sending_stone_panel.gd` | Верёвка, графин воды, стержень, жезл секретов, еда и камни посланий; `D9bSmoke`, `D9b2Smoke`; см. `docs/decisions/2026-11-17-*.md` |
 | Восприятие и разум | `scripts/world/visibility_service.gd`, `scripts/player.gd`, `scripts/items/magic_profile.gd` | Рентген, фонарь проявления, ясновидение, защита от прорицания, языки и маскировка; `D9cSmoke`, `D9c2Smoke`; см. `docs/decisions/2026-11-17-perception-mind.md` и `...-languages-disguise.md` |
-| Артефакты | `data/items/source/magic_items.json`, `scripts/items/item_effect_resolver.gd` | Жезлы боевого мага, кольца, посох, драконий шар, колода; `D10aSmoke`; см. `docs/decisions/2026-11-17-artifacts-a.md` |
+| Артефакты | `data/items/source/magic_items.json`, `scripts/items/item_effect_resolver.gd`, `scripts/ui/spell_storing_panel.gd`, `scripts/world/sphere_of_annihilation.gd` | Жезлы, кольца, посох, драконий шар, колода, хранение заклинаний, телекинез, убежище, талисманы и сфера; `D10aSmoke`, `D10bSmoke`; см. `docs/decisions/2026-11-17-artifacts-a.md` и `...-artifacts-b.md` |
 | Тестовая арена | `scenes/Game.tscn`, `scenes/TrainingDummy.tscn` | манекен 60 HP / КД 13 с респавном через 3 с; HUD-кнопка «Повысить уровень» |
 
 Проверки: `validate_data` (446 предметов, 428 covered), `CombatFlowSmoke`,
 `SummonSmoke`, `FigurineSmoke`, `BagOfBeansSmoke`, `D9bSmoke`, `D9b2Smoke`,
-`D9cSmoke`, `D9c2Smoke`, `D10aSmoke`, `TestArenaSmoke`, `TransformationSmoke`,
+`D9cSmoke`, `D9c2Smoke`, `D10aSmoke`, `D10bSmoke`, `TestArenaSmoke`, `TransformationSmoke`,
 `UiSmoke`, `AbilitySmoke`, `profile_io_smoke` — все зелёные. Генераторы
 идемпотентны.
 
@@ -245,7 +245,7 @@ D9c2:
 - список существ/призывов/боя;
 - возможно, простая панель мастера.
 
-### D10. Артефакты — ✅ частично закрыто (D10a)
+### D10. Артефакты — ✅ закрыто (D10a/D10b)
 
 D10a:
 
@@ -259,10 +259,22 @@ D10a:
 - `mysterious_deck` — d20 с механизированными и текстовыми картами.
 - `D10aSmoke` + `_smoke_artifacts`.
 
-Отложено (D10b): `ring_of_spell_storing`, `ring_of_telekinesis`,
-`rod_of_security`, `talisman_of_pure_good`, `talisman_of_ultimate_evil`,
-`sphere_of_annihilation`, `talisman_of_the_sphere`. Нужны хранение
-заклинаний/UI, физика, демиплан, мировоззрение и объект сферы.
+D10b:
+
+- `ring_of_spell_storing` — до 5 уровней, `stored_spells` и
+  `SpellStoringPanel`; вложение тратит ячейку, сотворение — нет.
+- `ring_of_telekinesis` — толчок на 30 фт, спасбросок Силы СЛ 15.
+- `rod_of_security` — длинный отдых без еды и лагеря, одна заряда.
+- `talisman_of_pure_good` / `talisman_of_ultimate_evil` — +2 к атакам
+  заклинаниями и `destroy` со спасброском Ловкости СЛ 20.
+- `sphere_of_annihilation` + `talisman_of_the_sphere` — серверный объект
+  сферы, 8d10 силой, проверка Интеллекта (Магия) СЛ 25, преимущество и
+  дополнительная дистанция талисмана.
+- `D10bSmoke`; решения — `docs/decisions/2026-11-17-artifacts-b.md`.
+
+Ограничения: кольцо вне боя и только для заклинаний носителя; телекинез
+двигает только существ; убежище без отдельной сцены; мировоззрение не
+моделируется; сфера не сохраняется и не разрушает рельеф.
 
 ### M3. Нарратор / LLM
 
@@ -275,9 +287,10 @@ D10a:
 
 ## 3. Рекомендуемый порядок
 
-1. **D10b — остальные артефакты.** Сфера + талисман, талисманы добра/зла,
-   телекинез, хранение заклинаний, убежище.
-2. **I — LLM-помощник** (опционально, вне v1.0).
+1. ~~**D10b — остальные артефакты.**~~ **Закрыт 2026-11-17.**
+2. **Четыре оставшихся data-only предмета** — `rod_of_absorption`, `oathbow`,
+   `ammunition_of_slaying`, `plate_armor_of_etherealness`.
+3. **I — LLM-помощник** (опционально, вне v1.0).
 
 ~~**H — mobile / touch**~~ — вычеркнут из текущего плана: не делать, пока не
 будет отдельного решения.
@@ -328,6 +341,9 @@ D10a:
 
 & 'H:\Godot\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe' `
   --headless --path . res://tools/D10aSmoke.tscn
+
+& 'H:\Godot\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe' `
+  --headless --path . res://tools/D10bSmoke.tscn
 
 & 'H:\Godot\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe' `
   --headless --path . res://tools/TestArenaSmoke.tscn

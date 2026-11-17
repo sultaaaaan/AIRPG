@@ -92,6 +92,9 @@ const KNOWN_ON_HIT_TRIGGERS := [&"hit", &"crit"]
 @export var comprehend_languages: bool = false
 ## Hat of Disguise: hides the wearer's name from others.
 @export var disguise_self: bool = false
+## Talisman of the Sphere: advantage on Arcana checks to control the sphere,
+## and extra movement for a high check result.
+@export var sphere_control_advantage: bool = false
 
 
 func validate() -> PackedStringArray:

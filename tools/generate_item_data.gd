@@ -270,6 +270,7 @@ func _magic(value: Dictionary, item_id: StringName) -> MagicProfile:
 	out.divination_blocked = bool(value.get("divination_blocked", false))
 	out.comprehend_languages = bool(value.get("comprehend_languages", false))
 	out.disguise_self = bool(value.get("disguise_self", false))
+	out.sphere_control_advantage = bool(value.get("sphere_control_advantage", false))
 	var bonuses: Array[BonusEntry] = []
 	for raw in value.get("bonuses", []):
 		if not (raw is Dictionary):

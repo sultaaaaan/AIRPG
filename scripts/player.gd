@@ -21,6 +21,8 @@ signal abilities_changed
 signal death_saves_changed(successes: int, failures: int)
 ## Local UI asks to open the Sending Stones message box.
 signal sending_stone_requested(uid: int)
+## Local UI asks to open the Ring of Spell Storing window.
+signal spell_storing_requested(uid: int)
 ## A Sending Stones message arrived; the panel shows it.
 signal sending_message_received(sender_name: String, text: String)
 
@@ -822,6 +824,11 @@ func request_use(uid: int, target: Creature = null) -> void:
 	if instance != null and instance.def_id == &"sending_stones":
 		sending_stone_requested.emit(uid)
 		return
+	# The ring needs a spell list and a capacity window. The panel only sends
+	# requests; the server still validates the ring, slots and stored spells.
+	if instance != null and instance.def_id == &"ring_of_spell_storing":
+		spell_storing_requested.emit(uid)
+		return
 	var manager = get_combat_manager()
 	if manager != null and manager.active:
 		request_combat_item(uid, target)
@@ -964,6 +971,170 @@ func use_item(uid: int, target: Creature) -> bool:
 	if resolved != null and resolved != self:
 		resolved.notify_combat(str(result.get("text", "")), false)
 	return true
+
+
+# --- ring of spell storing --------------------------------------------------
+
+## Server-only. Stores one of the wearer's learned spells in the ring and spends
+## the matching slot. Returns false and notifies on any failed validation.
+func store_spell_in_ring(ring_uid: int, spell_id: StringName) -> bool:
+	if not _is_server_context() or not is_alive:
+		return false
+	if in_combat:
+		_notify_attacker("Кольцо настраивается вне боя.", false)
+		return false
+	var ring := _usable_spell_ring(ring_uid)
+	if ring == null:
+		return false
+	var spell := SpellCatalog.find(spell_id)
+	if spell == null or spell.level <= 0:
+		_notify_attacker("В кольцо можно вложить заклинание 1 круга или выше.", false)
+		return false
+	if spell.is_area():
+		_notify_attacker("Заклинания с областью пока не сохраняются.", false)
+		return false
+	if abilities.find(spell.id) == null:
+		_notify_attacker("Это заклинание не изучено.", false)
+		return false
+	var free_levels := maxi(0, ring.charges)
+	var spent_level := 0
+	for level in range(spell.level, 10):
+		if abilities.spell_slot_count(level) > 0:
+			spent_level = level
+			break
+	if spent_level <= 0:
+		_notify_attacker("Нет ячейки %d круга или выше." % spell.level, false)
+		return false
+	if spent_level > free_levels:
+		_notify_attacker("В кольце не хватает места: свободно %d ур." % free_levels, false)
+		return false
+	if not abilities.spend_spell_slot_exact(spent_level):
+		_notify_attacker("Нет ячейки %d круга." % spent_level, false)
+		return false
+	ring.stored_spells.append({"id": String(spell.id), "level": spent_level})
+	ring.charges = maxi(0, ring.charges - spent_level)
+	_broadcast_inventory()
+	_broadcast_ability_state()
+	_notify_attacker("В кольцо вложено «%s» (%d ур.). Свободно %d ур." % [
+		spell.display_name, spent_level, ring.charges,
+	], true)
+	return true
+
+
+## Server-only. Casts a stored spell without spending one of the wearer's
+## slots; the stored level is the slot level. Area spells are not storable yet.
+func cast_stored_spell(ring_uid: int, index: int, target: Creature = null) -> bool:
+	if not _is_server_context() or not is_alive:
+		return false
+	if in_combat:
+		_notify_attacker("Сохранённые заклинания применяются вне боя.", false)
+		return false
+	if not can_use_abilities_now():
+		_notify_attacker("В этой форме нельзя использовать способности.", false)
+		return false
+	var ring := _usable_spell_ring(ring_uid)
+	if ring == null:
+		return false
+	if index < 0 or index >= ring.stored_spells.size():
+		_notify_attacker("В кольце нет такого заклинания.", false)
+		return false
+	var entry: Dictionary = ring.stored_spells[index]
+	var spell := SpellCatalog.find(StringName(str(entry.get("id", ""))))
+	var level := maxi(1, int(entry.get("level", 1)))
+	if spell == null:
+		_notify_attacker("Сохранённое заклинание не найдено.", false)
+		return false
+	var ability := SpellAdapter.to_ability(spell, StringName(hero_class))
+	if ability == null:
+		_notify_attacker("Это заклинание пока не исполняется.", false)
+		return false
+	if ability.requires_target and target == null:
+		_notify_attacker("Нужно выбрать цель для «%s»." % spell.display_name, false)
+		return false
+	if target != null and target != self and ability.range_ft > 0 \
+			and _flat_distance_to(target.global_position) > float(ability.range_ft) * 0.2:
+		_notify_attacker("Цель вне дистанции «%s»." % spell.display_name, false)
+		return false
+
+	ring.stored_spells.remove_at(index)
+	var maximum := 0
+	var definition := ItemDatabase.find(ring.def_id)
+	if definition != null and definition.magic != null:
+		maximum = definition.magic.charges_max
+	ring.charges = mini(maximum, maxi(0, ring.charges) + level)
+	_broadcast_inventory()
+
+	_apply_ability_result(ability, {"slot_level": level}, target)
+	if ability.spell_concentration and ability.spell_duration_sec > 0.0:
+		abilities.begin_concentration(ability.id, ability.spell_duration_sec)
+	if multiplayer.has_multiplayer_peer() and not multiplayer.get_peers().is_empty():
+		play_ability.rpc(ability.id)
+	_broadcast_ability_state()
+	_notify_attacker("Из кольца сотворено «%s» (%d ур.)." % [
+		spell.display_name, level,
+	], true)
+	return true
+
+
+func _usable_spell_ring(ring_uid: int) -> ItemInstance:
+	var ring := inventory.find_uid(ring_uid)
+	if ring == null or ring.def_id != &"ring_of_spell_storing":
+		_notify_attacker("Кольцо хранения заклинаний не найдено.", false)
+		return null
+	if not equipment.is_uid_equipped(ring_uid) or not equipment.is_attuned(ring_uid):
+		_notify_attacker("Кольцо нужно надеть и настроить.", false)
+		return null
+	if ring.charges < 0:
+		var definition := ItemDatabase.find(ring.def_id)
+		ring.charges = definition.magic.charges_max if definition != null \
+			and definition.magic != null else 0
+	return ring
+
+
+func request_store_spell(ring_uid: int, spell_id: StringName) -> void:
+	if not _is_authority() or not is_alive:
+		return
+	if multiplayer.is_server():
+		store_spell_in_ring(ring_uid, spell_id)
+	else:
+		_request_store_spell.rpc_id(1, ring_uid, spell_id)
+
+
+@rpc("any_peer", "reliable")
+func _request_store_spell(ring_uid: int, spell_id: StringName) -> void:
+	if not multiplayer.is_server() or not is_alive:
+		return
+	var sender := multiplayer.get_remote_sender_id()
+	if sender != 0 and sender != get_multiplayer_authority():
+		return
+	store_spell_in_ring(ring_uid, spell_id)
+
+
+func request_cast_stored_spell(
+	ring_uid: int, index: int, target: Creature = null
+) -> void:
+	if not _is_authority() or not is_alive:
+		return
+	var target_name := str(target.name) if target != null else ""
+	if multiplayer.is_server():
+		cast_stored_spell(ring_uid, index, target)
+	else:
+		_request_cast_stored_spell.rpc_id(1, ring_uid, index, target_name)
+
+
+@rpc("any_peer", "reliable")
+func _request_cast_stored_spell(ring_uid: int, index: int, target_name: String) -> void:
+	if not multiplayer.is_server() or not is_alive:
+		return
+	var sender := multiplayer.get_remote_sender_id()
+	if sender != 0 and sender != get_multiplayer_authority():
+		return
+	cast_stored_spell(ring_uid, index, _find_creature_by_name(target_name))
+
+
+## Talisman of the Sphere asks this when controlling the artifact.
+func sphere_control_advantage() -> bool:
+	return equipment.sphere_control_advantage(inventory)
 
 
 # --- sending stones ---------------------------------------------------------
@@ -2487,6 +2658,38 @@ func _complete_rest(kind: int) -> void:
 	_broadcast_rest()
 
 
+## Rod of Security: a safe demiplane counts as a long rest. In this prototype
+## there is no separate scene, food is not consumed and the normal "one long
+## rest" flag is untouched; all long-rest recovery still applies.
+func apply_shelter_rest() -> Dictionary:
+	if in_combat:
+		return {"ok": false, "text": "Убежище нельзя открыть в бою."}
+	if is_dying() or is_stable():
+		return {"ok": false, "text": "Персонаж без сознания не может открыть убежище."}
+	if multiplayer.has_multiplayer_peer() and not multiplayer.get_peers().is_empty():
+		receive_heal.rpc(max_hp)
+	else:
+		heal(max_hp)
+	clear_statuses()
+	clear_invisibility()
+	clear_flight()
+	clear_poisoned()
+	clear_restrained()
+	clear_paralyzed()
+	clear_stunned()
+	clear_temp_hp()
+	clear_invulnerability()
+	clear_haste()
+	clear_strength_override()
+	_despawn_summons()
+	TransformationService.remove(self)
+	abilities.reset_uses()
+	_restore_item_charges(false)
+	_broadcast_ability_state()
+	_broadcast_inventory()
+	return {"ok": true, "text": "отдых в демиплане восстановил силы"}
+
+
 func _cancel_rest(reason: StringName) -> void:
 	if not rest.is_resting():
 		return
@@ -3313,6 +3516,23 @@ func master_teleport_at(position: Vector3) -> void:
 		return
 	global_position = position
 	velocity = Vector3.ZERO
+
+
+## Telekinesis and similar forced movement. The server moves the authoritative
+## body, then remote peers replay the same displacement so the owner's movement
+## sync does not snap the character back.
+func force_move(direction: Vector3, distance_units: float) -> float:
+	var moved := super.force_move(direction, distance_units)
+	if multiplayer.has_multiplayer_peer() and not multiplayer.get_peers().is_empty():
+		_forced_move_at.rpc(direction, distance_units)
+	return moved
+
+
+@rpc("any_peer", "reliable")
+func _forced_move_at(direction: Vector3, distance_units: float) -> void:
+	if not _rpc_from_server():
+		return
+	super.force_move(direction, distance_units)
 
 
 func _respawn_after_delay() -> void:

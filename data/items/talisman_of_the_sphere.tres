@@ -8,6 +8,7 @@
 [sub_resource type="Resource" id="Resource_gv32u"]
 script = ExtResource("2_7scx1")
 requires_attunement = true
+sphere_control_advantage = true
 
 [sub_resource type="Resource" id="Resource_24h4s"]
 script = ExtResource("3_yc6mt")
@@ -17,7 +18,7 @@ script = ExtResource("4_xp0od")
 id = &"talisman_of_the_sphere"
 display_name = "Талисман сферы"
 display_name_en = "Talisman of the Sphere"
-description = "Даёт преимущество на проверки управления Сферой аннигиляции и позволяет двигать её дальше. Требует настройки. Механика пока не реализована."
+description = "Пока талисман надет и настроен, вы совершаете проверки Интеллекта (Магия) для управления Сферой аннигиляции с преимуществом и двигаете её на 10 футов дальше за каждые 5, на которые результат превысил СЛ 25. Требует настройки."
 category = 3
 subcategory = &"wondrous"
 tags = Array[StringName]([&"magical"])

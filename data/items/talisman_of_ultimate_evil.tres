@@ -1,24 +1,44 @@
 [gd_resource type="Resource" script_class="ItemDefinition" format=3]
 
-[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_xwk1v"]
-[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_jfwgl"]
-[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_0x52v"]
-[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_kohvc"]
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_jfwgl"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_0x52v"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_kohvc"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_kjl71"]
+[ext_resource type="Script" path="res://scripts/items/item_use_profile.gd" id="5_xl4q3"]
 
-[sub_resource type="Resource" id="Resource_kjl71"]
-script = ExtResource("2_jfwgl")
+[sub_resource type="Resource" id="Resource_p5q0v"]
+script = ExtResource("1_jfwgl")
+stat = &"spell_attack"
+value = 2
+source = &"talisman_of_ultimate_evil"
+
+[sub_resource type="Resource" id="Resource_vbw8k"]
+script = ExtResource("2_0x52v")
 requires_attunement = true
 charges_max = 6
+bonuses = Array[ExtResource("1_jfwgl")]([SubResource("Resource_p5q0v")])
 
-[sub_resource type="Resource" id="Resource_xl4q3"]
-script = ExtResource("3_0x52v")
+[sub_resource type="Resource" id="Resource_aktwh"]
+script = ExtResource("3_kohvc")
+
+[sub_resource type="Resource" id="Resource_51tt6"]
+script = ExtResource("5_xl4q3")
+target = 1
+effects = Array[Dictionary]([{
+"disadvantage_vs": ["celestial"],
+"save_ability": "dexterity",
+"save_dc": 20.0,
+"type": "destroy"
+}])
+charges_cost = 1
+range_ft = 120
 
 [resource]
-script = ExtResource("4_kohvc")
+script = ExtResource("4_kjl71")
 id = &"talisman_of_ultimate_evil"
 display_name = "Талисман абсолютного зла"
 display_name_en = "Talisman of Ultimate Evil"
-description = "Символ зла: +2 к атакам заклинаниями; 6 зарядов, действие — уничтожить существо разломом (СЛ 20 Ловкости, небожители с помехой). Требует настройки. Механика пока не реализована."
+description = "Символ зла: +2 к атакам заклинаниями; 6 зарядов, действие — уничтожить существо разломом (СЛ 20 Ловкости, небожители с помехой). Требует настройки; мировоззрение в прототипе не проверяется."
 category = 3
 subcategory = &"wondrous"
 tags = Array[StringName]([&"magical"])
@@ -26,5 +46,6 @@ rarity = 4
 weight_lb = 0.1
 value_cp = 20000000
 equip_slots = Array[int]([6])
-requirements = SubResource("Resource_xl4q3")
-magic = SubResource("Resource_kjl71")
+requirements = SubResource("Resource_aktwh")
+use = SubResource("Resource_51tt6")
+magic = SubResource("Resource_vbw8k")

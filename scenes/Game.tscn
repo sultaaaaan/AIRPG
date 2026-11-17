@@ -1,4 +1,4 @@
-[gd_scene load_steps=42 format=3 uid="uid://c1u0tejjkrari"]
+[gd_scene load_steps=43 format=3 uid="uid://c1u0tejjkrari"]
 
 [ext_resource type="Script" uid="uid://cqppray4js083" path="res://scripts/game.gd" id="1_game"]
 [ext_resource type="Script" path="res://scripts/pause_menu.gd" id="2_pause"]
@@ -27,6 +27,7 @@
 [ext_resource type="Script" path="res://scripts/ui/dialogue_panel.gd" id="27_dialoguepanel"]
 [ext_resource type="PackedScene" path="res://scenes/DialogueNpc.tscn" id="28_dialognpc"]
 [ext_resource type="Script" path="res://scripts/ui/sending_stone_panel.gd" id="29_sendingpanel"]
+[ext_resource type="Script" path="res://scripts/ui/spell_storing_panel.gd" id="30_spellstoring"]
 
 [sub_resource type="Environment" id="Environment_main"]
 background_mode = 1
@@ -324,6 +325,9 @@ script = ExtResource("27_dialoguepanel")
 
 [node name="SendingStonePanel" type="CanvasLayer" parent="."]
 script = ExtResource("29_sendingpanel")
+
+[node name="SpellStoringPanel" type="CanvasLayer" parent="."]
+script = ExtResource("30_spellstoring")
 
 [node name="Elder" parent="." instance=ExtResource("28_dialognpc")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17, 0, 0)

@@ -8,7 +8,7 @@
 где живой мастер ведёт сессию для группы до четырёх игроков: управляет миром,
 спавнит существ, вселяется в NPC и начинает бой. Сейчас отработаны механики
 героя, предметов и боя; мастер мира, монстры, заклинания, сохранения и
-энкаунтеры уже есть. Дальше — оставшиеся артефакты (D10b);
+энкаунтеры уже есть. Дальше — четыре оставшихся data-only предмета;
 мобильный этап вычеркнут из текущего плана. Замысел и порядок этапов:
 `docs/decisions/2026-11-14-project-vision.md` и
 `docs/plans/2026-11-14-vision-roadmap.md`. `Game.tscn` — тестовая
@@ -575,6 +575,17 @@ godot --headless --path . res://tools/DialogueSmoke.tscn
   призывает пару ос; Dragon Orb — дракона-союзника; Mysterious Deck тянет
   карту d20. Настоящее «Желание», облако насекомых, управление драконом и
   часть карт не моделируются.
+- Артефакты (D10b): Ring of Spell Storing хранит до 5 уровней заклинаний;
+  панель кольца вкладывает изученное заклинание за ячейку и творит его без
+  ячейки (вне боя). Ring of Telekinesis толкает существо на 30 футов
+  (спасбросок Силы СЛ 15). Rod of Security даёт эффекты длинного отдыха без
+  еды и лагеря. Талисманы добра и зла дают +2 к атакам заклинаниями и
+  уничтожают цель разломом (спасбросок Ловкости СЛ 20). Sphere of Annihilation
+  появляется в 10 футах, наносит 8d10 силой при касании и управляется
+  проверкой Интеллекта (Магия) СЛ 25; Talisman of the Sphere даёт преимущество
+  и увеличивает перемещение. Хранение заклинаний других кастеров, телекинез
+  предметов, отдельный демиплан, мировоззрение и разрушение рельефа не
+  моделируются.
 - Защита: Adamantine Chain Mail отменяет критические попадания, Armor of
   Resistance даёт сопротивление огню, Armor of Vulnerability — сопротивление
   рубящему и уязвимость к дробящему/колющему (уязвимость удваивает урон,
@@ -682,7 +693,7 @@ godot --headless --path . res://tools/DialogueSmoke.tscn
 | `scripts/character/weapon_table.gd` | Фасад оружия над `ItemDatabase`; legacy-таблица как fallback |
 | `scripts/items/item_types.gd` | Категории, редкость, слоты, состояния и строковые ключи |
 | `scripts/items/item_definition.gd` | Ресурс типа предмета и профили оружия/брони/использования/магии |
-| `scripts/items/item_instance.gd` | Экземпляр предмета: uid, количество, заряды, прочность, состояние |
+| `scripts/items/item_instance.gd` | Экземпляр предмета: uid, количество, заряды, прочность, состояние, сохранённые заклинания |
 | `scripts/items/equipment_state.gd` | Слоты по uid, требования, двуручное оружие, бонусы, attunement |
 | `scripts/items/item_effect_resolver.gd` | Серверные эффекты предметов: heal, damage, condition, flight, spell, `apply_to` |
 | `scripts/items/spell_effect_catalog.gd` | Именованные заклинания-алиасы для `effect: spell` |
@@ -695,6 +706,8 @@ godot --headless --path . res://tools/DialogueSmoke.tscn
 | `scenes/Merchant.tscn` | Визуал торговца у лагеря |
 | `scripts/rest/rest_controller.gd` | Короткий/длинный отдых, таймер, очередь настройки |
 | `scripts/ui/sending_stone_panel.gd` | Окно Камней посланий: история и ввод текста |
+| `scripts/ui/spell_storing_panel.gd` | Окно Кольца хранения заклинаний: вложение и сотворение |
+| `scripts/world/sphere_of_annihilation.gd` | Серверная Сфера аннигиляции: урон касанием и перемещение |
 | `scripts/items/item_database.gd` | Загрузка `data/items/*.tres` и поиск по id |
 | `scripts/items/inventory_persistence.gd` | Серверное сохранение инвентаря, экипировки и кошелька по нику |
 | `scripts/items/item_catalog.gd` | Фасад категорий, слотов, описаний и стопок над `ItemDatabase` |
@@ -930,6 +943,9 @@ godot --headless --path . res://tools/D9c2Smoke.tscn
 
 # D10a: жезлы боевого мага, кольца, посох, драконий шар и колода
 godot --headless --path . res://tools/D10aSmoke.tscn
+
+# D10b: хранение заклинаний, телекинез, убежище, талисманы и сфера
+godot --headless --path . res://tools/D10bSmoke.tscn
 
 # Превращения: газообразная форма, запреты, полёт и снятие
 godot --headless --path . res://tools/TransformationSmoke.tscn

@@ -1,27 +1,37 @@
 [gd_resource type="Resource" script_class="ItemDefinition" format=3]
 
-[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_ywubk"]
-[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_nx7hl"]
-[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_cfnu0"]
-[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_rk8q3"]
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_nx7hl"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_cfnu0"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_rk8q3"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_kk3sd"]
+[ext_resource type="Script" path="res://scripts/items/item_use_profile.gd" id="5_0sgny"]
 
-[sub_resource type="Resource" id="Resource_kk3sd"]
-script = ExtResource("2_nx7hl")
+[sub_resource type="Resource" id="Resource_k76eb"]
+script = ExtResource("2_cfnu0")
 
-[sub_resource type="Resource" id="Resource_0sgny"]
-script = ExtResource("3_cfnu0")
+[sub_resource type="Resource" id="Resource_fgxkn"]
+script = ExtResource("3_rk8q3")
+
+[sub_resource type="Resource" id="Resource_434fy"]
+script = ExtResource("5_0sgny")
+target = 3
+effects = Array[Dictionary]([{
+"type": "annihilation_sphere"
+}])
+consumes = false
 
 [resource]
-script = ExtResource("4_rk8q3")
+script = ExtResource("4_kk3sd")
 id = &"sphere_of_annihilation"
 display_name = "Сфера аннигиляции"
 display_name_en = "Sphere of Annihilation"
-description = "Двухфутовая сфера уничтожает материю; касание наносит 8d10 урона силой. Управляется проверкой Интеллекта (Магия) СЛ 25. Настройка не требуется. Механика пока не реализована."
+description = "При первом использовании сфера появляется в 10 футах перед вами. Сфера наносит 8d10 урона силой каждому, кто окажется в её пространстве. Использование сферы — проверка Интеллекта (Магия) СЛ 25: при успехе сфера движется на 30 футов вперёд, при провале — на 1d10 футов в случайную сторону. Сфера живёт только в текущей сцене и не разрушает рельеф. Настройка не требуется."
 category = 3
 subcategory = &"wondrous"
 tags = Array[StringName]([&"magical"])
 rarity = 4
 weight_lb = 1.0
 value_cp = 20000000
-requirements = SubResource("Resource_0sgny")
-magic = SubResource("Resource_kk3sd")
+requirements = SubResource("Resource_fgxkn")
+use = SubResource("Resource_434fy")
+magic = SubResource("Resource_k76eb")

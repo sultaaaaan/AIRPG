@@ -1,28 +1,40 @@
 [gd_resource type="Resource" script_class="ItemDefinition" format=3]
 
-[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_pf8bt"]
-[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_jdeaj"]
-[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_hvtjm"]
-[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_mdeef"]
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_jdeaj"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_hvtjm"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_mdeef"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_clo7o"]
+[ext_resource type="Script" path="res://scripts/items/item_use_profile.gd" id="5_p750e"]
 
-[sub_resource type="Resource" id="Resource_clo7o"]
-script = ExtResource("2_jdeaj")
+[sub_resource type="Resource" id="Resource_6vauu"]
+script = ExtResource("2_hvtjm")
 charges_max = 1
+recharge = 3
 
-[sub_resource type="Resource" id="Resource_p750e"]
-script = ExtResource("3_hvtjm")
+[sub_resource type="Resource" id="Resource_fv6wp"]
+script = ExtResource("3_mdeef")
+
+[sub_resource type="Resource" id="Resource_n4de7"]
+script = ExtResource("5_p750e")
+target = 3
+effects = Array[Dictionary]([{
+"type": "shelter"
+}])
+consumes = false
+charges_cost = 1
 
 [resource]
-script = ExtResource("4_mdeef")
+script = ExtResource("4_clo7o")
 id = &"rod_of_security"
 display_name = "Стержень безопасности"
 display_name_en = "Rod of Security"
-description = "Действием магии переносит вас и до 199 существ в безопасный демиплан до 200 дней, где отдых восстанавливает HP. Раз в 10 дней. Настройка не требуется. Механика пока не реализована."
+description = "Действием открывает безопасное убежище: вы получаете все эффекты длинного отдыха (HP, ячейки, применения, заряды «до рассвета») без еды и без лагеря. В прототипе нет отдельной сцены демиплана, другие существа не переносятся, а заряд восстанавливается на длинном отдыхе, а не раз в 10 дней. В бою не работает. Настройка не требуется."
 category = 3
 subcategory = &"rod"
 tags = Array[StringName]([&"magical"])
 rarity = 3
 weight_lb = 2.0
 value_cp = 4000000
-requirements = SubResource("Resource_p750e")
-magic = SubResource("Resource_clo7o")
+requirements = SubResource("Resource_fv6wp")
+use = SubResource("Resource_n4de7")
+magic = SubResource("Resource_6vauu")

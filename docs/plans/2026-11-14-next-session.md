@@ -1,8 +1,9 @@
 # Handoff — новая сессия (2026-11-14)
 
-Точка входа для следующей сессии. HEAD после D10a: **`6244a54`** + коммит
-D10a. В SRD-манифесте **446 предметов / 428 covered / 0 pending**. Механизация
-data-only предметов: **11 осталось** (D9a–D9c2 и D10a закрыты). Дальний бой R1
+Точка входа для следующей сессии. HEAD — коммит **D10b**. В SRD-манифесте
+**446 предметов / 428 covered / 0 pending**. Механизация data-only предметов:
+**4 осталось** — `rod_of_absorption`, `oathbow`, `ammunition_of_slaying`,
+`plate_armor_of_etherealness` (D9a–D9c2, D10a и D10b закрыты). Дальний бой R1
 закрыт: оружие, боеприпасы и три дальнобойных заклинания.
 
 **M1 (мастер мира) закрыт 2026-11-14.** Этапы B (52 монстра, CR 0–5), C
@@ -15,8 +16,9 @@ E (сохранение сессии), F (туман войны) и G (энка�
 возвращаемся, пока не будет отдельного решения. **D9b–D9c2 и D10a закрыты
 2026-11-17**: физические предметы, еда, послания, восприятие, защита разума,
 языки, маскировка и часть артефактов механизированы. Следующая работа —
-**D10b** (сфера, талисманы, телекинез, хранение заклинаний, убежище); один
-батч — один коммит, не смешивать с мастером и монстрами.
+**D10b закрыт 2026-11-17** (сфера, талисманы, телекинез, хранение заклинаний,
+убежище). Следующий фон — четыре оставшихся data-only предмета; один батч —
+один коммит, не смешивать с мастером и монстрами.
 
 ## Быстрый старт
 
@@ -40,7 +42,7 @@ E (сохранение сессии), F (туман войны) и G (энка�
 ```text
 CombatFlowSmoke, TestArenaSmoke, UiSmoke, AbilitySmoke,
 TransformationSmoke, SummonSmoke, FigurineSmoke,
-BagOfBeansSmoke, D9bSmoke, D9b2Smoke, D9cSmoke, D9c2Smoke, D10aSmoke,
+BagOfBeansSmoke, D9bSmoke, D9b2Smoke, D9cSmoke, D9c2Smoke, D10aSmoke, D10bSmoke,
 WorldMasterSmoke, MonsterSmoke, MasterUiSmoke,
 SpellSmoke, SessionSaveSmoke, VisibilitySmoke, EncounterSmoke, DialogueSmoke, profile_io_smoke
 ```
@@ -160,8 +162,13 @@ SpellSmoke, SessionSaveSmoke, VisibilitySmoke, EncounterSmoke, DialogueSmoke, pr
   (сопротивление огню), `ring_of_three_wishes` и `mysterious_deck` через
   `random_effect`, `staff_of_swarming_insects` и `dragon_orb` через призывы.
   `D10aSmoke`.
+- Артефакты B (D10b, 2026-11-17): кольцо хранения заклинаний с панелью
+  `stored_spells`, телекинез через `Creature.force_move`, убежище стержня как
+  длинный отдых, талисманы с `destroy` (спасбросок Ловкости СЛ 20), сфера
+  аннигиляции как серверный объект (8d10 силой) и талисман сферы
+  (`sphere_control_advantage`). `D10bSmoke`.
 
-## Осталось 11 data-only предметов
+## Осталось 4 data-only предмета
 
 ### Навыки, личность, защита разума — ✅ закрыто (D9a/D9c/D9c2)
 
@@ -194,18 +201,20 @@ SpellSmoke, SessionSaveSmoke, VisibilitySmoke, EncounterSmoke, DialogueSmoke, pr
 
 Что нужно: состояние «поклявшийся враг», расход боеприпасов, эфирность.
 
-### Артефакты: осталось на D10b (7)
+### Артефакты — ✅ закрыто (D10a/D10b)
 
-`ring_of_spell_storing`, `ring_of_telekinesis`, `rod_of_security`,
+D10a: `wand_of_the_war_mage_plus_1/2/3`, `ring_of_shooting_stars`,
+`ring_of_elemental_command`, `ring_of_three_wishes`,
+`staff_of_swarming_insects`, `dragon_orb`, `mysterious_deck`.
+
+D10b: `ring_of_spell_storing`, `ring_of_telekinesis`, `rod_of_security`,
 `talisman_of_pure_good`, `talisman_of_ultimate_evil`, `sphere_of_annihilation`,
-`talisman_of_the_sphere`.
+`talisman_of_the_sphere`. Решения: `docs/decisions/2026-11-17-artifacts-b.md`.
 
-D10a закрыл `ring_of_shooting_stars`, `ring_of_elemental_command`,
-`ring_of_three_wishes`, `staff_of_swarming_insects`, `dragon_orb`,
-`mysterious_deck` и три жезла боевого мага.
-
-Что нужно D10b: хранение заклинаний и UI, физика/принудительное движение,
-демиплан/убежище, мировоззрение, объект сферы и проверка контроля.
+Ограничения D10b: кольцо работает только вне боя и хранит заклинания
+носителя; телекинез двигает только существ по земле; стержень не открывает
+отдельную сцену; мировоззрение не моделируется; сфера живёт только в текущей
+сцене и не разрушает рельеф.
 
 ## Рекомендуемый следующий порядок
 
@@ -213,9 +222,10 @@ D10a закрыл `ring_of_shooting_stars`, `ring_of_elemental_command`,
 
 1. ~~**H — mobile / touch.**~~ **Вычеркнут**: не делать, пока не будет
    отдельного решения.
-2. **D10b — остальные артефакты.** Сфера + талисман, талисманы добра/зла,
-   телекинез, хранение заклинаний, убежище.
-3. **I — LLM-помощник (опционально).**
+2. ~~**D10b — остальные артефакты.**~~ **Закрыт 2026-11-17.**
+3. **Четыре оставшихся data-only предмета** — `rod_of_absorption`, `oathbow`,
+   `ammunition_of_slaying`, `plate_armor_of_etherealness`.
+4. **I — LLM-помощник (опционально).**
 
 Data-only предметы из списка выше — фоновый бэклог; один батч — один коммит,
 не смешивать с мастером и монстрами.
@@ -253,7 +263,10 @@ Data-only предметы из списка выше — фоновый бэк�
 | `tools/d9c_smoke.gd` | smoke D9c: рентген, фонарь, ясновидение, защита разума |
 | `tools/d9c2_smoke.gd` | smoke D9c2: язык диалога, шлем, маскировка |
 | `tools/d10a_smoke.gd` | smoke D10a: жезлы, кольца, посох, шар, колода |
+| `tools/d10b_smoke.gd` | smoke D10b: хранение, телекинез, убежище, талисманы, сфера |
 | `scripts/ui/sending_stone_panel.gd` | окно Камней посланий |
+| `scripts/ui/spell_storing_panel.gd` | окно Кольца хранения заклинаний |
+| `scripts/world/sphere_of_annihilation.gd` | объект Сферы аннигиляции |
 | `scripts/world/day_night_cycle.gd` | солнце/темнота |
 | `scripts/world/skill_challenge.gd` | интерактивная проверка навыка (E) |
 | `scenes/SkillChallenge.tscn` | визуал проверки |
@@ -288,6 +301,11 @@ Data-only предметы из списка выше — фоновый бэк�
   «Желание» ограничено четырьмя исходами; у посоха нет облака насекомых;
   драконий шар только призывает дракона; у колоды механизирована часть карт,
   остальные дают текст.
+- D10b: кольцо хранения работает вне боя, хранит только заклинания носителя и
+  не сохраняет областные заклинания; телекинез двигает лишь существ по земле;
+  стержень безопасности даёт отдых на месте без отдельной сцены и других
+  существ; талисманы не проверяют мировоззрение; сфера не разрушает рельеф,
+  не сохраняется и управляется только «вперёд».
 - Есть только один тип воды и одна гора; вода не имеет течения/глубины.
 - Нет языков, маскировки, голода, чата и divination/чтения мыслей.
 - Спасброски от смерти — прототип: стабилизированный персонаж приходит в себя

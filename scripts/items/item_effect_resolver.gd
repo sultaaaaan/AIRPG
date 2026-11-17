@@ -24,6 +24,11 @@ extends RefCounted
 ##   {"type": "clairvoyance", "duration": 600.0, "bonus_ft": 60}
 ##   {"type": "animated_shield", "duration": 60.0}
 ##   {"type": "clear_condition", "condition": "poisoned"}
+##   {"type": "telekinesis", "distance_ft": 30, "save_dc": 15}
+##   {"type": "destroy", "save_dc": 20, "disadvantage_vs": ["fiend"]}
+##   {"type": "shelter"}
+##   {"type": "annihilation_sphere"}
+##   {"type": "spell_storing"}
 ##   {"type": "spell", "spell": "fear"}
 ##
 ## `apply_to` is optional. Default is the selected target; `"self"` applies the
@@ -40,7 +45,8 @@ const KNOWN_EFFECTS := [
 	&"jump", &"climb", &"water_breathing", &"detect_enemy",
 	&"detect_magic", &"detect_secret", &"create_water", &"immovable_rod",
 	&"nourish", &"x_ray_vision", &"reveal_invisible", &"clairvoyance",
-	&"animated_shield", &"clear_condition",
+	&"animated_shield", &"clear_condition", &"telekinesis", &"destroy",
+	&"shelter", &"annihilation_sphere", &"spell_storing",
 ]
 
 
@@ -372,6 +378,93 @@ static func apply_effects(
 						notes.append("неизвестное состояние")
 						continue
 				notes.append("снято состояние %s" % cleared)
+			&"telekinesis":
+				if subject == null:
+					return {"ok": false, "text": "Нужна цель для телекинеза."}
+				var push_save := StringName(str(effect.get("save_ability", "strength")))
+				var push_dc := int(effect.get("save_dc", 15))
+				var push_saved := subject.roll_saving_throw(push_save, push_dc, rng)
+				if bool(push_saved.get("success", false)):
+					notes.append("цель устояла (спасбросок %d)" % int(push_saved.get("total", 0)))
+				else:
+					var push_ft := maxf(0.0, float(effect.get("distance_ft", 30.0)))
+					var away := subject.global_position - user.global_position
+					var moved := subject.force_move(away, push_ft * 0.2)
+					if moved < 0.05:
+						notes.append("цель упёрлась в препятствие")
+					else:
+						notes.append("цель перемещена на %d фт" % roundi(moved / 0.2))
+			&"destroy":
+				if subject == null:
+					return {"ok": false, "text": "Нужна цель для уничтожения."}
+				var destroy_ability := StringName(str(effect.get("save_ability", "dexterity")))
+				var destroy_dc := int(effect.get("save_dc", 20))
+				var weakened := subject.kind_key() in _kind_list(effect.get("disadvantage_vs", []))
+				var destroy_save := _roll_save_with_penalty(
+					subject, destroy_ability, destroy_dc, rng, weakened
+				)
+				if bool(destroy_save.get("success", false)):
+					notes.append("цель устояла (спасбросок %d против СЛ %d)" % [
+						int(destroy_save.get("total", 0)), destroy_dc,
+					])
+				else:
+					_apply_damage(subject, 9999, &"force")
+					notes.append("цель уничтожена")
+			&"shelter":
+				if not user.has_method("apply_shelter_rest"):
+					return {"ok": false, "text": "Это существо не может укрыться в демиплане."}
+				var shelter_result: Dictionary = user.call("apply_shelter_rest")
+				if not bool(shelter_result.get("ok", false)):
+					return shelter_result
+				notes.append(str(shelter_result.get("text", "убежище открыто")))
+			&"annihilation_sphere":
+				var sphere_world := _method_owner(user, &"place_annihilation_sphere")
+				if sphere_world == null:
+					return {"ok": false, "text": "Сфера недоступна в этой сцене."}
+				var advantage := user.has_method("sphere_control_advantage") \
+					and bool(user.call("sphere_control_advantage"))
+				var existing := bool(sphere_world.call("has_annihilation_sphere"))
+				if not existing:
+					var spawn_point := user.global_position + _flat_forward(user) * 2.0
+					spawn_point.y = 0.6
+					sphere_world.call("place_annihilation_sphere", spawn_point)
+					notes.append("сфера аннигиляции появилась в 10 футах")
+				else:
+					var sphere_point: Vector3 = sphere_world.call("annihilation_sphere_position")
+					var sphere_distance := Vector2(
+						user.global_position.x - sphere_point.x,
+						user.global_position.z - sphere_point.z
+					).length()
+					if sphere_distance > 12.0:
+						notes.append("сфера слишком далеко (дальше 60 фт)")
+					else:
+						var control := _roll_arcana(user, 25, rng, advantage)
+						if bool(control.get("success", false)):
+							var excess := maxi(0, int(control.get("total", 0)) - 25)
+							var extra_ft := 0
+							if advantage:
+								extra_ft = (excess / 5) * 10
+							var move_units := (30 + extra_ft) * 0.2
+							sphere_world.call(
+								"move_annihilation_sphere",
+								_flat_forward(user),
+								move_units
+							)
+							notes.append("сфера движется на %d фт (проверка %d)" % [
+								30 + extra_ft, int(control.get("total", 0)),
+							])
+						else:
+							var angle := rng.randf_range(0.0, TAU)
+							var random_dir := Vector3(cos(angle), 0.0, sin(angle))
+							var random_units := float(rng.randi_range(1, 10)) * 0.2
+							sphere_world.call(
+								"move_annihilation_sphere", random_dir, random_units
+							)
+							notes.append("сфера вышла из-под контроля (проверка %d)" % [
+								int(control.get("total", 0)),
+							])
+			&"spell_storing":
+				notes.append("кольцо готово принять заклинания")
 			&"transform":
 				if subject == null:
 					return {"ok": false, "text": "Нужна цель для превращения."}
@@ -519,6 +612,66 @@ static func _magic_sources(observer: Creature, range_units: float) -> Array:
 		return float(a.get("distance", 0.0)) < float(b.get("distance", 0.0))
 	)
 	return out
+
+
+static func _kind_list(value: Variant) -> Array:
+	var out: Array = []
+	if value is Array:
+		for raw in value:
+			var key := StringName(str(raw))
+			if key != &"":
+				out.append(key)
+	return out
+
+
+## Disadvantage is two saves with the worse total; roll_saving_throw has no
+## advantage parameter, so the caller compares the two results.
+static func _roll_save_with_penalty(
+	target: Creature,
+	ability: StringName,
+	dc: int,
+	rng: RandomNumberGenerator,
+	disadvantage: bool
+) -> Dictionary:
+	var first := target.roll_saving_throw(ability, dc, rng)
+	if not disadvantage:
+		return first
+	var second := target.roll_saving_throw(ability, dc, rng)
+	return second if int(second.get("total", 0)) < int(first.get("total", 0)) else first
+
+
+## Intelligence (Arcana) check for sphere control. PlayerCharacter owns skill
+## bonuses; other creatures fall back to a plain d20 so the item still works.
+static func _roll_arcana(
+	subject: Creature,
+	dc: int,
+	rng: RandomNumberGenerator,
+	advantage: bool
+) -> Dictionary:
+	var check: Dictionary
+	if subject.has_method("roll_skill_check"):
+		check = subject.call("roll_skill_check", &"arcana", dc, rng)
+	else:
+		var natural := rng.randi_range(1, 20)
+		check = {
+			"natural": natural,
+			"total": natural,
+			"success": natural == 20 or natural >= dc,
+		}
+	if advantage:
+		var second: Dictionary
+		if subject.has_method("roll_skill_check"):
+			second = subject.call("roll_skill_check", &"arcana", dc, rng)
+		else:
+			var natural := rng.randi_range(1, 20)
+			second = {
+				"natural": natural,
+				"total": natural,
+				"success": natural == 20 or natural >= dc,
+			}
+		if int(second.get("total", 0)) > int(check.get("total", 0)):
+			check = second
+	return check
 
 
 static func _roll(effect: Dictionary, rng: RandomNumberGenerator) -> int:

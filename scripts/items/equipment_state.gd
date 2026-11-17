@@ -329,6 +329,14 @@ func comprehend_languages(inventory: Inventory) -> bool:
 	return false
 
 
+## Talisman of the Sphere: advantage on checks to control an Annihilation Sphere.
+func sphere_control_advantage(inventory: Inventory) -> bool:
+	for definition in _active_magics(inventory):
+		if definition.magic.sphere_control_advantage:
+			return true
+	return false
+
+
 ## Hat of Disguise.
 func disguise_self(inventory: Inventory) -> bool:
 	for definition in _active_magics(inventory):

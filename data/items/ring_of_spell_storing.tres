@@ -1,23 +1,33 @@
 [gd_resource type="Resource" script_class="ItemDefinition" format=3]
 
-[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_w8hxu"]
-[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_qioya"]
-[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_r6y36"]
-[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_uhtyx"]
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_qioya"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_r6y36"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_uhtyx"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_xpwyk"]
+[ext_resource type="Script" path="res://scripts/items/item_use_profile.gd" id="5_t8rsk"]
 
-[sub_resource type="Resource" id="Resource_xpwyk"]
-script = ExtResource("2_qioya")
+[sub_resource type="Resource" id="Resource_mj88i"]
+script = ExtResource("2_r6y36")
 requires_attunement = true
+charges_max = 5
 
-[sub_resource type="Resource" id="Resource_t8rsk"]
-script = ExtResource("3_r6y36")
+[sub_resource type="Resource" id="Resource_urbpd"]
+script = ExtResource("3_uhtyx")
+
+[sub_resource type="Resource" id="Resource_u4l0k"]
+script = ExtResource("5_t8rsk")
+target = 3
+effects = Array[Dictionary]([{
+"type": "spell_storing"
+}])
+consumes = false
 
 [resource]
-script = ExtResource("4_uhtyx")
+script = ExtResource("4_xpwyk")
 id = &"ring_of_spell_storing"
 display_name = "Кольцо хранения заклинаний"
 display_name_en = "Ring of Spell Storing"
-description = "Хранит до 5 уровней заклинаний; носитель может накладывать их. Требует настройки. Механика пока не реализована."
+description = "Хранит до 5 уровней заклинаний. Пока кольцо надето и настроено, вы можете вложить в него изученное заклинание 1 круга или выше, потратив ячейку, а затем сотворить его из кольца без ячейки. Заклинания с областью пока не сохраняются; вложение и сотворение доступны вне боя."
 category = 3
 subcategory = &"ring"
 tags = Array[StringName]([&"magical"])
@@ -25,5 +35,6 @@ rarity = 2
 weight_lb = 0.1
 value_cp = 400000
 equip_slots = Array[int]([7, 8])
-requirements = SubResource("Resource_t8rsk")
-magic = SubResource("Resource_xpwyk")
+requirements = SubResource("Resource_urbpd")
+use = SubResource("Resource_u4l0k")
+magic = SubResource("Resource_mj88i")
