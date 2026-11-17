@@ -1,30 +1,58 @@
 [gd_resource type="Resource" script_class="ItemDefinition" format=3]
 
-[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_ye1ok"]
-[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_xqdib"]
-[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_4a606"]
-[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_qd8si"]
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_4a606"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_qd8si"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_ms1nl"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_frph8"]
+[ext_resource type="Script" path="res://scripts/summons/summon_profile.gd" id="5_v40hj"]
+[ext_resource type="Script" path="res://scripts/items/item_use_profile.gd" id="6_nus12"]
 
-[sub_resource type="Resource" id="Resource_ms1nl"]
-script = ExtResource("2_xqdib")
+[sub_resource type="Resource" id="Resource_qja5r"]
+script = ExtResource("2_qd8si")
 requires_attunement = true
 charges_max = 10
 recharge = 1
 
-[sub_resource type="Resource" id="Resource_frph8"]
-script = ExtResource("3_4a606")
+[sub_resource type="Resource" id="Resource_mtr1m"]
+script = ExtResource("3_ms1nl")
+
+[sub_resource type="Resource" id="Resource_nr27f"]
+script = ExtResource("5_v40hj")
+display_name = "Гигантская оса"
+max_active = 2
+spawn_count = 2
+stats = {
+"armor_class": 12.0,
+"attack_bonus": 4.0,
+"creature_kind": "beast",
+"damage_bonus": 2.0,
+"damage_dice": "1d6",
+"damage_type": "piercing",
+"initiative_bonus": 2.0,
+"level": 1.0,
+"max_hp": 13.0,
+"reach_ft": 5.0,
+"speed_ft": 30.0
+}
+
+[sub_resource type="Resource" id="Resource_0y5se"]
+script = ExtResource("6_nus12")
+consumes = false
+charges_cost = 4
 
 [resource]
-script = ExtResource("4_qd8si")
+script = ExtResource("4_frph8")
 id = &"staff_of_swarming_insects"
 display_name = "Посох роя насекомых"
 display_name_en = "Staff of Swarming Insects"
-description = "10 зарядов, восстановление 1d6+4 на рассвете. Создаёт облако насекомых и позволяет накладывать «Гигантское насекомое» и «Чумной рой». Требует настройки. Механика пока не реализована."
+description = "10 зарядов, восстановление 1d6+4 на рассвете. В игре за 4 заряда призывает пару гигантских ос на 1 час; облако насекомых и «Чумной рой» не моделируются. Требует настройки."
 category = 3
 subcategory = &"staff"
 tags = Array[StringName]([&"magical"])
 rarity = 2
 weight_lb = 4.0
 value_cp = 400000
-requirements = SubResource("Resource_frph8")
-magic = SubResource("Resource_ms1nl")
+requirements = SubResource("Resource_mtr1m")
+use = SubResource("Resource_0y5se")
+magic = SubResource("Resource_qja5r")
+summon = SubResource("Resource_nr27f")

@@ -648,7 +648,7 @@
     "id": "ring_of_shooting_stars",
     "name": "Кольцо падающих звёзд",
     "name_en": "Ring of Shooting Stars",
-    "description": "6 зарядов, восстановление 1d6 на рассвете. Позволяет «Танцующие огоньки», «Свет», «Огонь фей», сферы молний и «Падающие звёзды». Требует настройки. Механика пока не реализована.",
+    "description": "6 зарядов, восстановление 1d6 на рассвете. В игре — «Падающие звёзды»: 2 заряда, 4d6 огня по цели в 60 футах. Огонь фей, танцующие огоньки и шаровые молнии не моделируются. Требует настройки.",
     "category": "magic_item",
     "subcategory": "ring",
     "tags": ["magical"],
@@ -658,6 +658,16 @@
     "max_stack": 1,
     "equip_slots": ["ring_1", "ring_2"],
     "requirements": { "proficiency": [] },
+    "use": {
+      "action": "action",
+      "target": "creature",
+      "range_ft": 60,
+      "effects": [
+        { "type": "damage", "dice": "4d6", "damage_type": "fire" }
+      ],
+      "consumes": false,
+      "charges_cost": 2
+    },
     "magic": {
       "requires_attunement": true,
       "charges_max": 6,
@@ -691,7 +701,7 @@
     "id": "ring_of_elemental_command",
     "name": "Кольцо повелевания элементалями",
     "name_en": "Ring of Elemental Command",
-    "description": "Связано с одним планом стихий. Даёт преимущество против элементалей, позволяет повелевать ими и накладывать заклинания; 5 зарядов. Требует настройки. Механика пока не реализована.",
+    "description": "Связано с планом огня. Даёт сопротивление огню. Повелевание элементалями и заклинания кольца не моделируются. Требует настройки.",
     "category": "magic_item",
     "subcategory": "ring",
     "tags": ["magical"],
@@ -705,6 +715,7 @@
       "requires_attunement": true,
       "charges_max": 5,
       "recharge": "dawn",
+      "resistances": ["fire"],
       "bonuses": []
     }
   },
@@ -930,7 +941,7 @@
     "id": "ring_of_three_wishes",
     "name": "Кольцо трёх желаний",
     "name_en": "Ring of Three Wishes",
-    "description": "3 заряда. Позволяет наложить «Желание»; после последнего заряда кольцо становится немагическим. Настройка не требуется. Механика пока не реализована.",
+    "description": "3 заряда. Каждое использование — ограниченное «Желание» из прототипа: лечение, полёт, неуязвимость или сила. Настоящее «Желание» и превращение кольца в немагическое после последнего заряда не моделируются. Настройка не требуется.",
     "category": "magic_item",
     "subcategory": "ring",
     "tags": ["magical"],
@@ -940,6 +951,43 @@
     "max_stack": 1,
     "equip_slots": ["ring_1", "ring_2"],
     "requirements": { "proficiency": [] },
+    "use": {
+      "action": "action",
+      "target": "self",
+      "effects": [],
+      "consumes": false,
+      "charges_cost": 1
+    },
+    "random_effect": {
+      "dice": "1d4",
+      "fallback_text": "Кольцо молчит.",
+      "entries": [
+        {
+          "min": 1,
+          "max": 1,
+          "text": "Желание лечит тело.",
+          "effects": [{ "type": "heal", "dice": "10d10", "apply_to": "self" }]
+        },
+        {
+          "min": 2,
+          "max": 2,
+          "text": "Желание даёт крылья.",
+          "effects": [{ "type": "flight", "duration": 3600.0, "speed_ft": 60, "apply_to": "self" }]
+        },
+        {
+          "min": 3,
+          "max": 3,
+          "text": "Желание окружает неуязвимостью.",
+          "effects": [{ "type": "invulnerability", "duration": 60.0, "apply_to": "self" }]
+        },
+        {
+          "min": 4,
+          "max": 4,
+          "text": "Желание наполняет силой.",
+          "effects": [{ "type": "strength_override", "value": 25, "duration": 3600.0, "apply_to": "self" }]
+        }
+      ]
+    },
     "magic": {
       "requires_attunement": false,
       "charges_max": 3,
@@ -2285,7 +2333,7 @@
     "id": "staff_of_swarming_insects",
     "name": "Посох роя насекомых",
     "name_en": "Staff of Swarming Insects",
-    "description": "10 зарядов, восстановление 1d6+4 на рассвете. Создаёт облако насекомых и позволяет накладывать «Гигантское насекомое» и «Чумной рой». Требует настройки. Механика пока не реализована.",
+    "description": "10 зарядов, восстановление 1d6+4 на рассвете. В игре за 4 заряда призывает пару гигантских ос на 1 час; облако насекомых и «Чумной рой» не моделируются. Требует настройки.",
     "category": "magic_item",
     "subcategory": "staff",
     "tags": ["magical"],
@@ -2295,6 +2343,36 @@
     "max_stack": 1,
     "equip_slots": [],
     "requirements": { "proficiency": [] },
+    "use": {
+      "action": "action",
+      "target": "self",
+      "effects": [],
+      "consumes": false,
+      "charges_cost": 4
+    },
+    "summon": {
+      "scene": "res://scenes/summons/SummonedBeast.tscn",
+      "display_name": "Гигантская оса",
+      "duration_sec": 3600,
+      "max_active": 2,
+      "spawn_count": 2,
+      "faction": "players",
+      "controllable": false,
+      "despawn_on_death": true,
+      "stats": {
+        "creature_kind": "beast",
+        "max_hp": 13,
+        "armor_class": 12,
+        "speed_ft": 30,
+        "attack_bonus": 4,
+        "damage_dice": "1d6",
+        "damage_bonus": 2,
+        "damage_type": "piercing",
+        "reach_ft": 5,
+        "level": 1,
+        "initiative_bonus": 2
+      }
+    },
     "magic": {
       "requires_attunement": true,
       "charges_max": 10,
@@ -2744,7 +2822,7 @@
     "id": "wand_of_the_war_mage_plus_1",
     "name": "Жезл боевого мага +1",
     "name_en": "Wand of the War Mage, +1",
-    "description": "Даёт +1 к атакам заклинаниями и игнорирует укрытие на половину. Требует настройки. Атаки заклинаниями пока не учитывают бонус предмета.",
+    "description": "Даёт +1 к атакам заклинаниями. Игнорирование укрытия не моделируется. Требует настройки.",
     "category": "magic_item",
     "subcategory": "wand",
     "tags": ["magical"],
@@ -2758,14 +2836,16 @@
       "requires_attunement": true,
       "charges_max": 0,
       "recharge": "none",
-      "bonuses": []
+      "bonuses": [
+        { "stat": "spell_attack", "value": 1 }
+      ]
     }
   },
   {
     "id": "wand_of_the_war_mage_plus_2",
     "name": "Жезл боевого мага +2",
     "name_en": "Wand of the War Mage, +2",
-    "description": "Даёт +2 к атакам заклинаниями и игнорирует укрытие на половину. Требует настройки. Атаки заклинаниями пока не учитывают бонус предмета.",
+    "description": "Даёт +2 к атакам заклинаниями. Игнорирование укрытия не моделируется. Требует настройки.",
     "category": "magic_item",
     "subcategory": "wand",
     "tags": ["magical"],
@@ -2779,14 +2859,16 @@
       "requires_attunement": true,
       "charges_max": 0,
       "recharge": "none",
-      "bonuses": []
+      "bonuses": [
+        { "stat": "spell_attack", "value": 2 }
+      ]
     }
   },
   {
     "id": "wand_of_the_war_mage_plus_3",
     "name": "Жезл боевого мага +3",
     "name_en": "Wand of the War Mage, +3",
-    "description": "Даёт +3 к атакам заклинаниями и игнорирует укрытие на половину. Требует настройки. Атаки заклинаниями пока не учитывают бонус предмета.",
+    "description": "Даёт +3 к атакам заклинаниями. Игнорирование укрытия не моделируется. Требует настройки.",
     "category": "magic_item",
     "subcategory": "wand",
     "tags": ["magical"],
@@ -2800,7 +2882,9 @@
       "requires_attunement": true,
       "charges_max": 0,
       "recharge": "none",
-      "bonuses": []
+      "bonuses": [
+        { "stat": "spell_attack", "value": 3 }
+      ]
     }
   },
   {
@@ -3015,7 +3099,7 @@
     "id": "dragon_orb",
     "name": "Драконий шар",
     "name_en": "Dragon Orb",
-    "description": "Артефакт: 7 зарядов, позволяет смотреть в шар, управлять им (СЛ 15 Харизмы), накладывать «Лечение» 9 уровня, «Дневной свет», «Защиту от смерти», «Обнаружение магии», «Ясновидение» и звать драконов. Требует настройки. Механика пока не реализована.",
+    "description": "Артефакт: 7 зарядов. В игре за 1 заряд призывает дракона-союзника на 1 час; наблюдение через шар, управление им, «Лечение» 9 уровня, «Дневной свет» и «Ясновидение» не моделируются. Требует настройки.",
     "category": "magic_item",
     "subcategory": "artifact",
     "tags": ["magical", "artifact"],
@@ -3025,6 +3109,36 @@
     "max_stack": 1,
     "equip_slots": [],
     "requirements": { "proficiency": [] },
+    "use": {
+      "action": "action",
+      "target": "self",
+      "effects": [],
+      "consumes": false,
+      "charges_cost": 1
+    },
+    "summon": {
+      "scene": "res://scenes/summons/SummonedBeast.tscn",
+      "display_name": "Дракон-союзник",
+      "duration_sec": 3600,
+      "max_active": 1,
+      "spawn_count": 1,
+      "faction": "players",
+      "controllable": false,
+      "despawn_on_death": true,
+      "stats": {
+        "creature_kind": "dragon",
+        "max_hp": 90,
+        "armor_class": 17,
+        "speed_ft": 40,
+        "attack_bonus": 7,
+        "damage_dice": "2d10",
+        "damage_bonus": 4,
+        "damage_type": "fire",
+        "reach_ft": 5,
+        "level": 5,
+        "initiative_bonus": 2
+      }
+    },
     "magic": {
       "requires_attunement": true,
       "charges_max": 7,
@@ -3200,7 +3314,7 @@
     "id": "mysterious_deck",
     "name": "Таинственная колода",
     "name_en": "Mysterious Deck",
-    "description": "Колода из 13 или 22 карт; каждая карта даёт эффект — изменение характеристик, богатство, проклятие, пленение и другое. Настройка не требуется. Механика пока не реализована.",
+    "description": "Колода из 22 карт; в прототипе тянется одна карта d20. Часть карт механизирована (урон, лечение, страх, сила, неуязвимость, временные HP, союзник), остальные сообщают текст. Настройка не требуется.",
     "category": "magic_item",
     "subcategory": "wondrous",
     "tags": ["magical"],
@@ -3210,6 +3324,100 @@
     "max_stack": 1,
     "equip_slots": [],
     "requirements": { "proficiency": [] },
+    "use": {
+      "action": "action",
+      "target": "self",
+      "effects": [],
+      "consumes": false
+    },
+    "random_effect": {
+      "dice": "1d20",
+      "fallback_text": "Карта остаётся пустой.",
+      "entries": [
+        { "min": 1, "max": 1, "text": "Равновесие: мировоззрение меняется. В прототипе не моделируется." },
+        { "min": 2, "max": 2, "text": "Комета: следующий бой принесёт славу. В прототипе не моделируется." },
+        { "min": 3, "max": 3, "text": "Темница: вас заключают в иной мир. В прототипе не моделируется." },
+        {
+          "min": 4, "max": 4,
+          "text": "Эвриала: на вас нападает страх.",
+          "effects": [{ "type": "condition", "condition": "frightened", "duration": 60.0, "apply_to": "self" }]
+        },
+        {
+          "min": 5, "max": 5,
+          "text": "Судьбы: на минуту вы неуязвимы.",
+          "effects": [{ "type": "invulnerability", "duration": 60.0, "apply_to": "self" }]
+        },
+        {
+          "min": 6, "max": 6,
+          "text": "Пламя: карта обжигает.",
+          "effects": [{ "type": "damage", "dice": "8d6", "damage_type": "fire", "apply_to": "self" }]
+        },
+        {
+          "min": 7, "max": 7,
+          "text": "Шут: на час вы получаете 10 временных HP.",
+          "effects": [{ "type": "temp_hp", "amount": 10, "duration": 3600.0, "apply_to": "self" }]
+        },
+        { "min": 8, "max": 8, "text": "Самоцвет: карта обещает сокровище. В прототипе не моделируется." },
+        { "min": 9, "max": 9, "text": "Идиот: интеллект падает. В прототипе не моделируется." },
+        {
+          "min": 10, "max": 10,
+          "text": "Шутник: на час вы получаете 10 временных HP.",
+          "effects": [{ "type": "temp_hp", "amount": 10, "duration": 3600.0, "apply_to": "self" }]
+        },
+        { "min": 11, "max": 11, "text": "Ключ: карта обещает магический предмет. В прототипе не моделируется." },
+        {
+          "min": 12, "max": 12,
+          "text": "Рыцарь: рядом появляется союзник-рыцарь на час.",
+          "summon": {
+            "scene": "res://scenes/summons/SummonedBeast.tscn",
+            "display_name": "Рыцарь",
+            "duration_sec": 3600,
+            "max_active": 1,
+            "spawn_count": 1,
+            "faction": "players",
+            "controllable": false,
+            "despawn_on_death": true,
+            "stats": {
+              "creature_kind": "humanoid",
+              "max_hp": 52,
+              "armor_class": 18,
+              "speed_ft": 30,
+              "attack_bonus": 5,
+              "damage_dice": "1d8",
+              "damage_bonus": 3,
+              "damage_type": "slashing",
+              "reach_ft": 5,
+              "level": 3,
+              "initiative_bonus": 0
+            }
+          }
+        },
+        { "min": 13, "max": 13, "text": "Луна: карта даёт желания. В прототипе не моделируется." },
+        {
+          "min": 14, "max": 14,
+          "text": "Плут: удар в спину.",
+          "effects": [{ "type": "damage", "dice": "5d10", "damage_type": "force", "apply_to": "self" }]
+        },
+        { "min": 15, "max": 15, "text": "Разорение: богатство исчезает. В прототипе не моделируется." },
+        {
+          "min": 16, "max": 16,
+          "text": "Череп: некротическая вспышка.",
+          "effects": [{ "type": "damage", "dice": "10d10", "damage_type": "necrotic", "apply_to": "self" }]
+        },
+        {
+          "min": 17, "max": 17,
+          "text": "Звезда: Сила становится 21 на час.",
+          "effects": [{ "type": "strength_override", "value": 21, "duration": 3600.0, "apply_to": "self" }]
+        },
+        {
+          "min": 18, "max": 18,
+          "text": "Солнце: карта лечит.",
+          "effects": [{ "type": "heal", "dice": "10d10", "apply_to": "self" }]
+        },
+        { "min": 19, "max": 19, "text": "Трон: карта обещает власть. В прототипе не моделируется." },
+        { "min": 20, "max": 20, "text": "Пустота: душу затягивает тьма. В прототипе не моделируется." }
+      ]
+    },
     "magic": {
       "requires_attunement": false,
       "charges_max": 0,

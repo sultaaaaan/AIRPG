@@ -13,10 +13,10 @@ D5–D7 закрыты частично (детекция, защита брон
 щит, танцующий меч), D9a закрыт (навыки, смерть), R1 закрыт (дальний бой и
 дальнобойные заклинания); остальные батчи и список предметов — в
 `docs/plans/data-only-item-effects.md`. Этапы B–G закрыты, прокачка обучения
-закрыта 2026-11-15, D9b/D9b2/D9c/D9c2 закрыты 2026-11-17 (физические предметы,
-еда, послания, восприятие, защита разума, языки и маскировка). Этап H (mobile)
-вычеркнут из плана. Этот файл — точка входа для следующей сессии: что
-осталось, в каком порядке делать и где смотреть код.
+закрыта 2026-11-15, D9b–D10a закрыты 2026-11-17 (физические предметы, еда,
+послания, восприятие, защита разума, языки, маскировка и часть артефактов).
+Этап H (mobile) вычеркнут из плана. Этот файл — точка входа для следующей
+сессии: что осталось, в каком порядке делать и где смотреть код.
 
 ## Быстрый старт новой сессии
 
@@ -55,12 +55,14 @@ D5–D7 закрыты частично (детекция, защита брон
 | Прокачка | `scripts/character/learning.gd`, `scripts/ui/level_up_panel.gd` | Стартовый набор 1 уровня + 2 выбора за уровень; серверная валидация; см. `docs/decisions/2026-11-15-ability-spell-progression.md` |
 | Физические предметы | `scripts/items/item_effect_resolver.gd`, `scripts/game.gd`, `scripts/world/loot_chest.gd`, `scripts/ui/sending_stone_panel.gd` | Верёвка, графин воды, стержень, жезл секретов, еда и камни посланий; `D9bSmoke`, `D9b2Smoke`; см. `docs/decisions/2026-11-17-*.md` |
 | Восприятие и разум | `scripts/world/visibility_service.gd`, `scripts/player.gd`, `scripts/items/magic_profile.gd` | Рентген, фонарь проявления, ясновидение, защита от прорицания, языки и маскировка; `D9cSmoke`, `D9c2Smoke`; см. `docs/decisions/2026-11-17-perception-mind.md` и `...-languages-disguise.md` |
+| Артефакты | `data/items/source/magic_items.json`, `scripts/items/item_effect_resolver.gd` | Жезлы боевого мага, кольца, посох, драконий шар, колода; `D10aSmoke`; см. `docs/decisions/2026-11-17-artifacts-a.md` |
 | Тестовая арена | `scenes/Game.tscn`, `scenes/TrainingDummy.tscn` | манекен 60 HP / КД 13 с респавном через 3 с; HUD-кнопка «Повысить уровень» |
 
 Проверки: `validate_data` (446 предметов, 428 covered), `CombatFlowSmoke`,
 `SummonSmoke`, `FigurineSmoke`, `BagOfBeansSmoke`, `D9bSmoke`, `D9b2Smoke`,
-`D9cSmoke`, `D9c2Smoke`, `TestArenaSmoke`, `TransformationSmoke`, `UiSmoke`,
-`AbilitySmoke`, `profile_io_smoke` — все зелёные. Генераторы идемпотентны.
+`D9cSmoke`, `D9c2Smoke`, `D10aSmoke`, `TestArenaSmoke`, `TransformationSmoke`,
+`UiSmoke`, `AbilitySmoke`, `profile_io_smoke` — все зелёные. Генераторы
+идемпотентны.
 
 ## 2. Батчи: закрытые и оставшиеся
 
@@ -243,6 +245,25 @@ D9c2:
 - список существ/призывов/боя;
 - возможно, простая панель мастера.
 
+### D10. Артефакты — ✅ частично закрыто (D10a)
+
+D10a:
+
+- Три `wand_of_the_war_mage_plus_*` — бонус `spell_attack` к атакам
+  заклинаниями.
+- `ring_of_shooting_stars` — 4d6 огня за 2 заряда.
+- `ring_of_elemental_command` — сопротивление огню (вариант огня).
+- `ring_of_three_wishes` — ограниченное «Желание» из четырёх исходов.
+- `staff_of_swarming_insects` — пара гигантских ос на час за 4 заряда.
+- `dragon_orb` — дракон-союзник на час за 1 заряд.
+- `mysterious_deck` — d20 с механизированными и текстовыми картами.
+- `D10aSmoke` + `_smoke_artifacts`.
+
+Отложено (D10b): `ring_of_spell_storing`, `ring_of_telekinesis`,
+`rod_of_security`, `talisman_of_pure_good`, `talisman_of_ultimate_evil`,
+`sphere_of_annihilation`, `talisman_of_the_sphere`. Нужны хранение
+заклинаний/UI, физика, демиплан, мировоззрение и объект сферы.
+
 ### M3. Нарратор / LLM
 
 Только после M1–M2. Нужны:
@@ -254,8 +275,8 @@ D9c2:
 
 ## 3. Рекомендуемый порядок
 
-1. **D10 — артефакты.** Ring of Shooting Stars, Elemental Command,
-   Spell Storing, Three Wishes, dragon orb, talismans, sphere, deck.
+1. **D10b — остальные артефакты.** Сфера + талисман, талисманы добра/зла,
+   телекинез, хранение заклинаний, убежище.
 2. **I — LLM-помощник** (опционально, вне v1.0).
 
 ~~**H — mobile / touch**~~ — вычеркнут из текущего плана: не делать, пока не
@@ -304,6 +325,9 @@ D9c2:
 
 & 'H:\Godot\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe' `
   --headless --path . res://tools/D9c2Smoke.tscn
+
+& 'H:\Godot\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe' `
+  --headless --path . res://tools/D10aSmoke.tscn
 
 & 'H:\Godot\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe' `
   --headless --path . res://tools/TestArenaSmoke.tscn
@@ -369,6 +393,9 @@ if ($before -eq $after) { "IDEMPOTENT" } else { "CHANGED" }
 - D9b2: голод моделируется только через дни провизии и длинный отдых; у камней
   посланий нет парности, дальности и ответа, история сообщений не сохраняется,
   в бою камни не работают.
+- D10a: у жезлов нет игнорирования укрытия; кольцо стихий — только огонь;
+  «Желание» ограничено четырьмя исходами; у посоха нет облака насекомых;
+  драконий шар только призывает дракона; у колоды механизирована часть карт.
 - Счётчики: 446 предметов, 428 covered; при добавлении контента обновить
   README, decision-doc и оба handoff-файла.
 - Bag of Beans: из d100 механизирован только триент; остальные исходы —

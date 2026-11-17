@@ -310,6 +310,30 @@
   невидимости; без шлема диалог непонятен.
 - Проверки: `D9c2Smoke`, проверки в `validate_data`.
 
+### D10. Артефакты — ✅ частично закрыто (D10a)
+
+Сделано в D10a:
+
+- `wand_of_the_war_mage_plus_1/2/3` — `bonuses: spell_attack`; атаки
+  заклинаниями учитывают бонус. Игнорирование укрытия не моделируется.
+- `ring_of_shooting_stars` — 2 заряда за 4d6 огня по цели в 60 фт; остальные
+  режимы кольца не моделируются.
+- `ring_of_elemental_command` — вариант огня: `magic.resistances: ["fire"]`;
+  повелевание элементалями не моделируется.
+- `ring_of_three_wishes` — 3 заряда, `random_effect` 1d4: лечение, полёт,
+  неуязвимость или Сила 25; настоящее «Желание» не моделируется.
+- `staff_of_swarming_insects` — 4 заряда призывают двух гигантских ос на час;
+  облако насекомых не моделируется.
+- `dragon_orb` — 1 заряд призывает дракона-союзника на час; наблюдение и
+  управление драконом не моделируются.
+- `mysterious_deck` — d20: 20 карт; урон, лечение, страх, Сила, неуязвимость,
+  временные HP и союзник механизированы, остальные карты дают текст.
+- Проверки: `_smoke_artifacts` в `validate_data`, `D10aSmoke`.
+
+Отложено (D10b): `ring_of_spell_storing`, `ring_of_telekinesis`,
+`rod_of_security`, `talisman_of_pure_good`, `talisman_of_ultimate_evil`,
+`sphere_of_annihilation`, `talisman_of_the_sphere`.
+
 ## Правила батча
 
 1. Сначала данные и существующие примитивы; новый код — только если без него
@@ -352,6 +376,9 @@
 
 & 'H:\Godot\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe' `
   --headless --path . res://tools/D9c2Smoke.tscn
+
+& 'H:\Godot\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe' `
+  --headless --path . res://tools/D10aSmoke.tscn
 ```
 
 ## Ссылки

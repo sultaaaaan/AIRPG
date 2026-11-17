@@ -1,9 +1,9 @@
 # Handoff — новая сессия (2026-11-14)
 
-Точка входа для следующей сессии. HEAD после D9c2: **`0a22584`** + коммит
-D9c2. В SRD-манифесте **446 предметов / 428 covered / 0 pending**. Механизация
-data-only предметов: **20 осталось** (D9a, D9b, D9b2, D9c и D9c2 закрыты).
-Дальний бой R1 закрыт: оружие, боеприпасы и три дальнобойных заклинания.
+Точка входа для следующей сессии. HEAD после D10a: **`6244a54`** + коммит
+D10a. В SRD-манифесте **446 предметов / 428 covered / 0 pending**. Механизация
+data-only предметов: **11 осталось** (D9a–D9c2 и D10a закрыты). Дальний бой R1
+закрыт: оружие, боеприпасы и три дальнобойных заклинания.
 
 **M1 (мастер мира) закрыт 2026-11-14.** Этапы B (52 монстра, CR 0–5), C
 (режим мастера), D (23 заклинания 0–3 круга, заклинания монстров),
@@ -12,10 +12,11 @@ E (сохранение сессии), F (туман войны) и G (энка�
 открываются выборами при повышении уровня, подготовка удалена.
 
 Этап H (mobile / touch) **вычеркнут из текущего плана** — к нему не
-возвращаемся, пока не будет отдельного решения. **D9b, D9b2, D9c и D9c2
-закрыты 2026-11-17**: физические предметы, еда, послания, восприятие, защита
-разума, языки и маскировка механизированы. Следующая работа — **D10**
-(артефакты); один батч — один коммит, не смешивать с мастером и монстрами.
+возвращаемся, пока не будет отдельного решения. **D9b–D9c2 и D10a закрыты
+2026-11-17**: физические предметы, еда, послания, восприятие, защита разума,
+языки, маскировка и часть артефактов механизированы. Следующая работа —
+**D10b** (сфера, талисманы, телекинез, хранение заклинаний, убежище); один
+батч — один коммит, не смешивать с мастером и монстрами.
 
 ## Быстрый старт
 
@@ -39,8 +40,8 @@ E (сохранение сессии), F (туман войны) и G (энка�
 ```text
 CombatFlowSmoke, TestArenaSmoke, UiSmoke, AbilitySmoke,
 TransformationSmoke, SummonSmoke, FigurineSmoke,
-BagOfBeansSmoke, D9bSmoke, D9b2Smoke, D9cSmoke, D9c2Smoke, WorldMasterSmoke,
-MonsterSmoke, MasterUiSmoke,
+BagOfBeansSmoke, D9bSmoke, D9b2Smoke, D9cSmoke, D9c2Smoke, D10aSmoke,
+WorldMasterSmoke, MonsterSmoke, MasterUiSmoke,
 SpellSmoke, SessionSaveSmoke, VisibilitySmoke, EncounterSmoke, DialogueSmoke, profile_io_smoke
 ```
 
@@ -154,8 +155,13 @@ SpellSmoke, SessionSaveSmoke, VisibilitySmoke, EncounterSmoke, DialogueSmoke, pr
   `derived.languages`, `PlayerCharacter.understands_language`; шлем понимания
   языков открывает эльфийский диалог `ElvenWanderer`, шляпа маскировки меняет
   имя на «Неизвестный» (`magic.disguise_self`). `D9c2Smoke`.
+- Артефакты A (D10a, 2026-11-17): `bonuses: spell_attack` у трёх жезлов;
+  `ring_of_shooting_stars` (4d6 огня за 2 заряда), `ring_of_elemental_command`
+  (сопротивление огню), `ring_of_three_wishes` и `mysterious_deck` через
+  `random_effect`, `staff_of_swarming_insects` и `dragon_orb` через призывы.
+  `D10aSmoke`.
 
-## Осталось 20 data-only предметов
+## Осталось 11 data-only предметов
 
 ### Навыки, личность, защита разума — ✅ закрыто (D9a/D9c/D9c2)
 
@@ -188,17 +194,18 @@ SpellSmoke, SessionSaveSmoke, VisibilitySmoke, EncounterSmoke, DialogueSmoke, pr
 
 Что нужно: состояние «поклявшийся враг», расход боеприпасов, эфирность.
 
-### Артефакты и высокоуровневые (16)
+### Артефакты: осталось на D10b (7)
 
-`ring_of_shooting_stars`, `ring_of_elemental_command`,
-`ring_of_spell_storing`, `ring_of_telekinesis`, `ring_of_three_wishes`,
-`rod_of_security`, `staff_of_swarming_insects`, `wand_of_the_war_mage_plus_1`,
-`wand_of_the_war_mage_plus_2`, `wand_of_the_war_mage_plus_3`, `dragon_orb`,
+`ring_of_spell_storing`, `ring_of_telekinesis`, `rod_of_security`,
 `talisman_of_pure_good`, `talisman_of_ultimate_evil`, `sphere_of_annihilation`,
-`talisman_of_the_sphere`, `mysterious_deck`.
+`talisman_of_the_sphere`.
 
-Что нужно: выбор режима/заклинаний, хранение заклинаний, «Желание»,
-демиплан, разлом, карты, ауры, spell attack.
+D10a закрыл `ring_of_shooting_stars`, `ring_of_elemental_command`,
+`ring_of_three_wishes`, `staff_of_swarming_insects`, `dragon_orb`,
+`mysterious_deck` и три жезла боевого мага.
+
+Что нужно D10b: хранение заклинаний и UI, физика/принудительное движение,
+демиплан/убежище, мировоззрение, объект сферы и проверка контроля.
 
 ## Рекомендуемый следующий порядок
 
@@ -206,8 +213,8 @@ SpellSmoke, SessionSaveSmoke, VisibilitySmoke, EncounterSmoke, DialogueSmoke, pr
 
 1. ~~**H — mobile / touch.**~~ **Вычеркнут**: не делать, пока не будет
    отдельного решения.
-2. **D10 — артефакты.** Ring of Shooting Stars, Elemental Command,
-   Spell Storing, Three Wishes, dragon orb, talismans, sphere, deck.
+2. **D10b — остальные артефакты.** Сфера + талисман, талисманы добра/зла,
+   телекинез, хранение заклинаний, убежище.
 3. **I — LLM-помощник (опционально).**
 
 Data-only предметы из списка выше — фоновый бэклог; один батч — один коммит,
@@ -245,6 +252,7 @@ Data-only предметы из списка выше — фоновый бэк�
 | `tools/d9b2_smoke.gd` | smoke D9b2: еда, длинный отдых, камни посланий |
 | `tools/d9c_smoke.gd` | smoke D9c: рентген, фонарь, ясновидение, защита разума |
 | `tools/d9c2_smoke.gd` | smoke D9c2: язык диалога, шлем, маскировка |
+| `tools/d10a_smoke.gd` | smoke D10a: жезлы, кольца, посох, шар, колода |
 | `scripts/ui/sending_stone_panel.gd` | окно Камней посланий |
 | `scripts/world/day_night_cycle.gd` | солнце/темнота |
 | `scripts/world/skill_challenge.gd` | интерактивная проверка навыка (E) |
@@ -276,6 +284,10 @@ Data-only предметы из списка выше — фоновый бэк�
 - D9c2: языки важны только в диалогах; письменные тексты, книги и проверки
   языков не моделируются. Маскировка меняет только имя на «Неизвестный» —
   внешность, распознавание и приватное имя для разных игроков не моделируются.
+- D10a: у жезлов нет игнорирования укрытия; кольцо стихий — только огонь;
+  «Желание» ограничено четырьмя исходами; у посоха нет облака насекомых;
+  драконий шар только призывает дракона; у колоды механизирована часть карт,
+  остальные дают текст.
 - Есть только один тип воды и одна гора; вода не имеет течения/глубины.
 - Нет языков, маскировки, голода, чата и divination/чтения мыслей.
 - Спасброски от смерти — прототип: стабилизированный персонаж приходит в себя

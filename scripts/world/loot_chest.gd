@@ -29,6 +29,10 @@ const CHEST_LOOT := {
 		[&"leather_boots", "Кожаные сапоги", 1],
 		[&"amulet", "Амулет", 1],
 		[&"ring_of_protection", "Кольцо защиты", 1],
+		[&"staff_of_swarming_insects", "Посох роя насекомых", 1],
+		[&"wand_of_the_war_mage_plus_2", "Жезл боевого мага +2", 1],
+		[&"wand_of_the_war_mage_plus_3", "Жезл боевого мага +3", 1],
+		[&"ring_of_elemental_command", "Кольцо повелевания элементалями", 1],
 	],
 	&"supplies": [
 		[&"healers_kit", "Набор целителя", 1],
@@ -61,6 +65,11 @@ const CHEST_LOOT := {
 		[&"amulet_of_proof_against_detection_and_location", "Амулет защиты от обнаружения", 1],
 		[&"helm_of_comprehending_languages", "Шлем понимания языков", 1],
 		[&"hat_of_disguise", "Шляпа маскировки", 1],
+		[&"ring_of_shooting_stars", "Кольцо падающих звёзд", 1],
+		[&"ring_of_three_wishes", "Кольцо трёх желаний", 1],
+		[&"mysterious_deck", "Таинственная колода", 1],
+		[&"dragon_orb", "Драконий шар", 1],
+		[&"wand_of_the_war_mage_plus_1", "Жезл боевого мага +1", 1],
 	],
 }
 

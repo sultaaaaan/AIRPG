@@ -6,10 +6,17 @@
 [ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_oi870"]
 
 [sub_resource type="Resource" id="Resource_sb0cl"]
-script = ExtResource("2_twnq3")
-requires_attunement = true
+script = ExtResource("1_64gwi")
+stat = &"spell_attack"
+value = 1
+source = &"wand_of_the_war_mage_plus_1"
 
 [sub_resource type="Resource" id="Resource_sn1xp"]
+script = ExtResource("2_twnq3")
+requires_attunement = true
+bonuses = Array[ExtResource("1_64gwi")]([SubResource("Resource_sb0cl")])
+
+[sub_resource type="Resource" id="Resource_v4vsc"]
 script = ExtResource("3_l2ff3")
 
 [resource]
@@ -17,7 +24,7 @@ script = ExtResource("4_oi870")
 id = &"wand_of_the_war_mage_plus_1"
 display_name = "Жезл боевого мага +1"
 display_name_en = "Wand of the War Mage, +1"
-description = "Даёт +1 к атакам заклинаниями и игнорирует укрытие на половину. Требует настройки. Атаки заклинаниями пока не учитывают бонус предмета."
+description = "Даёт +1 к атакам заклинаниями. Игнорирование укрытия не моделируется. Требует настройки."
 category = 3
 subcategory = &"wand"
 tags = Array[StringName]([&"magical"])
@@ -25,5 +32,5 @@ rarity = 1
 weight_lb = 1.0
 value_cp = 40000
 equip_slots = Array[int]([10, 11])
-requirements = SubResource("Resource_sn1xp")
-magic = SubResource("Resource_sb0cl")
+requirements = SubResource("Resource_v4vsc")
+magic = SubResource("Resource_sn1xp")

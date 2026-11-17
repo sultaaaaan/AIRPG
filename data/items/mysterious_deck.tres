@@ -1,27 +1,231 @@
 [gd_resource type="Resource" script_class="ItemDefinition" format=3]
 
-[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_ynexb"]
-[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_5jwqg"]
-[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_fufr3"]
-[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_qmb7p"]
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_gv3va"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_hq074"]
+[ext_resource type="Script" path="res://scripts/items/random_effect_entry.gd" id="3_qq5oi"]
+[ext_resource type="Script" path="res://scripts/summons/summon_profile.gd" id="4_w67vh"]
+[ext_resource type="Script" path="res://scripts/items/random_effect_table.gd" id="5_f8uuy"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="6_iul5j"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="7_4n6hk"]
+[ext_resource type="Script" path="res://scripts/items/item_use_profile.gd" id="8_rf123"]
 
-[sub_resource type="Resource" id="Resource_gv3va"]
-script = ExtResource("2_5jwqg")
+[sub_resource type="Resource" id="Resource_i70u6"]
+script = ExtResource("2_hq074")
 
-[sub_resource type="Resource" id="Resource_hq074"]
-script = ExtResource("3_fufr3")
+[sub_resource type="Resource" id="Resource_x681q"]
+script = ExtResource("3_qq5oi")
+text = "Равновесие: мировоззрение меняется. В прототипе не моделируется."
+
+[sub_resource type="Resource" id="Resource_1o0y8"]
+script = ExtResource("3_qq5oi")
+min_roll = 2
+max_roll = 2
+text = "Комета: следующий бой принесёт славу. В прототипе не моделируется."
+
+[sub_resource type="Resource" id="Resource_s8y87"]
+script = ExtResource("3_qq5oi")
+min_roll = 3
+max_roll = 3
+text = "Темница: вас заключают в иной мир. В прототипе не моделируется."
+
+[sub_resource type="Resource" id="Resource_ruisn"]
+script = ExtResource("3_qq5oi")
+min_roll = 4
+max_roll = 4
+text = "Эвриала: на вас нападает страх."
+effects = Array[Dictionary]([{
+"apply_to": "self",
+"condition": "frightened",
+"duration": 60.0,
+"type": "condition"
+}])
+
+[sub_resource type="Resource" id="Resource_u5fpv"]
+script = ExtResource("3_qq5oi")
+min_roll = 5
+max_roll = 5
+text = "Судьбы: на минуту вы неуязвимы."
+effects = Array[Dictionary]([{
+"apply_to": "self",
+"duration": 60.0,
+"type": "invulnerability"
+}])
+
+[sub_resource type="Resource" id="Resource_aqns6"]
+script = ExtResource("3_qq5oi")
+min_roll = 6
+max_roll = 6
+text = "Пламя: карта обжигает."
+effects = Array[Dictionary]([{
+"apply_to": "self",
+"damage_type": "fire",
+"dice": "8d6",
+"type": "damage"
+}])
+
+[sub_resource type="Resource" id="Resource_d58nb"]
+script = ExtResource("3_qq5oi")
+min_roll = 7
+max_roll = 7
+text = "Шут: на час вы получаете 10 временных HP."
+effects = Array[Dictionary]([{
+"amount": 10.0,
+"apply_to": "self",
+"duration": 3600.0,
+"type": "temp_hp"
+}])
+
+[sub_resource type="Resource" id="Resource_7ocdy"]
+script = ExtResource("3_qq5oi")
+min_roll = 8
+max_roll = 8
+text = "Самоцвет: карта обещает сокровище. В прототипе не моделируется."
+
+[sub_resource type="Resource" id="Resource_7ntia"]
+script = ExtResource("3_qq5oi")
+min_roll = 9
+max_roll = 9
+text = "Идиот: интеллект падает. В прототипе не моделируется."
+
+[sub_resource type="Resource" id="Resource_eu1wi"]
+script = ExtResource("3_qq5oi")
+min_roll = 10
+max_roll = 10
+text = "Шутник: на час вы получаете 10 временных HP."
+effects = Array[Dictionary]([{
+"amount": 10.0,
+"apply_to": "self",
+"duration": 3600.0,
+"type": "temp_hp"
+}])
+
+[sub_resource type="Resource" id="Resource_632n7"]
+script = ExtResource("3_qq5oi")
+min_roll = 11
+max_roll = 11
+text = "Ключ: карта обещает магический предмет. В прототипе не моделируется."
+
+[sub_resource type="Resource" id="Resource_rvr43"]
+script = ExtResource("4_w67vh")
+display_name = "Рыцарь"
+stats = {
+"armor_class": 18.0,
+"attack_bonus": 5.0,
+"creature_kind": "humanoid",
+"damage_bonus": 3.0,
+"damage_dice": "1d8",
+"damage_type": "slashing",
+"initiative_bonus": 0.0,
+"level": 3.0,
+"max_hp": 52.0,
+"reach_ft": 5.0,
+"speed_ft": 30.0
+}
+
+[sub_resource type="Resource" id="Resource_hqy64"]
+script = ExtResource("3_qq5oi")
+min_roll = 12
+max_roll = 12
+text = "Рыцарь: рядом появляется союзник-рыцарь на час."
+summon = SubResource("Resource_rvr43")
+
+[sub_resource type="Resource" id="Resource_hgn1l"]
+script = ExtResource("3_qq5oi")
+min_roll = 13
+max_roll = 13
+text = "Луна: карта даёт желания. В прототипе не моделируется."
+
+[sub_resource type="Resource" id="Resource_qkrqg"]
+script = ExtResource("3_qq5oi")
+min_roll = 14
+max_roll = 14
+text = "Плут: удар в спину."
+effects = Array[Dictionary]([{
+"apply_to": "self",
+"damage_type": "force",
+"dice": "5d10",
+"type": "damage"
+}])
+
+[sub_resource type="Resource" id="Resource_pm4de"]
+script = ExtResource("3_qq5oi")
+min_roll = 15
+max_roll = 15
+text = "Разорение: богатство исчезает. В прототипе не моделируется."
+
+[sub_resource type="Resource" id="Resource_eeose"]
+script = ExtResource("3_qq5oi")
+min_roll = 16
+max_roll = 16
+text = "Череп: некротическая вспышка."
+effects = Array[Dictionary]([{
+"apply_to": "self",
+"damage_type": "necrotic",
+"dice": "10d10",
+"type": "damage"
+}])
+
+[sub_resource type="Resource" id="Resource_iguh4"]
+script = ExtResource("3_qq5oi")
+min_roll = 17
+max_roll = 17
+text = "Звезда: Сила становится 21 на час."
+effects = Array[Dictionary]([{
+"apply_to": "self",
+"duration": 3600.0,
+"type": "strength_override",
+"value": 21.0
+}])
+
+[sub_resource type="Resource" id="Resource_sys3q"]
+script = ExtResource("3_qq5oi")
+min_roll = 18
+max_roll = 18
+text = "Солнце: карта лечит."
+effects = Array[Dictionary]([{
+"apply_to": "self",
+"dice": "10d10",
+"type": "heal"
+}])
+
+[sub_resource type="Resource" id="Resource_ngyi7"]
+script = ExtResource("3_qq5oi")
+min_roll = 19
+max_roll = 19
+text = "Трон: карта обещает власть. В прототипе не моделируется."
+
+[sub_resource type="Resource" id="Resource_3uj7m"]
+script = ExtResource("3_qq5oi")
+min_roll = 20
+max_roll = 20
+text = "Пустота: душу затягивает тьма. В прототипе не моделируется."
+
+[sub_resource type="Resource" id="Resource_hjqdw"]
+script = ExtResource("5_f8uuy")
+dice = "1d20"
+fallback_text = "Карта остаётся пустой."
+entries = Array[ExtResource("3_qq5oi")]([SubResource("Resource_x681q"), SubResource("Resource_1o0y8"), SubResource("Resource_s8y87"), SubResource("Resource_ruisn"), SubResource("Resource_u5fpv"), SubResource("Resource_aqns6"), SubResource("Resource_d58nb"), SubResource("Resource_7ocdy"), SubResource("Resource_7ntia"), SubResource("Resource_eu1wi"), SubResource("Resource_632n7"), SubResource("Resource_hqy64"), SubResource("Resource_hgn1l"), SubResource("Resource_qkrqg"), SubResource("Resource_pm4de"), SubResource("Resource_eeose"), SubResource("Resource_iguh4"), SubResource("Resource_sys3q"), SubResource("Resource_ngyi7"), SubResource("Resource_3uj7m")])
+
+[sub_resource type="Resource" id="Resource_yw4be"]
+script = ExtResource("6_iul5j")
+
+[sub_resource type="Resource" id="Resource_sm0h1"]
+script = ExtResource("8_rf123")
+consumes = false
 
 [resource]
-script = ExtResource("4_qmb7p")
+script = ExtResource("7_4n6hk")
 id = &"mysterious_deck"
 display_name = "Таинственная колода"
 display_name_en = "Mysterious Deck"
-description = "Колода из 13 или 22 карт; каждая карта даёт эффект — изменение характеристик, богатство, проклятие, пленение и другое. Настройка не требуется. Механика пока не реализована."
+description = "Колода из 22 карт; в прототипе тянется одна карта d20. Часть карт механизирована (урон, лечение, страх, сила, неуязвимость, временные HP, союзник), остальные сообщают текст. Настройка не требуется."
 category = 3
 subcategory = &"wondrous"
 tags = Array[StringName]([&"magical"])
 rarity = 4
 weight_lb = 1.0
 value_cp = 20000000
-requirements = SubResource("Resource_hq074")
-magic = SubResource("Resource_gv3va")
+requirements = SubResource("Resource_yw4be")
+use = SubResource("Resource_sm0h1")
+magic = SubResource("Resource_i70u6")
+random_effect = SubResource("Resource_hjqdw")

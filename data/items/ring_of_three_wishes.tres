@@ -1,23 +1,81 @@
 [gd_resource type="Resource" script_class="ItemDefinition" format=3]
 
-[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_0fihs"]
-[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_e011k"]
-[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_0ntu7"]
-[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_1qtuq"]
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_1qtuq"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_bg51n"]
+[ext_resource type="Script" path="res://scripts/items/random_effect_entry.gd" id="3_vyiyc"]
+[ext_resource type="Script" path="res://scripts/items/random_effect_table.gd" id="4_1gdof"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="5_v47qd"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="6_mli22"]
+[ext_resource type="Script" path="res://scripts/items/item_use_profile.gd" id="7_01yqb"]
 
-[sub_resource type="Resource" id="Resource_bg51n"]
-script = ExtResource("2_e011k")
+[sub_resource type="Resource" id="Resource_rxh2e"]
+script = ExtResource("2_bg51n")
 charges_max = 3
 
-[sub_resource type="Resource" id="Resource_vyiyc"]
-script = ExtResource("3_0ntu7")
+[sub_resource type="Resource" id="Resource_818uh"]
+script = ExtResource("3_vyiyc")
+text = "Желание лечит тело."
+effects = Array[Dictionary]([{
+"apply_to": "self",
+"dice": "10d10",
+"type": "heal"
+}])
+
+[sub_resource type="Resource" id="Resource_b4fco"]
+script = ExtResource("3_vyiyc")
+min_roll = 2
+max_roll = 2
+text = "Желание даёт крылья."
+effects = Array[Dictionary]([{
+"apply_to": "self",
+"duration": 3600.0,
+"speed_ft": 60.0,
+"type": "flight"
+}])
+
+[sub_resource type="Resource" id="Resource_gwl34"]
+script = ExtResource("3_vyiyc")
+min_roll = 3
+max_roll = 3
+text = "Желание окружает неуязвимостью."
+effects = Array[Dictionary]([{
+"apply_to": "self",
+"duration": 60.0,
+"type": "invulnerability"
+}])
+
+[sub_resource type="Resource" id="Resource_ocsg7"]
+script = ExtResource("3_vyiyc")
+min_roll = 4
+max_roll = 4
+text = "Желание наполняет силой."
+effects = Array[Dictionary]([{
+"apply_to": "self",
+"duration": 3600.0,
+"type": "strength_override",
+"value": 25.0
+}])
+
+[sub_resource type="Resource" id="Resource_iwgdo"]
+script = ExtResource("4_1gdof")
+dice = "1d4"
+fallback_text = "Кольцо молчит."
+entries = Array[ExtResource("3_vyiyc")]([SubResource("Resource_818uh"), SubResource("Resource_b4fco"), SubResource("Resource_gwl34"), SubResource("Resource_ocsg7")])
+
+[sub_resource type="Resource" id="Resource_15ykd"]
+script = ExtResource("5_v47qd")
+
+[sub_resource type="Resource" id="Resource_wmdc2"]
+script = ExtResource("7_01yqb")
+consumes = false
+charges_cost = 1
 
 [resource]
-script = ExtResource("4_1qtuq")
+script = ExtResource("6_mli22")
 id = &"ring_of_three_wishes"
 display_name = "Кольцо трёх желаний"
 display_name_en = "Ring of Three Wishes"
-description = "3 заряда. Позволяет наложить «Желание»; после последнего заряда кольцо становится немагическим. Настройка не требуется. Механика пока не реализована."
+description = "3 заряда. Каждое использование — ограниченное «Желание» из прототипа: лечение, полёт, неуязвимость или сила. Настоящее «Желание» и превращение кольца в немагическое после последнего заряда не моделируются. Настройка не требуется."
 category = 3
 subcategory = &"ring"
 tags = Array[StringName]([&"magical"])
@@ -25,5 +83,7 @@ rarity = 4
 weight_lb = 0.1
 value_cp = 20000000
 equip_slots = Array[int]([7, 8])
-requirements = SubResource("Resource_vyiyc")
-magic = SubResource("Resource_bg51n")
+requirements = SubResource("Resource_15ykd")
+use = SubResource("Resource_wmdc2")
+magic = SubResource("Resource_rxh2e")
+random_effect = SubResource("Resource_iwgdo")

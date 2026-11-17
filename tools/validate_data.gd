@@ -53,6 +53,7 @@ func _initialize() -> void:
 	_smoke_skills_and_death()
 	_smoke_physical_item_objects()
 	_smoke_perception_items()
+	_smoke_artifacts()
 	_smoke_transformations()
 	_smoke_rest_controller()
 	_smoke_weight_and_loot()
@@ -2845,6 +2846,78 @@ func _smoke_perception_items() -> void:
 	var elder_dialogue := DialogueCatalog.find(&"elder")
 	if elder_dialogue != null:
 		_expect(elder_dialogue.language, &"", "the elder speaks common")
+
+
+## D10a: spell-attack wands and data-powered artifacts.
+func _smoke_artifacts() -> void:
+	for tier in [1, 2, 3]:
+		var wand := ItemDatabase.find(StringName("wand_of_the_war_mage_plus_%d" % tier))
+		if wand == null or wand.magic == null:
+			_fail("D10a: wand +%d is missing magic" % tier)
+			continue
+		var bonus := 0
+		for entry in wand.magic.bonuses:
+			if entry != null and entry.stat == &"spell_attack":
+				bonus = entry.value
+		_expect(bonus, tier, "wand +%d spell attack bonus" % tier)
+
+	var stars := ItemDatabase.find(&"ring_of_shooting_stars")
+	if stars == null or stars.use == null or stars.use.effects.is_empty():
+		_fail("D10a: ring_of_shooting_stars is missing use")
+	else:
+		_expect(int(stars.use.charges_cost), 2, "shooting stars costs two charges")
+		_expect(
+			StringName(str(stars.use.effects[0].get("type", ""))),
+			&"damage",
+			"shooting stars effect type"
+		)
+
+	var elemental := ItemDatabase.find(&"ring_of_elemental_command")
+	if elemental == null or elemental.magic == null:
+		_fail("D10a: ring_of_elemental_command is missing magic")
+	else:
+		_expect(&"fire" in elemental.magic.resistances, true, "elemental ring resists fire")
+
+	var wishes := ItemDatabase.find(&"ring_of_three_wishes")
+	if wishes == null or wishes.random_effect == null or wishes.magic == null:
+		_fail("D10a: ring_of_three_wishes is missing a random table")
+	else:
+		_expect(wishes.magic.charges_max, 3, "three wishes have three charges")
+		_expect(wishes.random_effect.entries.size(), 4, "three wishes have four outcomes")
+
+	var staff := ItemDatabase.find(&"staff_of_swarming_insects")
+	if staff == null or staff.summon == null:
+		_fail("D10a: staff_of_swarming_insects is missing summon")
+	else:
+		_expect(staff.summon.spawn_count, 2, "staff summons two insects")
+		_expect(staff.use.charges_cost if staff.use != null else 0, 4, "staff costs four charges")
+
+	var orb := ItemDatabase.find(&"dragon_orb")
+	if orb == null or orb.summon == null:
+		_fail("D10a: dragon_orb is missing summon")
+	else:
+		_expect(orb.summon.max_active, 1, "dragon orb keeps one dragon")
+
+	var deck := ItemDatabase.find(&"mysterious_deck")
+	if deck == null or deck.random_effect == null:
+		_fail("D10a: mysterious_deck is missing a random table")
+	else:
+		_expect(deck.random_effect.entries.size(), 20, "deck has twenty cards")
+
+	# D10b: systems that are not modelled yet.
+	for deferred_id in [
+		&"ring_of_spell_storing", &"ring_of_telekinesis", &"rod_of_security",
+		&"talisman_of_pure_good", &"talisman_of_ultimate_evil",
+		&"sphere_of_annihilation", &"talisman_of_the_sphere",
+	]:
+		var deferred := ItemDatabase.find(StringName(str(deferred_id)))
+		_expect(deferred != null, true, "D10b: %s exists" % deferred_id)
+		_expect(
+			deferred != null and deferred.use == null and deferred.summon == null
+				and deferred.random_effect == null,
+			true,
+			"D10b: %s has no mechanics yet" % deferred_id
+		)
 
 
 ## Timed transformation data and the item-effect path used by potions.

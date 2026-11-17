@@ -1,29 +1,55 @@
 [gd_resource type="Resource" script_class="ItemDefinition" format=3]
 
-[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_h11x0"]
-[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_t81xx"]
-[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_d47hr"]
-[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_kkupa"]
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_d47hr"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_kkupa"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_njgl3"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_udv1s"]
+[ext_resource type="Script" path="res://scripts/summons/summon_profile.gd" id="5_ob4s1"]
+[ext_resource type="Script" path="res://scripts/items/item_use_profile.gd" id="6_7yxsh"]
 
-[sub_resource type="Resource" id="Resource_njgl3"]
-script = ExtResource("2_t81xx")
+[sub_resource type="Resource" id="Resource_q6cnq"]
+script = ExtResource("2_kkupa")
 requires_attunement = true
 charges_max = 7
 recharge = 1
 
-[sub_resource type="Resource" id="Resource_udv1s"]
-script = ExtResource("3_d47hr")
+[sub_resource type="Resource" id="Resource_tyx3w"]
+script = ExtResource("3_njgl3")
+
+[sub_resource type="Resource" id="Resource_os5yb"]
+script = ExtResource("5_ob4s1")
+display_name = "Дракон-союзник"
+stats = {
+"armor_class": 17.0,
+"attack_bonus": 7.0,
+"creature_kind": "dragon",
+"damage_bonus": 4.0,
+"damage_dice": "2d10",
+"damage_type": "fire",
+"initiative_bonus": 2.0,
+"level": 5.0,
+"max_hp": 90.0,
+"reach_ft": 5.0,
+"speed_ft": 40.0
+}
+
+[sub_resource type="Resource" id="Resource_xb1g5"]
+script = ExtResource("6_7yxsh")
+consumes = false
+charges_cost = 1
 
 [resource]
-script = ExtResource("4_kkupa")
+script = ExtResource("4_udv1s")
 id = &"dragon_orb"
 display_name = "Драконий шар"
 display_name_en = "Dragon Orb"
-description = "Артефакт: 7 зарядов, позволяет смотреть в шар, управлять им (СЛ 15 Харизмы), накладывать «Лечение» 9 уровня, «Дневной свет», «Защиту от смерти», «Обнаружение магии», «Ясновидение» и звать драконов. Требует настройки. Механика пока не реализована."
+description = "Артефакт: 7 зарядов. В игре за 1 заряд призывает дракона-союзника на 1 час; наблюдение через шар, управление им, «Лечение» 9 уровня, «Дневной свет» и «Ясновидение» не моделируются. Требует настройки."
 category = 3
 subcategory = &"artifact"
 tags = Array[StringName]([&"magical", &"artifact"])
 rarity = 5
 weight_lb = 3.0
-requirements = SubResource("Resource_udv1s")
-magic = SubResource("Resource_njgl3")
+requirements = SubResource("Resource_tyx3w")
+use = SubResource("Resource_xb1g5")
+magic = SubResource("Resource_q6cnq")
+summon = SubResource("Resource_os5yb")

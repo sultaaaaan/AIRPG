@@ -10,6 +10,7 @@ script = ExtResource("2_khhl4")
 requires_attunement = true
 charges_max = 5
 recharge = 1
+resistances = Array[StringName]([&"fire"])
 
 [sub_resource type="Resource" id="Resource_vdo2m"]
 script = ExtResource("3_h5fbd")
@@ -19,7 +20,7 @@ script = ExtResource("4_x2llq")
 id = &"ring_of_elemental_command"
 display_name = "Кольцо повелевания элементалями"
 display_name_en = "Ring of Elemental Command"
-description = "Связано с одним планом стихий. Даёт преимущество против элементалей, позволяет повелевать ими и накладывать заклинания; 5 зарядов. Требует настройки. Механика пока не реализована."
+description = "Связано с планом огня. Даёт сопротивление огню. Повелевание элементалями и заклинания кольца не моделируются. Требует настройки."
 category = 3
 subcategory = &"ring"
 tags = Array[StringName]([&"magical"])
