@@ -8,6 +8,9 @@ extends StaticBody3D
 
 @export var chest_id: StringName = &""
 @export var display_name: String = "Сундук"
+## Hidden caches are invisible and not interactable until a Wand of Secrets
+## reveals them. They join `secret_objects`, which the wand effect scans.
+@export var hidden: bool = false
 
 const REACH: float = 3.5
 
@@ -39,24 +42,59 @@ const CHEST_LOOT := {
 		[&"leather_cap", "Кожаный шлем", 1],
 		[&"travelers_cloak", "Дорожный плащ", 1],
 		[&"leather_boots", "Кожаные сапоги", 1],
+		[&"rope_of_climbing", "Верёвка лазания", 1],
+		[&"decanter_of_endless_water", "Графин бесконечной воды", 1],
+		[&"immovable_rod", "Неподвижный стержень", 1],
+		[&"wand_of_secrets", "Жезл секретов", 1],
+	],
+	&"secret_cache": [
+		[&"potion_of_invisibility", "Зелье невидимости", 1],
+		[&"ring_of_protection", "Кольцо защиты", 1],
 	],
 }
 
 @onready var label: Label3D = $Label
 
 var inventory: Inventory = Inventory.new()
+var revealed: bool = true
 
 
 func _ready() -> void:
-	add_to_group("interactables")
 	add_to_group("loot_chests")
+	if hidden:
+		add_to_group("secret_objects")
 	label.text = display_name
 	if _is_server_context():
 		_fill_loot()
+	_set_revealed_local(not hidden)
 
 
 func is_available() -> bool:
-	return true
+	return revealed
+
+
+## Server-only: a Wand of Secrets found this hidden cache.
+func reveal() -> void:
+	if not hidden or revealed:
+		return
+	if multiplayer.has_multiplayer_peer():
+		_set_revealed.rpc(true)
+	else:
+		_set_revealed_local(true)
+
+
+@rpc("authority", "call_local", "reliable")
+func _set_revealed(value: bool) -> void:
+	_set_revealed_local(value)
+
+
+func _set_revealed_local(value: bool) -> void:
+	revealed = value
+	visible = value
+	if value:
+		add_to_group("interactables")
+	else:
+		remove_from_group("interactables")
 
 func prompt_text() -> String:
 	return "E — открыть «%s»" % display_name

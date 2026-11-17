@@ -13,9 +13,10 @@ D5–D7 закрыты частично (детекция, защита брон
 щит, танцующий меч), D9a закрыт (навыки, смерть), R1 закрыт (дальний бой и
 дальнобойные заклинания); остальные батчи и список предметов — в
 `docs/plans/data-only-item-effects.md`. Этапы B–G закрыты, прокачка обучения
-закрыта 2026-11-15. Этап H (mobile) вычеркнут из плана. Этот файл — точка
-входа для следующей сессии: что осталось, в каком порядке делать и где
-смотреть код.
+закрыта 2026-11-15, D9b закрыт частично 2026-11-17 (верёвка, графин, стержень,
+жезл секретов; остались бусы и камни посланий). Этап H (mobile) вычеркнут из
+плана. Этот файл — точка входа для следующей сессии: что осталось, в каком
+порядке делать и где смотреть код.
 
 ## Быстрый старт новой сессии
 
@@ -52,12 +53,13 @@ D5–D7 закрыты частично (детекция, защита брон
 | Игрок | `scripts/player.gd` | скорость/КД/размер/атака/визуал под превращением, запрет атак и способностей, дальний бой |
 | Способности | `scripts/abilities/*.gd`, `data/abilities/*.tres` | 10 способностей, включая дальнобойные Fire Bolt, Eldritch Blast, Magic Missile |
 | Прокачка | `scripts/character/learning.gd`, `scripts/ui/level_up_panel.gd` | Стартовый набор 1 уровня + 2 выбора за уровень; серверная валидация; см. `docs/decisions/2026-11-15-ability-spell-progression.md` |
+| Физические предметы | `scripts/items/item_effect_resolver.gd`, `scripts/game.gd`, `scripts/world/loot_chest.gd` | Верёвка, графин воды, стержень, жезл секретов; `D9bSmoke`; см. `docs/decisions/2026-11-17-physical-item-objects.md` |
 | Тестовая арена | `scenes/Game.tscn`, `scenes/TrainingDummy.tscn` | манекен 60 HP / КД 13 с респавном через 3 с; HUD-кнопка «Повысить уровень» |
 
 Проверки: `validate_data` (446 предметов, 428 covered), `CombatFlowSmoke`,
-`SummonSmoke`, `FigurineSmoke`, `BagOfBeansSmoke`, `TestArenaSmoke`,
-`TransformationSmoke`, `UiSmoke`, `AbilitySmoke`, `profile_io_smoke` — все
-зелёные. Генераторы идемпотентны.
+`SummonSmoke`, `FigurineSmoke`, `BagOfBeansSmoke`, `D9bSmoke`,
+`TestArenaSmoke`, `TransformationSmoke`, `UiSmoke`, `AbilitySmoke`,
+`profile_io_smoke` — все зелёные. Генераторы идемпотентны.
 
 ## 2. Батчи: закрытые и оставшиеся
 
@@ -82,6 +84,23 @@ D5–D7 закрыты частично (детекция, защита брон
 
 Ограничения: нет ресспека, рангов и отдельных таблиц known по классам;
 доступность ограничена максимальным кругом класса.
+
+### D9b. Физические объекты — ✅ частично закрыто 2026-11-17
+
+- `rope_of_climbing` — эффект `climb` (лазание со скоростью ходьбы, 1 час).
+- `decanter_of_endless_water` — эффект `create_water`: `Game.spawn_water_volume`
+  создаёт `WaterVolume` 15×10×15 футов; `PlayerCharacter` уже умеет плавать.
+- `immovable_rod` — эффект `immovable_rod`: `Game.toggle_immovable_rod`
+  фиксирует/освобождает `StaticBody3D` в воздухе; на стержень можно встать.
+- `wand_of_secrets` — эффект `detect_secret` за 1 заряд раскрывает скрытые
+  объекты в 60 фт; `LootChest.hidden`/`reveal`, группа `secret_objects`,
+  скрытый сундук `SecretCache` в `Game.tscn`.
+- Проверки: `_smoke_physical_item_objects` в `validate_data`, `D9bSmoke`.
+
+Осталось (D9b2): `bead_of_nourishment` (нужен голод/сытость) и
+`sending_stones` (нужен чат/ввод текста и связь между игроками).
+Ограничения: вода и стержень не сохраняются в сейве; у воды нет течения и
+глубины; у стержня нет предела веса; жезл не видит скрытые двери и ловушки.
 
 ### S3b. Figurine of Wondrous Power — ✅ закрыто
 
@@ -194,10 +213,14 @@ D5–D7 закрыты частично (детекция, защита брон
 
 ## 3. Рекомендуемый порядок
 
-1. **D9b–D10 Data-only предметы** — по одному батчу из
-   `docs/plans/data-only-item-effects.md`: сначала физические объекты,
-   затем восприятие/языки/разум, потом артефакты; не смешивать с мастером.
-2. **I — LLM-помощник** (опционально, вне v1.0).
+1. **D9b2 — еда и связь.** `bead_of_nourishment` (голод/сытость) и
+   `sending_stones` (чат или ввод текста, связь между игроками).
+2. **D9c — восприятие, языки и разум.** Рентген, lantern of revealing,
+   clairvoyance, mind shielding/amulet of proof, helm of comprehending
+   languages, hat of disguise.
+3. **D10 — артефакты.** Ring of Shooting Stars, Elemental Command,
+   Spell Storing, Three Wishes, dragon orb, talismans, sphere, deck.
+4. **I — LLM-помощник** (опционально, вне v1.0).
 
 ~~**H — mobile / touch**~~ — вычеркнут из текущего плана: не делать, пока не
 будет отдельного решения.
@@ -233,6 +256,9 @@ D5–D7 закрыты частично (детекция, защита брон
 
 & 'H:\Godot\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe' `
   --headless --path . res://tools/BagOfBeansSmoke.tscn
+
+& 'H:\Godot\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe' `
+  --headless --path . res://tools/D9bSmoke.tscn
 
 & 'H:\Godot\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe' `
   --headless --path . res://tools/TestArenaSmoke.tscn
@@ -292,6 +318,9 @@ if ($before -eq $after) { "IDEMPOTENT" } else { "CHANGED" }
 - T2: длительность `reduce` — 1 час, в SRD 1d4 часа.
 - UI: жезл/свиток Polymorph применяются к цели только в бою через выбор цели.
 - Мультиплеер: тесты headless, без реального второго peer'а.
+- D9b: вода из графина и неподвижный стержень не сохраняются в сейве сессии;
+  у воды нет течения и глубины; у стержня нет предела веса; жезл секретов
+  раскрывает только скрытые сундуки; бусы и камни посланий без механики.
 - Счётчики: 446 предметов, 428 covered; при добавлении контента обновить
   README, decision-doc и оба handoff-файла.
 - Bag of Beans: из d100 механизирован только триент; остальные исходы —

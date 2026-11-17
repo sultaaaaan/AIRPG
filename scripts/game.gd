@@ -45,6 +45,10 @@ var spell_template: SpellTemplate = null
 
 var _next_slot: int = 0
 var _next_drop_id: int = 1
+var _next_water_id: int = 1
+var _next_rod_id: int = 1
+## owner node name -> spawned rod node name.
+var _rods_by_owner: Dictionary = {}
 var _ready_peers: Dictionary = {}
 var _local_player: PlayerCharacter = null
 var _stats_player: PlayerCharacter = null
@@ -602,6 +606,109 @@ func _spawn_dropped_item(drop_id: int, data: Dictionary, position: Vector3) -> v
 	pickup.setup_instance(ItemInstance.from_dict(data))
 	dropped_items.add_child(pickup)
 	pickup.global_position = position
+
+
+# --- item-made world objects ------------------------------------------------
+
+## Server-only: the Decanter of Endless Water pours a water body into the scene.
+func spawn_water_volume(position: Vector3, size: Vector3) -> void:
+	if NetworkManager.is_online() and not multiplayer.is_server():
+		return
+	var water_id := _next_water_id
+	_next_water_id += 1
+	_spawn_water_volume.rpc(water_id, position, size)
+
+
+@rpc("authority", "call_local", "reliable")
+func _spawn_water_volume(water_id: int, position: Vector3, size: Vector3) -> void:
+	_next_water_id = maxi(_next_water_id, water_id + 1)
+	var root := _world_root("WaterBodies")
+	var node_name := "Water%d" % water_id
+	if root.get_node_or_null(node_name) != null:
+		return
+	var water := WaterVolume.new()
+	water.name = node_name
+	water.size = size
+	root.add_child(water)
+	water.global_position = position
+	var mesh_instance := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = size
+	mesh_instance.mesh = box
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.2, 0.45, 0.9, 0.55)
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mesh_instance.material_override = material
+	water.add_child(mesh_instance)
+
+
+## Server-only: fix or release the Immovable Rod for `owner_key`.
+## The returned text is folded into the item-use notification.
+func toggle_immovable_rod(owner_key: String, anchor: Vector3) -> Dictionary:
+	if NetworkManager.is_online() and not multiplayer.is_server():
+		return {"ok": false, "text": "Только сервер управляет миром."}
+	var existing := str(_rods_by_owner.get(owner_key, ""))
+	if not existing.is_empty():
+		var rods := get_node_or_null("Rods")
+		if rods != null and rods.get_node_or_null(existing) != null:
+			_rods_by_owner.erase(owner_key)
+			_remove_world_node.rpc(existing, "Rods")
+			return {"ok": true, "text": "стержень освобождён"}
+		_rods_by_owner.erase(owner_key)
+	var rod_id := _next_rod_id
+	_next_rod_id += 1
+	var node_name := "Rod%d" % rod_id
+	_rods_by_owner[owner_key] = node_name
+	_spawn_rod.rpc(rod_id, anchor)
+	return {"ok": true, "text": "стержень зафиксирован в воздухе"}
+
+
+@rpc("authority", "call_local", "reliable")
+func _spawn_rod(rod_id: int, position: Vector3) -> void:
+	_next_rod_id = maxi(_next_rod_id, rod_id + 1)
+	var root := _world_root("Rods")
+	var node_name := "Rod%d" % rod_id
+	if root.get_node_or_null(node_name) != null:
+		return
+	var rod := StaticBody3D.new()
+	rod.name = node_name
+	var mesh_instance := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(1.2, 0.12, 0.12)
+	mesh_instance.mesh = mesh
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.55, 0.5, 0.35)
+	material.metallic = 0.7
+	material.roughness = 0.35
+	mesh_instance.material_override = material
+	rod.add_child(mesh_instance)
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(1.2, 0.12, 0.12)
+	collision.shape = shape
+	rod.add_child(collision)
+	root.add_child(rod)
+	rod.global_position = position
+
+
+@rpc("authority", "call_local", "reliable")
+func _remove_world_node(node_name: String, root_name: String) -> void:
+	var root := get_node_or_null(root_name)
+	if root == null:
+		return
+	var node := root.get_node_or_null(node_name)
+	if node != null:
+		node.queue_free()
+
+
+func _world_root(root_name: String) -> Node3D:
+	var root := get_node_or_null(root_name) as Node3D
+	if root == null:
+		root = Node3D.new()
+		root.name = root_name
+		add_child(root)
+	return root
 
 
 @rpc("any_peer", "reliable")

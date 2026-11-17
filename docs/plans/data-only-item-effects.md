@@ -139,11 +139,8 @@
 
 Отложено:
 
-- `wand_of_secrets` — в мире нет секретных дверей и ловушек;
 - `lantern_of_revealing` — нужен общий слой «кто кого видит», а не только
   личное тёмное зрение;
-- `rope_of_climbing`, `immovable_rod`, `decanter_of_endless_water` — нужны
-  физические объекты и взаимодействия, а не сообщения;
 - `sending_stones` — нет чата/дальней связи;
 - `bead_of_nourishment` — нет голода;
 - `helm_of_comprehending_languages`, `hat_of_disguise` — нет языков и маскировки;
@@ -254,6 +251,34 @@
 
 Проверки: `validate_data` (`_smoke_skills_and_death`), `TestArenaSmoke`
 (четыре проверки, бонусы предметов, спасбросок от смерти), полный набор smoke.
+
+### D9b. Физические объекты — ✅ частично закрыто
+
+Сделано:
+
+- `rope_of_climbing` — `use` с эффектом `climb` (скорость лазания = скорость
+  ходьбы на 1 час). Ползущая верёвка, узлы и предел веса не моделируются.
+- `decanter_of_endless_water` — новый эффект `create_water`: перед персонажем
+  появляется `WaterVolume` 15×10×15 футов. Течение, глубина и гейзер не
+  моделируются; вода не сохраняется в сейве.
+- `immovable_rod` — новый эффект `immovable_rod`: стержень фиксируется в
+  воздухе перед персонажем (`StaticBody3D`, на него можно встать); повторное
+  использование освобождает его. Предел веса не моделируется.
+- `wand_of_secrets` — новый эффект `detect_secret`: раскрывает скрытые тайники
+  в радиусе 60 футов. В арене появился скрытый сундук `SecretCache`
+  (`LootChest.hidden`), который виден и интерактивен только после раскрытия.
+  Скрытые двери и ловушки не моделируются.
+- Новый слой: эффекты `create_water`/`immovable_rod`/`detect_secret`;
+  `Game.spawn_water_volume`, `Game.toggle_immovable_rod`;
+  `LootChest.hidden`/`reveal()` и группа `secret_objects`.
+
+Отложено до D9b2:
+
+- `sending_stones` — нужен чат или ввод текста и связь между игроками;
+- `bead_of_nourishment` — нет голода и сытости.
+
+Проверки: `validate_data` (`_smoke_physical_item_objects`), новый
+`D9bSmoke` (верёвка, вода, стержень, скрытый тайник), полный набор smoke.
 
 ## Правила батча
 

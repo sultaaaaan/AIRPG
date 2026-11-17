@@ -13,9 +13,13 @@ E (сохранение сессии), F (туман войны) и G (энка�
 открываются выборами при повышении уровня, подготовка удалена.
 
 Этап H (mobile / touch) **вычеркнут из текущего плана** — к нему не
-возвращаемся, пока не будет отдельного решения. Следующая работа — фоновый
-бэклог data-only предметов (D9b/D9c/D10 ниже) и опциональный этап I;
-один батч — один коммит, не смешивать с мастером и монстрами.
+возвращаемся, пока не будет отдельного решения. Ближайшая работа — **D9b2**
+(`sending_stones`, `bead_of_nourishment`), затем D9c/D10; один батч — один
+коммит, не смешивать с мастером и монстрами.
+
+D9b закрыт частично 2026-11-17: верёвка лазания, графин воды, неподвижный
+стержень и жезл секретов механизированы и покрыты `D9bSmoke`; остались
+камни посланий (нужен чат) и бусы пропитания (нужен голод).
 
 ## Быстрый старт
 
@@ -39,7 +43,7 @@ E (сохранение сессии), F (туман войны) и G (энка�
 ```text
 CombatFlowSmoke, TestArenaSmoke, UiSmoke, AbilitySmoke,
 TransformationSmoke, SummonSmoke, FigurineSmoke,
-BagOfBeansSmoke, WorldMasterSmoke, MonsterSmoke, MasterUiSmoke,
+BagOfBeansSmoke, D9bSmoke, WorldMasterSmoke, MonsterSmoke, MasterUiSmoke,
 SpellSmoke, SessionSaveSmoke, VisibilitySmoke, EncounterSmoke, DialogueSmoke, profile_io_smoke
 ```
 
@@ -134,8 +138,14 @@ SpellSmoke, SessionSaveSmoke, VisibilitySmoke, EncounterSmoke, DialogueSmoke, pr
 - Энкаунтеры/диалоги (G): `EncounterDefinition`/`EncounterService`,
   `DialogueDefinition`/`DialogueService`/`DialoguePanel`/`DialogueNpc`,
   панель мастера со стартом/сбросом; `EncounterSmoke`, `DialogueSmoke`.
+- Физические предметы (D9b, 2026-11-17): `Rope of Climbing` даёт лазание,
+  `Decanter of Endless Water` создаёт `WaterVolume` через новый
+  `Game.spawn_water_volume`, `Immovable Rod` фиксируется в воздухе
+  (`Game.toggle_immovable_rod`), `Wand of Secrets` раскрывает скрытые тайники
+  (`LootChest.hidden`/`reveal`, группа `secret_objects`). Новые эффекты
+  `create_water`, `immovable_rod`, `detect_secret`; `D9bSmoke`.
 
-## Осталось 33 data-only предмета
+## Осталось 29 data-only предметов
 
 ### Навыки, личность, защита разума (4)
 
@@ -146,13 +156,13 @@ D9a закрыл `boots_of_elvenkind`, `gloves_of_thievery` и
 `periapt_of_wound_closure`. Остались языки, маскировка и защита от
 divination/чтения мыслей.
 
-### Физические объекты, еда и связь (6)
+### Физические объекты, еда и связь (2)
 
-`rope_of_climbing`, `decanter_of_endless_water`, `bead_of_nourishment`,
-`sending_stones`, `immovable_rod`, `wand_of_secrets`.
+`bead_of_nourishment`, `sending_stones`.
 
-Что нужно: динамические объекты в мире (верёвка, вода, неподвижный стержень),
-голод, сообщения между игроками, секретные двери/ловушки.
+D9b закрыл `rope_of_climbing`, `decanter_of_endless_water`, `immovable_rod`
+и `wand_of_secrets`. Осталось: голод/сытость для бус и чат или ввод текста
+для камней посланий (D9b2).
 
 ### Восприятие и скрытность (3)
 
@@ -189,9 +199,8 @@ divination/чтения мыслей.
 
 1. ~~**H — mobile / touch.**~~ **Вычеркнут**: не делать, пока не будет
    отдельного решения.
-2. **D9b — физические объекты.** `WaterVolume` уже есть: decanter может
-   создавать воду. Затем верёвка, immovable rod, bead/sending stones,
-   скрытые объекты для wand of secrets.
+2. **D9b2 — еда и связь.** `bead_of_nourishment` требует голода/сытости,
+   `sending_stones` — чата или ввода текста и связи между игроками.
 3. **D9c — восприятие, языки и разум.** Рентген, lantern of revealing,
    clairvoyance, mind shielding/amulet of proof, helm of comprehending
    languages, hat of disguise.
@@ -229,6 +238,8 @@ Data-only предметы из списка выше — фоновый бэк�
 | `scripts/creatures/creature.gd` | статусы, спасброски, реакции |
 | `scripts/player.gd` | движение, вода, лазание, КД, спасброски, регенерация |
 | `scripts/world/water_volume.gd` | водоём |
+| `scripts/world/loot_chest.gd` | сундуки, скрытые тайники (`hidden`/`reveal`) |
+| `tools/d9b_smoke.gd` | smoke D9b: верёвка, вода, стержень, тайник |
 | `scripts/world/day_night_cycle.gd` | солнце/темнота |
 | `scripts/world/skill_challenge.gd` | интерактивная проверка навыка (E) |
 | `scenes/SkillChallenge.tscn` | визуал проверки |
@@ -245,6 +256,10 @@ Data-only предметы из списка выше — фоновый бэк�
 - `Arrow-Catching Shield` не реализует реакцию-перехват по союзнику.
 - Регенерация в прототипе раз в минуту, в SRD — раз в 10 минут.
 - `Dancing Sword` — союзник-существо, а не объект с отдельной логикой.
+- D9b: вода из графина и стержень живут только в текущей сцене и не попадают
+  в сейв; у воды нет течения и глубины, у стержня нет предела веса; жезл
+  секретов раскрывает только скрытые сундуки, но не двери и ловушки; бусы
+  пропитания и камни посланий пока без механики (D9b2).
 - Есть только один тип воды и одна гора; вода не имеет течения/глубины.
 - Нет языков, маскировки, голода, чата и divination/чтения мыслей.
 - Спасброски от смерти — прототип: стабилизированный персонаж приходит в себя

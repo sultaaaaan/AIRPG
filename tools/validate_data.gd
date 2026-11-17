@@ -51,6 +51,7 @@ func _initialize() -> void:
 	_smoke_reaction_defense()
 	_smoke_regeneration_and_shield()
 	_smoke_skills_and_death()
+	_smoke_physical_item_objects()
 	_smoke_transformations()
 	_smoke_rest_controller()
 	_smoke_weight_and_loot()
@@ -2676,6 +2677,75 @@ func _smoke_skills_and_death() -> void:
 		"equipment stealth advantage"
 	)
 	_expect(equipment.death_save_floor(inventory), 10, "equipment death save floor")
+
+
+## D9b: rope, decanter, immovable rod and wand of secrets data.
+func _smoke_physical_item_objects() -> void:
+	var rope := ItemDatabase.find(&"rope_of_climbing")
+	if rope == null or rope.use == null or rope.use.effects.is_empty():
+		_fail("D9b: rope_of_climbing is missing use")
+	else:
+		var rope_effect := rope.use.effects[0]
+		_expect(
+			StringName(str(rope_effect.get("type", ""))),
+			&"climb",
+			"rope of climbing effect type"
+		)
+		_expect(bool(rope_effect.get("equal_speed", false)), true, "rope climb equals speed")
+		_expect(rope.use.consumes, false, "rope is not consumed")
+		_expect(
+			rope.description.contains("Механика пока не реализована"),
+			false,
+			"rope of climbing no longer claims to lack mechanics"
+		)
+
+	var decanter := ItemDatabase.find(&"decanter_of_endless_water")
+	if decanter == null or decanter.use == null or decanter.use.effects.is_empty():
+		_fail("D9b: decanter_of_endless_water is missing use")
+	else:
+		_expect(
+			StringName(str(decanter.use.effects[0].get("type", ""))),
+			&"create_water",
+			"decanter effect type"
+		)
+		_expect(decanter.use.consumes, false, "decanter is not consumed")
+
+	var rod := ItemDatabase.find(&"immovable_rod")
+	if rod == null or rod.use == null or rod.use.effects.is_empty():
+		_fail("D9b: immovable_rod is missing use")
+	else:
+		_expect(
+			StringName(str(rod.use.effects[0].get("type", ""))),
+			&"immovable_rod",
+			"immovable rod effect type"
+		)
+		_expect(rod.use.consumes, false, "immovable rod is not consumed")
+
+	var wand := ItemDatabase.find(&"wand_of_secrets")
+	if wand == null or wand.use == null or wand.use.effects.is_empty():
+		_fail("D9b: wand_of_secrets is missing use")
+	else:
+		_expect(
+			StringName(str(wand.use.effects[0].get("type", ""))),
+			&"detect_secret",
+			"wand of secrets effect type"
+		)
+		_expect(wand.use.charges_cost, 1, "wand of secrets spends a charge")
+		_expect(
+			wand.magic.charges_max if wand.magic != null else 0,
+			3,
+			"wand of secrets charges"
+		)
+
+	# Deferred to D9b2: hunger and player-to-player messages are not modelled.
+	for deferred_id in [&"bead_of_nourishment", &"sending_stones"]:
+		var deferred := ItemDatabase.find(StringName(str(deferred_id)))
+		_expect(deferred != null, true, "D9b: %s exists" % deferred_id)
+		_expect(
+			deferred != null and deferred.use == null,
+			true,
+			"D9b: %s has no use yet" % deferred_id
+		)
 
 
 ## Timed transformation data and the item-effect path used by potions.

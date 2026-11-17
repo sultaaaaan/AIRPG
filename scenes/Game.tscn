@@ -241,6 +241,12 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 0, 10)
 chest_id = &"supplies"
 display_name = "Сундук припасов"
 
+[node name="SecretCache" parent="." instance=ExtResource("4_chest")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, 0, -16)
+chest_id = &"secret_cache"
+display_name = "Тайник"
+hidden = true
+
 [node name="PickupLongbow" parent="." instance=ExtResource("5_pickup")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, -2)
 item_id = &"longbow"

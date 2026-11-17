@@ -1383,7 +1383,7 @@
     "id": "rope_of_climbing",
     "name": "Верёвка лазания",
     "name_en": "Rope of Climbing",
-    "description": "60-футовая верёвка, которая по команде ползёт, закрепляется, завязывается и развязывается; выдерживает 3000 фунтов. Настройка не требуется. Механика пока не реализована.",
+    "description": "60-футовая верёвка, которая по команде ползёт, закрепляется, завязывается и развязывается; выдерживает 3000 фунтов. Настройка не требуется. Действием даёт скорость лазания, равную скорости ходьбы, на 1 час. Ползущая верёвка, узлы и предел веса в мире не моделируются.",
     "category": "magic_item",
     "subcategory": "wondrous",
     "tags": ["magical"],
@@ -1393,6 +1393,14 @@
     "max_stack": 1,
     "equip_slots": [],
     "requirements": { "proficiency": [] },
+    "use": {
+      "action": "action",
+      "target": "self",
+      "effects": [
+        { "type": "climb", "equal_speed": true, "duration": 3600 }
+      ],
+      "consumes": false
+    },
     "magic": {
       "requires_attunement": false,
       "charges_max": 0,
@@ -1493,7 +1501,7 @@
     "id": "decanter_of_endless_water",
     "name": "Графин бесконечной воды",
     "name_en": "Decanter of Endless Water",
-    "description": "Действием магии изливает 1, 5 или 30 галлонов воды; гейзер бьёт по линии 30 футов и может сбить существо с ног. Настройка не требуется. Механика пока не реализована.",
+    "description": "Действием магии изливает 1, 5 или 30 галлонов воды; гейзер бьёт по линии 30 футов и может сбить существо с ног. Настройка не требуется. Создаёт лужу 15×10×15 футов перед персонажем. Течение, глубина, гейзер и сбивание с ног не моделируются.",
     "category": "magic_item",
     "subcategory": "wondrous",
     "tags": ["magical"],
@@ -1503,6 +1511,14 @@
     "max_stack": 1,
     "equip_slots": [],
     "requirements": { "proficiency": [] },
+    "use": {
+      "action": "action",
+      "target": "none",
+      "effects": [
+        { "type": "create_water", "apply_to": "self", "size": [3.0, 2.0, 3.0], "distance": 2.5 }
+      ],
+      "consumes": false
+    },
     "magic": {
       "requires_attunement": false,
       "charges_max": 0,
@@ -1920,7 +1936,7 @@
     "id": "immovable_rod",
     "name": "Неподвижный стержень",
     "name_en": "Immovable Rod",
-    "description": "Действием «Использовать» фиксируется в пространстве и держит до 8000 фунтов. Настройка не требуется. Механика пока не реализована.",
+    "description": "Действием «Использовать» фиксируется в пространстве и держит до 8000 фунтов. Настройка не требуется. Стержень появляется в воздухе перед персонажем и на него можно встать; повторное использование освобождает стержень. Предел веса не моделируется.",
     "category": "magic_item",
     "subcategory": "rod",
     "tags": ["magical"],
@@ -1930,6 +1946,14 @@
     "max_stack": 1,
     "equip_slots": [],
     "requirements": { "proficiency": [] },
+    "use": {
+      "action": "action",
+      "target": "none",
+      "effects": [
+        { "type": "immovable_rod", "apply_to": "self" }
+      ],
+      "consumes": false
+    },
     "magic": {
       "requires_attunement": false,
       "charges_max": 0,
@@ -2656,7 +2680,7 @@
     "id": "wand_of_secrets",
     "name": "Жезл секретов",
     "name_en": "Wand of Secrets",
-    "description": "3 заряда, восстановление 1d3 на рассвете. Указывает ближайшую секретную дверь или ловушку в 60 футах. Настройка не требуется. Механика пока не реализована.",
+    "description": "3 заряда, восстановление 1d3 на рассвете. Указывает ближайшую секретную дверь или ловушку в 60 футах. Настройка не требуется. Раскрывает скрытые тайники в радиусе 60 футов; скрытые двери и ловушки не моделируются.",
     "category": "magic_item",
     "subcategory": "wand",
     "tags": ["magical"],
@@ -2666,6 +2690,15 @@
     "max_stack": 1,
     "equip_slots": ["main_hand", "off_hand"],
     "requirements": { "proficiency": [] },
+    "use": {
+      "action": "action",
+      "target": "none",
+      "effects": [
+        { "type": "detect_secret", "apply_to": "self", "range_ft": 60 }
+      ],
+      "consumes": false,
+      "charges_cost": 1
+    },
     "magic": {
       "requires_attunement": false,
       "charges_max": 3,

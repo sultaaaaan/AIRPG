@@ -1,27 +1,38 @@
 [gd_resource type="Resource" script_class="ItemDefinition" format=3]
 
-[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_5iw8y"]
-[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_j3kd5"]
-[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_hib8d"]
-[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_fv0xk"]
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_j3kd5"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_hib8d"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_fv0xk"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_u0luc"]
+[ext_resource type="Script" path="res://scripts/items/item_use_profile.gd" id="5_5okoa"]
 
-[sub_resource type="Resource" id="Resource_u0luc"]
-script = ExtResource("2_j3kd5")
+[sub_resource type="Resource" id="Resource_p6qgd"]
+script = ExtResource("2_hib8d")
 
-[sub_resource type="Resource" id="Resource_5okoa"]
-script = ExtResource("3_hib8d")
+[sub_resource type="Resource" id="Resource_wvbv7"]
+script = ExtResource("3_fv0xk")
+
+[sub_resource type="Resource" id="Resource_jn5nr"]
+script = ExtResource("5_5okoa")
+target = 3
+effects = Array[Dictionary]([{
+"apply_to": "self",
+"type": "immovable_rod"
+}])
+consumes = false
 
 [resource]
-script = ExtResource("4_fv0xk")
+script = ExtResource("4_u0luc")
 id = &"immovable_rod"
 display_name = "Неподвижный стержень"
 display_name_en = "Immovable Rod"
-description = "Действием «Использовать» фиксируется в пространстве и держит до 8000 фунтов. Настройка не требуется. Механика пока не реализована."
+description = "Действием «Использовать» фиксируется в пространстве и держит до 8000 фунтов. Настройка не требуется. Стержень появляется в воздухе перед персонажем и на него можно встать; повторное использование освобождает стержень. Предел веса не моделируется."
 category = 3
 subcategory = &"rod"
 tags = Array[StringName]([&"magical"])
 rarity = 1
 weight_lb = 2.0
 value_cp = 40000
-requirements = SubResource("Resource_5okoa")
-magic = SubResource("Resource_u0luc")
+requirements = SubResource("Resource_wvbv7")
+use = SubResource("Resource_jn5nr")
+magic = SubResource("Resource_p6qgd")

@@ -15,6 +15,9 @@ extends RefCounted
 ##   {"type": "water_breathing", "duration": 86400.0}
 ##   {"type": "detect_enemy", "range_ft": 60}
 ##   {"type": "detect_magic", "range_ft": 60}
+##   {"type": "detect_secret", "range_ft": 60}
+##   {"type": "create_water", "size": [3.0, 2.0, 3.0]}
+##   {"type": "immovable_rod"}
 ##   {"type": "animated_shield", "duration": 60.0}
 ##   {"type": "clear_condition", "condition": "poisoned"}
 ##   {"type": "spell", "spell": "fear"}
@@ -31,7 +34,8 @@ const KNOWN_EFFECTS := [
 	&"temp_hp", &"invulnerability", &"haste", &"strength_override",
 	&"transform", &"resistance", &"status_immunity", &"weapon_bonus",
 	&"jump", &"climb", &"water_breathing", &"detect_enemy",
-	&"detect_magic", &"animated_shield", &"clear_condition",
+	&"detect_magic", &"detect_secret", &"create_water", &"immovable_rod",
+	&"animated_shield", &"clear_condition",
 ]
 
 
@@ -249,6 +253,52 @@ static func apply_effects(
 						sources.size(),
 						str(sources[0].get("name", "?")),
 					])
+			&"detect_secret":
+				if subject == null:
+					return {"ok": false, "text": "Нужна цель для поиска тайников."}
+				var secret_range := maxf(0.0, float(effect.get("range_ft", 60.0))) * 0.2
+				var secrets := PackedStringArray()
+				for node in subject.get_tree().get_nodes_in_group("secret_objects"):
+					var secret := node as Node3D
+					if secret == null or bool(secret.get("revealed")):
+						continue
+					if _flat_distance(subject, secret) > secret_range:
+						continue
+					if secret.has_method("reveal"):
+						secret.call("reveal")
+					secrets.append(str(secret.get("display_name")))
+				if secrets.is_empty():
+					notes.append("скрытых объектов рядом нет")
+				else:
+					notes.append("раскрыто тайников: %d — %s" % [
+						secrets.size(), ", ".join(secrets),
+					])
+			&"create_water":
+				if subject == null:
+					return {"ok": false, "text": "Нужна цель для воды."}
+				var world := _method_owner(subject, &"spawn_water_volume")
+				if world == null:
+					return {"ok": false, "text": "Вода недоступна в этой сцене."}
+				var water_size := _size_vector(effect.get("size", [3.0, 2.0, 3.0]))
+				var water_center := subject.global_position \
+					+ _flat_forward(subject) * maxf(0.5, float(effect.get("distance", 2.5)))
+				water_center.y = water_size.y * 0.5
+				world.call("spawn_water_volume", water_center, water_size)
+				notes.append("вода разлита")
+			&"immovable_rod":
+				if subject == null:
+					return {"ok": false, "text": "Нужна цель для стержня."}
+				var rod_world := _method_owner(subject, &"toggle_immovable_rod")
+				if rod_world == null:
+					return {"ok": false, "text": "Стержень недоступен в этой сцене."}
+				var anchor := subject.global_position + _flat_forward(subject) * 1.5
+				anchor.y = subject.global_position.y + 0.5
+				var toggled: Dictionary = rod_world.call(
+					"toggle_immovable_rod", str(subject.name), anchor
+				)
+				if not bool(toggled.get("ok", false)):
+					return toggled
+				notes.append(str(toggled.get("text", "стержень закреплён")))
 			&"animated_shield":
 				if subject == null:
 					return {"ok": false, "text": "Нужна цель для щита."}
@@ -344,6 +394,38 @@ static func _expand_spells(effects: Array) -> Array:
 				merged[key] = effect[key]
 			out.append(merged)
 	return out
+
+
+## First node up the tree (or the current scene) that implements `method`.
+## Item-made world objects live on the arena scene, not on the player.
+static func _method_owner(node: Node, method: StringName) -> Node:
+	var tree := node.get_tree()
+	if tree != null and tree.current_scene != null \
+			and tree.current_scene.has_method(method):
+		return tree.current_scene
+	var current: Node = node.get_parent()
+	while current != null:
+		if current.has_method(method):
+			return current
+		current = current.get_parent()
+	return null
+
+
+## Horizontal direction the user is facing.
+static func _flat_forward(node: Node3D) -> Vector3:
+	var forward := -node.global_transform.basis.z
+	forward.y = 0.0
+	if forward.length_squared() < 0.0001:
+		return Vector3.FORWARD
+	return forward.normalized()
+
+
+static func _size_vector(value: Variant) -> Vector3:
+	if value is Vector3:
+		return value
+	if value is Array and value.size() >= 3:
+		return Vector3(float(value[0]), float(value[1]), float(value[2]))
+	return Vector3(3.0, 2.0, 3.0)
 
 
 static func _flat_distance(a: Node3D, b: Node3D) -> float:
