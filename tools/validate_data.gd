@@ -2737,14 +2737,35 @@ func _smoke_physical_item_objects() -> void:
 			"wand of secrets charges"
 		)
 
-	# Deferred to D9b2: hunger and player-to-player messages are not modelled.
-	for deferred_id in [&"bead_of_nourishment", &"sending_stones"]:
-		var deferred := ItemDatabase.find(StringName(str(deferred_id)))
-		_expect(deferred != null, true, "D9b: %s exists" % deferred_id)
+	# D9b2: food and messages are now modelled.
+	var bead := ItemDatabase.find(&"bead_of_nourishment")
+	if bead == null or bead.use == null or bead.use.effects.is_empty():
+		_fail("D9b2: bead_of_nourishment is missing use")
+	else:
 		_expect(
-			deferred != null and deferred.use == null,
-			true,
-			"D9b: %s has no use yet" % deferred_id
+			StringName(str(bead.use.effects[0].get("type", ""))),
+			&"nourish",
+			"bead of nourishment effect type"
+		)
+		_expect(bead.use.consumes, true, "bead of nourishment is consumed")
+	var stones := ItemDatabase.find(&"sending_stones")
+	if stones == null or stones.use == null:
+		_fail("D9b2: sending_stones is missing use")
+	else:
+		_expect(stones.use.consumes, false, "sending stones are not consumed")
+		_expect(
+			stones.magic.charges_max if stones.magic != null else 0,
+			1,
+			"sending stones have a daily charge"
+		)
+	var rations := ItemDatabase.find(&"rations")
+	if rations == null or rations.use == null or rations.use.effects.is_empty():
+		_fail("D9b2: rations are missing use")
+	else:
+		_expect(
+			StringName(str(rations.use.effects[0].get("type", ""))),
+			&"nourish",
+			"rations effect type"
 		)
 
 

@@ -56,6 +56,7 @@ func _run() -> void:
 	_expect(dropped.get_child_count() > 0, true, "a dropped item exists before saving")
 
 	local.set_hp_local(7)
+	local.food_days = 4
 	local.global_position = Vector3(5.0, 0.1, 5.0)
 	_expect(local.abilities.find(&"invisibility") != null, true, "a learned spell is known before saving")
 
@@ -68,6 +69,7 @@ func _run() -> void:
 	game.clear_dropped_items()
 	local.global_position = Vector3.ZERO
 	local.set_hp_local(local.max_hp)
+	local.food_days = 0
 	var forget: Array = local.character.get("learn_spells", [])
 	forget.erase("invisibility")
 	local.character["learn_spells"] = forget
@@ -87,6 +89,7 @@ func _run() -> void:
 		_expect(master.note_for(restored), "Гоблин у моста", "the master note survives")
 	_expect(dropped.get_child_count(), 1, "the dropped item is restored")
 	_expect(local.current_hp, 7, "the player keeps its hit points")
+	_expect(local.food_days, 4, "the player keeps its food days")
 	_expect(
 		Vector2(local.global_position.x, local.global_position.z).distance_to(Vector2(5, 5)) < 0.5,
 		true,

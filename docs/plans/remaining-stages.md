@@ -13,10 +13,10 @@ D5–D7 закрыты частично (детекция, защита брон
 щит, танцующий меч), D9a закрыт (навыки, смерть), R1 закрыт (дальний бой и
 дальнобойные заклинания); остальные батчи и список предметов — в
 `docs/plans/data-only-item-effects.md`. Этапы B–G закрыты, прокачка обучения
-закрыта 2026-11-15, D9b закрыт частично 2026-11-17 (верёвка, графин, стержень,
-жезл секретов; остались бусы и камни посланий). Этап H (mobile) вычеркнут из
-плана. Этот файл — точка входа для следующей сессии: что осталось, в каком
-порядке делать и где смотреть код.
+закрыта 2026-11-15, D9b и D9b2 закрыты 2026-11-17 (верёвка, графин, стержень,
+жезл секретов, бусы пропитания, рационы и камни посланий). Этап H (mobile)
+вычеркнут из плана. Этот файл — точка входа для следующей сессии: что
+осталось, в каком порядке делать и где смотреть код.
 
 ## Быстрый старт новой сессии
 
@@ -53,11 +53,11 @@ D5–D7 закрыты частично (детекция, защита брон
 | Игрок | `scripts/player.gd` | скорость/КД/размер/атака/визуал под превращением, запрет атак и способностей, дальний бой |
 | Способности | `scripts/abilities/*.gd`, `data/abilities/*.tres` | 10 способностей, включая дальнобойные Fire Bolt, Eldritch Blast, Magic Missile |
 | Прокачка | `scripts/character/learning.gd`, `scripts/ui/level_up_panel.gd` | Стартовый набор 1 уровня + 2 выбора за уровень; серверная валидация; см. `docs/decisions/2026-11-15-ability-spell-progression.md` |
-| Физические предметы | `scripts/items/item_effect_resolver.gd`, `scripts/game.gd`, `scripts/world/loot_chest.gd` | Верёвка, графин воды, стержень, жезл секретов; `D9bSmoke`; см. `docs/decisions/2026-11-17-physical-item-objects.md` |
+| Физические предметы | `scripts/items/item_effect_resolver.gd`, `scripts/game.gd`, `scripts/world/loot_chest.gd`, `scripts/ui/sending_stone_panel.gd` | Верёвка, графин воды, стержень, жезл секретов, еда и камни посланий; `D9bSmoke`, `D9b2Smoke`; см. `docs/decisions/2026-11-17-*.md` |
 | Тестовая арена | `scenes/Game.tscn`, `scenes/TrainingDummy.tscn` | манекен 60 HP / КД 13 с респавном через 3 с; HUD-кнопка «Повысить уровень» |
 
 Проверки: `validate_data` (446 предметов, 428 covered), `CombatFlowSmoke`,
-`SummonSmoke`, `FigurineSmoke`, `BagOfBeansSmoke`, `D9bSmoke`,
+`SummonSmoke`, `FigurineSmoke`, `BagOfBeansSmoke`, `D9bSmoke`, `D9b2Smoke`,
 `TestArenaSmoke`, `TransformationSmoke`, `UiSmoke`, `AbilitySmoke`,
 `profile_io_smoke` — все зелёные. Генераторы идемпотентны.
 
@@ -85,7 +85,9 @@ D5–D7 закрыты частично (детекция, защита брон
 Ограничения: нет ресспека, рангов и отдельных таблиц known по классам;
 доступность ограничена максимальным кругом класса.
 
-### D9b. Физические объекты — ✅ частично закрыто 2026-11-17
+### D9b. Физические объекты, еда и связь — ✅ закрыто 2026-11-17
+
+D9b:
 
 - `rope_of_climbing` — эффект `climb` (лазание со скоростью ходьбы, 1 час).
 - `decanter_of_endless_water` — эффект `create_water`: `Game.spawn_water_volume`
@@ -95,12 +97,23 @@ D5–D7 закрыты частично (детекция, защита брон
 - `wand_of_secrets` — эффект `detect_secret` за 1 заряд раскрывает скрытые
   объекты в 60 фт; `LootChest.hidden`/`reveal`, группа `secret_objects`,
   скрытый сундук `SecretCache` в `Game.tscn`.
-- Проверки: `_smoke_physical_item_objects` в `validate_data`, `D9bSmoke`.
 
-Осталось (D9b2): `bead_of_nourishment` (нужен голод/сытость) и
-`sending_stones` (нужен чат/ввод текста и связь между игроками).
+D9b2:
+
+- `bead_of_nourishment` и `rations` — эффект `nourish`: +1 день провизии
+  (`PlayerCharacter.food_days`, 0–7). Длинный отдых тратит день и без еды
+  недоступен (`no_food`); `food_days` сохраняется в сейве.
+- `sending_stones` — 1 заряд до рассвета; `SendingStonePanel` открывает окно
+  с историей, сервер рассылает текст до 280 символов всем игрокам. В бою
+  камни не работают; история сообщений не сохраняется.
+
+Проверки: `_smoke_physical_item_objects` в `validate_data`, `D9bSmoke`,
+`D9b2Smoke`, `SessionSaveSmoke` (дни провизии).
+
 Ограничения: вода и стержень не сохраняются в сейве; у воды нет течения и
-глубины; у стержня нет предела веса; жезл не видит скрытые двери и ловушки.
+глубины; у стержня нет предела веса; жезл не видит скрытые двери и ловушки;
+голод вне длинного отдыха не моделируется; у камней нет парности, дальности
+и ответа.
 
 ### S3b. Figurine of Wondrous Power — ✅ закрыто
 
@@ -213,14 +226,12 @@ D5–D7 закрыты частично (детекция, защита брон
 
 ## 3. Рекомендуемый порядок
 
-1. **D9b2 — еда и связь.** `bead_of_nourishment` (голод/сытость) и
-   `sending_stones` (чат или ввод текста, связь между игроками).
-2. **D9c — восприятие, языки и разум.** Рентген, lantern of revealing,
+1. **D9c — восприятие, языки и разум.** Рентген, lantern of revealing,
    clairvoyance, mind shielding/amulet of proof, helm of comprehending
    languages, hat of disguise.
-3. **D10 — артефакты.** Ring of Shooting Stars, Elemental Command,
+2. **D10 — артефакты.** Ring of Shooting Stars, Elemental Command,
    Spell Storing, Three Wishes, dragon orb, talismans, sphere, deck.
-4. **I — LLM-помощник** (опционально, вне v1.0).
+3. **I — LLM-помощник** (опционально, вне v1.0).
 
 ~~**H — mobile / touch**~~ — вычеркнут из текущего плана: не делать, пока не
 будет отдельного решения.
@@ -259,6 +270,9 @@ D5–D7 закрыты частично (детекция, защита брон
 
 & 'H:\Godot\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe' `
   --headless --path . res://tools/D9bSmoke.tscn
+
+& 'H:\Godot\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe' `
+  --headless --path . res://tools/D9b2Smoke.tscn
 
 & 'H:\Godot\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe' `
   --headless --path . res://tools/TestArenaSmoke.tscn
@@ -320,7 +334,10 @@ if ($before -eq $after) { "IDEMPOTENT" } else { "CHANGED" }
 - Мультиплеер: тесты headless, без реального второго peer'а.
 - D9b: вода из графина и неподвижный стержень не сохраняются в сейве сессии;
   у воды нет течения и глубины; у стержня нет предела веса; жезл секретов
-  раскрывает только скрытые сундуки; бусы и камни посланий без механики.
+  раскрывает только скрытые сундуки.
+- D9b2: голод моделируется только через дни провизии и длинный отдых; у камней
+  посланий нет парности, дальности и ответа, история сообщений не сохраняется,
+  в бою камни не работают.
 - Счётчики: 446 предметов, 428 covered; при добавлении контента обновить
   README, decision-doc и оба handoff-файла.
 - Bag of Beans: из d100 механизирован только триент; остальные исходы —

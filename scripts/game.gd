@@ -38,6 +38,7 @@ var spell_template: SpellTemplate = null
 @onready var encounter_service: EncounterService = $EncounterService
 @onready var dialogue_service: DialogueService = $DialogueService
 @onready var dialogue_panel: DialoguePanel = $DialoguePanel
+@onready var sending_stone_panel: SendingStonePanel = $SendingStonePanel
 @onready var inventory_panel: InventoryPanel = $InventoryPanel
 @onready var level_up_panel: LevelUpPanel = $LevelUpPanel
 @onready var inventory_button: Button = $HUD/TopRightMenu/InventoryButton
@@ -304,6 +305,7 @@ func _bind_stats(hero: PlayerCharacter) -> void:
 	inventory_panel.bind_player(hero)
 	inventory_panel.bind_level_up(level_up_panel)
 	spell_panel.bind_player(hero)
+	sending_stone_panel.bind_player(hero)
 	ability_bar.bind_player(hero)
 	combat_hud.bind_player(hero)
 	combat_hud.bind_combat(combat_manager)
@@ -362,6 +364,9 @@ func try_close_top_ui() -> bool:
 		return true
 	if dialogue_panel != null and dialogue_panel.visible:
 		dialogue_panel.close()
+		return true
+	if sending_stone_panel != null and sending_stone_panel.visible:
+		sending_stone_panel.close()
 		return true
 	if level_up_panel.visible:
 		level_up_panel.close()

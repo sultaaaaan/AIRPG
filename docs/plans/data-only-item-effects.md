@@ -141,8 +141,6 @@
 
 - `lantern_of_revealing` — нужен общий слой «кто кого видит», а не только
   личное тёмное зрение;
-- `sending_stones` — нет чата/дальней связи;
-- `bead_of_nourishment` — нет голода;
 - `helm_of_comprehending_languages`, `hat_of_disguise` — нет языков и маскировки;
 - `ring_of_mind_shielding`, `amulet_of_proof_against_detection_and_location` —
   нет divination/чтения мыслей;
@@ -252,9 +250,9 @@
 Проверки: `validate_data` (`_smoke_skills_and_death`), `TestArenaSmoke`
 (четыре проверки, бонусы предметов, спасбросок от смерти), полный набор smoke.
 
-### D9b. Физические объекты — ✅ частично закрыто
+### D9b. Физические объекты — ✅ закрыто
 
-Сделано:
+Сделано в D9b:
 
 - `rope_of_climbing` — `use` с эффектом `climb` (скорость лазания = скорость
   ходьбы на 1 час). Ползущая верёвка, узлы и предел веса не моделируются.
@@ -272,13 +270,18 @@
   `Game.spawn_water_volume`, `Game.toggle_immovable_rod`;
   `LootChest.hidden`/`reveal()` и группа `secret_objects`.
 
-Отложено до D9b2:
+Сделано в D9b2 (2026-11-17):
 
-- `sending_stones` — нужен чат или ввод текста и связь между игроками;
-- `bead_of_nourishment` — нет голода и сытости.
+- `bead_of_nourishment` и `rations` — эффект `nourish`: +1 день провизии
+  (`PlayerCharacter.food_days`, 0–7). Длинный отдых тратит день и без еды
+  недоступен (`no_food`).
+- `sending_stones` — 1 заряд на рассвете; открывает `SendingStonePanel` и
+  отправляет текст до 280 символов всем игрокам. Парность, дальность и ответ
+  не моделируются.
+- Проверки: `D9b2Smoke`, проверки в `validate_data` и `SessionSaveSmoke`.
 
-Проверки: `validate_data` (`_smoke_physical_item_objects`), новый
-`D9bSmoke` (верёвка, вода, стержень, скрытый тайник), полный набор smoke.
+Проверки D9b: `validate_data` (`_smoke_physical_item_objects`), `D9bSmoke`
+(верёвка, вода, стержень, скрытый тайник), полный набор smoke.
 
 ## Правила батча
 
@@ -310,6 +313,12 @@
 
 & 'H:\Godot\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe' `
   --headless --path . res://tools/TestArenaSmoke.tscn
+
+& 'H:\Godot\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe' `
+  --headless --path . res://tools/D9bSmoke.tscn
+
+& 'H:\Godot\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe' `
+  --headless --path . res://tools/D9b2Smoke.tscn
 ```
 
 ## Ссылки

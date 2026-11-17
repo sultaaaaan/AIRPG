@@ -26,6 +26,7 @@
 [ext_resource type="Script" path="res://scripts/dialogues/dialogue_service.gd" id="26_dialogues"]
 [ext_resource type="Script" path="res://scripts/ui/dialogue_panel.gd" id="27_dialoguepanel"]
 [ext_resource type="PackedScene" path="res://scenes/DialogueNpc.tscn" id="28_dialognpc"]
+[ext_resource type="Script" path="res://scripts/ui/sending_stone_panel.gd" id="29_sendingpanel"]
 
 [sub_resource type="Environment" id="Environment_main"]
 background_mode = 1
@@ -320,6 +321,9 @@ script = ExtResource("26_dialogues")
 
 [node name="DialoguePanel" type="CanvasLayer" parent="."]
 script = ExtResource("27_dialoguepanel")
+
+[node name="SendingStonePanel" type="CanvasLayer" parent="."]
+script = ExtResource("29_sendingpanel")
 
 [node name="Elder" parent="." instance=ExtResource("28_dialognpc")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17, 0, 0)

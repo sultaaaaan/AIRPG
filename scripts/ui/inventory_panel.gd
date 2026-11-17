@@ -246,7 +246,8 @@ func _refresh_rest() -> void:
 			StringName(str(long_check.get("reason", &"")))
 		)
 	else:
-		_rest_label.text = "Короткий 60 с · длинный 180 с в лагере, раз за матч"
+		_rest_label.text = "Короткий 60 с · длинный 180 с в лагере, раз за матч · Еда: %d дн." \
+			% _player.food_days
 
 
 func _refresh_rest_progress() -> void:

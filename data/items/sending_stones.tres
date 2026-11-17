@@ -1,27 +1,35 @@
 [gd_resource type="Resource" script_class="ItemDefinition" format=3]
 
-[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_kstjo"]
-[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_wjht6"]
-[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_dyi6o"]
-[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_btbf0"]
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_wjht6"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_dyi6o"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_btbf0"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_4t7ux"]
+[ext_resource type="Script" path="res://scripts/items/item_use_profile.gd" id="5_w4b0u"]
 
-[sub_resource type="Resource" id="Resource_4t7ux"]
-script = ExtResource("2_wjht6")
+[sub_resource type="Resource" id="Resource_1wrbe"]
+script = ExtResource("2_dyi6o")
+charges_max = 1
+recharge = 1
 
-[sub_resource type="Resource" id="Resource_w4b0u"]
-script = ExtResource("3_dyi6o")
+[sub_resource type="Resource" id="Resource_n042y"]
+script = ExtResource("3_btbf0")
+
+[sub_resource type="Resource" id="Resource_oegia"]
+script = ExtResource("5_w4b0u")
+consumes = false
 
 [resource]
-script = ExtResource("4_btbf0")
+script = ExtResource("4_4t7ux")
 id = &"sending_stones"
 display_name = "Камни посланий"
 display_name_en = "Sending Stones"
-description = "Пара камней позволяет наложить «Послание» на носителя второго камня; раз в день до рассвета. Настройка не требуется. Механика пока не реализована."
+description = "Пара камней позволяет наложить «Послание» на носителя второго камня; раз в день до рассвета. Настройка не требуется. В прототипе камень открывает окно послания и отправляет текст всем игрокам; парность камней, дальность и ответ не моделируются."
 category = 3
 subcategory = &"wondrous"
 tags = Array[StringName]([&"magical"])
 rarity = 1
 weight_lb = 0.5
 value_cp = 40000
-requirements = SubResource("Resource_w4b0u")
-magic = SubResource("Resource_4t7ux")
+requirements = SubResource("Resource_n042y")
+use = SubResource("Resource_oegia")
+magic = SubResource("Resource_1wrbe")

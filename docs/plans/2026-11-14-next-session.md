@@ -1,10 +1,9 @@
 # Handoff — новая сессия (2026-11-14)
 
-Точка входа для следующей сессии. HEAD до D9a: **`503beb4`** (handoff-коммит
-`ac983f6`).
-В SRD-манифесте **446 предметов / 428 covered / 0 pending**. Механизация
-data-only предметов: **33 осталось** (D9a закрыт). Дальний бой R1 закрыт:
-оружие, боеприпасы и три дальнобойных заклинания.
+Точка входа для следующей сессии. HEAD после D9b2: **`d773fba`** + коммит
+D9b2. В SRD-манифесте **446 предметов / 428 covered / 0 pending**. Механизация
+data-only предметов: **27 осталось** (D9a, D9b и D9b2 закрыты). Дальний бой R1
+закрыт: оружие, боеприпасы и три дальнобойных заклинания.
 
 **M1 (мастер мира) закрыт 2026-11-14.** Этапы B (52 монстра, CR 0–5), C
 (режим мастера), D (23 заклинания 0–3 круга, заклинания монстров),
@@ -13,13 +12,11 @@ E (сохранение сессии), F (туман войны) и G (энка�
 открываются выборами при повышении уровня, подготовка удалена.
 
 Этап H (mobile / touch) **вычеркнут из текущего плана** — к нему не
-возвращаемся, пока не будет отдельного решения. Ближайшая работа — **D9b2**
-(`sending_stones`, `bead_of_nourishment`), затем D9c/D10; один батч — один
-коммит, не смешивать с мастером и монстрами.
-
-D9b закрыт частично 2026-11-17: верёвка лазания, графин воды, неподвижный
-стержень и жезл секретов механизированы и покрыты `D9bSmoke`; остались
-камни посланий (нужен чат) и бусы пропитания (нужен голод).
+возвращаемся, пока не будет отдельного решения. **D9b и D9b2 закрыты
+2026-11-17**: верёвка, графин, стержень, жезл секретов, бусы пропитания,
+рационы и камни посланий механизированы. Следующая работа — **D9c**
+(восприятие, языки и разум), затем D10; один батч — один коммит, не смешивать
+с мастером и монстрами.
 
 ## Быстрый старт
 
@@ -43,7 +40,8 @@ D9b закрыт частично 2026-11-17: верёвка лазания, г�
 ```text
 CombatFlowSmoke, TestArenaSmoke, UiSmoke, AbilitySmoke,
 TransformationSmoke, SummonSmoke, FigurineSmoke,
-BagOfBeansSmoke, D9bSmoke, WorldMasterSmoke, MonsterSmoke, MasterUiSmoke,
+BagOfBeansSmoke, D9bSmoke, D9b2Smoke, WorldMasterSmoke, MonsterSmoke,
+MasterUiSmoke,
 SpellSmoke, SessionSaveSmoke, VisibilitySmoke, EncounterSmoke, DialogueSmoke, profile_io_smoke
 ```
 
@@ -144,8 +142,13 @@ SpellSmoke, SessionSaveSmoke, VisibilitySmoke, EncounterSmoke, DialogueSmoke, pr
   (`Game.toggle_immovable_rod`), `Wand of Secrets` раскрывает скрытые тайники
   (`LootChest.hidden`/`reveal`, группа `secret_objects`). Новые эффекты
   `create_water`, `immovable_rod`, `detect_secret`; `D9bSmoke`.
+- Еда и послания (D9b2, 2026-11-17): `PlayerCharacter.food_days` (0–7),
+  эффект `nourish` у бус и рационов, длинный отдых тратит день и без еды
+  запрещён (`no_food`). `SendingStonePanel` и `request_sending_message`:
+  текст до 280 символов всем игрокам, 1 заряд до рассвета, в бою нельзя.
+  `food_days` сохраняется в сейве; история сообщений — нет. `D9b2Smoke`.
 
-## Осталось 29 data-only предметов
+## Осталось 27 data-only предметов
 
 ### Навыки, личность, защита разума (4)
 
@@ -156,13 +159,13 @@ D9a закрыл `boots_of_elvenkind`, `gloves_of_thievery` и
 `periapt_of_wound_closure`. Остались языки, маскировка и защита от
 divination/чтения мыслей.
 
-### Физические объекты, еда и связь (2)
+### Физические объекты, еда и связь — ✅ закрыто (D9b/D9b2)
 
-`bead_of_nourishment`, `sending_stones`.
-
-D9b закрыл `rope_of_climbing`, `decanter_of_endless_water`, `immovable_rod`
-и `wand_of_secrets`. Осталось: голод/сытость для бус и чат или ввод текста
-для камней посланий (D9b2).
+`rope_of_climbing`, `decanter_of_endless_water`, `immovable_rod`,
+`wand_of_secrets`, `bead_of_nourishment` и `sending_stones` механизированы;
+`rations` теперь тоже еда. Решения:
+`docs/decisions/2026-11-17-physical-item-objects.md` и
+`docs/decisions/2026-11-17-food-and-messages.md`.
 
 ### Восприятие и скрытность (3)
 
@@ -199,14 +202,12 @@ D9b закрыл `rope_of_climbing`, `decanter_of_endless_water`, `immovable_rod
 
 1. ~~**H — mobile / touch.**~~ **Вычеркнут**: не делать, пока не будет
    отдельного решения.
-2. **D9b2 — еда и связь.** `bead_of_nourishment` требует голода/сытости,
-   `sending_stones` — чата или ввода текста и связи между игроками.
-3. **D9c — восприятие, языки и разум.** Рентген, lantern of revealing,
+2. **D9c — восприятие, языки и разум.** Рентген, lantern of revealing,
    clairvoyance, mind shielding/amulet of proof, helm of comprehending
    languages, hat of disguise.
-4. **D10 — артефакты.** Ring of Shooting Stars, Elemental Command,
+3. **D10 — артефакты.** Ring of Shooting Stars, Elemental Command,
    Spell Storing, Three Wishes, dragon orb, talismans, sphere, deck.
-5. **I — LLM-помощник (опционально).**
+4. **I — LLM-помощник (опционально).**
 
 Data-only предметы из списка выше — фоновый бэклог; один батч — один коммит,
 не смешивать с мастером и монстрами.
@@ -240,6 +241,8 @@ Data-only предметы из списка выше — фоновый бэк�
 | `scripts/world/water_volume.gd` | водоём |
 | `scripts/world/loot_chest.gd` | сундуки, скрытые тайники (`hidden`/`reveal`) |
 | `tools/d9b_smoke.gd` | smoke D9b: верёвка, вода, стержень, тайник |
+| `tools/d9b2_smoke.gd` | smoke D9b2: еда, длинный отдых, камни посланий |
+| `scripts/ui/sending_stone_panel.gd` | окно Камней посланий |
 | `scripts/world/day_night_cycle.gd` | солнце/темнота |
 | `scripts/world/skill_challenge.gd` | интерактивная проверка навыка (E) |
 | `scenes/SkillChallenge.tscn` | визуал проверки |
@@ -258,8 +261,10 @@ Data-only предметы из списка выше — фоновый бэк�
 - `Dancing Sword` — союзник-существо, а не объект с отдельной логикой.
 - D9b: вода из графина и стержень живут только в текущей сцене и не попадают
   в сейв; у воды нет течения и глубины, у стержня нет предела веса; жезл
-  секретов раскрывает только скрытые сундуки, но не двери и ловушки; бусы
-  пропитания и камни посланий пока без механики (D9b2).
+  секретов раскрывает только скрытые сундуки, но не двери и ловушки.
+- D9b2: голод моделируется только через дни провизии и длинный отдых; у камней
+  посланий нет парности, дальности и ответа, а история сообщений не сохраняется.
+  В бою камни не работают; текст ограничен 280 символами.
 - Есть только один тип воды и одна гора; вода не имеет течения/глубины.
 - Нет языков, маскировки, голода, чата и divination/чтения мыслей.
 - Спасброски от смерти — прототип: стабилизированный персонаж приходит в себя

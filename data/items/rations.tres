@@ -1,20 +1,31 @@
 [gd_resource type="Resource" script_class="ItemDefinition" format=3]
 
-[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_7toar"]
-[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_7woyb"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="1_7woyb"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="2_ncwx7"]
+[ext_resource type="Script" path="res://scripts/items/item_use_profile.gd" id="3_d4t0h"]
 
-[sub_resource type="Resource" id="Resource_ncwx7"]
-script = ExtResource("1_7toar")
+[sub_resource type="Resource" id="Resource_nuu6f"]
+script = ExtResource("1_7woyb")
+
+[sub_resource type="Resource" id="Resource_5r6ng"]
+script = ExtResource("3_d4t0h")
+effects = Array[Dictionary]([{
+"apply_to": "self",
+"days": 1.0,
+"type": "nourish"
+}])
 
 [resource]
-script = ExtResource("2_7woyb")
+script = ExtResource("2_ncwx7")
 id = &"rations"
 display_name = "Рационы (1 день)"
 display_name_en = "Rations (1 day)"
+description = "Сухой паёк на один день. Действием даёт 1 день провизии; длинный отдых тратит 1 день."
 category = 2
 subcategory = &"food"
 tags = Array[StringName]([&"food", &"consumable"])
 weight_lb = 2.0
 value_cp = 50
 max_stack = 10
-requirements = SubResource("Resource_ncwx7")
+requirements = SubResource("Resource_nuu6f")
+use = SubResource("Resource_5r6ng")

@@ -19,6 +19,10 @@ signal rest_error(message: String)
 signal abilities_changed
 ## Dying state changed: current death save successes / failures (0..3).
 signal death_saves_changed(successes: int, failures: int)
+## Local UI asks to open the Sending Stones message box.
+signal sending_stone_requested(uid: int)
+## A Sending Stones message arrived; the panel shows it.
+signal sending_message_received(sender_name: String, text: String)
 
 @export var move_speed: float = 6.0
 @export var ground_acceleration: float = 60.0
@@ -58,6 +62,10 @@ var base_size: StringName = &"medium"
 ## Combat state. The server owns damage and death; the owner only sends input.
 const ATTACK_COOLDOWN_MS: int = 600
 const RESPAWN_DELAY: float = 3.0
+## A Sending Stones message is capped so a single packet cannot grow forever.
+const MAX_SENDING_LENGTH: int = 280
+## Food ahead is capped; one long rest spends one day.
+const MAX_FOOD_DAYS: int = 7
 ## Dying: one death saving throw per round in combat, or every 6 s outside it.
 const DEATH_SAVE_INTERVAL: float = 6.0
 ## A stabilized character regains 1 HP after this prototype delay.
@@ -84,6 +92,8 @@ var inventory: Inventory = Inventory.new()
 var equipment: EquipmentState = EquipmentState.new()
 ## Short/long rest timer and queued attunements.
 var rest: RestController = RestController.new()
+## Days of food the character has eaten ahead. A long rest spends one day.
+var food_days: int = 1
 var _rest_start_position: Vector3 = Vector3.ZERO
 var _persist_timer: float = 0.0
 var _regen_timer: float = 0.0
@@ -552,6 +562,7 @@ func export_session_state() -> Dictionary:
 		"character": character,
 		"position": [global_position.x, global_position.y, global_position.z],
 		"hp": current_hp,
+		"food_days": food_days,
 		"inventory": inventory.to_payload(),
 		"equipment": equipment.to_payload(),
 	}
@@ -590,6 +601,7 @@ func apply_session_state(record: Dictionary) -> bool:
 			float(raw_position[0]), float(raw_position[1]), float(raw_position[2])
 		)
 	current_hp = clampi(int(record.get("hp", max_hp)), 1, max_hp)
+	food_days = clampi(int(record.get("food_days", food_days)), 0, MAX_FOOD_DAYS)
 	if multiplayer.has_multiplayer_peer() and not multiplayer.get_peers().is_empty():
 		respawn_at.rpc(point, current_hp)
 		_character_sync.rpc(character)
@@ -795,6 +807,12 @@ func execute_selected_action(target: Creature) -> void:
 func request_use(uid: int, target: Creature = null) -> void:
 	if not _is_authority() or not is_alive or is_dying() or is_stable():
 		return
+	# Sending Stones need typed text, so they open a message box instead of the
+	# generic use path. The server still owns the charge and delivery.
+	var instance := inventory.find_uid(uid)
+	if instance != null and instance.def_id == &"sending_stones":
+		sending_stone_requested.emit(uid)
+		return
 	var manager = get_combat_manager()
 	if manager != null and manager.active:
 		request_combat_item(uid, target)
@@ -937,6 +955,70 @@ func use_item(uid: int, target: Creature) -> bool:
 	if resolved != null and resolved != self:
 		resolved.notify_combat(str(result.get("text", "")), false)
 	return true
+
+
+# --- sending stones ---------------------------------------------------------
+
+## Client entry point for typed messages. Server validates the stone, the
+## charge and the text, then echoes the message to every player.
+func request_sending_message(uid: int, text: String) -> void:
+	if not _is_authority() or not is_alive or is_dying() or is_stable():
+		return
+	if multiplayer.is_server():
+		_server_sending_message(uid, text)
+	else:
+		_request_sending_message.rpc_id(1, uid, text)
+
+
+@rpc("any_peer", "reliable")
+func _request_sending_message(uid: int, text: String) -> void:
+	if not multiplayer.is_server() or not is_alive:
+		return
+	var sender := multiplayer.get_remote_sender_id()
+	if sender != 0 and sender != get_multiplayer_authority():
+		return
+	_server_sending_message(uid, text)
+
+
+func _server_sending_message(uid: int, text: String) -> void:
+	if in_combat:
+		_notify_attacker("Камни посланий нельзя использовать в бою.", false)
+		return
+	var instance := inventory.find_uid(uid)
+	if instance == null or instance.def_id != &"sending_stones":
+		_notify_attacker("Камни посланий не найдены.", false)
+		return
+	if instance.charges <= 0:
+		_notify_attacker("Камни посланий молчат до рассвета.", false)
+		return
+	var message := text.strip_edges()
+	if message.is_empty():
+		_notify_attacker("Послание пустое.", false)
+		return
+	if message.length() > MAX_SENDING_LENGTH:
+		_notify_attacker("Послание слишком длинное.", false)
+		return
+	instance.charges -= 1
+	_broadcast_inventory()
+	var delivered := 0
+	for node in get_tree().get_nodes_in_group("players"):
+		var other := node as PlayerCharacter
+		if other == null:
+			continue
+		other._receive_sending_message.rpc(nickname, message)
+		delivered += 1
+	_notify_attacker("Послание отправлено (%d)." % delivered, true)
+
+
+@rpc("authority", "call_local", "reliable")
+func _receive_sending_message(sender_name: String, text: String) -> void:
+	sending_message_received.emit(sender_name, text)
+	notify_combat("Послание от %s: %s" % [sender_name, text], true)
+
+
+## Bead of Nourishment / rations: adds days of food ahead. A long rest spends one.
+func add_food_days(days: int) -> void:
+	food_days = clampi(food_days + maxi(0, days), 0, MAX_FOOD_DAYS)
 
 
 ## Server-only. Asks the arena SummonService to create the item's ally.
@@ -2201,6 +2283,8 @@ func can_start_rest(kind: int) -> Dictionary:
 			return _rest_result(false, &"long_used")
 		if not _in_camp():
 			return _rest_result(false, &"not_in_camp")
+		if food_days <= 0:
+			return _rest_result(false, &"no_food")
 	elif kind != RestController.State.SHORT:
 		return _rest_result(false, &"already_resting")
 	return _rest_result(true, &"")
@@ -2298,6 +2382,7 @@ func _complete_rest(kind: int) -> void:
 		TransformationService.remove(self)
 		abilities.reset_uses()
 		_restore_item_charges(false)
+		food_days = maxi(0, food_days - 1)
 		_notify_attacker("Длинный отдых завершён.", true)
 	rest.clear_pending()
 	_broadcast_ability_state()

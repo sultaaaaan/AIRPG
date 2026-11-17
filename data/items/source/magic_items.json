@@ -1812,7 +1812,7 @@
     "id": "bead_of_nourishment",
     "name": "Бусина питания",
     "name_en": "Bead of Nourishment",
-    "description": "Растворяется во рту и заменяет дневной паёк. Настройка не требуется. Механика пока не реализована.",
+    "description": "Растворяется во рту и заменяет дневной паёк. Настройка не требуется. Действием даёт 1 день провизии; длинный отдых тратит 1 день. Голод вне отдыха не моделируется.",
     "category": "magic_item",
     "subcategory": "wondrous",
     "tags": ["magical"],
@@ -1822,6 +1822,14 @@
     "max_stack": 1,
     "equip_slots": [],
     "requirements": { "proficiency": [] },
+    "use": {
+      "action": "action",
+      "target": "self",
+      "effects": [
+        { "type": "nourish", "days": 1, "apply_to": "self" }
+      ],
+      "consumes": true
+    },
     "magic": {
       "requires_attunement": false,
       "charges_max": 0,
@@ -1915,7 +1923,7 @@
     "id": "sending_stones",
     "name": "Камни посланий",
     "name_en": "Sending Stones",
-    "description": "Пара камней позволяет наложить «Послание» на носителя второго камня; раз в день до рассвета. Настройка не требуется. Механика пока не реализована.",
+    "description": "Пара камней позволяет наложить «Послание» на носителя второго камня; раз в день до рассвета. Настройка не требуется. В прототипе камень открывает окно послания и отправляет текст всем игрокам; парность камней, дальность и ответ не моделируются.",
     "category": "magic_item",
     "subcategory": "wondrous",
     "tags": ["magical"],
@@ -1925,10 +1933,16 @@
     "max_stack": 1,
     "equip_slots": [],
     "requirements": { "proficiency": [] },
+    "use": {
+      "action": "action",
+      "target": "self",
+      "effects": [],
+      "consumes": false
+    },
     "magic": {
       "requires_attunement": false,
-      "charges_max": 0,
-      "recharge": "none",
+      "charges_max": 1,
+      "recharge": "dawn",
       "bonuses": []
     }
   },

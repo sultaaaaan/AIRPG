@@ -18,6 +18,7 @@ extends RefCounted
 ##   {"type": "detect_secret", "range_ft": 60}
 ##   {"type": "create_water", "size": [3.0, 2.0, 3.0]}
 ##   {"type": "immovable_rod"}
+##   {"type": "nourish", "days": 1}
 ##   {"type": "animated_shield", "duration": 60.0}
 ##   {"type": "clear_condition", "condition": "poisoned"}
 ##   {"type": "spell", "spell": "fear"}
@@ -35,7 +36,7 @@ const KNOWN_EFFECTS := [
 	&"transform", &"resistance", &"status_immunity", &"weapon_bonus",
 	&"jump", &"climb", &"water_breathing", &"detect_enemy",
 	&"detect_magic", &"detect_secret", &"create_water", &"immovable_rod",
-	&"animated_shield", &"clear_condition",
+	&"nourish", &"animated_shield", &"clear_condition",
 ]
 
 
@@ -299,6 +300,12 @@ static func apply_effects(
 				if not bool(toggled.get("ok", false)):
 					return toggled
 				notes.append(str(toggled.get("text", "стержень закреплён")))
+			&"nourish":
+				if subject == null or not subject.has_method("add_food_days"):
+					return {"ok": false, "text": "Это существо не нуждается в еде."}
+				var food := maxi(1, int(effect.get("days", 1)))
+				subject.call("add_food_days", food)
+				notes.append("еды в запасе +%d дн." % food)
 			&"animated_shield":
 				if subject == null:
 					return {"ok": false, "text": "Нужна цель для щита."}

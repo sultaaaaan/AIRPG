@@ -46,10 +46,14 @@ const CHEST_LOOT := {
 		[&"decanter_of_endless_water", "Графин бесконечной воды", 1],
 		[&"immovable_rod", "Неподвижный стержень", 1],
 		[&"wand_of_secrets", "Жезл секретов", 1],
+		[&"rations", "Рационы", 2],
 	],
 	&"secret_cache": [
 		[&"potion_of_invisibility", "Зелье невидимости", 1],
 		[&"ring_of_protection", "Кольцо защиты", 1],
+		[&"sending_stones", "Камни посланий", 1],
+		[&"bead_of_nourishment", "Бусина питания", 1],
+		[&"rations", "Рационы", 2],
 	],
 }
 

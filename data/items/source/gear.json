@@ -894,6 +894,7 @@
     "id": "rations",
     "name": "Рационы (1 день)",
     "name_en": "Rations (1 day)",
+    "description": "Сухой паёк на один день. Действием даёт 1 день провизии; длинный отдых тратит 1 день.",
     "category": "consumable",
     "subcategory": "food",
     "tags": ["food", "consumable"],
@@ -901,7 +902,15 @@
     "weight_lb": 2.0,
     "value_cp": 50,
     "max_stack": 10,
-    "equip_slots": []
+    "equip_slots": [],
+    "use": {
+      "action": "action",
+      "target": "self",
+      "effects": [
+        { "type": "nourish", "days": 1, "apply_to": "self" }
+      ],
+      "consumes": true
+    }
   },
   {
     "id": "sack",
