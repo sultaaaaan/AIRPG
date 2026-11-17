@@ -1,28 +1,41 @@
 [gd_resource type="Resource" script_class="ItemDefinition" format=3]
 
-[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_twu7p"]
-[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_ghu6b"]
-[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_8kuxm"]
-[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_hd3ik"]
+[ext_resource type="Script" path="res://scripts/items/bonus_entry.gd" id="1_ghu6b"]
+[ext_resource type="Script" path="res://scripts/items/magic_profile.gd" id="2_8kuxm"]
+[ext_resource type="Script" path="res://scripts/items/item_requirements.gd" id="3_hd3ik"]
+[ext_resource type="Script" path="res://scripts/items/item_definition.gd" id="4_1aw68"]
+[ext_resource type="Script" path="res://scripts/items/item_use_profile.gd" id="5_jtosn"]
 
-[sub_resource type="Resource" id="Resource_1aw68"]
-script = ExtResource("2_ghu6b")
+[sub_resource type="Resource" id="Resource_kv8ji"]
+script = ExtResource("2_8kuxm")
 requires_attunement = true
+absorption_capacity = 50
 
-[sub_resource type="Resource" id="Resource_jtosn"]
-script = ExtResource("3_8kuxm")
+[sub_resource type="Resource" id="Resource_o8wel"]
+script = ExtResource("3_hd3ik")
+
+[sub_resource type="Resource" id="Resource_i86gs"]
+script = ExtResource("5_jtosn")
+target = 3
+effects = Array[Dictionary]([{
+"energy_per_level": 2.0,
+"max_slot_level": 5.0,
+"type": "absorb_to_slot"
+}])
+consumes = false
 
 [resource]
-script = ExtResource("4_hd3ik")
+script = ExtResource("4_1aw68")
 id = &"rod_of_absorption"
 display_name = "Стержень поглощения"
 display_name_en = "Rod of Absorption"
-description = "Реакцией поглощает заклинание, нацеленное только на вас, и запасает его уровни (до 50). Запас можно тратить на ячейки заклинаний. Требует настройки. Механика пока не реализована."
+description = "Реакцией поглощает заклинание, нацеленное только на вас (без области), и запасает его уровни (до 50). Действием запас превращается в одну временную ячейку наибольшего доступного круга: 2 уровня запаса за круг, максимум 5 круг. Выбор круга и передача стержня не моделируются. Требует настройки."
 category = 3
 subcategory = &"rod"
 tags = Array[StringName]([&"magical"])
 rarity = 3
 weight_lb = 2.0
 value_cp = 4000000
-requirements = SubResource("Resource_jtosn")
-magic = SubResource("Resource_1aw68")
+requirements = SubResource("Resource_o8wel")
+use = SubResource("Resource_i86gs")
+magic = SubResource("Resource_kv8ji")

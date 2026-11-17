@@ -7,6 +7,10 @@
 
 [sub_resource type="Resource" id="Resource_pp8mo"]
 script = ExtResource("2_itq5c")
+slaying_dice = "6d10"
+slaying_damage_type = &"force"
+slaying_vs = Array[StringName]([&"dragon"])
+slaying_save_dc = 17
 
 [sub_resource type="Resource" id="Resource_2f2fv"]
 script = ExtResource("3_inxur")
@@ -16,7 +20,7 @@ script = ExtResource("4_iblhb")
 id = &"ammunition_of_slaying"
 display_name = "Боеприпас убийства"
 display_name_en = "Ammunition of Slaying"
-description = "Против существа выбранного типа наносит +6d10 урона силой (СЛ 17 Телосложения, половина при успехе). После этого становится немагическим. Механика пока не реализована."
+description = "В прототипе это боеприпас против драконов: попадание наносит +6d10 урона силой (спасбросок Телосложения СЛ 17, половина при успехе). Автоматически заменяет обычную стрелу только при атаке по дракону и расходуется при выстреле. Другие типы существ не моделируются."
 category = 0
 subcategory = &"ammunition"
 tags = Array[StringName]([&"magical", &"ammunition"])

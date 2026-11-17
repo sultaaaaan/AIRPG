@@ -4,7 +4,7 @@
 Видение игры и порядок крупных этапов: `docs/plans/2026-11-14-vision-roadmap.md`
 (раздел 3 этого файла — историческая рекомендация, источник истины — roadmap).
 
-Статус на 2026-11-15: **446 предметов**, SRD-манифест **428 covered / 0 pending**.
+Статус на 2026-11-17: **446 предметов**, SRD-манифест **428 covered / 0 pending**.
 Закрыты S1, S2, S3a (Elemental Gem), S3b (Figurine of Wondrous Power),
 S3c (Bag of Beans), T1, T2, T3. Идёт механизация data-only предметов:
 батчи D1–D4b закрыты (включая воду, лазание, день/ночь и тёмное зрение),
@@ -13,8 +13,9 @@ D5–D7 закрыты частично (детекция, защита брон
 щит, танцующий меч), D9a закрыт (навыки, смерть), R1 закрыт (дальний бой и
 дальнобойные заклинания); остальные батчи и список предметов — в
 `docs/plans/data-only-item-effects.md`. Этапы B–G закрыты, прокачка обучения
-закрыта 2026-11-15, D9b–D10a закрыты 2026-11-17 (физические предметы, еда,
-послания, восприятие, защита разума, языки, маскировка и часть артефактов).
+закрыта 2026-11-15, D9b–D10c закрыты 2026-11-17 (физические предметы, еда,
+послания, восприятие, защита разума, языки, маскировка, все артефакты и
+последние data-only предметы).
 Этап H (mobile) вычеркнут из плана. Этот файл — точка входа для следующей
 сессии: что осталось, в каком порядке делать и где смотреть код.
 
@@ -56,11 +57,12 @@ D5–D7 закрыты частично (детекция, защита брон
 | Физические предметы | `scripts/items/item_effect_resolver.gd`, `scripts/game.gd`, `scripts/world/loot_chest.gd`, `scripts/ui/sending_stone_panel.gd` | Верёвка, графин воды, стержень, жезл секретов, еда и камни посланий; `D9bSmoke`, `D9b2Smoke`; см. `docs/decisions/2026-11-17-*.md` |
 | Восприятие и разум | `scripts/world/visibility_service.gd`, `scripts/player.gd`, `scripts/items/magic_profile.gd` | Рентген, фонарь проявления, ясновидение, защита от прорицания, языки и маскировка; `D9cSmoke`, `D9c2Smoke`; см. `docs/decisions/2026-11-17-perception-mind.md` и `...-languages-disguise.md` |
 | Артефакты | `data/items/source/magic_items.json`, `scripts/items/item_effect_resolver.gd`, `scripts/ui/spell_storing_panel.gd`, `scripts/world/sphere_of_annihilation.gd` | Жезлы, кольца, посох, драконий шар, колода, хранение заклинаний, телекинез, убежище, талисманы и сфера; `D10aSmoke`, `D10bSmoke`; см. `docs/decisions/2026-11-17-artifacts-a.md` и `...-artifacts-b.md` |
+| Последние data-only | `scripts/player.gd`, `scripts/items/item_instance.gd`, `scripts/items/magic_profile.gd` | Поглощение заклинаний, клятвенный лук, боеприпас убийства, доспех эфирности; `D10cSmoke`; см. `docs/decisions/2026-11-17-remaining-data-items.md` |
 | Тестовая арена | `scenes/Game.tscn`, `scenes/TrainingDummy.tscn` | манекен 60 HP / КД 13 с респавном через 3 с; HUD-кнопка «Повысить уровень» |
 
 Проверки: `validate_data` (446 предметов, 428 covered), `CombatFlowSmoke`,
 `SummonSmoke`, `FigurineSmoke`, `BagOfBeansSmoke`, `D9bSmoke`, `D9b2Smoke`,
-`D9cSmoke`, `D9c2Smoke`, `D10aSmoke`, `D10bSmoke`, `TestArenaSmoke`, `TransformationSmoke`,
+`D9cSmoke`, `D9c2Smoke`, `D10aSmoke`, `D10bSmoke`, `D10cSmoke`, `TestArenaSmoke`, `TransformationSmoke`,
 `UiSmoke`, `AbilitySmoke`, `profile_io_smoke` — все зелёные. Генераторы
 идемпотентны.
 
@@ -276,6 +278,19 @@ D10b:
 двигает только существ; убежище без отдельной сцены; мировоззрение не
 моделируется; сфера не сохраняется и не разрушает рельеф.
 
+D10c (последние data-only):
+
+- `rod_of_absorption` — уровни поглощённых заклинаний и временная ячейка за
+  2 уровня запаса; реакция на необластные заклинания.
+- `oathbow` — заклятый враг, преимущество, +3d6 и помеха другому оружию.
+- `ammunition_of_slaying` — вариант против драконов, +6d10 силой.
+- `plate_armor_of_etherealness` — 10 минут эфирности без атак и урона.
+- `D10cSmoke`; решения — `docs/decisions/2026-11-17-remaining-data-items.md`.
+
+Ограничения D10c: стержень не передаётся и не даёт выбрать круг; клятва не
+ждёт рассвета и не сохраняется; боеприпас только против драконов; эфирность
+не проходит сквозь стены.
+
 ### M3. Нарратор / LLM
 
 Только после M1–M2. Нужны:
@@ -288,8 +303,7 @@ D10b:
 ## 3. Рекомендуемый порядок
 
 1. ~~**D10b — остальные артефакты.**~~ **Закрыт 2026-11-17.**
-2. **Четыре оставшихся data-only предмета** — `rod_of_absorption`, `oathbow`,
-   `ammunition_of_slaying`, `plate_armor_of_etherealness`.
+2. ~~**Четыре оставшихся data-only предмета.**~~ **D10c закрыт 2026-11-17.**
 3. **I — LLM-помощник** (опционально, вне v1.0).
 
 ~~**H — mobile / touch**~~ — вычеркнут из текущего плана: не делать, пока не
@@ -344,6 +358,9 @@ D10b:
 
 & 'H:\Godot\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe' `
   --headless --path . res://tools/D10bSmoke.tscn
+
+& 'H:\Godot\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe' `
+  --headless --path . res://tools/D10cSmoke.tscn
 
 & 'H:\Godot\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe' `
   --headless --path . res://tools/TestArenaSmoke.tscn

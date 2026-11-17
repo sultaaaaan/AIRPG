@@ -29,6 +29,8 @@ extends RefCounted
 ##   {"type": "shelter"}
 ##   {"type": "annihilation_sphere"}
 ##   {"type": "spell_storing"}
+##   {"type": "absorb_to_slot", "max_slot_level": 5, "energy_per_level": 2}
+##   {"type": "etherealness", "duration": 600.0}
 ##   {"type": "spell", "spell": "fear"}
 ##
 ## `apply_to` is optional. Default is the selected target; `"self"` applies the
@@ -47,6 +49,7 @@ const KNOWN_EFFECTS := [
 	&"nourish", &"x_ray_vision", &"reveal_invisible", &"clairvoyance",
 	&"animated_shield", &"clear_condition", &"telekinesis", &"destroy",
 	&"shelter", &"annihilation_sphere", &"spell_storing",
+	&"absorb_to_slot", &"etherealness",
 ]
 
 
@@ -465,6 +468,26 @@ static func apply_effects(
 							])
 			&"spell_storing":
 				notes.append("кольцо готово принять заклинания")
+			&"absorb_to_slot":
+				if not user.has_method("convert_absorbed_levels"):
+					return {"ok": false, "text": "Это существо не может использовать стержень."}
+				var converted: Dictionary = user.call(
+					"convert_absorbed_levels",
+					maxi(1, int(effect.get("max_slot_level", 5))),
+					maxi(1, int(effect.get("energy_per_level", 2)))
+				)
+				if not bool(converted.get("ok", false)):
+					return converted
+				notes.append(str(converted.get("text", "запас превращён в ячейку")))
+			&"etherealness":
+				if not user.has_method("apply_etherealness"):
+					return {"ok": false, "text": "Это существо не может стать бесплотным."}
+				var ethereal: Dictionary = user.call(
+					"apply_etherealness", maxf(0.0, float(effect.get("duration", 600.0)))
+				)
+				if not bool(ethereal.get("ok", false)):
+					return ethereal
+				notes.append(str(ethereal.get("text", "бесплотность активна")))
 			&"transform":
 				if subject == null:
 					return {"ok": false, "text": "Нужна цель для превращения."}

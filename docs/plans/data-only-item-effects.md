@@ -167,11 +167,11 @@
 `modify_incoming_damage(..., ranged)`, `roll_saving_throw(...)`; у Player —
 бонусы спасбросков от экипировки и уклонение.
 
-Отложено:
+Отложено (закрыто позже):
 
-- `rod_of_absorption` — нужен учёт уровней поглощённых заклинаний;
-- `animated_shield`, `plate_armor_of_etherealness` — нужны отдельные состояния
-  щита/эфирности.
+- `rod_of_absorption` — закрыт в D10c;
+- `animated_shield`, `plate_armor_of_etherealness` — закрыты эффектами
+  `animated_shield` и `etherealness`.
 
 ### D7. Высокоуровневые предметы — ✅ частично закрыто
 
@@ -350,6 +350,24 @@
 - Проверки: расширенный `_smoke_artifacts` в `validate_data`, `D10bSmoke`.
 - Решения: `docs/decisions/2026-11-17-artifacts-b.md`.
 
+### D10c. Последние data-only предметы — ✅ закрыто
+
+- `rod_of_absorption` — `ItemInstance.absorbed_levels`; реакция
+  `try_absorb_spell` поглощает необластное заклинание, нацеленное на носителя.
+  Действием запас превращается в одну временную ячейку (2 уровня за круг,
+  максимум 5). `AbilityComponent.grant_temporary_slot` исчезает на отдыхе.
+- `oathbow` — первая атака из лука делает цель заклятым врагом: преимущество,
+  +3d6 колющего и игнорирование укрытия; другое оружие — с помехой. Клятва
+  снимается смертью врага и не сохраняется в сейве.
+- `ammunition_of_slaying` — вариант против драконов: автоматически заменяет
+  стрелу, +6d10 силой со спасброском Телосложения СЛ 17 (половина) и
+  расходуется при выстреле.
+- `plate_armor_of_etherealness` — эффект `etherealness` на 10 минут: невидимость,
+  запрет атак/способностей и иммунитет к урону; только на надетом доспехе.
+  Стены и Эфирный план не моделируются.
+- Проверки: `_smoke_remaining_items` в `validate_data`, `D10cSmoke`.
+- Решения: `docs/decisions/2026-11-17-remaining-data-items.md`.
+
 ## Правила батча
 
 1. Сначала данные и существующие примитивы; новый код — только если без него
@@ -398,6 +416,9 @@
 
 & 'H:\Godot\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe' `
   --headless --path . res://tools/D10bSmoke.tscn
+
+& 'H:\Godot\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe' `
+  --headless --path . res://tools/D10cSmoke.tscn
 ```
 
 ## Ссылки

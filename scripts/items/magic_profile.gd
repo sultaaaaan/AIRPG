@@ -95,6 +95,14 @@ const KNOWN_ON_HIT_TRIGGERS := [&"hit", &"crit"]
 ## Talisman of the Sphere: advantage on Arcana checks to control the sphere,
 ## and extra movement for a high check result.
 @export var sphere_control_advantage: bool = false
+## Rod of Absorption: total spell levels the item can store.
+@export var absorption_capacity: int = 0
+## Ammunition of Slaying: extra dice, damage type and save against chosen kinds.
+@export var slaying_dice: String = ""
+@export var slaying_damage_type: StringName = &""
+@export var slaying_vs: Array[StringName] = []
+@export var slaying_save_ability: StringName = &"constitution"
+@export var slaying_save_dc: int = 0
 
 
 func validate() -> PackedStringArray:
@@ -176,4 +184,18 @@ func validate() -> PackedStringArray:
 			problems.append("magic.skill_advantages has unknown skill '%s'" % skill)
 	if death_save_floor < 0 or death_save_floor > 20:
 		problems.append("magic.death_save_floor must be between 0 and 20")
+	if absorption_capacity < 0:
+		problems.append("magic.absorption_capacity cannot be negative")
+	if not slaying_dice.is_empty():
+		var slaying_parts := slaying_dice.split("d", false, 1)
+		if slaying_parts.size() != 2 or int(slaying_parts[0]) <= 0 \
+				or int(slaying_parts[1]) <= 0:
+			problems.append("magic.slaying_dice must look like 6d10")
+	if slaying_damage_type != &"" and slaying_damage_type not in KNOWN_DAMAGE_TYPES:
+		problems.append("magic.slaying_damage_type is unknown")
+	for kind in slaying_vs:
+		if kind not in KNOWN_TARGET_KINDS:
+			problems.append("magic.slaying_vs has unknown creature kind '%s'" % kind)
+	if slaying_save_dc < 0 or slaying_save_dc > 30:
+		problems.append("magic.slaying_save_dc must be between 0 and 30")
 	return problems

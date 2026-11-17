@@ -223,6 +223,14 @@ func _try_cast_spell(target: Creature) -> bool:
 
 
 func _cast_monster_spell(spell: SpellDefinition, target: Creature) -> void:
+	# Rod of Absorption cancels a single-target spell before its attack or save.
+	if target.has_method("try_absorb_spell") \
+			and bool(target.call("try_absorb_spell", spell.level, spell.is_area())):
+		target.notify_combat(
+			"%s: «%s» поглощено стержнем." % [display_name, spell.display_name],
+			true
+		)
+		return
 	var damage_type := spell.damage_type
 	_play_projectile(
 		global_position + Vector3(0.0, 1.1, 0.0),

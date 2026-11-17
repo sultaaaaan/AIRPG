@@ -54,6 +54,7 @@ func _initialize() -> void:
 	_smoke_physical_item_objects()
 	_smoke_perception_items()
 	_smoke_artifacts()
+	_smoke_remaining_items()
 	_smoke_transformations()
 	_smoke_rest_controller()
 	_smoke_weight_and_loot()
@@ -2972,6 +2973,51 @@ func _smoke_artifacts() -> void:
 			sphere_talisman.magic.sphere_control_advantage,
 			true,
 			"talisman of the sphere grants control advantage"
+		)
+
+
+## The four data-only items left after the artifact batches.
+func _smoke_remaining_items() -> void:
+	var rod := ItemDatabase.find(&"rod_of_absorption")
+	if rod == null or rod.magic == null or rod.use == null:
+		_fail("remaining: rod_of_absorption is missing magic or use")
+	else:
+		_expect(rod.magic.absorption_capacity, 50, "absorption rod holds fifty levels")
+		_expect(
+			StringName(str(rod.use.effects[0].get("type", ""))),
+			&"absorb_to_slot",
+			"absorption rod conversion effect"
+		)
+
+	var oathbow := ItemDatabase.find(&"oathbow")
+	if oathbow == null or oathbow.magic == null or oathbow.weapon == null:
+		_fail("remaining: oathbow is missing magic or weapon")
+	else:
+		_expect(oathbow.magic.requires_attunement, true, "oathbow requires attunement")
+		_expect(oathbow.weapon.ranged, true, "oathbow is ranged")
+
+	var slaying := ItemDatabase.find(&"ammunition_of_slaying")
+	if slaying == null or slaying.magic == null:
+		_fail("remaining: ammunition_of_slaying is missing magic")
+	else:
+		_expect(slaying.magic.slaying_dice, "6d10", "slaying ammunition dice")
+		_expect(&"dragon" in slaying.magic.slaying_vs, true, "slaying ammunition targets dragons")
+		_expect(slaying.magic.slaying_save_dc, 17, "slaying ammunition save DC")
+
+	var ethereal := ItemDatabase.find(&"plate_armor_of_etherealness")
+	if ethereal == null or ethereal.magic == null or ethereal.use == null:
+		_fail("remaining: plate_armor_of_etherealness is missing magic or use")
+	else:
+		_expect(
+			StringName(str(ethereal.use.effects[0].get("type", ""))),
+			&"etherealness",
+			"ethereal plate effect type"
+		)
+		_expect(ethereal.magic.charges_max, 1, "ethereal plate has one charge")
+		_expect(
+			ethereal.magic.recharge,
+			ItemTypes.Recharge.DAWN,
+			"ethereal plate recharges at dawn"
 		)
 
 

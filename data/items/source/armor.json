@@ -727,7 +727,7 @@
     "id": "plate_armor_of_etherealness",
     "name": "Латный доспех эфирности",
     "name_en": "Plate Armor of Etherealness",
-    "description": "Раз в день позволяет наложить «Эфирность» действием магии. Требует настройки. Механика пока не реализована.",
+    "description": "Раз в день действием делает носителя бесплотным на 10 минут: его не видно, он не может атаковать, использовать способности и получать урон. Хождение сквозь стены и отдельный Эфирный план не моделируются. Требует настройки.",
     "category": "armor",
     "subcategory": "heavy",
     "tags": ["magical"],
@@ -745,6 +745,13 @@
       "stealth_disadvantage": true,
       "don_time": "10 минут",
       "doff_time": "5 минут"
+    },
+    "use": {
+      "action": "action",
+      "target": "none",
+      "charges_cost": 1,
+      "effects": [{ "type": "etherealness", "duration": 600.0 }],
+      "consumes": false
     },
     "magic": {
       "requires_attunement": true,

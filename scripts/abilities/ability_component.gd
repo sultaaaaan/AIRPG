@@ -307,6 +307,20 @@ func spend_spell_slot(level: int) -> int:
 	return 0
 
 
+## Rod of Absorption: grants one slot at `level`. The temporary slot is not
+## added to the maximum, so a long rest removes it with the normal refill.
+func grant_temporary_slot(level: int) -> bool:
+	if level < 1 or level > 9:
+		return false
+	while _spell_slots.size() < level:
+		_spell_slots.append(0)
+	while _spell_slots_max.size() < level:
+		_spell_slots_max.append(0)
+	_spell_slots[level - 1] = int(_spell_slots[level - 1]) + 1
+	state_changed.emit()
+	return true
+
+
 ## Spends a slot at exactly `level`. Used by the upcast selector.
 func spend_spell_slot_exact(level: int) -> bool:
 	if level < 1 or level > _spell_slots.size():

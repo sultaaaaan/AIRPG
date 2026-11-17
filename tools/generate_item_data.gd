@@ -271,6 +271,14 @@ func _magic(value: Dictionary, item_id: StringName) -> MagicProfile:
 	out.comprehend_languages = bool(value.get("comprehend_languages", false))
 	out.disguise_self = bool(value.get("disguise_self", false))
 	out.sphere_control_advantage = bool(value.get("sphere_control_advantage", false))
+	out.absorption_capacity = maxi(0, int(value.get("absorption_capacity", 0)))
+	out.slaying_dice = str(value.get("slaying_dice", ""))
+	out.slaying_damage_type = StringName(str(value.get("slaying_damage_type", "")))
+	out.slaying_vs = _string_name_array(value.get("slaying_vs", []))
+	out.slaying_save_ability = StringName(
+		str(value.get("slaying_save_ability", "constitution"))
+	)
+	out.slaying_save_dc = clampi(int(value.get("slaying_save_dc", 0)), 0, 30)
 	var bonuses: Array[BonusEntry] = []
 	for raw in value.get("bonuses", []):
 		if not (raw is Dictionary):

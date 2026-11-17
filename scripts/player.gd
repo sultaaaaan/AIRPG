@@ -102,6 +102,17 @@ var reveal_invisible_time: float = 0.0
 var reveal_invisible_ft: int = 30
 var far_sight_time: float = 0.0
 var far_sight_bonus_ft: int = 0
+## Oathbow: node name of the sworn enemy. Ends when the enemy dies.
+var oath_target_name: String = ""
+## Plate Armor of Etherealness: blocks attacks, abilities and damage while > 0.
+var ethereal_time: float = 0.0
+## Ammunition of Slaying resolved by the current attack.
+var _slaying_active: bool = false
+var _slaying_vs: Array = []
+var _slaying_dice: String = ""
+var _slaying_damage_type: StringName = &""
+var _slaying_save_ability: StringName = &"constitution"
+var _slaying_save_dc: int = 0
 var _rest_start_position: Vector3 = Vector3.ZERO
 var _persist_timer: float = 0.0
 var _regen_timer: float = 0.0
@@ -1137,6 +1148,91 @@ func sphere_control_advantage() -> bool:
 	return equipment.sphere_control_advantage(inventory)
 
 
+# --- rod of absorption -------------------------------------------------------
+
+## Called by spell resolution before damage is applied. A non-area spell that
+## targets only this creature is cancelled and its levels go into the rod.
+func try_absorb_spell(spell_level: int, is_area: bool = false) -> bool:
+	if is_area or spell_level <= 0 or not is_alive:
+		return false
+	var rod := _absorption_rod()
+	if rod == null:
+		return false
+	var definition := ItemDatabase.find(rod.def_id)
+	if definition == null or definition.magic == null:
+		return false
+	var capacity := definition.magic.absorption_capacity
+	var free_levels := maxi(0, capacity - rod.absorbed_levels)
+	if free_levels <= 0:
+		return false
+	if not consume_reaction():
+		return false
+	var absorbed := mini(spell_level, free_levels)
+	rod.absorbed_levels += absorbed
+	_broadcast_inventory()
+	_notify_attacker(
+		"Стержень поглощения: %d ур. (запас %d/%d)." % [
+			absorbed, rod.absorbed_levels, capacity,
+		],
+		true
+	)
+	return true
+
+
+## Item use: converts stored energy into one temporary slot of the highest
+## affordable level. Choosing a lower level explicitly is not modelled.
+func convert_absorbed_levels(max_slot_level: int, energy_per_level: int) -> Dictionary:
+	if energy_per_level <= 0:
+		return {"ok": false, "text": "Стержень не настроен."}
+	var rod := _absorption_rod()
+	if rod == null:
+		return {"ok": false, "text": "Нет настроенного стержня поглощения."}
+	if rod.absorbed_levels < energy_per_level:
+		return {"ok": false, "text": "В стержне недостаточно запаса."}
+	var slot_level := mini(max_slot_level, rod.absorbed_levels / energy_per_level)
+	if slot_level <= 0:
+		return {"ok": false, "text": "Запаса не хватает на ячейку."}
+	if not abilities.grant_temporary_slot(slot_level):
+		return {"ok": false, "text": "Ячейка недоступна."}
+	rod.absorbed_levels -= slot_level * energy_per_level
+	_broadcast_inventory()
+	_broadcast_ability_state()
+	return {
+		"ok": true,
+		"text": "запас превращён в ячейку %d круга (осталось %d)" % [
+			slot_level, rod.absorbed_levels,
+		],
+	}
+
+
+func _absorption_rod() -> ItemInstance:
+	for instance in inventory.slots:
+		if instance.def_id == &"rod_of_absorption" \
+				and equipment.is_attuned(instance.uid):
+			return instance
+	return null
+
+
+# --- plate armor of etherealness --------------------------------------------
+
+func is_ethereal() -> bool:
+	return ethereal_time > 0.0
+
+
+## Ethereal creatures are invisible and cannot attack, use abilities or be hurt.
+## Walking through walls and the separate Ethereal Plane are not modelled.
+func apply_etherealness(duration: float) -> Dictionary:
+	var worn := equipment.equipped_def(ItemTypes.Slot.ARMOR, inventory)
+	if worn == null or worn.id != &"plate_armor_of_etherealness":
+		return {"ok": false, "text": "Доспех эфирности должен быть надет."}
+	var length := maxf(0.0, duration)
+	if length <= 0.0:
+		return {"ok": false, "text": "Длительность эфирности нулевая."}
+	ethereal_time = maxf(ethereal_time, length)
+	apply_invisible(length, false, false)
+	return {"ok": true, "text": "бесплотность на %.0f с" % length}
+
+
 # --- sending stones ---------------------------------------------------------
 
 ## Client entry point for typed messages. Server validates the stone, the
@@ -1536,6 +1632,8 @@ func _resolve_spell_attack(ability: AbilityData, target: Creature, slot_level: i
 	if target == null:
 		_notify_attacker("Нужна цель заклинания.", false)
 		return
+	if _absorb_if_possible(target, ability, slot_level):
+		return
 	var base_slot := maxi(1, ability.spell_slot_level)
 	var used_slot := slot_level if slot_level > 0 else base_slot
 	var attacks := ability.spell_attack_count \
@@ -1544,6 +1642,26 @@ func _resolve_spell_attack(ability: AbilityData, target: Creature, slot_level: i
 		if not target.is_alive:
 			break
 		_spell_attack_once(ability, target, slot_level)
+
+
+## Rod of Absorption intercepts a single-target spell before any attack roll or
+## save. The target owns the rod and spends its reaction.
+func _absorb_if_possible(
+	target: Creature, ability: AbilityData, slot_level: int
+) -> bool:
+	if target == null or target == self or not target.has_method("try_absorb_spell"):
+		return false
+	var level := slot_level if slot_level > 0 else ability.spell_slot_level
+	var is_area := ability.spell_area_shape != 0
+	if not bool(target.call("try_absorb_spell", maxi(1, level), is_area)):
+		return false
+	_notify_attacker(
+		"«%s» поглощено стержнем «%s»." % [
+			ability.display_name, target.get_display_name(),
+		],
+		true
+	)
+	return true
 
 
 func _spell_attack_once(ability: AbilityData, target: Creature, slot_level: int) -> void:
@@ -1582,6 +1700,8 @@ func _resolve_auto_damage(ability: AbilityData, target: Creature, slot_level: in
 	if target == null:
 		_notify_attacker("Нужна цель заклинания.", false)
 		return
+	if _absorb_if_possible(target, ability, slot_level):
+		return
 	if is_invisible() and invisible_break_on_attack:
 		break_invisibility()
 	var damage_type := _spell_damage_type(ability)
@@ -1616,6 +1736,8 @@ func _resolve_spell_save(ability: AbilityData, target: Creature, slot_level: int
 ## Shared single-target save damage; returns the damage actually applied.
 func _spell_save_damage(ability: AbilityData, target: Creature, slot_level: int = -1) -> int:
 	if target == null or not target.is_alive:
+		return 0
+	if _absorb_if_possible(target, ability, slot_level):
 		return 0
 	var dc := spell_save_dc_for(ability)
 	var save_ability := ability.spell_save_ability
@@ -1676,9 +1798,11 @@ func _roll_spell_heal(ability: AbilityData, slot_level: int = -1) -> int:
 
 
 ## Condition spell: a failed save applies the condition for its duration.
-func _resolve_spell_condition(ability: AbilityData, target: Creature, _slot_level: int = -1) -> void:
+func _resolve_spell_condition(ability: AbilityData, target: Creature, slot_level: int = -1) -> void:
 	if target == null:
 		_notify_attacker("Нужно выбрать цель.", false)
+		return
+	if _absorb_if_possible(target, ability, slot_level):
 		return
 	var dc := spell_save_dc_for(ability)
 	var save_ability := ability.spell_save_ability
@@ -1904,7 +2028,7 @@ func _turn_target_name(target: Node) -> String:
 func modify_incoming_damage(
 	amount: int, damage_type: StringName = &"", ranged: bool = false
 ) -> int:
-	if amount <= 0:
+	if amount <= 0 or is_ethereal():
 		return 0
 	var multiplier := abilities.incoming_damage_multiplier()
 	var resistant := has_timed_resistance(damage_type) \
@@ -1997,14 +2121,14 @@ func transformation_damage_bonus_dice() -> String:
 
 
 func can_attack_now() -> bool:
-	if is_dying() or is_stable():
+	if is_dying() or is_stable() or is_ethereal():
 		return false
 	var profile := transformation_profile()
 	return profile == null or profile.can_attack
 
 
 func can_use_abilities_now() -> bool:
-	if is_dying() or is_stable():
+	if is_dying() or is_stable() or is_ethereal():
 		return false
 	var profile := transformation_profile()
 	return profile == null or profile.can_use_abilities
@@ -2150,6 +2274,8 @@ func _tick_sight(delta: float) -> void:
 		far_sight_time = maxf(0.0, far_sight_time - delta)
 		if far_sight_time <= 0.0:
 			far_sight_bonus_ft = 0
+	if ethereal_time > 0.0:
+		ethereal_time = maxf(0.0, ethereal_time - delta)
 
 
 func _swim_speed_units() -> float:
@@ -3074,7 +3200,8 @@ func perform_attack(target: Creature) -> void:
 		_notify_attacker("Цель вне дистанции атаки.", false)
 		return
 	var attack_ranged := mode != &"melee"
-	if not _spend_attack_ammunition(mode):
+	_prepare_oath_attack(target)
+	if not _spend_attack_ammunition(mode, target):
 		return
 	# Action Surge: the next attack is free within the action economy.
 	var free_attack := abilities.has_extra_attack() and beast == null
@@ -3091,7 +3218,8 @@ func perform_attack(target: Creature) -> void:
 
 	var melee := not attack_ranged
 	var target_ac := target.armor_class_against(attack_ranged) \
-		+ (VisibilityService.cover_bonus(global_position, target) if attack_ranged else 0)
+		+ (VisibilityService.cover_bonus(global_position, target) \
+			if attack_ranged and not _is_oath_sworn(target) else 0)
 	var natural := _roll_attack_d20(target, mode == &"long")
 	if natural == 1 and beast == null:
 		_wear_equipped_weapon(1)
@@ -3129,7 +3257,19 @@ func perform_attack(target: Creature) -> void:
 	var damage_type := beast.damage_type if beast != null \
 		else StringName(str(weapon.get("damage_type", "")))
 	damage = target.modify_incoming_damage(damage, damage_type, attack_ranged)
+	var extra_notes := PackedStringArray()
 	if beast == null:
+		var oath_damage := _oathbow_bonus_damage(target)
+		if oath_damage > 0:
+			damage += oath_damage
+			extra_notes.append("клятва +%d" % oath_damage)
+		var slaying := _slaying_bonus_damage(target)
+		var slaying_damage := int(slaying.get("damage", 0))
+		if slaying_damage > 0:
+			damage += slaying_damage
+			extra_notes.append(str(slaying.get("note", "")))
+		elif not str(slaying.get("note", "")).is_empty():
+			extra_notes.append(str(slaying.get("note", "")))
 		var bonus_damage := weapon_bonus_damage(target, critical)
 		if bonus_damage > 0:
 			bonus_damage = target.modify_incoming_damage(
@@ -3146,17 +3286,22 @@ func perform_attack(target: Creature) -> void:
 	target.receive_damage.rpc(damage)
 	if critical and target is PlayerCharacter:
 		(target as PlayerCharacter).server_wear_armor(1)
+	_on_oath_target_resolved(target)
 	var smite_note := " (кара +%d)" % smite_damage if smite_damage > 0 else ""
+	var extra_note := ""
+	if not extra_notes.is_empty():
+		extra_note = " (%s)" % ", ".join(extra_notes)
 	var on_hit_note := str(on_hit.get("note", ""))
 	if on_hit_note.is_empty():
 		on_hit_note = "."
 	_consume_thrown_weapon(mode)
-	_notify_attacker("%s%s «%s»: %d урона%s%s" % [
+	_notify_attacker("%s%s «%s»: %d урона%s%s%s" % [
 		prefix,
 		"Критическое попадание по" if critical else "Попадание по",
 		target.get_display_name(),
 		damage,
 		smite_note,
+		extra_note,
 		on_hit_note,
 	], true)
 
@@ -3165,9 +3310,10 @@ func perform_attack(target: Creature) -> void:
 ## Long range beyond the weapon's normal band also imposes disadvantage.
 func _roll_attack_d20(target: Creature, long_range: bool = false) -> int:
 	var first := _rng.randi_range(1, 20)
-	var advantage := target != null and target.is_restrained()
+	var advantage := target != null and (target.is_restrained() or _is_oath_sworn(target))
 	var disadvantage := is_poisoned() or long_range \
-		or (target != null and target.has_attacker_disadvantage())
+		or (target != null and target.has_attacker_disadvantage()) \
+		or _oath_other_weapon_disadvantage()
 	if advantage == disadvantage:
 		return first
 	var second := _rng.randi_range(1, 20)
@@ -3177,9 +3323,17 @@ func _roll_attack_d20(target: Creature, long_range: bool = false) -> int:
 ## Ammunition weapons need matching ammo. Thrown weapons are consumed after the
 ## attack so their cached profile stays intact during damage calculation.
 ## Returns false when the attack cannot happen.
-func _spend_attack_ammunition(mode: StringName) -> bool:
+func _spend_attack_ammunition(mode: StringName, target: Creature = null) -> bool:
+	_clear_slaying_ammo()
 	if (mode == &"ranged" or mode == &"long") \
 			and bool(weapon.get("ranged", false)) and bool(weapon.get("ammunition", false)):
+		# Slaying ammunition is used automatically against a matching kind; it
+		# replaces the ordinary arrow for this attack and is consumed either way.
+		var slaying := _find_slaying_ammo(target)
+		if slaying != null:
+			_load_slaying_ammo(slaying)
+			server_remove_item(slaying.id, 1)
+			return true
 		var ammo_id := StringName(str(weapon.get("ammunition_id", "")))
 		if ammo_id != &"":
 			if inventory.get_item_count(ammo_id) <= 0:
@@ -3187,6 +3341,122 @@ func _spend_attack_ammunition(mode: StringName) -> bool:
 				return false
 			server_remove_item(ammo_id, 1)
 	return true
+
+
+## Slaying ammunition carries its own extra dice, damage type and save.
+func _find_slaying_ammo(target: Creature) -> ItemDefinition:
+	if target == null:
+		return null
+	var kind := target.kind_key()
+	for instance in inventory.slots:
+		var definition := ItemDatabase.find(instance.def_id)
+		if definition == null or definition.magic == null:
+			continue
+		var magic := definition.magic
+		if magic.slaying_dice.is_empty() or kind not in magic.slaying_vs:
+			continue
+		return definition
+	return null
+
+
+func _load_slaying_ammo(definition: ItemDefinition) -> void:
+	var magic := definition.magic
+	_slaying_active = true
+	_slaying_vs = magic.slaying_vs.duplicate()
+	_slaying_dice = magic.slaying_dice
+	_slaying_damage_type = magic.slaying_damage_type
+	_slaying_save_ability = magic.slaying_save_ability
+	_slaying_save_dc = magic.slaying_save_dc
+
+
+func _clear_slaying_ammo() -> void:
+	_slaying_active = false
+	_slaying_vs.clear()
+	_slaying_dice = ""
+	_slaying_damage_type = &""
+	_slaying_save_ability = &"constitution"
+	_slaying_save_dc = 0
+
+
+## Save-for-half extra damage from Ammunition of Slaying.
+func _slaying_bonus_damage(target: Creature) -> Dictionary:
+	if not _slaying_active or target == null or _slaying_dice.is_empty():
+		return {"damage": 0, "note": ""}
+	if target.kind_key() not in _slaying_vs:
+		return {"damage": 0, "note": ""}
+	var amount := _roll_dice_text(_slaying_dice)
+	var note := "боеприпас убийства +%d" % amount
+	if _slaying_save_dc > 0:
+		var save := target.roll_saving_throw(
+			_slaying_save_ability, _slaying_save_dc, _rng
+		)
+		if bool(save.get("success", false)):
+			amount = floori(float(amount) * 0.5)
+			note = "боеприпас убийства +%d (спасбросок)" % amount
+	var reduced := target.modify_incoming_damage(
+		amount, _slaying_damage_type, true
+	)
+	return {"damage": reduced, "note": note}
+
+
+# --- oathbow -----------------------------------------------------------------
+
+## First attack with an attuned Oathbow swears enmity against its target.
+func _prepare_oath_attack(target: Creature) -> void:
+	if target == null or weapon_id != &"oathbow" or not _oathbow_attuned():
+		return
+	if _oath_target_alive():
+		return
+	oath_target_name = str(target.name)
+	_notify_attacker(
+		"Клятвенный лук: «%s» становится заклятым врагом." % target.get_display_name(),
+		true
+	)
+
+
+func _oathbow_instance() -> ItemInstance:
+	for instance in inventory.slots:
+		if instance.def_id == &"oathbow" and equipment.is_attuned(instance.uid):
+			return instance
+	return null
+
+
+func _oathbow_attuned() -> bool:
+	return _oathbow_instance() != null
+
+
+func _oath_target_alive() -> bool:
+	if oath_target_name.is_empty():
+		return false
+	for node in get_tree().get_nodes_in_group("creatures"):
+		var creature := node as Creature
+		if creature != null and str(creature.name) == oath_target_name:
+			return creature.is_alive
+	return false
+
+
+func _is_oath_sworn(target: Creature) -> bool:
+	return target != null and weapon_id == &"oathbow" and _oathbow_attuned() \
+		and str(target.name) == oath_target_name and _oath_target_alive()
+
+
+## While a sworn enemy lives, all other weapons are used with disadvantage.
+func _oath_other_weapon_disadvantage() -> bool:
+	return weapon_id != &"oathbow" and _oathbow_attuned() and _oath_target_alive()
+
+
+func _oathbow_bonus_damage(target: Creature) -> int:
+	if not _is_oath_sworn(target):
+		return 0
+	return target.modify_incoming_damage(_roll_dice_text("3d6"), &"piercing", true)
+
+
+func _on_oath_target_resolved(target: Creature) -> void:
+	if target == null or str(target.name) != oath_target_name:
+		return
+	if not target.is_alive:
+		oath_target_name = ""
+		_notify_attacker("Заклятый враг повержен; клятва завершена.", true)
 
 
 func _consume_thrown_weapon(mode: StringName) -> void:

@@ -28,6 +28,8 @@ var custom_name: String = ""
 ## Static item definitions cannot hold per-copy spells, so they live here and
 ## travel with the normal inventory payload.
 var stored_spells: Array = []
+## Rod of Absorption: spell levels currently stored inside this rod.
+var absorbed_levels: int = 0
 
 
 static func allocate_uid() -> int:
@@ -91,6 +93,7 @@ static func from_dict(data: Dictionary) -> ItemInstance:
 	instance.identified = bool(data.get("ident", data.get("identified", true)))
 	instance.bound_to = int(data.get("bind", data.get("bound_to", 0)))
 	instance.custom_name = str(data.get("name", data.get("custom_name", "")))
+	instance.absorbed_levels = maxi(0, int(data.get("absorbed", 0)))
 	var stored: Variant = data.get("stored", [])
 	if stored is Array:
 		for raw in stored:
@@ -119,6 +122,7 @@ func to_dict() -> Dictionary:
 		"bind": bound_to,
 		"name": custom_name,
 		"stored": stored_spells.duplicate(true),
+		"absorbed": absorbed_levels,
 	}
 
 
@@ -179,7 +183,8 @@ func can_stack_with(other: ItemInstance) -> bool:
 		and identified == other.identified \
 		and bound_to == other.bound_to \
 		and custom_name == other.custom_name \
-		and stored_spells == other.stored_spells
+		and stored_spells == other.stored_spells \
+		and absorbed_levels == other.absorbed_levels
 
 
 func duplicate_with_new_uid(count: int) -> ItemInstance:
@@ -194,6 +199,7 @@ func duplicate_with_new_uid(count: int) -> ItemInstance:
 	copy.bound_to = bound_to
 	copy.custom_name = custom_name
 	copy.stored_spells = stored_spells.duplicate(true)
+	copy.absorbed_levels = absorbed_levels
 	return copy
 
 
