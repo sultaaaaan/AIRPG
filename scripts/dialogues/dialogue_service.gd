@@ -114,11 +114,14 @@ func _send_node(
 			"dc": option.check_dc,
 		})
 	var speaker := npc.get_display_name()
+	var text := node.text
+	if dialogue.language != &"" and not player.understands_language(dialogue.language):
+		text = "«Незнакомая речь: %s». Понимание языков требует знания языка или шлема понимания языков." % CharacterText.language_name(dialogue.language)
 	var peer_id := player.get_multiplayer_authority()
 	if multiplayer.has_multiplayer_peer() and not multiplayer.get_peers().is_empty():
-		show_node.rpc_id(peer_id, speaker, node.text, options, str(npc.name), node.id)
+		show_node.rpc_id(peer_id, speaker, text, options, str(npc.name), node.id)
 	else:
-		show_node(speaker, node.text, options, str(npc.name), node.id)
+		show_node(speaker, text, options, str(npc.name), node.id)
 
 
 func _close(player: PlayerCharacter) -> void:

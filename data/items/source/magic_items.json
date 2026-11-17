@@ -1257,7 +1257,7 @@
     "id": "helm_of_comprehending_languages",
     "name": "Шлем понимания языков",
     "name_en": "Helm of Comprehending Languages",
-    "description": "Позволяет накладывать «Понимание языков». Настройка не требуется. Механика пока не реализована.",
+    "description": "Позволяет накладывать «Понимание языков». Настройка не требуется. Пока шлем надет, персонаж понимает все языки в диалогах.",
     "category": "magic_item",
     "subcategory": "wondrous",
     "tags": ["magical"],
@@ -1271,6 +1271,7 @@
       "requires_attunement": false,
       "charges_max": 0,
       "recharge": "none",
+      "comprehend_languages": true,
       "bonuses": []
     }
   },
@@ -1278,7 +1279,7 @@
     "id": "hat_of_disguise",
     "name": "Шляпа маскировки",
     "name_en": "Hat of Disguise",
-    "description": "Позволяет накладывать «Маскировку»; заклинание заканчивается при снятии шляпы. Требует настройки. Механика пока не реализована.",
+    "description": "Позволяет накладывать «Маскировку»; заклинание заканчивается при снятии шляпы. Требует настройки. Пока шляпа надета, имя персонажа скрыто: другие видят «Неизвестный». Внешность и распознавание не моделируются.",
     "category": "magic_item",
     "subcategory": "wondrous",
     "tags": ["magical"],
@@ -1292,6 +1293,7 @@
       "requires_attunement": true,
       "charges_max": 0,
       "recharge": "none",
+      "disguise_self": true,
       "bonuses": []
     }
   },

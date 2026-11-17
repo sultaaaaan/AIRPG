@@ -13,11 +13,10 @@ D5–D7 закрыты частично (детекция, защита брон
 щит, танцующий меч), D9a закрыт (навыки, смерть), R1 закрыт (дальний бой и
 дальнобойные заклинания); остальные батчи и список предметов — в
 `docs/plans/data-only-item-effects.md`. Этапы B–G закрыты, прокачка обучения
-закрыта 2026-11-15, D9b/D9b2/D9c закрыты 2026-11-17 (верёвка, графин, стержень,
-жезл секретов, бусы пропитания, рационы, камни посланий, рентген, фонарь
-проявления, ясновидение, защита разума). Этап H (mobile) вычеркнут из плана.
-Этот файл — точка входа для следующей сессии: что осталось, в каком порядке
-делать и где смотреть код.
+закрыта 2026-11-15, D9b/D9b2/D9c/D9c2 закрыты 2026-11-17 (физические предметы,
+еда, послания, восприятие, защита разума, языки и маскировка). Этап H (mobile)
+вычеркнут из плана. Этот файл — точка входа для следующей сессии: что
+осталось, в каком порядке делать и где смотреть код.
 
 ## Быстрый старт новой сессии
 
@@ -55,13 +54,13 @@ D5–D7 закрыты частично (детекция, защита брон
 | Способности | `scripts/abilities/*.gd`, `data/abilities/*.tres` | 10 способностей, включая дальнобойные Fire Bolt, Eldritch Blast, Magic Missile |
 | Прокачка | `scripts/character/learning.gd`, `scripts/ui/level_up_panel.gd` | Стартовый набор 1 уровня + 2 выбора за уровень; серверная валидация; см. `docs/decisions/2026-11-15-ability-spell-progression.md` |
 | Физические предметы | `scripts/items/item_effect_resolver.gd`, `scripts/game.gd`, `scripts/world/loot_chest.gd`, `scripts/ui/sending_stone_panel.gd` | Верёвка, графин воды, стержень, жезл секретов, еда и камни посланий; `D9bSmoke`, `D9b2Smoke`; см. `docs/decisions/2026-11-17-*.md` |
-| Восприятие и разум | `scripts/world/visibility_service.gd`, `scripts/player.gd`, `scripts/items/magic_profile.gd` | Рентген, фонарь проявления, ясновидение, защита от прорицания; `D9cSmoke`; см. `docs/decisions/2026-11-17-perception-mind.md` |
+| Восприятие и разум | `scripts/world/visibility_service.gd`, `scripts/player.gd`, `scripts/items/magic_profile.gd` | Рентген, фонарь проявления, ясновидение, защита от прорицания, языки и маскировка; `D9cSmoke`, `D9c2Smoke`; см. `docs/decisions/2026-11-17-perception-mind.md` и `...-languages-disguise.md` |
 | Тестовая арена | `scenes/Game.tscn`, `scenes/TrainingDummy.tscn` | манекен 60 HP / КД 13 с респавном через 3 с; HUD-кнопка «Повысить уровень» |
 
 Проверки: `validate_data` (446 предметов, 428 covered), `CombatFlowSmoke`,
 `SummonSmoke`, `FigurineSmoke`, `BagOfBeansSmoke`, `D9bSmoke`, `D9b2Smoke`,
-`D9cSmoke`, `TestArenaSmoke`, `TransformationSmoke`, `UiSmoke`, `AbilitySmoke`,
-`profile_io_smoke` — все зелёные. Генераторы идемпотентны.
+`D9cSmoke`, `D9c2Smoke`, `TestArenaSmoke`, `TransformationSmoke`, `UiSmoke`,
+`AbilitySmoke`, `profile_io_smoke` — все зелёные. Генераторы идемпотентны.
 
 ## 2. Батчи: закрытые и оставшиеся
 
@@ -117,7 +116,7 @@ D9b2:
 голод вне длинного отдыха не моделируется; у камней нет парности, дальности
 и ответа.
 
-### D9c. Восприятие и защита разума — ✅ частично закрыто 2026-11-17
+### D9c. Восприятие и защита разума — ✅ закрыто 2026-11-17
 
 - `ring_of_x_ray_vision` — эффект `x_ray_vision`: существа сквозь стены в 30 фт
   на 1 минуту; без спасброска и истощения.
@@ -131,8 +130,18 @@ D9b2:
 - `VisibilityService` учитывает рентген, ауру проявления и бонус обзора;
   `D9cSmoke`.
 
-Отложено (D9c2): `helm_of_comprehending_languages`, `hat_of_disguise` — нужны
-языки и смена внешности. Таймеры эффектов не показываются в HUD.
+D9c2:
+
+- `helm_of_comprehending_languages` — `magic.comprehend_languages`: понимает все
+  языки в диалогах. У `DialogueDefinition` появилось поле `language`; новый NPC
+  `ElvenWanderer` говорит на эльфийском.
+- `hat_of_disguise` — `magic.disguise_self`: имя персонажа становится
+  «Неизвестный», включая 3D-подпись. Внешность не моделируется.
+- Проверки: `D9c2Smoke`.
+
+Ограничения: языки важны только в диалогах, письменные тексты и проверки языков
+не моделируются; маскировка не меняет внешность и не даёт приватного имени.
+Таймеры эффектов не показываются в HUD.
 
 ### S3b. Figurine of Wondrous Power — ✅ закрыто
 
@@ -245,11 +254,9 @@ D9b2:
 
 ## 3. Рекомендуемый порядок
 
-1. **D9c2 — языки и маскировка.** `helm_of_comprehending_languages` (языки и
-   текст на них) и `hat_of_disguise` (смена внешности/имени).
-2. **D10 — артефакты.** Ring of Shooting Stars, Elemental Command,
+1. **D10 — артефакты.** Ring of Shooting Stars, Elemental Command,
    Spell Storing, Three Wishes, dragon orb, talismans, sphere, deck.
-3. **I — LLM-помощник** (опционально, вне v1.0).
+2. **I — LLM-помощник** (опционально, вне v1.0).
 
 ~~**H — mobile / touch**~~ — вычеркнут из текущего плана: не делать, пока не
 будет отдельного решения.
@@ -294,6 +301,9 @@ D9b2:
 
 & 'H:\Godot\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe' `
   --headless --path . res://tools/D9cSmoke.tscn
+
+& 'H:\Godot\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe' `
+  --headless --path . res://tools/D9c2Smoke.tscn
 
 & 'H:\Godot\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe' `
   --headless --path . res://tools/TestArenaSmoke.tscn

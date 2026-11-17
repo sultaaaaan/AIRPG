@@ -1152,6 +1152,23 @@ func _asi_choices_payload() -> Dictionary:
 	return out
 
 
+## Fixed species languages plus the player's free picks and class secret language.
+func known_languages() -> Array[StringName]:
+	var out: Array[StringName] = []
+	if species != null:
+		for language in species.languages:
+			if language != &"" and language not in out:
+				out.append(language)
+	for language in chosen_languages:
+		if language != &"" and language not in out:
+			out.append(language)
+	if class_data != null and class_data.spellcasting != null:
+		var secret := class_data.spellcasting.secret_language
+		if secret != &"" and secret not in out:
+			out.append(secret)
+	return out
+
+
 func _derived_payload() -> Dictionary:
 	var scores := {}
 	var saves := {}
@@ -1183,6 +1200,7 @@ func _derived_payload() -> Dictionary:
 		"initiative": initiative(),
 		"passive_perception": passive_perception(),
 		"darkvision": species.darkvision_range if species != null else 0,
+		"languages": _string_array(known_languages()),
 		"speed_ft": species.speed if species != null else 30,
 		"size": String(resolved_size()),
 		"armor_training": _string_array(armor_training()),

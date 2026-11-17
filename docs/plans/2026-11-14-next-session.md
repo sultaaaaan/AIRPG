@@ -1,9 +1,9 @@
 # Handoff — новая сессия (2026-11-14)
 
-Точка входа для следующей сессии. HEAD после D9c: **`388a908`** + коммит
-D9c. В SRD-манифесте **446 предметов / 428 covered / 0 pending**. Механизация
-data-only предметов: **22 осталось** (D9a, D9b, D9b2 и D9c закрыты). Дальний
-бой R1 закрыт: оружие, боеприпасы и три дальнобойных заклинания.
+Точка входа для следующей сессии. HEAD после D9c2: **`0a22584`** + коммит
+D9c2. В SRD-манифесте **446 предметов / 428 covered / 0 pending**. Механизация
+data-only предметов: **20 осталось** (D9a, D9b, D9b2, D9c и D9c2 закрыты).
+Дальний бой R1 закрыт: оружие, боеприпасы и три дальнобойных заклинания.
 
 **M1 (мастер мира) закрыт 2026-11-14.** Этапы B (52 монстра, CR 0–5), C
 (режим мастера), D (23 заклинания 0–3 круга, заклинания монстров),
@@ -12,12 +12,10 @@ E (сохранение сессии), F (туман войны) и G (энка�
 открываются выборами при повышении уровня, подготовка удалена.
 
 Этап H (mobile / touch) **вычеркнут из текущего плана** — к нему не
-возвращаемся, пока не будет отдельного решения. **D9b, D9b2 и D9c закрыты
-2026-11-17**: верёвка, графин, стержень, жезл секретов, бусы пропитания,
-рационы, камни посланий, рентген, фонарь проявления, ясновидение и защита
-разума механизированы. Следующая работа — **D9c2** (шлем языков и шляпа
-маскировки), затем D10; один батч — один коммит, не смешивать с мастером и
-монстрами.
+возвращаемся, пока не будет отдельного решения. **D9b, D9b2, D9c и D9c2
+закрыты 2026-11-17**: физические предметы, еда, послания, восприятие, защита
+разума, языки и маскировка механизированы. Следующая работа — **D10**
+(артефакты); один батч — один коммит, не смешивать с мастером и монстрами.
 
 ## Быстрый старт
 
@@ -41,8 +39,8 @@ E (сохранение сессии), F (туман войны) и G (энка�
 ```text
 CombatFlowSmoke, TestArenaSmoke, UiSmoke, AbilitySmoke,
 TransformationSmoke, SummonSmoke, FigurineSmoke,
-BagOfBeansSmoke, D9bSmoke, D9b2Smoke, D9cSmoke, WorldMasterSmoke, MonsterSmoke,
-MasterUiSmoke,
+BagOfBeansSmoke, D9bSmoke, D9b2Smoke, D9cSmoke, D9c2Smoke, WorldMasterSmoke,
+MonsterSmoke, MasterUiSmoke,
 SpellSmoke, SessionSaveSmoke, VisibilitySmoke, EncounterSmoke, DialogueSmoke, profile_io_smoke
 ```
 
@@ -152,16 +150,18 @@ SpellSmoke, SessionSaveSmoke, VisibilitySmoke, EncounterSmoke, DialogueSmoke, pr
   `reveal_invisible`, `clairvoyance`; `VisibilityService` учитывает рентген,
   ауру проявления и бонус обзора; `MagicProfile.divination_blocked` скрывает
   магию носителя от `detect_magic`. `D9cSmoke`.
+- Языки и маскировка (D9c2, 2026-11-17): `DialogueDefinition.language`,
+  `derived.languages`, `PlayerCharacter.understands_language`; шлем понимания
+  языков открывает эльфийский диалог `ElvenWanderer`, шляпа маскировки меняет
+  имя на «Неизвестный» (`magic.disguise_self`). `D9c2Smoke`.
 
-## Осталось 22 data-only предмета
+## Осталось 20 data-only предметов
 
-### Навыки, личность, защита разума (2)
+### Навыки, личность, защита разума — ✅ закрыто (D9a/D9c/D9c2)
 
-`helm_of_comprehending_languages`, `hat_of_disguise`.
-
-D9a закрыл `boots_of_elvenkind`, `gloves_of_thievery` и
-`periapt_of_wound_closure`; D9c закрыл `amulet_of_proof...` и
-`ring_of_mind_shielding`. Остались языки и маскировка (D9c2).
+`boots_of_elvenkind`, `gloves_of_thievery`, `periapt_of_wound_closure`,
+`amulet_of_proof_against_detection_and_location`, `ring_of_mind_shielding`,
+`helm_of_comprehending_languages` и `hat_of_disguise` механизированы.
 
 ### Физические объекты, еда и связь — ✅ закрыто (D9b/D9b2)
 
@@ -206,11 +206,9 @@ D9a закрыл `boots_of_elvenkind`, `gloves_of_thievery` и
 
 1. ~~**H — mobile / touch.**~~ **Вычеркнут**: не делать, пока не будет
    отдельного решения.
-2. **D9c2 — языки и маскировка.** `helm_of_comprehending_languages` требует
-   языков и текста на них, `hat_of_disguise` — смены внешности/имени.
-3. **D10 — артефакты.** Ring of Shooting Stars, Elemental Command,
+2. **D10 — артефакты.** Ring of Shooting Stars, Elemental Command,
    Spell Storing, Three Wishes, dragon orb, talismans, sphere, deck.
-4. **I — LLM-помощник (опционально).**
+3. **I — LLM-помощник (опционально).**
 
 Data-only предметы из списка выше — фоновый бэклог; один батч — один коммит,
 не смешивать с мастером и монстрами.
@@ -246,6 +244,7 @@ Data-only предметы из списка выше — фоновый бэк�
 | `tools/d9b_smoke.gd` | smoke D9b: верёвка, вода, стержень, тайник |
 | `tools/d9b2_smoke.gd` | smoke D9b2: еда, длинный отдых, камни посланий |
 | `tools/d9c_smoke.gd` | smoke D9c: рентген, фонарь, ясновидение, защита разума |
+| `tools/d9c2_smoke.gd` | smoke D9c2: язык диалога, шлем, маскировка |
 | `scripts/ui/sending_stone_panel.gd` | окно Камней посланий |
 | `scripts/world/day_night_cycle.gd` | солнце/темнота |
 | `scripts/world/skill_challenge.gd` | интерактивная проверка навыка (E) |
@@ -274,6 +273,9 @@ Data-only предметы из списка выше — фоновый бэк�
   другой точке; защита разума блокирует только `detect_magic`, а не чтение
   мыслей, наблюдение или поиск местоположения; таймеры эффектов не показываются
   в HUD.
+- D9c2: языки важны только в диалогах; письменные тексты, книги и проверки
+  языков не моделируются. Маскировка меняет только имя на «Неизвестный» —
+  внешность, распознавание и приватное имя для разных игроков не моделируются.
 - Есть только один тип воды и одна гора; вода не имеет течения/глубины.
 - Нет языков, маскировки, голода, чата и divination/чтения мыслей.
 - Спасброски от смерти — прототип: стабилизированный персонаж приходит в себя

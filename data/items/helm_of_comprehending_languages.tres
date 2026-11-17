@@ -7,6 +7,7 @@
 
 [sub_resource type="Resource" id="Resource_7q7u2"]
 script = ExtResource("2_jja8m")
+comprehend_languages = true
 
 [sub_resource type="Resource" id="Resource_insit"]
 script = ExtResource("3_5n7n2")
@@ -16,7 +17,7 @@ script = ExtResource("4_p2sas")
 id = &"helm_of_comprehending_languages"
 display_name = "Шлем понимания языков"
 display_name_en = "Helm of Comprehending Languages"
-description = "Позволяет накладывать «Понимание языков». Настройка не требуется. Механика пока не реализована."
+description = "Позволяет накладывать «Понимание языков». Настройка не требуется. Пока шлем надет, персонаж понимает все языки в диалогах."
 category = 3
 subcategory = &"wondrous"
 tags = Array[StringName]([&"magical"])

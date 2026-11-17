@@ -321,6 +321,22 @@ func divination_blocked(inventory: Inventory) -> bool:
 	return false
 
 
+## Helm of Comprehending Languages.
+func comprehend_languages(inventory: Inventory) -> bool:
+	for definition in _active_magics(inventory):
+		if definition.magic.comprehend_languages:
+			return true
+	return false
+
+
+## Hat of Disguise.
+func disguise_self(inventory: Inventory) -> bool:
+	for definition in _active_magics(inventory):
+		if definition.magic.disguise_self:
+			return true
+	return false
+
+
 func has_feather_fall(inventory: Inventory) -> bool:
 	for definition in _active_magics(inventory):
 		if definition.magic.feather_fall:

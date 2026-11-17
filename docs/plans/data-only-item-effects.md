@@ -139,8 +139,6 @@
 
 Отложено:
 
-- `helm_of_comprehending_languages`, `hat_of_disguise` — нет языков и маскировки
-  (D9c2);
 - `ring_of_telekinesis` — нет системы телекинеза.
 
 ### D6. Защита и реакции — ✅ частично закрыто
@@ -280,7 +278,7 @@
 Проверки D9b: `validate_data` (`_smoke_physical_item_objects`), `D9bSmoke`
 (верёвка, вода, стержень, скрытый тайник), полный набор smoke.
 
-### D9c. Восприятие и защита разума — ✅ частично закрыто
+### D9c. Восприятие и защита разума — ✅ закрыто
 
 Сделано:
 
@@ -301,8 +299,16 @@
 Проверки: `validate_data` (`_smoke_perception_items`), `D9cSmoke`
 (стена/рентген, невидимость/фонарь, дальний обзор, кольца и амулет).
 
-Отложено (D9c2): `helm_of_comprehending_languages`, `hat_of_disguise` — нужны
-языки и смена внешности.
+Сделано в D9c2:
+
+- `helm_of_comprehending_languages` — `magic.comprehend_languages`: пока надет,
+  персонаж понимает все языки в диалогах. Языком теперь обладает
+  `DialogueDefinition.language`; незнакомый текст заменяется пометкой.
+- `hat_of_disguise` — `magic.disguise_self`: имя персонажа становится
+  «Неизвестный», включая 3D-подпись. Внешность не меняется.
+- Новый NPC `ElvenWanderer` на арене говорит на эльфийском и даёт зелье
+  невидимости; без шлема диалог непонятен.
+- Проверки: `D9c2Smoke`, проверки в `validate_data`.
 
 ## Правила батча
 
@@ -343,6 +349,9 @@
 
 & 'H:\Godot\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe' `
   --headless --path . res://tools/D9cSmoke.tscn
+
+& 'H:\Godot\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe' `
+  --headless --path . res://tools/D9c2Smoke.tscn
 ```
 
 ## Ссылки

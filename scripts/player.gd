@@ -482,6 +482,8 @@ func _physics_process(delta: float) -> void:
 func _process(delta: float) -> void:
 	super._process(delta)
 	_update_darkvision_light()
+	if is_instance_valid(name_label) and name_label.text != get_display_name():
+		name_label.text = get_display_name()
 	if _is_server_context():
 		_tick_rest()
 		_tick_persistence(delta)
@@ -1929,6 +1931,43 @@ func vision_range_bonus_ft() -> int:
 ## Ring of Mind Shielding / Amulet of Proof: divination skips this creature.
 func is_divination_blocked() -> bool:
 	return equipment.divination_blocked(inventory)
+
+
+# --- languages and disguise (D9c2) -----------------------------------------
+
+## Fixed species languages, free picks and class secret language from the payload.
+func known_languages() -> Array[StringName]:
+	var out: Array[StringName] = []
+	var derived: Variant = character.get("derived", {})
+	var source: Variant = []
+	if derived is Dictionary:
+		source = derived.get("languages", [])
+	if not (source is Array) or (source as Array).is_empty():
+		source = character.get("languages", [])
+	if source is Array:
+		for value in source:
+			var language := StringName(str(value))
+			if language != &"" and language not in out:
+				out.append(language)
+	if &"common" not in out:
+		out.push_front(&"common")
+	return out
+
+
+func understands_language(language: StringName) -> bool:
+	if language == &"" or language == &"common":
+		return true
+	if equipment.comprehend_languages(inventory):
+		return true
+	return language in known_languages()
+
+
+## Hat of Disguise replaces the visible name for everyone, including the wearer's
+## combat log. Appearance and recognition checks are not modelled.
+func get_display_name() -> String:
+	if equipment.disguise_self(inventory):
+		return "Неизвестный"
+	return super.get_display_name()
 
 
 func _tick_sight(delta: float) -> void:

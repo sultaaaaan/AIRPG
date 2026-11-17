@@ -59,6 +59,8 @@ const CHEST_LOOT := {
 		[&"ring_of_x_ray_vision", "Кольцо рентгеновского зрения", 1],
 		[&"ring_of_mind_shielding", "Кольцо защиты разума", 1],
 		[&"amulet_of_proof_against_detection_and_location", "Амулет защиты от обнаружения", 1],
+		[&"helm_of_comprehending_languages", "Шлем понимания языков", 1],
+		[&"hat_of_disguise", "Шляпа маскировки", 1],
 	],
 }
 

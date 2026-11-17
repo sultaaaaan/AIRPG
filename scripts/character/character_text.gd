@@ -25,3 +25,27 @@ const SKILL_NAMES_RU := {
 	&"stealth": "Скрытность",
 	&"survival": "Выживание",
 }
+
+
+const LANGUAGE_NAMES_RU := {
+	&"common": "Всеобщий",
+	&"dwarvish": "Дварфийский",
+	&"elvish": "Эльфийский",
+	&"giant": "Великаний",
+	&"gnomish": "Гномий",
+	&"halfling": "Полуросликов",
+	&"draconic": "Драконий",
+	&"infernal": "Инфернальный",
+	&"celestial": "Небесный",
+	&"orc": "Орочий",
+	&"abyssal": "Бездны",
+	&"sylvan": "Сильван",
+	&"undercommon": "Подземный",
+	&"primordial": "Первичный",
+	&"druidic": "Друидический",
+	&"thieves_cant": "Воровской жаргон",
+}
+
+
+static func language_name(language: StringName) -> String:
+	return str(LANGUAGE_NAMES_RU.get(language, String(language)))

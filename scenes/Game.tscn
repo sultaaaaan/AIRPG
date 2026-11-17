@@ -331,6 +331,12 @@ display_name = "Староста"
 nickname = "Староста"
 dialogue_id = &"elder"
 
+[node name="ElvenWanderer" parent="." instance=ExtResource("28_dialognpc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17, 0, 4)
+display_name = "Странник"
+nickname = "Странник"
+dialogue_id = &"elven_wanderer"
+
 [node name="TrainingDummy" parent="." instance=ExtResource("16_dummy")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, -16)
 

@@ -4,6 +4,8 @@ extends Resource
 
 @export var id: StringName = &""
 @export var display_name: String = ""
+## Spoken language id; empty means Common and is always understood.
+@export var language: StringName = &""
 @export var start_node: StringName = &"start"
 @export var nodes: Array[DialogueNode] = []
 

@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="DialogueDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/dialogues/dialogue_node.gd" id="1_hbdyv"]
+[ext_resource type="Script" path="res://scripts/dialogues/dialogue_option.gd" id="2_cf7p1"]
+[ext_resource type="Script" path="res://scripts/dialogues/dialogue_definition.gd" id="3_ycody"]
+
+[sub_resource type="Resource" id="Resource_n2wtx"]
+script = ExtResource("2_cf7p1")
+text = "Кто ты?"
+next_node = &"about"
+
+[sub_resource type="Resource" id="Resource_c6xlc"]
+script = ExtResource("2_cf7p1")
+text = "Уйти"
+effect = &"end"
+
+[sub_resource type="Resource" id="Resource_k1onr"]
+script = ExtResource("1_hbdyv")
+id = &"start"
+text = "«Звёзды над этой долиной помнят имена древних. Чужаку здесь не место, но я вижу, что ты пришёл с миром.»"
+options = Array[ExtResource("2_cf7p1")]([SubResource("Resource_n2wtx"), SubResource("Resource_c6xlc")])
+
+[sub_resource type="Resource" id="Resource_yjn0q"]
+script = ExtResource("2_cf7p1")
+text = "Поклониться и взять"
+effect = &"give_item"
+effect_value = "potion_of_invisibility"
+
+[sub_resource type="Resource" id="Resource_3wp0r"]
+script = ExtResource("1_hbdyv")
+id = &"about"
+text = "«Я слежу за тропой звёзд. Возьми этот пузырёк — он скроет тебя от лишних глаз.»"
+options = Array[ExtResource("2_cf7p1")]([SubResource("Resource_yjn0q")])
+
+[resource]
+script = ExtResource("3_ycody")
+id = &"elven_wanderer"
+display_name = "Странник"
+language = &"elvish"
+nodes = Array[ExtResource("1_hbdyv")]([SubResource("Resource_k1onr"), SubResource("Resource_3wp0r")])

@@ -2820,15 +2820,31 @@ func _smoke_perception_items() -> void:
 			"%s no longer claims to lack mechanics" % blocked_id
 		)
 
-	# D9c2: languages and disguise still have no system behind them.
-	for deferred_id in [&"helm_of_comprehending_languages", &"hat_of_disguise"]:
-		var deferred := ItemDatabase.find(StringName(str(deferred_id)))
-		_expect(deferred != null, true, "D9c2: %s exists" % deferred_id)
+	# D9c2: languages and disguise.
+	var helm := ItemDatabase.find(&"helm_of_comprehending_languages")
+	if helm == null or helm.magic == null:
+		_fail("D9c2: helm_of_comprehending_languages is missing magic")
+	else:
+		_expect(helm.magic.comprehend_languages, true, "helm understands languages")
 		_expect(
-			deferred != null and deferred.use == null,
-			true,
-			"D9c2: %s has no use yet" % deferred_id
+			helm.description.contains("Механика пока не реализована"),
+			false,
+			"helm no longer claims to lack mechanics"
 		)
+	var hat := ItemDatabase.find(&"hat_of_disguise")
+	if hat == null or hat.magic == null:
+		_fail("D9c2: hat_of_disguise is missing magic")
+	else:
+		_expect(hat.magic.disguise_self, true, "hat hides the wearer's name")
+		_expect(hat.magic.requires_attunement, true, "hat needs attunement")
+
+	var language_dialogue := DialogueCatalog.find(&"elven_wanderer")
+	_expect(language_dialogue != null, true, "D9c2: elven wanderer dialogue exists")
+	if language_dialogue != null:
+		_expect(language_dialogue.language, &"elvish", "elven wanderer speaks elvish")
+	var elder_dialogue := DialogueCatalog.find(&"elder")
+	if elder_dialogue != null:
+		_expect(elder_dialogue.language, &"", "the elder speaks common")
 
 
 ## Timed transformation data and the item-effect path used by potions.

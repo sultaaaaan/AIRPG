@@ -8,6 +8,7 @@
 [sub_resource type="Resource" id="Resource_8u8ga"]
 script = ExtResource("2_dufa6")
 requires_attunement = true
+disguise_self = true
 
 [sub_resource type="Resource" id="Resource_55mj6"]
 script = ExtResource("3_c0m7p")
@@ -17,7 +18,7 @@ script = ExtResource("4_jqiht")
 id = &"hat_of_disguise"
 display_name = "Шляпа маскировки"
 display_name_en = "Hat of Disguise"
-description = "Позволяет накладывать «Маскировку»; заклинание заканчивается при снятии шляпы. Требует настройки. Механика пока не реализована."
+description = "Позволяет накладывать «Маскировку»; заклинание заканчивается при снятии шляпы. Требует настройки. Пока шляпа надета, имя персонажа скрыто: другие видят «Неизвестный». Внешность и распознавание не моделируются."
 category = 3
 subcategory = &"wondrous"
 tags = Array[StringName]([&"magical"])

@@ -67,6 +67,7 @@ func _build(data: Dictionary) -> DialogueDefinition:
 	var out := DialogueDefinition.new()
 	out.id = StringName(dialogue_id)
 	out.display_name = str(data.get("display_name", ""))
+	out.language = StringName(str(data.get("language", "")))
 	out.start_node = StringName(str(data.get("start_node", "start")))
 	var nodes: Variant = data.get("nodes", [])
 	if nodes is Array:

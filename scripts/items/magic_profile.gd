@@ -88,6 +88,10 @@ const KNOWN_ON_HIT_TRIGGERS := [&"hit", &"crit"]
 @export var death_save_floor: int = 0
 ## Ring of Mind Shielding / Amulet of Proof: divination cannot inspect the owner.
 @export var divination_blocked: bool = false
+## Helm of Comprehending Languages: understands every language in dialogue.
+@export var comprehend_languages: bool = false
+## Hat of Disguise: hides the wearer's name from others.
+@export var disguise_self: bool = false
 
 
 func validate() -> PackedStringArray:

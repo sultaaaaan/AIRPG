@@ -67,5 +67,33 @@
         ]
       }
     ]
+  },
+  {
+    "id": "elven_wanderer",
+    "display_name": "Странник",
+    "language": "elvish",
+    "start_node": "start",
+    "nodes": [
+      {
+        "id": "start",
+        "text": "«Звёзды над этой долиной помнят имена древних. Чужаку здесь не место, но я вижу, что ты пришёл с миром.»",
+        "options": [
+          {"text": "Кто ты?", "next_node": "about"},
+          {"text": "Уйти", "effect": "end"}
+        ]
+      },
+      {
+        "id": "about",
+        "text": "«Я слежу за тропой звёзд. Возьми этот пузырёк — он скроет тебя от лишних глаз.»",
+        "options": [
+          {
+            "text": "Поклониться и взять",
+            "effect": "give_item",
+            "effect_value": "potion_of_invisibility",
+            "effect_quantity": 1
+          }
+        ]
+      }
+    ]
   }
 ]
