@@ -1,11 +1,16 @@
 class_name CombatHUD
 extends Control
-## Turn queue, round number and timer. Actions live in the 12x4 bottom grid.
+## Turn queue, round number and timer. Actions live in the 8x3 bottom grid.
 
 @onready var turn_panel: PanelContainer = $TurnPanel
 @onready var round_label: Label = $TurnPanel/Margin/VBox/Round
 @onready var queue_label: Label = $TurnPanel/Margin/VBox/Queue
 @onready var selected_label: Label = $TurnPanel/Margin/VBox/Selected
+
+var _vitals := PanelContainer.new()
+var _life := ProgressBar.new()
+var _value := Label.new()
+var _effects := Label.new()
 
 var _player: PlayerCharacter = null
 var _manager: CombatManager = null
@@ -16,6 +21,7 @@ var _refresh_accumulator: float = 0.0
 func _ready() -> void:
 	set_process(false)
 	turn_panel.visible = false
+	_build_vitals()
 
 
 func _exit_tree() -> void:
@@ -63,6 +69,8 @@ func _on_combat_changed() -> void:
 
 
 func _process(delta: float) -> void:
+	if _refresh_accumulator + delta >= 0.1:
+		_refresh_vitals()
 	if _manager == null or not _manager.active:
 		_refresh_accumulator += delta
 		if _refresh_accumulator >= 0.1:
@@ -108,6 +116,7 @@ func _refresh() -> void:
 	var fighting := _manager != null and _manager.active
 	turn_panel.visible = fighting
 	set_process(_player != null)
+	_refresh_vitals()
 	if not fighting:
 		_refresh_selected()
 		return
@@ -142,3 +151,61 @@ func _refresh_selected() -> void:
 		selected_label.text = "Действие не выбрано"
 		return
 	selected_label.text = "Выбрано: %s — кликните цель" % ability.display_name
+
+
+func _build_vitals() -> void:
+	add_child(_vitals)
+	_vitals.visible = false
+	_vitals.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_vitals.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	_vitals.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_vitals.offset_left = 16
+	_vitals.offset_right = 256
+	_vitals.offset_bottom = -12
+	var stack := VBoxContainer.new()
+	stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_vitals.add_child(stack)
+	stack.add_child(_effects)
+	_effects.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_effects.add_theme_font_size_override("font_size", 13)
+	_effects.add_theme_color_override("font_color", Color("ffda91"))
+	_life.custom_minimum_size.y = 30
+	_life.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_life.show_percentage = false
+	for key in ["background", "fill"]:
+		var style := StyleBoxFlat.new()
+		style.bg_color = Color("250d13") if key == "background" else Color("971e28")
+		style.border_color = Color("bd8955")
+		style.set_border_width_all(1)
+		style.set_corner_radius_all(5)
+		_life.add_theme_stylebox_override(key, style)
+	stack.add_child(_life)
+	_life.add_child(_value)
+	_value.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_value.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_value.add_theme_constant_override("outline_size", 4)
+	_value.add_theme_color_override("font_outline_color", Color("230a0e"))
+
+
+func _refresh_vitals() -> void:
+	_vitals.visible = is_instance_valid(_player)
+	if not _vitals.visible:
+		return
+	_life.max_value = maxi(1, _player.max_hp)
+	_life.value = _player.current_hp
+	_value.text = "Хиты   %d / %d" % [_player.current_hp, _player.max_hp]
+	if _player.temp_hp > 0:
+		_value.text += "   +%d" % _player.temp_hp
+	var active := PackedStringArray()
+	var timers := {"Яд": _player.poisoned_time, "Паралич": _player.paralyzed_time,
+		"Оглушение": _player.stunned_time, "Страх": _player.frightened_time,
+		"Опутан": _player.restrained_time, "Очарование": _player.charmed_time,
+		"Невидимость": _player.invisible_time, "Полёт": _player.flying_time,
+		"Ускорение": _player.haste_time, "Неуязвимость": _player.invulnerable_time,
+		"Превращение": _player.transform_time, "Изгнание": _player.turned_time}
+	for effect in timers:
+		if timers[effect] > 0:
+			active.append("%s %d с" % [effect, ceili(timers[effect])])
+	_effects.text = "  •  ".join(active)
+	_effects.visible = not active.is_empty()

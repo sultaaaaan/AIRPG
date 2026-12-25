@@ -1,6 +1,8 @@
 class_name AbilityBar
 extends PanelContainer
-## Bottom action grid: 8 columns x 2 rows.
+
+const Art := preload("res://scripts/ui/gothic_art.gd")
+## Bottom action grid: 8 columns x 3 rows.
 ##
 ## Layout:
 ##   [0] Attack
@@ -122,18 +124,28 @@ func _rebuild() -> void:
 
 	var abilities := _visible_abilities()
 	_built_ids = _ids(abilities)
+	grid.columns = mini(COLUMNS, 4 + abilities.size())
+	var half_width := grid.columns * 44.0 + 8.0
+	offset_left = -half_width
+	offset_right = half_width
 	for index in SLOT_COUNT:
 		var button := Button.new()
-		button.custom_minimum_size = Vector2(80, 46)
+		button.custom_minimum_size = Vector2(84, 74)
 		button.add_theme_font_size_override("font_size", 10)
 		button.focus_mode = Control.FOCUS_NONE
+		button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		button.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+		button.add_theme_constant_override("icon_max_width", 23)
+		button.add_theme_constant_override("h_separation", 0)
 		button.clip_text = true
 
 		if index == SLOT_ATTACK:
+			button.icon = Art.tile(Art.ICONS, 0)
 			button.text = "АТАКА"
 			button.tooltip_text = "Обычная атака оружием. Выберите цель кликом."
 			button.pressed.connect(_on_attack_pressed)
 		elif index == SLOT_DASH:
+			button.icon = Art.tile(Art.ICONS, 13)
 			button.text = "РЫВОК"
 			button.tooltip_text = "Потратить действие и пройти за ход вдвое больше. Чтобы сбежать из боя, отбегите дальше %d от всех врагов и завершите ход." % int(CombatManager.ESCAPE_RADIUS)
 			button.pressed.connect(_on_dash_pressed)
@@ -141,6 +153,7 @@ func _rebuild() -> void:
 			var ability_index := _ability_index_for_slot(index)
 			if ability_index < abilities.size():
 				var ability := abilities[ability_index]
+				button.icon = Art.tile(Art.ICONS, Art.ability_icon(ability))
 				button.tooltip_text = "%s\n%s" % [ability.display_name, ability.description]
 				button.pressed.connect(_on_ability_pressed.bind(ability.id))
 			else:
@@ -150,6 +163,7 @@ func _rebuild() -> void:
 			button.tooltip_text = "Снять выбранное действие."
 			button.pressed.connect(_on_cancel_pressed)
 		elif index == SLOT_END_TURN:
+			button.theme_type_variation = &"Primary"
 			button.text = "ЗАВЕРШИТЬ\nХОД"
 			button.tooltip_text = "Закончить текущий ход."
 			button.pressed.connect(_on_end_turn_pressed)
@@ -168,7 +182,7 @@ func _empty_slot(button: Button) -> void:
 	button.text = ""
 	button.disabled = true
 	button.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	button.modulate = Color(1.0, 1.0, 1.0, 0.2)
+	button.hide()
 
 
 func _on_attack_pressed() -> void:
@@ -227,6 +241,7 @@ func _refresh() -> void:
 	var my_turn := _player.is_current_turn and _player.is_alive
 
 	var attack_button := _buttons[SLOT_ATTACK]
+	attack_button.theme_type_variation = &"Primary" if _player.selected_action == &"attack" else &""
 	attack_button.disabled = not _player.is_alive \
 		or (fighting and (not my_turn or not _player.action_available))
 	attack_button.text = "АТАКА\n%s" % ("готово" if not attack_button.disabled else "недоступно")
@@ -244,6 +259,7 @@ func _refresh() -> void:
 		var extra := _player.abilities.extra_attacks_left()
 		var smite_active := _player.abilities.has_smite()
 		var selected := _player.selected_action == ability.id
+		button.theme_type_variation = &"Primary" if selected else &""
 
 		var status := ""
 		if selected:
@@ -302,7 +318,7 @@ func has_action_text(needle: String) -> bool:
 
 
 func _wrap_name(value: String) -> String:
-	if value.length() <= 14:
+	if value.length() <= 9:
 		return value
 	var middle := value.length() / 2
 	var split_at := value.rfind(" ", middle)

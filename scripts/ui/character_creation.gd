@@ -1,4 +1,6 @@
 extends Control
+
+const Art := preload("res://scripts/ui/gothic_art.gd")
 ## Character creation screen.
 ##
 ## The five steps of the 2024 rules, one tab each, driven entirely by the
@@ -22,8 +24,8 @@ enum Page {
 
 const PAGE_TITLES := ["Класс", "Предыстория", "Вид", "Хар-ки", "Навыки", "Снаряжение"]
 
-const ACCENT := Color(0.72, 0.85, 1.0)
-const MUTED := Color(0.62, 0.7, 0.82)
+const ACCENT := Color(0.937, 0.78, 0.533, 1)
+const MUTED := Color(0.749, 0.706, 0.651, 1)
 const ERROR_COLOR := Color(0.95, 0.45, 0.4)
 const OK_COLOR := Color(0.55, 0.85, 0.65)
 
@@ -80,7 +82,7 @@ const LANGUAGE_NAMES_RU := {
 }
 
 @onready var _tabs: TabContainer = $Margin/Root/Body/Left/LeftMargin/Tabs
-@onready var _sheet: RichTextLabel = $Margin/Root/Body/SheetPanel/SheetMargin/Sheet
+@onready var _sheet: RichTextLabel = $Margin/Root/Body/SheetPanel/SheetMargin/Preview/Sheet
 @onready var _status: Label = $Margin/Root/Footer/StatusLabel
 @onready var _name_edit: LineEdit = $Margin/Root/Header/NameEdit
 @onready var _level_label: Label = $Margin/Root/Header/LevelLabel
@@ -228,7 +230,11 @@ func _build_list_page(root: Control, entries: Array, current_id: StringName, on_
 	var current := -1
 	for index in entries.size():
 		var entry: Resource = entries[index]
-		list.add_item(String(entry.display_name))
+		if entry is ClassData:
+			list.fixed_icon_size = Vector2i(34, 34)
+			list.add_item(String(entry.display_name), Art.portrait(entry.id))
+		else:
+			list.add_item(String(entry.display_name))
 		if entry.id == current_id:
 			current = index
 	root.add_child(list)
@@ -1010,6 +1016,8 @@ func _on_level_up_pressed() -> void:
 
 
 func _refresh_sheet() -> void:
+	var id := String(draft.class_data.id) if draft.class_data else ""
+	$Margin/Root/Body/SheetPanel/SheetMargin/Preview/Portrait.texture = Art.portrait(id)
 	_sheet.text = _sheet_bbcode()
 
 
@@ -1028,7 +1036,7 @@ func _sheet_bbcode() -> String:
 	if draft.species != null:
 		subtitle.append(draft.species.display_name)
 	if not subtitle.is_empty():
-		lines.append("[color=#8fb4dd]%s[/color]" % _bb(" · ".join(subtitle)))
+		lines.append("[color=#efc788]%s[/color]" % _bb(" · ".join(subtitle)))
 
 	lines.append("")
 	for ability in CharacterDraft.ABILITIES:
@@ -1048,7 +1056,7 @@ func _sheet_bbcode() -> String:
 		lines.append("Заклинания: КС [b]%d[/b], атака %+d" % [draft.spell_save_dc(), draft.spell_attack_bonus()])
 
 	lines.append("")
-	lines.append("[color=#8fb4dd]Спасброски[/color]")
+	lines.append("[color=#efc788]Спасброски[/color]")
 	var saves := PackedStringArray()
 	for ability in CharacterDraft.ABILITIES:
 		if ability in draft.saving_throw_proficiencies():
@@ -1056,7 +1064,7 @@ func _sheet_bbcode() -> String:
 	lines.append(", ".join(saves) if not saves.is_empty() else "—")
 
 	lines.append("")
-	lines.append("[color=#8fb4dd]Навыки[/color]")
+	lines.append("[color=#efc788]Навыки[/color]")
 	var skills := draft.skill_proficiencies()
 	if skills.is_empty():
 		lines.append("—")
@@ -1065,7 +1073,7 @@ func _sheet_bbcode() -> String:
 			lines.append("• %s %+d" % [String(CharacterText.SKILL_NAMES_RU.get(skill, skill)), draft.skill_bonus(skill)])
 
 	lines.append("")
-	lines.append("[color=#8fb4dd]Выборы[/color]")
+	lines.append("[color=#efc788]Выборы[/color]")
 	var picked_any := false
 	if draft.class_data != null:
 		for group in draft.class_data.choices:
@@ -1085,7 +1093,7 @@ func _sheet_bbcode() -> String:
 		lines.append("—")
 
 	lines.append("")
-	lines.append("[color=#8fb4dd]Снаряжение[/color]")
+	lines.append("[color=#efc788]Снаряжение[/color]")
 	if draft.equipment_mode == CharacterDraft.EquipmentMode.GOLD:
 		lines.append("• %d золотых" % draft.starting_gold())
 	else:

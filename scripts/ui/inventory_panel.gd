@@ -1,8 +1,10 @@
 class_name InventoryPanel
 extends CanvasLayer
+
+const Art := preload("res://scripts/ui/gothic_art.gd")
 ## Full inventory screen:
 ##   left   — character profile / stats / skills
-##   centre — 11 equipment slots
+##   centre — 12 equipment slots
 ##   right  — 5×8 backpack
 ##   bottom — nearby ground items or an open chest
 ##
@@ -13,9 +15,9 @@ extends CanvasLayer
 signal toggled(open: bool)
 
 const BACKPACK_COLUMNS: int = 5
-const SLOT_SIZE := Vector2(64, 48)
-const ACCENT := Color(0.72, 0.85, 1.0)
-const MUTED := Color(0.62, 0.7, 0.82)
+const SLOT_SIZE := Vector2(72, 54)
+const ACCENT := Color(0.937, 0.78, 0.533, 1)
+const MUTED := Color(0.749, 0.706, 0.651, 1)
 const GOOD := Color(0.6, 0.95, 0.7)
 const BAD := Color(0.95, 0.55, 0.5)
 
@@ -369,7 +371,7 @@ func _build_ui() -> void:
 	var title := Label.new()
 	title.text = "Инвентарь и персонаж"
 	title.add_theme_font_size_override("font_size", 26)
-	title.add_theme_color_override("font_color", Color(0.85, 0.92, 1))
+	title.add_theme_color_override("font_color", Color(0.937, 0.78, 0.533, 1))
 	header.add_child(title)
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -465,7 +467,7 @@ func _build_ui() -> void:
 
 	# Centre: equipment slots
 	var equipment_panel := PanelContainer.new()
-	equipment_panel.custom_minimum_size = Vector2(330, 0)
+	equipment_panel.custom_minimum_size = Vector2(366, 0)
 	equipment_panel.add_theme_stylebox_override("panel", _panel_style())
 	columns.add_child(equipment_panel)
 	var equipment_box := VBoxContainer.new()
@@ -480,13 +482,21 @@ func _build_ui() -> void:
 	_equipment_grid = GridContainer.new()
 	_equipment_grid.columns = 2
 	_equipment_grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_equipment_grid.add_theme_constant_override("h_separation", 4)
+	_equipment_grid.add_theme_constant_override("h_separation", 118)
 	_equipment_grid.add_theme_constant_override("v_separation", 4)
-	equipment_box.add_child(_equipment_grid)
+	var mannequin := TextureRect.new()
+	mannequin.texture = preload("res://assets/knight.png")
+	mannequin.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	mannequin.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	mannequin.custom_minimum_size.y = 284
+	mannequin.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	equipment_box.add_child(mannequin)
+	mannequin.add_child(_equipment_grid)
+	_equipment_grid.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 	# Right: backpack
 	var backpack_panel := PanelContainer.new()
-	backpack_panel.custom_minimum_size = Vector2(430, 0)
+	backpack_panel.custom_minimum_size = Vector2(410, 0)
 	backpack_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	backpack_panel.add_theme_stylebox_override("panel", _panel_style())
 	columns.add_child(backpack_panel)
@@ -579,16 +589,16 @@ func _action_button(text: String, callback: Callable) -> Button:
 
 func _panel_style() -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.04, 0.06, 0.09, 0.94)
+	style.bg_color = Color(0.067, 0.054, 0.062, 0.97)
 	style.border_width_left = 1
 	style.border_width_top = 1
 	style.border_width_right = 1
 	style.border_width_bottom = 1
-	style.border_color = Color(0.25, 0.45, 0.75, 0.65)
-	style.corner_radius_top_left = 8
-	style.corner_radius_top_right = 8
-	style.corner_radius_bottom_right = 8
-	style.corner_radius_bottom_left = 8
+	style.border_color = Color(0.58, 0.459, 0.302, 1)
+	style.corner_radius_top_left = 3
+	style.corner_radius_top_right = 3
+	style.corner_radius_bottom_right = 3
+	style.corner_radius_bottom_left = 3
 	style.content_margin_left = 10
 	style.content_margin_top = 8
 	style.content_margin_right = 10
@@ -720,10 +730,17 @@ func _build_character_text() -> String:
 
 
 func _build_equipment_grid() -> void:
-	for slot in ItemCatalog.EQUIPMENT_SLOT_ORDER:
+	for slot in [ItemCatalog.Slot.HEAD, ItemCatalog.Slot.NECKLACE,
+			ItemCatalog.Slot.CLOAK, ItemCatalog.Slot.ARMOR,
+			ItemCatalog.Slot.GLOVES, ItemCatalog.Slot.CLOTHING,
+			ItemCatalog.Slot.MAIN_HAND, ItemCatalog.Slot.OFF_HAND,
+			ItemCatalog.Slot.RING_1, ItemCatalog.Slot.RING_2,
+			ItemCatalog.Slot.BELT, ItemCatalog.Slot.BOOTS]:
 		var item_id := _player.get_equipped_id(slot)
 		var button := Button.new()
-		button.custom_minimum_size = Vector2(145, 52)
+		button.custom_minimum_size = Vector2(108, 44)
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		button.clip_text = true
 		button.add_theme_font_size_override("font_size", 10)
 		var item_name := _item_name(item_id)
@@ -731,7 +748,10 @@ func _build_equipment_grid() -> void:
 		button.tooltip_text = "%s\n%s" % [ItemCatalog.SLOT_NAMES_RU.get(slot, "—"), item_name]
 		if item_id != &"" and item_id != &"unarmed":
 			button.add_theme_color_override("font_color", GOOD)
-			button.tooltip_text += "\n" + ItemCatalog.describe(item_id)
+			var worn := _player.inventory.find_uid(_player.get_equipped_uid(slot))
+			if worn == null or worn.identified:
+				button.tooltip_text += "\n" + ItemCatalog.describe(item_id)
+				Art.decorate_item(button, item_id, true)
 		button.pressed.connect(_on_equipment_slot_pressed.bind(slot))
 		button.set_drag_forwarding(
 			_no_drag,
@@ -774,14 +794,28 @@ func _refresh_external() -> void:
 			_external_grid.add_child(_make_pickup_slot(pickup))
 
 
+func _show_quantity(button: Button, quantity: int) -> void:
+	button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	if quantity <= 1:
+		return
+	var count := Label.new()
+	count.text = "×%d" % quantity
+	count.add_theme_font_size_override("font_size", 13)
+	count.add_theme_color_override("font_color", Color("fff2c8"))
+	count.add_theme_color_override("font_outline_color", Color.BLACK)
+	count.add_theme_constant_override("outline_size", 4)
+	button.add_child(count)
+	count.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	count.position += Vector2(-4, 2)
+
+
 func _make_item_slot(uid: int, item_id: StringName, display_name: String, quantity: int, source: String) -> Button:
 	var button := Button.new()
 	button.custom_minimum_size = SLOT_SIZE
 	button.clip_text = true
 	button.add_theme_font_size_override("font_size", 10)
 	var text := display_name
-	if quantity > 1:
-		text += " ×%d" % quantity
+	_show_quantity(button, quantity)
 	if _player.is_uid_equipped(uid):
 		text = "• " + text
 		button.add_theme_color_override("font_color", GOOD)
@@ -796,6 +830,16 @@ func _make_item_slot(uid: int, item_id: StringName, display_name: String, quanti
 	var durability := _durability_text(uid, item_id)
 	if not durability.is_empty():
 		button.tooltip_text += "\n" + durability
+	var owner_inventory := _player.inventory
+	if source == "merchant" and _merchant != null:
+		owner_inventory = _merchant.inventory
+	elif source == "chest" and _container != null:
+		owner_inventory = _container.inventory
+	var instance := owner_inventory.find_uid(uid)
+	if instance == null or instance.identified:
+		Art.decorate_item(button, item_id)
+	else:
+		button.tooltip_text = "%s\nСвойства неизвестны." % display_name
 	button.pressed.connect(_on_item_slot_pressed.bind(source, uid, item_id, display_name, quantity))
 	button.set_drag_forwarding(
 		_slot_drag_data.bind(button, source, uid, item_id, display_name, quantity, null),
@@ -811,11 +855,14 @@ func _make_pickup_slot(pickup: ItemPickup) -> Button:
 	button.clip_text = true
 	button.add_theme_font_size_override("font_size", 10)
 	button.text = str(pickup.display_name)
-	if int(pickup.quantity) > 1:
-		button.text += " ×%d" % int(pickup.quantity)
+	_show_quantity(button, pickup.quantity)
 	button.tooltip_text = "%s\n%s\nКоличество: %d" % [
 		pickup.display_name, ItemCatalog.describe(pickup.item_id), pickup.quantity,
 	]
+	if pickup.instance == null or pickup.instance.identified:
+		Art.decorate_item(button, pickup.item_id)
+	else:
+		button.tooltip_text = "%s\nСвойства неизвестны." % pickup.display_name
 	button.pressed.connect(_on_pickup_slot_pressed.bind(pickup))
 	button.set_drag_forwarding(
 		_slot_drag_data.bind(

@@ -23,6 +23,12 @@ func _ready() -> void:
 	exit_button.pressed.connect(_on_exit_pressed)
 	character_button.pressed.connect(_on_character_pressed)
 	nickname_edit.text_submitted.connect(_on_nickname_submitted)
+	address_edit.text_submitted.connect(func(_value: String) -> void:
+		if not join_button.disabled:
+			_on_join_pressed()
+	)
+	host_button.tooltip_text = "Открыть сервер на этом компьютере"
+	join_button.tooltip_text = "Подключиться к указанному серверу"
 
 	NetworkManager.players_updated.connect(_refresh_players)
 	NetworkManager.characters_updated.connect(_on_characters_updated)
@@ -47,15 +53,17 @@ func _ready() -> void:
 		_set_status(NetworkManager.last_message, NetworkManager.last_message_is_error)
 		NetworkManager.last_message = ""
 	elif not NetworkManager.is_online():
-		_set_status("Введите никнейм и нажмите HOST или JOIN.")
+		_set_status("Введите никнейм и выберите действие.")
 
-	nickname_edit.grab_focus()
+	if nickname_edit.editable:
+		nickname_edit.grab_focus()
 
 
 func _on_nickname_submitted(_text: String) -> void:
 	if NetworkManager.is_online():
 		return
-	_on_host_pressed()
+	if not _read_nickname().is_empty():
+		address_edit.grab_focus()
 
 
 func _on_host_pressed() -> void:
@@ -97,7 +105,7 @@ func _on_start_pressed() -> void:
 	if not NetworkManager.is_host():
 		return
 	if not PlayerProfile.has_character():
-		_set_status("Сначала создайте персонажа: кнопка ПЕРСОНАЖ.", true)
+		_set_status("Создайте персонажа, чтобы начать игру.", true)
 		return
 	var error := NetworkManager.start_game()
 	if not error.is_empty():
@@ -105,10 +113,14 @@ func _on_start_pressed() -> void:
 
 
 func _on_character_pressed() -> void:
+	if nickname_edit.editable:
+		NetworkManager.nickname = nickname_edit.text.strip_edges()
 	get_tree().change_scene_to_file(CHARACTER_SCENE)
 
 
 func _refresh_character() -> void:
+	character_button.text = "Изменить героя" if PlayerProfile.has_character() else "Создать героя"
+	character_summary.tooltip_text = PlayerProfile.summary_line()
 	character_summary.text = PlayerProfile.summary_line()
 	if PlayerProfile.has_character():
 		character_summary.add_theme_color_override("font_color", Color(0.7, 0.85, 0.75))
@@ -117,10 +129,24 @@ func _refresh_character() -> void:
 
 
 func _on_exit_pressed() -> void:
-	get_tree().quit()
+	if not host_button.visible:
+		NetworkManager.return_to_menu()
+	else:
+		get_tree().quit()
+
+
+func _show_session(active: bool) -> void:
+	host_button.visible = not active
+	join_button.visible = not active
+	address_edit.get_parent().visible = not active
+	$CenterContainer/Panel/Content/Hint.visible = not active
+	exit_button.text = "Выйти из игры"
+	if active:
+		exit_button.text = "Закрыть лобби" if NetworkManager.is_host() else "Покинуть лобби"
 
 
 func _on_lobby_joined() -> void:
+	_show_session(true)
 	host_button.disabled = true
 	join_button.disabled = true
 	nickname_edit.editable = false
@@ -152,6 +178,7 @@ func _on_disconnected() -> void:
 
 
 func _reset_buttons() -> void:
+	_show_session(false)
 	host_button.disabled = false
 	join_button.disabled = false
 	start_button.visible = false
@@ -208,7 +235,7 @@ func _refresh_players(players: Dictionary) -> void:
 
 		var role := Label.new()
 		role.text = "хост" if int(id) == 1 else "клиент"
-		role.add_theme_color_override("font_color", Color(0.55, 0.65, 0.8))
+		role.add_theme_color_override("font_color", Color("cbbca7"))
 		row.add_child(role)
 
 		var payload: Dictionary = NetworkManager.characters.get(int(id), {})
@@ -221,7 +248,7 @@ func _refresh_players(players: Dictionary) -> void:
 
 		if is_host and int(id) != 1:
 			var kick_button := Button.new()
-			kick_button.text = "Кик"
+			kick_button.text = "Исключить"
 			kick_button.tooltip_text = "Исключить игрока из лобби"
 			kick_button.custom_minimum_size = Vector2(56, 0)
 			kick_button.add_theme_font_size_override("font_size", 12)
@@ -230,6 +257,8 @@ func _refresh_players(players: Dictionary) -> void:
 
 		player_list.add_child(row)
 
+	player_count.get_parent().visible = not players.is_empty()
+	player_list.get_parent().visible = not players.is_empty()
 	player_count.text = str(players.size())
 
 

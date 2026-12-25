@@ -1,0 +1,169 @@
+[gd_resource type="Theme" format=3 uid="uid://ydvc2rqn4dl8"]
+
+[sub_resource type="StyleBoxFlat" id="off"]
+content_margin_left = 6.0
+content_margin_top = 3.0
+content_margin_right = 6.0
+content_margin_bottom = 3.0
+bg_color = Color(0.11, 0.106, 0.125, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.255, 0.231, 0.224, 1)
+
+[sub_resource type="StyleBoxFlat" id="focus"]
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+bg_color = Color(0.063, 0.059, 0.082, 1)
+draw_center = false
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 0.855, 0.545, 1)
+
+[sub_resource type="StyleBoxFlat" id="hover"]
+content_margin_left = 6.0
+content_margin_top = 3.0
+content_margin_right = 6.0
+content_margin_bottom = 3.0
+bg_color = Color(0.286, 0.22, 0.184, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.937, 0.749, 0.451, 1)
+
+[sub_resource type="StyleBoxFlat" id="down"]
+content_margin_left = 6.0
+content_margin_top = 3.0
+content_margin_right = 6.0
+content_margin_bottom = 3.0
+bg_color = Color(0.329, 0.196, 0.173, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.863, 0.6, 0.31, 1)
+
+[sub_resource type="StyleBoxFlat" id="iron"]
+content_margin_left = 6.0
+content_margin_top = 3.0
+content_margin_right = 6.0
+content_margin_bottom = 3.0
+bg_color = Color(0.115, 0.091, 0.095, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.51, 0.408, 0.286, 1)
+
+[sub_resource type="StyleBoxFlat" id="red"]
+content_margin_left = 6.0
+content_margin_top = 3.0
+content_margin_right = 6.0
+content_margin_bottom = 3.0
+bg_color = Color(0.447, 0.173, 0.204, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.769, 0.525, 0.333, 1)
+
+[sub_resource type="StyleBoxFlat" id="field"]
+content_margin_left = 9.0
+content_margin_top = 5.0
+content_margin_right = 9.0
+content_margin_bottom = 5.0
+bg_color = Color(0.063, 0.059, 0.082, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.404, 0.345, 0.275, 1)
+
+[sub_resource type="StyleBoxFlat" id="stone"]
+content_margin_left = 9.0
+content_margin_top = 7.0
+content_margin_right = 9.0
+content_margin_bottom = 7.0
+bg_color = Color(0.065, 0.052, 0.059, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.573, 0.451, 0.298, 1)
+
+[sub_resource type="StyleBoxFlat" id="lit"]
+content_margin_left = 6.0
+content_margin_top = 3.0
+content_margin_right = 6.0
+content_margin_bottom = 3.0
+bg_color = Color(0.596, 0.224, 0.255, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 0.808, 0.525, 1)
+
+[resource]
+Button/colors/font_color = Color(0.953, 0.902, 0.82, 1)
+Button/colors/font_disabled_color = Color(0.667, 0.627, 0.604, 1)
+Button/colors/font_focus_color = Color(1, 0.867, 0.596, 1)
+Button/colors/font_hover_color = Color(1, 0.949, 0.808, 1)
+Button/colors/font_pressed_color = Color(1, 0.867, 0.596, 1)
+Button/styles/disabled = SubResource("off")
+Button/styles/focus = SubResource("focus")
+Button/styles/hover = SubResource("hover")
+Button/styles/hover_pressed = SubResource("down")
+Button/styles/normal = SubResource("iron")
+Button/styles/pressed = SubResource("down")
+CheckBox/colors/font_color = Color(0.953, 0.902, 0.82, 1)
+CheckBox/colors/font_disabled_color = Color(0.667, 0.627, 0.604, 1)
+CheckBox/colors/font_focus_color = Color(1, 0.867, 0.596, 1)
+CheckBox/colors/font_hover_color = Color(1, 0.949, 0.808, 1)
+CheckBox/colors/font_pressed_color = Color(1, 0.867, 0.596, 1)
+ItemList/styles/hovered = SubResource("hover")
+ItemList/styles/selected = SubResource("red")
+ItemList/styles/selected_focus = SubResource("red")
+Label/colors/font_color = Color(0.953, 0.902, 0.82, 1)
+LineEdit/colors/font_color = Color(0.953, 0.902, 0.82, 1)
+LineEdit/colors/font_disabled_color = Color(0.667, 0.627, 0.604, 1)
+LineEdit/colors/font_focus_color = Color(1, 0.867, 0.596, 1)
+LineEdit/colors/font_hover_color = Color(1, 0.949, 0.808, 1)
+LineEdit/colors/font_pressed_color = Color(1, 0.867, 0.596, 1)
+LineEdit/styles/focus = SubResource("focus")
+LineEdit/styles/normal = SubResource("field")
+LineEdit/styles/read_only = SubResource("off")
+OptionButton/colors/font_color = Color(0.953, 0.902, 0.82, 1)
+OptionButton/colors/font_disabled_color = Color(0.667, 0.627, 0.604, 1)
+OptionButton/colors/font_focus_color = Color(1, 0.867, 0.596, 1)
+OptionButton/colors/font_hover_color = Color(1, 0.949, 0.808, 1)
+OptionButton/colors/font_pressed_color = Color(1, 0.867, 0.596, 1)
+OptionButton/styles/disabled = SubResource("off")
+OptionButton/styles/focus = SubResource("focus")
+OptionButton/styles/hover = SubResource("hover")
+OptionButton/styles/hover_pressed = SubResource("down")
+OptionButton/styles/normal = SubResource("iron")
+OptionButton/styles/pressed = SubResource("down")
+Panel/styles/panel = SubResource("stone")
+PanelContainer/styles/panel = SubResource("stone")
+PopupMenu/colors/font_color = Color(0.953, 0.902, 0.82, 1)
+PopupMenu/styles/panel = SubResource("stone")
+Primary/base_type = &"Button"
+Primary/styles/hover = SubResource("lit")
+Primary/styles/normal = SubResource("red")
+RichTextLabel/colors/default_color = Color(0.953, 0.902, 0.82, 1)
+TabContainer/colors/font_selected_color = Color(1, 0.92, 0.78, 1)
+TabContainer/styles/tab_hovered = SubResource("hover")
+TabContainer/styles/tab_selected = SubResource("red")
+TabContainer/styles/tab_unselected = SubResource("iron")
+TextEdit/colors/font_color = Color(0.953, 0.902, 0.82, 1)
+TextEdit/styles/focus = SubResource("focus")
+TextEdit/styles/normal = SubResource("field")
+TextEdit/styles/read_only = SubResource("off")
+TooltipLabel/colors/font_color = Color(0.953, 0.902, 0.82, 1)
+TooltipPanel/styles/panel = SubResource("stone")

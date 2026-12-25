@@ -9,8 +9,8 @@ extends CanvasLayer
 signal completed
 
 const PANEL_SIZE := Vector2(780, 640)
-const ACCENT := Color(0.72, 0.85, 1.0)
-const MUTED := Color(0.62, 0.7, 0.82)
+const ACCENT := Color(0.937, 0.78, 0.533, 1)
+const MUTED := Color(0.749, 0.706, 0.651, 1)
 const BAD := Color(0.95, 0.55, 0.45)
 
 var _player: PlayerCharacter = null
@@ -98,7 +98,7 @@ func _build_ui() -> void:
 
 	_title = Label.new()
 	_title.add_theme_font_size_override("font_size", 26)
-	_title.add_theme_color_override("font_color", Color(0.85, 0.92, 1))
+	_title.add_theme_color_override("font_color", Color(0.937, 0.78, 0.533, 1))
 	vbox.add_child(_title)
 	_subtitle = Label.new()
 	_subtitle.add_theme_font_size_override("font_size", 14)
@@ -138,16 +138,16 @@ func _build_ui() -> void:
 
 func _panel_style() -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.04, 0.06, 0.09, 0.97)
+	style.bg_color = Color(0.067, 0.054, 0.062, 0.97)
 	style.border_width_left = 2
 	style.border_width_top = 2
 	style.border_width_right = 2
 	style.border_width_bottom = 2
-	style.border_color = Color(0.25, 0.45, 0.75, 0.8)
-	style.corner_radius_top_left = 12
-	style.corner_radius_top_right = 12
-	style.corner_radius_bottom_right = 12
-	style.corner_radius_bottom_left = 12
+	style.border_color = Color(0.58, 0.459, 0.302, 1)
+	style.corner_radius_top_left = 3
+	style.corner_radius_top_right = 3
+	style.corner_radius_bottom_right = 3
+	style.corner_radius_bottom_left = 3
 	return style
 
 
