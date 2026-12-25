@@ -838,6 +838,11 @@ func _on_players_updated(players: Dictionary) -> void:
 		if not players.has(int(str(child.name))):
 			child.queue_free()
 
+	# Someone may leave while others are still loading: spawning now would
+	# replicate heroes to a client whose arena does not exist yet.
+	for peer_id in players:
+		if not _ready_peers.has(int(peer_id)):
+			return
 	for peer_id in players:
 		if players_root.get_node_or_null(str(int(peer_id))) == null:
 			_spawn_peer(int(peer_id))
@@ -863,22 +868,27 @@ func _capture_static_pickups() -> void:
 func export_static_pickups() -> Array:
 	var out: Array = []
 	for node_name in _static_pickup_names:
-		if get_node_or_null(node_name) != null:
-			out.append(node_name)
+		var pickup := get_node_or_null(node_name) as ItemPickup
+		if pickup != null and not pickup.taken:
+			out.append({"name": node_name, "quantity": pickup.quantity})
 	return out
 
 
 func restore_static_pickups(present: Variant) -> void:
 	var present_set := {}
 	if present is Array:
-		for node_name in present:
-			present_set[str(node_name)] = true
+		for entry in present:
+			if entry is Dictionary:
+				present_set[str(entry.get("name", ""))] = int(entry.get("quantity", 1))
+			else:
+				# Older saves list only the names.
+				present_set[str(entry)] = -1
 	for node_name in _static_pickup_names:
-		if present_set.has(node_name):
+		var pickup := get_node_or_null(node_name) as ItemPickup
+		if pickup == null:
 			continue
-		var node := get_node_or_null(node_name)
-		if node != null:
-			node.queue_free()
+		var quantity := int(present_set.get(node_name, 0))
+		pickup.restore_quantity(pickup.quantity if quantity < 0 else quantity)
 
 
 func export_dropped_items() -> Array:
@@ -887,7 +897,7 @@ func export_dropped_items() -> Array:
 		if not (child is ItemPickup):
 			continue
 		var pickup := child as ItemPickup
-		if pickup.instance == null:
+		if pickup.instance == null or pickup.taken or pickup.is_queued_for_deletion():
 			continue
 		out.append({
 			"data": pickup.instance.to_dict(),
@@ -901,6 +911,11 @@ func export_dropped_items() -> Array:
 
 
 func clear_dropped_items() -> void:
+	_clear_dropped_items.rpc()
+
+
+@rpc("authority", "call_local", "reliable")
+func _clear_dropped_items() -> void:
 	for child in dropped_items.get_children():
 		child.queue_free()
 
@@ -918,6 +933,7 @@ func restore_dropped_items(records: Array) -> void:
 			point = Vector3(float(raw_position[0]), float(raw_position[1]), float(raw_position[2]))
 		var instance := ItemInstance.from_dict(data as Dictionary)
 		if instance != null:
+			instance.uid = ItemInstance.allocate_uid()
 			spawn_dropped_item(instance, point)
 
 

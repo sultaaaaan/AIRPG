@@ -31,6 +31,8 @@ const REFRESH_INTERVAL: float = 0.1
 
 var _player: PlayerCharacter = null
 var _buttons: Array[Button] = []
+## Ability ids the current buttons were built for.
+var _built_ids: Array = []
 var _refresh_accumulator: float = 0.0
 
 
@@ -103,6 +105,10 @@ func _slot_for_ability(index: int) -> int:
 	return SLOT_ABILITY_ROW2_START + (index - (SLOT_ABILITY_ROW1_END - SLOT_ABILITY_START + 1))
 
 
+func _ids(abilities: Array[AbilityData]) -> Array:
+	return abilities.map(func(ability: AbilityData) -> StringName: return ability.id)
+
+
 func _rebuild() -> void:
 	for child in grid.get_children():
 		grid.remove_child(child)
@@ -115,6 +121,7 @@ func _rebuild() -> void:
 	visible = true
 
 	var abilities := _visible_abilities()
+	_built_ids = _ids(abilities)
 	for index in SLOT_COUNT:
 		var button := Button.new()
 		button.custom_minimum_size = Vector2(80, 46)
@@ -212,6 +219,10 @@ func _refresh() -> void:
 		return
 
 	var abilities := _visible_abilities()
+	if _ids(abilities) != _built_ids:
+		# A level-up or a new spell: each button is tied to one ability.
+		_rebuild()
+		return
 	var fighting := _player.in_combat
 	var my_turn := _player.is_current_turn and _player.is_alive
 

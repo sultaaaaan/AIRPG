@@ -118,6 +118,10 @@ var _persist_timer: float = 0.0
 var _regen_timer: float = 0.0
 var _animated_shield_uid: int = 0
 var _loaded_persisted_state: bool = false
+var _spawned_on_server: bool = false
+## Server-only: what the current concentration spell applied and to whom.
+var _concentration_target: Creature = null
+var _concentration_effect: StringName = &""
 ## Death saving throws. A dying character has 0 HP but is still alive and
 ## incapacitated until three successes (stable) or three failures (dead).
 var dying: bool = false
@@ -175,9 +179,11 @@ func _ready() -> void:
 	creature_kind = Creature.Kind.HUMANOID
 	faction = Creature.Faction.PLAYERS
 	super._ready()
+	_spawned_on_server = _is_server_context()
 	_rng.randomize()
 	abilities.state_changed.connect(_on_ability_state_changed)
 	abilities.buff_expired.connect(_on_ability_buff_expired)
+	abilities.concentration_broken.connect(_on_concentration_broken)
 	status_changed.connect(_on_status_changed)
 	_apply_character()
 	name_label.text = nickname
@@ -610,6 +616,8 @@ func apply_session_state(record: Dictionary) -> bool:
 	var raw_equipment: Variant = record.get("equipment", {})
 	if raw_equipment is Dictionary:
 		equipment.apply_payload(raw_equipment, inventory)
+	ItemInstance.renumber(inventory, equipment)
+	_cancel_rest(&"action")
 
 	var point := global_position
 	var raw_position: Variant = record.get("position", null)
@@ -619,16 +627,15 @@ func apply_session_state(record: Dictionary) -> bool:
 		)
 	current_hp = clampi(int(record.get("hp", max_hp)), 1, max_hp)
 	food_days = clampi(int(record.get("food_days", food_days)), 0, MAX_FOOD_DAYS)
+	# Reviving also clears "dying", "dead" and every condition of the old state.
 	if multiplayer.has_multiplayer_peer() and not multiplayer.get_peers().is_empty():
 		respawn_at.rpc(point, current_hp)
 		_character_sync.rpc(character)
 		_inventory_sync.rpc(inventory.to_payload())
 		_equipment_sync.rpc(equipment.to_payload())
 	else:
-		global_position = point
+		revive_at(point, current_hp)
 		velocity = Vector3.ZERO
-		health_changed.emit(current_hp, max_hp)
-		_update_health_label()
 	return true
 
 
@@ -704,7 +711,7 @@ func _request_spell_cast(spell_id: StringName, target_name: String, slot_level: 
 func _server_cast_out_of_combat(
 	spell_id: StringName, target_name: String, slot_level: int
 ) -> void:
-	if not _is_server_context() or not is_alive:
+	if not _is_server_context() or not is_alive or in_combat:
 		return
 	var target: Creature = null
 	if not target_name.is_empty():
@@ -712,6 +719,18 @@ func _server_cast_out_of_combat(
 			if node is Creature and str(node.name) == target_name:
 				target = node as Creature
 				break
+	# CombatManager makes these checks in combat; nothing else does outside it.
+	var ability := abilities.find(spell_id)
+	if ability == null:
+		return
+	if ability.requires_target and target == null:
+		_notify_attacker("Нужно выбрать цель.", false)
+		return
+	if target != null and target != self and ability.range_ft > 0 \
+			and _flat_distance_to(target.global_position) > float(ability.range_ft) * 0.2:
+		_notify_attacker("Цель вне дистанции способности.", false)
+		return
+	_cancel_rest(&"action")
 	combat_use_ability(spell_id, target, slot_level)
 
 
@@ -754,6 +773,14 @@ func _request_area_spell_cast(spell_id: StringName, point: Vector3, slot_level: 
 func _server_cast_area_out_of_combat(
 	spell_id: StringName, point: Vector3, slot_level: int
 ) -> void:
+	if in_combat:
+		return
+	var ability := abilities.find(spell_id)
+	if ability != null and ability.range_ft > 0 \
+			and _flat_distance_to(point) > float(ability.range_ft) * 0.2 + 1.0:
+		_notify_attacker("Точка вне дистанции заклинания.", false)
+		return
+	_cancel_rest(&"action")
 	combat_cast_area_spell(spell_id, point, slot_level)
 
 
@@ -1050,7 +1077,7 @@ func cast_stored_spell(ring_uid: int, index: int, target: Creature = null) -> bo
 	if spell == null:
 		_notify_attacker("Сохранённое заклинание не найдено.", false)
 		return false
-	var ability := SpellAdapter.to_ability(spell, StringName(hero_class))
+	var ability := SpellAdapter.to_ability(spell, Learning.class_id_of(character))
 	if ability == null:
 		_notify_attacker("Это заклинание пока не исполняется.", false)
 		return false
@@ -1070,6 +1097,8 @@ func cast_stored_spell(ring_uid: int, index: int, target: Creature = null) -> bo
 	ring.charges = mini(maximum, maxi(0, ring.charges) + level)
 	_broadcast_inventory()
 
+	if ability.spell_concentration:
+		abilities.break_concentration()
 	_apply_ability_result(ability, {"slot_level": level}, target)
 	if ability.spell_concentration and ability.spell_duration_sec > 0.0:
 		abilities.begin_concentration(ability.id, ability.spell_duration_sec)
@@ -1281,10 +1310,13 @@ func _server_sending_message(uid: int, text: String) -> void:
 	_notify_attacker("Послание отправлено (%d)." % delivered, true)
 
 
-@rpc("authority", "call_local", "reliable")
+@rpc("any_peer", "call_local", "reliable")
 func _receive_sending_message(sender_name: String, text: String) -> void:
+	# Every hero's node gets this on every peer; only the owner shows it.
+	if not _rpc_from_server() or not is_multiplayer_authority():
+		return
 	sending_message_received.emit(sender_name, text)
-	notify_combat("Послание от %s: %s" % [sender_name, text], true)
+	combat_message.emit("Послание от %s: %s" % [sender_name, text], true)
 
 
 ## Bead of Nourishment / rations: adds days of food ahead. A long rest spends one.
@@ -1556,6 +1588,9 @@ func combat_use_ability(
 	var ability := result.get("ability") as AbilityData
 	if ability == null:
 		return false
+	if ability.spell_concentration:
+		# The previous spell ends first, so it cannot clear the new effect.
+		abilities.break_concentration()
 	_apply_ability_result(ability, result, target)
 	if ability.spell_concentration and ability.spell_duration_sec > 0.0:
 		abilities.begin_concentration(ability.id, ability.spell_duration_sec)
@@ -1661,7 +1696,7 @@ func _absorb_if_possible(
 		return false
 	var level := slot_level if slot_level > 0 else ability.spell_slot_level
 	var is_area := ability.spell_area_shape != 0
-	if not bool(target.call("try_absorb_spell", maxi(1, level), is_area)):
+	if not bool(target.call("try_absorb_spell", level, is_area)):
 		return false
 	_notify_attacker(
 		"«%s» поглощено стержнем «%s»." % [
@@ -1751,7 +1786,7 @@ func _spell_save_damage(ability: AbilityData, target: Creature, slot_level: int 
 	var save_ability := ability.spell_save_ability
 	if save_ability == &"":
 		save_ability = &"dexterity"
-	var save := target.roll_saving_throw(save_ability, dc, _rng)
+	var save := target.roll_saving_throw(save_ability, dc, _rng, true)
 	var saved := bool(save.get("success", false))
 	var damage_type := _spell_damage_type(ability)
 	var damage := _roll_spell_damage(ability, false, slot_level)
@@ -1816,7 +1851,7 @@ func _resolve_spell_condition(ability: AbilityData, target: Creature, slot_level
 	var save_ability := ability.spell_save_ability
 	if save_ability == &"":
 		save_ability = &"wisdom"
-	var save := target.roll_saving_throw(save_ability, dc, _rng)
+	var save := target.roll_saving_throw(save_ability, dc, _rng, true)
 	if bool(save.get("success", false)):
 		_notify_attacker(
 			"«%s»: «%s» сопротивляется (спасбросок %d против КС %d)." % [
@@ -1827,6 +1862,9 @@ func _resolve_spell_condition(ability: AbilityData, target: Creature, slot_level
 		)
 		return
 	if _apply_condition_to(target, ability.spell_condition, ability.spell_condition_duration):
+		if ability.spell_concentration:
+			_concentration_target = target
+			_concentration_effect = ability.spell_condition
 		_notify_attacker(
 			"«%s»: «%s» под эффектом «%s»." % [
 				ability.display_name, target.get_display_name(), ability.spell_condition,
@@ -1844,7 +1882,37 @@ func _resolve_spell_utility(ability: AbilityData) -> void:
 			apply_flight(duration, ability.spell_utility_speed_ft)
 		_:
 			pass
+	if ability.spell_concentration:
+		_concentration_target = self
+		_concentration_effect = ability.spell_utility_kind
 	_notify_attacker("«%s»: эффект активен." % ability.display_name, true)
+
+
+## Server-only: a broken or replaced concentration spell takes its effect along.
+func _on_concentration_broken(_ability_id: StringName) -> void:
+	var effect := _concentration_effect
+	_concentration_effect = &""
+	if effect == &"" or not is_instance_valid(_concentration_target):
+		_concentration_target = null
+		return
+	var target := _concentration_target
+	_concentration_target = null
+	match effect:
+		&"invisible":
+			target.clear_invisibility()
+		&"flight":
+			target.clear_flight()
+		&"paralyzed":
+			target.clear_paralyzed()
+		&"restrained":
+			target.clear_restrained()
+		&"poisoned":
+			target.clear_poisoned()
+		&"stunned":
+			target.clear_stunned()
+		_:
+			return
+	target.broadcast_status()
 
 
 func _apply_condition_to(target: Creature, condition: StringName, duration: float) -> bool:
@@ -1927,8 +1995,10 @@ func _resolve_divine_spark(ability: AbilityData, amount: int, target: Creature =
 	var total := natural + save_bonus
 	var saved := natural == 20 or (natural != 1 and total >= dc)
 	var damage := amount if not saved else maxi(1, int(floor(float(amount) * 0.5)))
-	target.note_damage_type(ability.spell_damage_type)
-	target.receive_damage.rpc(damage)
+	damage = target.modify_incoming_damage(damage, &"radiant")
+	target.note_damage_type(&"radiant")
+	if damage > 0:
+		target.receive_damage.rpc(damage)
 	_notify_attacker("«%s» по «%s»: спасбросок Тел. %d (d20 %d %+d) против КС %d — %d урона." % [
 		ability.display_name,
 		target.nickname,
@@ -2815,7 +2885,7 @@ func _tick_rest() -> void:
 func _complete_rest(kind: int) -> void:
 	if kind == RestController.State.SHORT:
 		_apply_pending_attunements()
-		abilities.restore_short_rest()
+		abilities.restore_short_rest(Learning.class_id_of(character) == &"warlock")
 		_restore_item_charges(true)
 		_notify_attacker("Короткий отдых завершён.", true)
 	else:
@@ -2838,6 +2908,7 @@ func _complete_rest(kind: int) -> void:
 		TransformationService.remove(self)
 		abilities.reset_uses()
 		_restore_item_charges(false)
+		broadcast_status()
 		food_days = maxi(0, food_days - 1)
 		_notify_attacker("Длинный отдых завершён.", true)
 	rest.clear_pending()
@@ -2872,6 +2943,7 @@ func apply_shelter_rest() -> Dictionary:
 	TransformationService.remove(self)
 	abilities.reset_uses()
 	_restore_item_charges(false)
+	broadcast_status()
 	_broadcast_ability_state()
 	_broadcast_inventory()
 	return {"ok": true, "text": "отдых в демиплане восстановил силы"}
@@ -2981,7 +3053,11 @@ func _on_damaged(amount: int) -> void:
 		return
 	var broken := abilities.concentration_id()
 	abilities.break_concentration()
-	_notify_attacker("Концентрация «%s» нарушена уроном." % broken, false)
+	_broadcast_ability_state()
+	var spell := SpellCatalog.find(broken)
+	_notify_attacker("Концентрация «%s» нарушена уроном." % (
+		spell.display_name if spell != null else String(broken)
+	), false)
 
 
 # --- inventory sync ---------------------------------------------------------
@@ -3190,7 +3266,9 @@ func _tick_persistence(delta: float) -> void:
 
 
 func _save_inventory_state() -> void:
-	if not _is_server_context() or not InventoryPersistence.enabled:
+	# Checked against the role at spawn: a client that lost its connection looks
+	# like a server and would overwrite its own files with other players' gear.
+	if not _spawned_on_server or not InventoryPersistence.enabled:
 		return
 	if nickname.strip_edges().is_empty():
 		return
@@ -3212,8 +3290,7 @@ func _sync_persisted_state() -> void:
 
 
 func _exit_tree() -> void:
-	if _is_server_context():
-		_save_inventory_state()
+	_save_inventory_state()
 
 
 # --- combat -----------------------------------------------------------------
@@ -3868,7 +3945,8 @@ func _forced_move_at(direction: Vector3, distance_units: float) -> void:
 
 func _respawn_after_delay() -> void:
 	await get_tree().create_timer(RESPAWN_DELAY).timeout
-	if not is_inside_tree():
+	# A loaded session may have brought the hero back already.
+	if not is_inside_tree() or is_alive:
 		return
 	respawn_at.rpc(_slot_position(slot), max_hp)
 
@@ -4231,6 +4309,9 @@ func _enter_dying() -> void:
 	clear_strength_override()
 	clear_timed_buffs()
 	clear_transformation(false)
+	abilities.break_concentration()
+	broadcast_status()
+	_broadcast_ability_state()
 	health_changed.emit(current_hp, max_hp)
 	_on_vitals_changed()
 	_broadcast_death_state()
@@ -4281,7 +4362,7 @@ func _broadcast_death_state() -> void:
 	)
 
 
-@rpc("authority", "call_local", "reliable")
+@rpc("any_peer", "call_local", "reliable")
 func _death_state_sync(
 	is_dying: bool,
 	is_stable: bool,
@@ -4290,7 +4371,7 @@ func _death_state_sync(
 	stable_timer: float,
 	hp: int
 ) -> void:
-	if _is_server_context():
+	if _is_server_context() or not _rpc_from_server():
 		return
 	dying = is_dying
 	stable = is_stable

@@ -45,9 +45,7 @@ func prompt_text() -> String:
 
 func request_attempt() -> void:
 	if not multiplayer.has_multiplayer_peer() or multiplayer.is_server():
-		var player := _requesting_player()
-		if player != null:
-			attempt(player)
+		_request_attempt()
 	else:
 		_request_attempt.rpc_id(1)
 

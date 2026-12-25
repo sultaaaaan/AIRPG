@@ -95,6 +95,7 @@ func _check_telekinesis(local: PlayerCharacter, dummy: Creature) -> void:
 	await get_tree().process_frame
 
 	var before_z := dummy.global_position.z
+	_calm_dice(local)
 	_expect(local.use_item(ring_uid, dummy), true, "telekinesis ring is usable")
 	await get_tree().physics_frame
 	_expect(
@@ -127,6 +128,7 @@ func _check_talismans(local: PlayerCharacter, game: Node) -> void:
 	var victim := _spawn_creature(game, Creature.Kind.FIEND, Vector3(0.0, 1.0, 4.0))
 	victim.saves = {&"dexterity": -100}
 	await get_tree().physics_frame
+	_calm_dice(local)
 	_expect(local.use_item(talisman_uid, victim), true, "talisman destroy is usable")
 	await get_tree().process_frame
 	_expect(victim.is_alive, false, "a failed DC 20 save destroys the fiend")
@@ -187,6 +189,7 @@ func _check_sphere(local: PlayerCharacter, game: Node) -> void:
 
 	# Guarantee a successful control check: skills["arcana"] is the flat bonus.
 	local.skills["arcana"] = 40
+	_calm_dice(local)
 	_expect(local.use_item(sphere_uid, null), true, "the sphere can be controlled")
 	await get_tree().process_frame
 	var second_position: Vector3 = game.annihilation_sphere_position()
@@ -203,6 +206,7 @@ func _check_sphere(local: PlayerCharacter, game: Node) -> void:
 	_expect(local.equipment.attune(talisman, local.inventory), true, "sphere talisman is attuned")
 	await get_tree().process_frame
 	_expect(local.sphere_control_advantage(), true, "the talisman grants control advantage")
+	_calm_dice(local)
 	_expect(local.use_item(sphere_uid, null), true, "the talisman moves the sphere further")
 	await get_tree().process_frame
 	var third_position: Vector3 = game.annihilation_sphere_position()
@@ -229,6 +233,19 @@ func _check_sphere(local: PlayerCharacter, game: Node) -> void:
 
 
 # --- helpers -----------------------------------------------------------------
+
+## The checks force results with huge modifiers, but a natural 1 or 20 ignores
+## them: pick a seed whose next rolls are ordinary.
+func _calm_dice(local: PlayerCharacter) -> void:
+	for seed_value in 1000:
+		local._rng.seed = seed_value
+		var calm := true
+		for _index in 3:
+			calm = calm and local._rng.randi_range(1, 20) in range(5, 16)
+		if calm:
+			local._rng.seed = seed_value
+			return
+
 
 func _spawn_creature(game: Node, kind: int, position: Vector3) -> Creature:
 	var creature := Creature.new()

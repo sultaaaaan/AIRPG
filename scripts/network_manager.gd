@@ -162,7 +162,9 @@ func _shutdown_network() -> void:
 	var peer := multiplayer.multiplayer_peer
 	if peer is ENetMultiplayerPeer:
 		peer.close()
-	multiplayer.multiplayer_peer = null
+	# The offline peer is Godot's default: the arena keeps running until the scene
+	# changes, and with a null peer every RPC or authority check prints an error.
+	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 
 
 # --- Client -> server -------------------------------------------------------
@@ -287,7 +289,7 @@ func _on_connected_to_server() -> void:
 
 
 func _on_connection_failed() -> void:
-	multiplayer.multiplayer_peer = null
+	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	connection_failed.emit()
 
 

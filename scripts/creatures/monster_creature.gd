@@ -281,7 +281,9 @@ func _cast_monster_spell(spell: SpellDefinition, target: Creature) -> void:
 				display_name, spell.display_name, target.get_display_name(), damage,
 			], false)
 		SpellDefinition.Effect.SAVE_DAMAGE:
-			var save := target.roll_saving_throw(spell.save_ability, definition.spell_save_dc, _rng)
+			var save := target.roll_saving_throw(
+				spell.save_ability, definition.spell_save_dc, _rng, true
+			)
 			var saved := bool(save.get("success", false))
 			var damage := _roll_monster_spell_damage(spell, false)
 			if saved:
@@ -387,7 +389,7 @@ func _attack_with(action: MonsterAction, target: Creature) -> void:
 
 	var natural := _rng.randi_range(1, 20)
 	var advantage := target.is_restrained() or _has_pack_advantage(target)
-	var disadvantage := is_poisoned()
+	var disadvantage := is_poisoned() or target.has_attacker_disadvantage()
 	if ranged and distance > float(action.range_normal_ft) * 0.2:
 		disadvantage = true
 	if advantage != disadvantage:
@@ -461,6 +463,8 @@ func _apply_on_hit_condition(action: MonsterAction, target: Creature) -> void:
 	)
 
 
+## An ally within 5 ft of the target. Distances are measured between centres, so
+## this is the same 1.9 units a 5 ft melee attack reaches (see _reach_units).
 func _has_pack_advantage(target: Creature) -> bool:
 	if definition == null or not definition.has_trait(&"pack_tactics"):
 		return false
@@ -472,7 +476,7 @@ func _has_pack_advantage(target: Creature) -> bool:
 			continue
 		if not ally.is_hostile_to(target):
 			continue
-		if ally._flat_distance_to(target.global_position) <= 1.0:
+		if ally._flat_distance_to(target.global_position) <= 1.9:
 			return true
 	return false
 

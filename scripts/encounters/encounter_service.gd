@@ -114,16 +114,36 @@ func export_state() -> Dictionary:
 	var completed: Array = []
 	for encounter_id in _completed:
 		completed.append(String(encounter_id))
-	return {"completed": completed}
+	var active := {}
+	for encounter_id in _active:
+		active[String(encounter_id)] = _active[encounter_id].duplicate()
+	return {"completed": completed, "active": active}
 
 
-func restore_state(data: Dictionary) -> void:
+## `renamed` maps saved node names to the creatures rebuilt from the save.
+func restore_state(data: Dictionary, renamed: Dictionary = {}) -> void:
 	_active.clear()
 	_completed.clear()
 	var completed: Variant = data.get("completed", [])
 	if completed is Array:
 		for encounter_id in completed:
 			_completed[StringName(str(encounter_id))] = true
+	var active: Variant = data.get("active", {})
+	if not (active is Dictionary):
+		return
+	for key in active:
+		var encounter_id := StringName(str(key))
+		var names: Array[String] = []
+		for saved_name in active[key]:
+			var creature := renamed.get(str(saved_name)) as Creature
+			if creature == null:
+				continue
+			names.append(str(creature.name))
+			creature.died.connect(_on_creature_died.bind(encounter_id))
+		if names.is_empty():
+			_completed[encounter_id] = true
+		else:
+			_active[encounter_id] = names
 
 
 func set_markers_visible(visible: bool) -> void:

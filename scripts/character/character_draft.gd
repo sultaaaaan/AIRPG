@@ -420,6 +420,14 @@ func spell_slots() -> Array[int]:
 			return Progression.full_slots(level)
 		CasterKind.HALF:
 			return Progression.half_slots(level)
+		CasterKind.PACT:
+			# Every pact slot has the same level: two level-2 slots are [0, 2].
+			var pact := Progression.pact_slots(level)
+			var slots: Array[int] = []
+			slots.resize(int(pact[1]))
+			slots.fill(0)
+			slots[-1] = int(pact[0])
+			return slots
 		_:
 			return []
 
