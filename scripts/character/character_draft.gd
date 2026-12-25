@@ -1245,7 +1245,7 @@ func summary() -> String:
 		if not spell_slots_text().is_empty():
 			lines.append("Ячейки: %s" % spell_slots_text())
 	lines.append("Навыки: %s" % ", ".join(skill_proficiencies()))
-	lines.append("Золото: %d" % starting_gold())
+	lines.append("Деньги: %s" % ItemFormat.money(ItemFormat.gold_to_dinars(starting_gold())))
 
 	var problems := validate()
 	if problems.is_empty():

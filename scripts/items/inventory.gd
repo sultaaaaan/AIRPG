@@ -13,17 +13,22 @@ const MAX_SLOTS: int = 40
 var slots: Array[ItemInstance] = []
 ## Base 40 plus container bonuses. Chests stay at the base value.
 var capacity: int = MAX_SLOTS
-## Single wallet in copper pieces (1 GP = 100 CP).
-var balance_cp: int = 0
+## Single wallet in dinars, the only currency (1 dinar = 1 rulebook copper).
+## Every change notifies the UI, also in a solo game where no RPC is sent.
+var balance_cp: int = 0:
+	set(value):
+		if value == balance_cp:
+			return
+		balance_cp = value
+		changed.emit()
 
 
 ## Replaces the contents with the starting equipment from the spawn payload.
-## `starting_gold` is in gold pieces; internally the wallet is stored in CP.
+## `starting_gold` is in rulebook gold pieces; the wallet holds dinars.
 ## `uid_base` makes starting-inventory UIDs deterministic on every peer.
 func setup(entries: Array, starting_gold: int, uid_base: int = 0) -> void:
 	slots.clear()
 	capacity = MAX_SLOTS
-	balance_cp = maxi(0, starting_gold) * 100
 	var next_uid := uid_base
 	for entry in entries:
 		if not (entry is Dictionary):
@@ -40,6 +45,7 @@ func setup(entries: Array, starting_gold: int, uid_base: int = 0) -> void:
 		if uid_base > 0:
 			next_uid += 1
 		_add_instance_silent(instance)
+	balance_cp = ItemFormat.gold_to_dinars(starting_gold)
 	changed.emit()
 
 
@@ -231,11 +237,6 @@ func to_payload() -> Dictionary:
 ## is still accepted and converted into instances.
 func apply_payload(data: Dictionary) -> void:
 	slots.clear()
-	if data.has("balance_cp"):
-		balance_cp = maxi(0, int(data.get("balance_cp", 0)))
-	else:
-		# Version-1 payloads stored gold pieces.
-		balance_cp = maxi(0, int(data.get("gold", 0))) * 100
 	var version := int(data.get("version", 1))
 	var raw: Variant = data.get("slots", [])
 	if raw is Array:
@@ -257,6 +258,12 @@ func apply_payload(data: Dictionary) -> void:
 					int(entry.get("quantity", 1))
 				)
 				_add_instance_silent(legacy)
+	# Set last: the wallet notifies listeners, who must see the new slots.
+	if data.has("balance_cp"):
+		balance_cp = maxi(0, int(data.get("balance_cp", 0)))
+	else:
+		# Version-1 payloads stored gold pieces.
+		balance_cp = ItemFormat.gold_to_dinars(int(data.get("gold", 0)))
 	changed.emit()
 
 

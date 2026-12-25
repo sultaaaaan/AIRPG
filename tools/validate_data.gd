@@ -3238,9 +3238,11 @@ func _smoke_weight_and_loot() -> void:
 	inventory.add_item(&"potion_of_healing", "", 2)
 	_expect(inventory.total_weight(), 56.0, "inventory total weight")
 	_expect(inventory.total_value_cp(), 17500, "inventory total value")
-	_expect(ItemFormat.money(17500), "175 ГП", "format gold")
-	_expect(ItemFormat.money(1234), "12 ГП 3 СП 4 МП", "format mixed coins")
-	_expect(ItemFormat.money(0), "0 МП", "format zero coins")
+	_expect(ItemFormat.money(17500), "17 500 динаров", "format thousands")
+	_expect(ItemFormat.money(1234), "1 234 динара", "format plural few")
+	_expect(ItemFormat.money(0), "0 динаров", "format zero")
+	_expect(ItemFormat.money(21), "21 динар", "format singular")
+	_expect(ItemFormat.money(1000011), "1 000 011 динаров", "format teens")
 	_expect(ItemFormat.weight(56.0), "56.0 lb", "format weight")
 	_expect(ItemFormat.weight(0.0), "—", "format zero weight")
 
@@ -3293,6 +3295,14 @@ func _smoke_merchant() -> void:
 	var potion := ItemDatabase.find(&"potion_of_healing")
 	_expect(ItemFormat.buy_price(potion), 5000, "merchant buy price")
 	_expect(ItemFormat.sell_price(potion), 2500, "merchant sell price")
+	_expect(ItemFormat.sell_price(ItemDatabase.find(&"torch")), 1, "cheap items sell for a dinar")
+	# The wallet label listens to `changed`; a solo host gets no inventory RPC.
+	var wallet := Inventory.new()
+	var shown: Array[int] = []
+	wallet.changed.connect(func() -> void: shown.append(wallet.balance_cp))
+	wallet.balance_cp += 2500
+	wallet.balance_cp -= 1000
+	_expect(shown, [2500, 1500] as Array[int], "wallet change notifies the UI")
 
 
 ## Inventory + equipment snapshot round-trip.

@@ -629,7 +629,7 @@ func _refresh() -> void:
 
 	var weight := _player.current_weight()
 	var capacity := _player.carrying_capacity()
-	_gold_label.text = "Золото: %s · Вес: %.1f / %.0f lb" % [
+	_gold_label.text = "Деньги: %s · Вес: %.1f / %.0f lb" % [
 		ItemFormat.money(_player.inventory.balance_cp), weight, capacity,
 	]
 	_gold_label.add_theme_color_override(

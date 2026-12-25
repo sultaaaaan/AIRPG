@@ -368,11 +368,11 @@ func _fill_class_detail(detail: Control) -> void:
 
 	_add_section(detail, "Снаряжение")
 	if class_data.equipment_pack.is_empty():
-		_add_meta(detail, "%d золотых на снаряжение." % class_data.alternative_gold)
+		_add_meta(detail, "%s на снаряжение." % ItemFormat.money(ItemFormat.gold_to_dinars(class_data.alternative_gold)))
 	else:
 		for entry in class_data.equipment_pack:
 			_add_meta(detail, "• %s ×%d" % [entry.display_name, entry.quantity])
-		_add_meta(detail, "или %d золотых" % class_data.alternative_gold)
+		_add_meta(detail, "или %s" % ItemFormat.money(ItemFormat.gold_to_dinars(class_data.alternative_gold)))
 
 
 func _add_subclass_picker(detail: Control, subclasses: Array[SubclassData]) -> void:
@@ -430,11 +430,11 @@ func _fill_background_detail(detail: Control) -> void:
 
 	_add_section(detail, "Снаряжение")
 	if background.equipment_pack.is_empty():
-		_add_meta(detail, "%d золотых." % background.alternative_gold)
+		_add_meta(detail, "%s." % ItemFormat.money(ItemFormat.gold_to_dinars(background.alternative_gold)))
 	else:
 		for entry in background.equipment_pack:
 			_add_meta(detail, "• %s ×%d" % [entry.display_name, entry.quantity])
-		_add_meta(detail, "или %d золотых" % background.alternative_gold)
+		_add_meta(detail, "или %s" % ItemFormat.money(ItemFormat.gold_to_dinars(background.alternative_gold)))
 
 
 # --- species detail ---------------------------------------------------------
@@ -881,7 +881,7 @@ func _build_equipment_page(root: Control) -> void:
 	_add_section(content, "Стартовое снаряжение")
 	var picker := OptionButton.new()
 	picker.add_item("Пакет от класса и предыстории")
-	picker.add_item("Золото вместо пакета")
+	picker.add_item("Деньги вместо пакета")
 	picker.select(0 if draft.equipment_mode == CharacterDraft.EquipmentMode.PACK else 1)
 	picker.item_selected.connect(_on_equipment_selected)
 	content.add_child(picker)
@@ -896,10 +896,14 @@ func _build_equipment_page(root: Control) -> void:
 		for entry in entries:
 			_add_meta(content, "• %s ×%d" % [entry.display_name, entry.quantity])
 	else:
-		_add_meta(content, "• %d золотых" % draft.starting_gold())
-		_add_meta(content, "Класс даёт %d, предыстория %d." % [
-			draft.class_data.alternative_gold if draft.class_data != null else 0,
-			draft.background.alternative_gold if draft.background != null else 0,
+		_add_meta(content, "• %s" % ItemFormat.money(ItemFormat.gold_to_dinars(draft.starting_gold())))
+		_add_meta(content, "Класс: %s, предыстория: %s." % [
+			ItemFormat.money(ItemFormat.gold_to_dinars(
+				draft.class_data.alternative_gold if draft.class_data != null else 0
+			)),
+			ItemFormat.money(ItemFormat.gold_to_dinars(
+				draft.background.alternative_gold if draft.background != null else 0
+			)),
 		])
 
 
@@ -1095,7 +1099,7 @@ func _sheet_bbcode() -> String:
 	lines.append("")
 	lines.append("[color=#efc788]Снаряжение[/color]")
 	if draft.equipment_mode == CharacterDraft.EquipmentMode.GOLD:
-		lines.append("• %d золотых" % draft.starting_gold())
+		lines.append("• %s" % ItemFormat.money(ItemFormat.gold_to_dinars(draft.starting_gold())))
 	else:
 		var entries := draft.starting_equipment()
 		if entries.is_empty():
