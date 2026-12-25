@@ -53,6 +53,8 @@ func _ready() -> void:
 	if combat.current_creature() == null:
 		_fail("combat has no current creature")
 
+	# process_frame fires before _process, so the HUD needs one more frame.
+	await get_tree().process_frame
 	await get_tree().process_frame
 	if not game.combat_hud.turn_panel.visible:
 		_fail("CombatHUD should show the turn panel during combat")

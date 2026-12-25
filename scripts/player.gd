@@ -406,9 +406,14 @@ func _physics_process(delta: float) -> void:
 		return
 	if not is_alive or is_dying() or is_stable():
 		velocity = Vector3.ZERO
+		_set_climbing(false)
 		return
 
 	var can_move := can_move_in_combat() and not control_locked
+	if _process_climbing(can_move, delta):
+		_update_breath(delta, false)
+		_tick_state_sync(delta)
+		return
 	var flying := is_flying()
 	var was_on_floor := is_on_floor()
 	var water := body_water()
@@ -417,10 +422,6 @@ func _physics_process(delta: float) -> void:
 	var water_walking := in_water and not flying and has_water_walking()
 	var swimming := is_swimming()
 	var submerged := not flying and _is_head_under(water)
-	var climb_speed := _climb_speed_units()
-	var climbing := false
-	if not flying and not in_water and climb_speed > 0.0 and is_on_wall():
-		climbing = Input.is_action_pressed("jump") or Input.is_key_pressed(KEY_SHIFT)
 	var current_speed := _effective_move_speed()
 	if swimming:
 		current_speed = _swim_speed_units()
@@ -442,14 +443,6 @@ func _physics_process(delta: float) -> void:
 	elif swimming:
 		var swim_vertical := _swim_vertical_speed(water_surface, current_speed, can_move)
 		velocity.y = move_toward(velocity.y, swim_vertical, ground_acceleration * delta)
-	elif climbing:
-		var climb_vertical := 0.0
-		if can_move:
-			if Input.is_action_pressed("jump"):
-				climb_vertical = climb_speed
-			elif Input.is_key_pressed(KEY_SHIFT):
-				climb_vertical = -climb_speed
-		velocity.y = climb_vertical
 	else:
 		if not is_on_floor():
 			velocity.y -= _gravity * delta
@@ -460,12 +453,8 @@ func _physics_process(delta: float) -> void:
 	var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_back") if can_move else Vector2.ZERO
 	var direction := Vector3(input_dir.x, 0.0, input_dir.y)
 	var target := direction * current_speed
-	if climbing:
-		var wall_normal := get_wall_normal()
-		var into_wall := -Vector3(wall_normal.x, 0.0, wall_normal.z).normalized()
-		target = into_wall * current_speed
 	var acceleration := ground_acceleration \
-		if (is_on_floor() or flying or swimming or water_walking or climbing) \
+		if (is_on_floor() or flying or swimming or water_walking) \
 		else air_acceleration
 
 	velocity.x = move_toward(velocity.x, target.x, acceleration * delta)
@@ -478,17 +467,20 @@ func _physics_process(delta: float) -> void:
 
 	var before_move := global_position
 	var landing_speed := 0.0
-	if not flying and not swimming and not climbing and not water_walking \
+	if not flying and not swimming and not water_walking \
 			and not was_on_floor and velocity.y < 0.0:
 		landing_speed = -velocity.y
 	move_and_slide()
 	if in_combat:
 		spend_movement(_swim_movement_cost(before_move) if swimming else _flat_distance_to(before_move))
-	if not flying and not swimming and not climbing and not water_walking \
+	if not flying and not swimming and not water_walking \
 			and not was_on_floor and is_on_floor() and landing_speed > 0.0:
 		_request_fall_damage(landing_speed)
 	_update_breath(delta, submerged)
+	_tick_state_sync(delta)
 
+
+func _tick_state_sync(delta: float) -> void:
 	_sync_timer += delta
 	if _sync_timer >= 1.0 / sync_rate:
 		_sync_timer = 0.0
@@ -2350,8 +2342,10 @@ func _is_head_under(water: Node) -> bool:
 		and global_position.y + SWIM_HEAD_HEIGHT < float(water.call("surface_y"))
 
 
+## Without a climb speed anybody climbs at half speed (D&D 2024: every foot of
+## climbing costs one extra foot). Items and potions replace that limit.
 func _climb_speed_units() -> float:
-	return float(climb_speed_ft()) * 0.2
+	return maxf(float(climb_speed_ft()) * 0.2, _effective_move_speed() * 0.5)
 
 
 func _update_breath(delta: float, submerged: bool) -> void:
@@ -4540,3 +4534,288 @@ func _beast_visual_scale(size: StringName) -> float:
 			return 2.1
 		_:
 			return 1.0
+
+
+# --- climbing ---------------------------------------------------------------
+# Space while pushing into a tall wall grabs it. On the wall: towards the wall
+# or Space climbs up, away or Shift climbs down, sideways traverses, no input
+# hangs, away + Space lets go. Shift while walking over a tall edge climbs down.
+
+## A wall must reach this high above the feet to be grabbed, so 2 m crates and
+## low walls keep the ordinary jump.
+const CLIMB_MIN_WALL_HEIGHT: float = 2.4
+## Heights above the feet probed for the wall while climbing.
+const CLIMB_PROBES: Array[float] = [0.9, 0.05, 1.6]
+const CLIMB_TOE_PROBE: float = -0.2
+const CLIMB_REACH: float = 1.0
+const CLIMB_BODY_RADIUS: float = 0.4
+## Surfaces flatter than this (normal.y) are floors, not walls.
+const CLIMB_MAX_NORMAL_Y: float = 0.7
+## A faster fall already deals damage and cannot be stopped by grabbing a wall.
+const CLIMB_MAX_GRAB_FALL: float = 6.0
+const CLIMB_STUCK_SECONDS: float = 0.5
+const CLIMB_RESYNC_SECONDS: float = 2.0
+## World scenery only: creatures live on other collision layers.
+const CLIMB_MASK: int = 1
+
+var _climbing: bool = false
+var _climb_normal: Vector3 = Vector3.BACK
+## Scripted waypoints over an edge: onto the top, or from the top to the wall.
+var _climb_path: Array[Vector3] = []
+var _climb_path_ends_on_top: bool = false
+var _climb_stuck_time: float = 0.0
+var _climb_resync_time: float = 0.0
+var _climb_wall_near: bool = false
+
+
+## True while the character holds on to a wall. Correct on every peer.
+func is_climbing() -> bool:
+	return _climbing
+
+
+## HUD line for the local player; empty when there is nothing to climb.
+func climb_hint() -> String:
+	if _climbing:
+		return "К стене / Пробел — вверх, от стены / Shift — вниз, от стены + Пробел — отпустить"
+	return "Пробел — карабкаться" if _climb_wall_near else ""
+
+
+## Budget spent per world unit moved on a wall.
+func _climb_cost() -> float:
+	return 1.0 if climb_speed_ft() > 0 else 2.0
+
+
+func _set_climbing(value: bool) -> void:
+	if not value:
+		_climb_path.clear()
+		_climb_stuck_time = 0.0
+	if _climbing == value:
+		return
+	_climbing = value
+	_send_climbing()
+
+
+func _send_climbing() -> void:
+	_climb_resync_time = CLIMB_RESYNC_SECONDS
+	if multiplayer.has_multiplayer_peer() and not multiplayer.get_peers().is_empty():
+		_sync_climbing.rpc(_climbing)
+
+
+@rpc("authority", "reliable")
+func _sync_climbing(value: bool) -> void:
+	_climbing = value
+
+
+## Owner-side movement on walls. Returns true when it moved the body itself, so
+## the ordinary walking code must be skipped for this frame.
+func _process_climbing(can_move: bool, delta: float) -> bool:
+	var input := Input.get_vector("move_left", "move_right", "move_forward", "move_back") \
+		if can_move else Vector2.ZERO
+	var direction := Vector3(input.x, 0.0, input.y)
+	if is_flying() or water_volume_at(global_position) != null:
+		_climb_wall_near = false
+		_set_climbing(false)
+		return false
+	if not _climbing and not _try_start_climb(direction):
+		return false
+
+	# A late joiner missed the change event, so repeat it now and then.
+	_climb_resync_time -= delta
+	if _climb_resync_time <= 0.0:
+		_send_climbing()
+
+	var speed := _climb_speed_units()
+	var on_path := not _climb_path.is_empty()
+	if on_path:
+		velocity = _climb_path_velocity(speed, delta) if can_move else Vector3.ZERO
+	elif not _update_wall_velocity(direction, can_move, speed):
+		_set_climbing(false)
+		return false
+
+	var facing := atan2(_climb_normal.x, _climb_normal.z)
+	rotation.y = lerp_angle(rotation.y, facing, minf(1.0, turn_speed * delta))
+	var before := global_position
+	var wanted := velocity
+	move_and_slide()
+	var moved := global_position.distance_to(before)
+	if in_combat:
+		spend_movement(moved * _climb_cost())
+
+	if on_path:
+		_advance_climb_path(can_move, moved, delta)
+	elif is_on_floor() and wanted.y <= 0.0:
+		_set_climbing(false)
+	return true
+
+
+func _try_start_climb(direction: Vector3) -> bool:
+	_climb_wall_near = false
+	if direction.length_squared() < 0.01:
+		return false
+	var heading := direction.normalized()
+	if is_on_floor() and Input.is_key_pressed(KEY_SHIFT) and _try_climb_over_edge(heading):
+		return true
+	if velocity.y < -CLIMB_MAX_GRAB_FALL:
+		return false
+	# The whole body height has to face the wall, up to CLIMB_MIN_WALL_HEIGHT.
+	var hit := _climb_probe(heading, CLIMB_PROBES[0], CLIMB_BODY_RADIUS + 0.25)
+	if hit.is_empty() or heading.dot(-_flat_normal(hit)) < 0.5:
+		return false
+	if _climb_probe(heading, CLIMB_MIN_WALL_HEIGHT, 1.6).is_empty():
+		return false
+	_climb_wall_near = true
+	if not Input.is_action_pressed("jump"):
+		return false
+	_climb_normal = hit["normal"]
+	velocity = Vector3.ZERO
+	_set_climbing(true)
+	return true
+
+
+## Sets the velocity on the wall. False means the grip is gone or released.
+func _update_wall_velocity(direction: Vector3, can_move: bool, speed: float) -> bool:
+	var into := -_flat(_climb_normal)
+	var chest_or_feet := {}
+	var gap := INF
+	for height in CLIMB_PROBES:
+		var hit := _climb_probe(into, height, CLIMB_REACH)
+		if hit.is_empty():
+			continue
+		if chest_or_feet.is_empty():
+			chest_or_feet = hit
+		gap = minf(gap, _flat_distance_to(hit["position"]) - CLIMB_BODY_RADIUS)
+	var wall := chest_or_feet
+	if wall.is_empty():
+		wall = _climb_probe(into, CLIMB_TOE_PROBE, CLIMB_REACH)
+		if wall.is_empty():
+			return false
+		gap = _flat_distance_to(wall["position"]) - CLIMB_BODY_RADIUS
+	_climb_normal = wall["normal"]
+	into = -_flat(_climb_normal)
+
+	velocity = Vector3.ZERO
+	if not can_move:
+		return true
+	var towards := direction.dot(into)
+	if towards < -0.5 and Input.is_action_just_pressed("jump"):
+		velocity = -into * 2.0
+		return false
+	var vertical := 0.0
+	if towards > 0.5 or Input.is_action_pressed("jump"):
+		vertical += 1.0
+	if towards < -0.5 or Input.is_key_pressed(KEY_SHIFT):
+		vertical -= 1.0
+	var side := Vector3.UP.cross(_climb_normal).normalized()
+	var lateral := direction.dot(side)
+	if absf(lateral) < 0.5 or not _climb_wall_continues(into, side * signf(lateral)):
+		lateral = 0.0
+	if vertical > 0.0 and chest_or_feet.is_empty():
+		# Nothing in front of the body any more: this is the top edge.
+		if _plan_mantle(into):
+			return true
+		vertical = 0.0
+	var up := (Vector3.UP - _climb_normal * _climb_normal.y).normalized()
+	velocity = (up * vertical + side * lateral).limit_length(1.0) * speed
+	if not velocity.is_zero_approx() and gap > 0.02:
+		velocity += into * minf(gap * 10.0, 2.0)
+	return true
+
+
+## Stops sideways movement at the outer corner of a wall.
+func _climb_wall_continues(into: Vector3, side: Vector3) -> bool:
+	for height in [CLIMB_PROBES[0], CLIMB_PROBES[1], CLIMB_TOE_PROBE]:
+		if not _climb_probe(into, height, CLIMB_REACH, side * 0.3).is_empty():
+			return true
+	return false
+
+
+## Finds standing room behind the top edge and plans the way onto it.
+func _plan_mantle(into: Vector3) -> bool:
+	var ahead := global_position + into * (CLIMB_BODY_RADIUS + 0.4)
+	var floor_hit := _climb_ray(ahead + Vector3.UP, ahead + Vector3.DOWN * 0.6)
+	if floor_hit.is_empty() or (floor_hit["normal"] as Vector3).y < CLIMB_MAX_NORMAL_Y:
+		return false
+	var top: Vector3 = floor_hit["position"] + Vector3.UP * 0.03
+	var above := Vector3(global_position.x, maxf(top.y, global_position.y), global_position.z)
+	if test_move(global_transform, above - global_position) \
+			or test_move(Transform3D(global_basis, above), top - above):
+		return false
+	_climb_path = [above, top]
+	_climb_path_ends_on_top = true
+	_climb_stuck_time = 0.0
+	return true
+
+
+## Shift while walking off a tall edge turns around and holds the wall below.
+func _try_climb_over_edge(heading: Vector3) -> bool:
+	var ahead := global_position + heading * 0.5
+	if not _climb_ray(
+		ahead + Vector3.UP * 0.3, ahead + Vector3.DOWN * CLIMB_MIN_WALL_HEIGHT
+	).is_empty():
+		return false
+	var below := global_position + heading * 1.0 + Vector3.DOWN * 0.5
+	var hit := _climb_ray(below, below - heading * 1.8)
+	if not _is_climbable(hit) or heading.dot(_flat_normal(hit)) < 0.5:
+		return false
+	var normal := _flat_normal(hit)
+	var out: Vector3 = hit["position"] + normal * (CLIMB_BODY_RADIUS + 0.03)
+	out.y = global_position.y + 0.03
+	if test_move(Transform3D(global_basis, global_position + Vector3.UP * 0.03),
+			out - global_position - Vector3.UP * 0.03):
+		return false
+	_climb_normal = hit["normal"]
+	_climb_path = [out, out + Vector3.DOWN * 0.5]
+	_climb_path_ends_on_top = false
+	velocity = Vector3.ZERO
+	_set_climbing(true)
+	return true
+
+
+func _climb_path_velocity(speed: float, delta: float) -> Vector3:
+	var offset := _climb_path[0] - global_position
+	return offset.normalized() * minf(speed, offset.length() / delta)
+
+
+func _advance_climb_path(can_move: bool, moved: float, delta: float) -> void:
+	if global_position.distance_to(_climb_path[0]) < 0.04:
+		_climb_path.pop_front()
+		_climb_stuck_time = 0.0
+		if _climb_path.is_empty():
+			velocity = Vector3.ZERO
+			if _climb_path_ends_on_top:
+				_set_climbing(false)
+		return
+	if not can_move or moved > 0.001:
+		_climb_stuck_time = 0.0
+		return
+	# Something blocks the way: go back to hanging on the wall.
+	_climb_stuck_time += delta
+	if _climb_stuck_time >= CLIMB_STUCK_SECONDS:
+		_climb_stuck_time = 0.0
+		_climb_path.clear()
+
+
+func _climb_probe(
+	into: Vector3, height: float, reach: float, offset: Vector3 = Vector3.ZERO
+) -> Dictionary:
+	var from := global_position + offset + Vector3.UP * height
+	var hit := _climb_ray(from, from + into * reach)
+	return hit if _is_climbable(hit) else {}
+
+
+func _climb_ray(from: Vector3, to: Vector3) -> Dictionary:
+	var query := PhysicsRayQueryParameters3D.create(from, to, CLIMB_MASK, [get_rid()])
+	return get_world_3d().direct_space_state.intersect_ray(query)
+
+
+func _is_climbable(hit: Dictionary) -> bool:
+	return not hit.is_empty() and hit["collider"] is StaticBody3D \
+		and absf((hit["normal"] as Vector3).y) < CLIMB_MAX_NORMAL_Y
+
+
+func _flat_normal(hit: Dictionary) -> Vector3:
+	return _flat(hit["normal"])
+
+
+func _flat(vector: Vector3) -> Vector3:
+	return Vector3(vector.x, 0.0, vector.z).normalized()
