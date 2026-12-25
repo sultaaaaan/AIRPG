@@ -53,10 +53,14 @@ var _escaped: Dictionary = {}
 ## Instance id -> time until which an escaped creature stays calm.
 var _calm_until: Dictionary = {}
 var _losses: Dictionary = {}
+## Arrows in the air: their damage lands on arrival, or when the turn ends.
+var shots: ShotResolver = ShotResolver.new()
 
 
 func _ready() -> void:
 	add_to_group("combat_manager")
+	shots.name = "Shots"
+	add_child(shots)
 
 
 func _process(delta: float) -> void:
@@ -161,6 +165,7 @@ func end_turn(creature: Creature = null) -> void:
 	var current := current_creature()
 	if creature != null and current != null and creature != current:
 		return
+	shots.flush()
 	if current != null:
 		current.end_combat_turn()
 		_try_escape(current)
@@ -195,9 +200,10 @@ func nearest_enemy_distance(creature: Creature, from: Vector3) -> float:
 
 
 ## Only a creature that moved away counts as running: an archer standing far
-## back or a fighter still closing in stays in the fight.
+## back, shooting on the retreat, or a fighter still closing in stays in the fight.
 func can_escape(creature: Creature) -> bool:
-	if creature == null or not creature.is_alive or creature.is_incapacitated():
+	if creature == null or not creature.is_alive or creature.is_incapacitated() \
+			or creature.attacked_this_turn:
 		return false
 	var distance := nearest_enemy_distance(creature, creature.global_position)
 	if distance == INF or distance <= ESCAPE_RADIUS:
@@ -468,9 +474,21 @@ func request_attack(attacker_name: String, target_name: String) -> void:
 		return
 
 	if not active:
+		var opener := attacker as PlayerCharacter
+		var refusal := opener.opening_attack_problem(target, START_RADIUS) \
+			if opener != null else ""
+		if not refusal.is_empty():
+			attacker.notify_combat(refusal, false)
+			return
 		if not start_combat(attacker, target):
 			attacker.notify_combat("Не удалось начать бой.", false)
-		return
+			return
+		# A declared shot is made at once by an archer who wins the initiative.
+		if opener == null or not opener.is_ranged_mode(opener.attack_mode_for(target)):
+			return
+		if current_creature() != attacker:
+			attacker.notify_combat("Бой начался. Стреляйте в свой ход.", true)
+			return
 
 	var player := attacker as PlayerCharacter
 	if player == null:
@@ -492,12 +510,14 @@ func request_attack(attacker_name: String, target_name: String) -> void:
 	if not attacker.action_available and not free_attack:
 		attacker.notify_combat("Действие уже потрачено.", false)
 		return
-	if not player.can_reach(target):
-		attacker.notify_combat("Цель вне дистанции атаки.", false)
+	var problem := player.attack_problem(target)
+	if not problem.is_empty():
+		attacker.notify_combat(problem, false)
 		return
 
 	attacker.add_combat_enemy(target)
-	player.perform_attack(target)
+	attacker.attacked_this_turn = true
+	player.perform_attack(target, true)
 	if not free_attack:
 		attacker.spend_action()
 	_publish_state()
@@ -541,6 +561,7 @@ func request_area_spell(
 
 	if not actor.combat_cast_area_spell(ability_id, point, slot_level):
 		return
+	attacker.attacked_this_turn = true
 
 	match ability.action_cost:
 		AbilityData.ActionCost.ACTION:
@@ -608,6 +629,8 @@ func request_ability(
 
 	if not actor.combat_use_ability(ability_id, target, slot_level):
 		return
+	if target != null and attacker.is_hostile_to(target):
+		attacker.attacked_this_turn = true
 	# Cunning Action is a bonus-action Dash; haste alone does not add distance.
 	if ability.id == &"cunning_action":
 		attacker.grant_dash()
@@ -717,6 +740,11 @@ func request_end_turn(attacker_name: String) -> void:
 		return
 	if current_creature() != attacker:
 		return
+	if shots.is_busy():
+		var serial := turn_serial
+		await shots.wait_until_settled()
+		if not active or serial != turn_serial:
+			return
 	end_turn(attacker)
 
 

@@ -61,6 +61,8 @@ enum Faction {
 }
 
 const FRIGHTENED_ATTACK_PENALTY: int = 2
+## Body height of a scale-1 creature in world units.
+const BODY_HEIGHT: float = 1.8
 
 @export_group("Identity")
 @export var display_name: String = "Существо"
@@ -160,6 +162,8 @@ var movement_left: float = 0.0
 var turn_start_position: Vector3 = Vector3.ZERO
 ## Extra movement granted this turn by Dash; clients use it to top up their budget.
 var dash_movement: float = 0.0
+## Server-only: attacked someone this turn, so this is not running away.
+var attacked_this_turn: bool = false
 ## The creature gave up and is running from the fight. Synced by CombatManager.
 var fleeing: bool = false
 var selected_action: StringName = &""
@@ -380,6 +384,7 @@ func begin_combat_turn() -> void:
 	in_combat = true
 	is_current_turn = true
 	dash_movement = 0.0
+	attacked_this_turn = false
 	var incapacitated := is_incapacitated()
 	action_available = not incapacitated
 	bonus_available = not incapacitated
@@ -518,6 +523,32 @@ func sight_point() -> Vector3:
 
 func _flat_distance_to(point: Vector3) -> float:
 	return Vector2(global_position.x, global_position.z).distance_to(Vector2(point.x, point.z))
+
+
+## Straight-line distance for shots: height counts, unlike movement distances.
+func shot_distance_to(target: Creature) -> float:
+	return global_position.distance_to(target.global_position)
+
+
+## Melee reach along the ground, plus height: the gap between the head of the
+## lower creature and the feet of the upper one must also be within reach. A
+## hovering flyer or a hero on a crate can be hit, one on a cliff cannot.
+func in_melee_reach(target: Creature, reach: float) -> bool:
+	if _flat_distance_to(target.global_position) > reach + 0.2:
+		return false
+	var lower := self if global_position.y <= target.global_position.y else target
+	var gap := absf(global_position.y - target.global_position.y) \
+		- BODY_HEIGHT * lower.scale.y
+	return gap <= reach
+
+
+## Farthest distance (world units) at which this creature can attack right now.
+func max_attack_range_units() -> float:
+	return 2.2
+
+
+static func units_to_feet(units: float) -> int:
+	return roundi(units * 5.0)
 
 
 ## Where this creature comes back after combat. Override in subclasses.

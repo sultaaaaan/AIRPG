@@ -42,6 +42,7 @@ func _ready() -> void:
 	await _rejoin_rules()
 	await _client_budget()
 	await _bystanders_and_leavers()
+	await _cliff_accidents()
 
 	if _failures == 0:
 		print("Escape smoke OK")
@@ -87,6 +88,12 @@ func _standing_far_is_not_escaping() -> void:
 	await _force_turn(_hero)
 	_combat.end_turn()
 	_expect(_hero.in_combat, true, "an archer standing far away stays in the fight")
+	await _force_turn(_hero)
+	_hero.global_position.x -= 2.0
+	_hero.attacked_this_turn = true
+	_expect(_combat.can_escape(_hero), false, "shooting on the retreat is not leaving")
+	_hero.attacked_this_turn = false
+	_expect(_combat.can_escape(_hero), true, "a plain retreat is")
 	await _clear()
 
 
@@ -208,6 +215,25 @@ func _bystanders_and_leavers() -> void:
 	_expect(_combat.current_creature() != null, true, "the turn passes on")
 	villager.queue_free()
 	await _clear()
+
+
+func _cliff_accidents() -> void:
+	await _place_hero(Vector3(-20.0, 8.0, 30.0))
+	_hero.stable = true
+	await _frames(600)
+	_expect(_hero.global_position.y < 0.5, true, "a downed hero does not hang in the air")
+	_hero.stable = false
+	var peak: Vector3 = _game.get_node("Peak").global_position
+	await _place_hero(peak + Vector3(0.0, 3.1, 0.0))
+	await _frames(60)
+	_hero.server_add_item(&"acid", "Кислота", 1)
+	_hero.request_drop(_hero.inventory.slots[_hero.inventory.find_slot(&"acid")].uid, 1)
+	await _frames(3)
+	var highest := -INF
+	for node in get_tree().get_nodes_in_group("interactables"):
+		if node is ItemPickup:
+			highest = maxf(highest, node.global_position.y)
+	_expect(highest > 10.0, true, "an item dropped on the summit lies on the summit")
 
 
 ## What a remote player's machine does with the server's combat state.

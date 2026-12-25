@@ -161,14 +161,14 @@ func take_combat_turn(_combat: Node) -> void:
 		await _move_away(fright_source)
 		return
 
-	var target := find_combat_target(30.0)
+	var target := find_combat_target(INF)
 	if target == null:
 		return
 	_set_state(State.CHASE)
 	await _move_into_range(target)
 	if not is_alive or not action_available:
 		return
-	if _flat_distance(target.global_position) <= attack_range + 0.2:
+	if in_melee_reach(target, attack_range):
 		_set_state(State.ATTACK)
 		if spend_action():
 			_attack(target)
@@ -181,7 +181,7 @@ func master_attack(target: Creature) -> bool:
 		return false
 	if not action_available:
 		return false
-	if _flat_distance(target.global_position) > attack_range + 0.2:
+	if not in_melee_reach(target, attack_range):
 		return false
 	if not spend_action():
 		return false
@@ -245,6 +245,10 @@ func _move_away(source: Vector3) -> void:
 
 func _find_target() -> Creature:
 	return find_nearest_hostile(aggro_range)
+
+
+func max_attack_range_units() -> float:
+	return attack_range + 0.2
 
 
 func _attack(target: Creature) -> void:

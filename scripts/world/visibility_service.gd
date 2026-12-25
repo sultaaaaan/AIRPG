@@ -114,12 +114,29 @@ func _is_visible(observer: PlayerCharacter, target: Creature) -> bool:
 			and bool(observer.call("reveals_invisible", distance))
 		if not reveals:
 			return false
-	if distance > _view_range_units(observer):
+	if distance > _view_range_units(observer) and not _sees_afar(observer, target, distance):
 		return false
 	# Ring of X-Ray Vision: walls stop mattering inside its 30 ft radius.
 	if observer.has_method("applies_x_ray") and bool(observer.call("applies_x_ray", distance)):
 		return true
 	return _has_line_of_sight(observer, target)
+
+
+## Server-side: may this hero see (and therefore target) the creature?
+func can_see(observer: PlayerCharacter, target: Creature) -> bool:
+	return _is_visible(observer, target)
+
+
+## Fog must not be shorter than the bow: in daylight a hero sees as far as the
+## held weapon reaches. Opponents in the same fight are seen even at night.
+## Line of sight is still required afterwards.
+func _sees_afar(observer: PlayerCharacter, target: Creature, distance: float) -> bool:
+	if observer.in_combat and target.in_combat:
+		return true
+	var cycle := get_tree().get_first_node_in_group("day_night")
+	if cycle != null and cycle.has_method("is_dark") and bool(cycle.is_dark()):
+		return false
+	return observer.has_ranged_attack() and distance <= observer._attack_reach_units()
 
 
 func _view_range_units(observer: PlayerCharacter) -> float:
@@ -200,6 +217,19 @@ static func cover_bonus(attacker_position: Vector3, target: Creature) -> int:
 	if blocked == 1:
 		return 2
 	return 0
+
+
+## False when world geometry stands between the shooter and the target's chest.
+static func has_clear_shot(shooter: Creature, target: Creature) -> bool:
+	return not _ray_blocked(
+		shooter.get_world_3d(), shooter.sight_point(), target.sight_point()
+	)
+
+
+## Cover measured from the attacker's eyes, so a swimmer whose feet are below
+## the shore line does not give every target on land cover.
+static func cover_from(attacker: Creature, target: Creature) -> int:
+	return cover_bonus(attacker.sight_point() - Vector3(0.0, 1.0, 0.0), target)
 
 
 static func _ray_blocked(world: World3D, from: Vector3, to: Vector3) -> bool:

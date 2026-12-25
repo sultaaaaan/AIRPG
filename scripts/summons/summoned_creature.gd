@@ -212,7 +212,7 @@ func take_combat_turn(_combat: Node) -> void:
 			else:
 				_apply_gravity(delta))
 		return
-	var target := find_combat_target(30.0) if _combat != null else find_nearest_hostile(30.0)
+	var target := find_combat_target(INF) if _combat != null else find_nearest_hostile(INF)
 	if target == null:
 		await get_tree().process_frame
 		return
@@ -220,7 +220,7 @@ func take_combat_turn(_combat: Node) -> void:
 	await _move_into_range(target)
 	if not is_alive or not action_available:
 		return
-	if _flat_distance(target.global_position) <= attack_range + 0.2:
+	if in_melee_reach(target, attack_range):
 		if spend_action():
 			_attack(target)
 
@@ -250,6 +250,10 @@ func _move_into_range(target: Creature) -> void:
 			break
 		await get_tree().physics_frame
 	_stop_horizontal()
+
+
+func max_attack_range_units() -> float:
+	return attack_range + 0.2
 
 
 func _attack(target: Creature) -> void:
