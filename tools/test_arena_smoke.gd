@@ -182,6 +182,17 @@ func _ready() -> void:
 			true,
 			"challenge prompt names the skill"
 		)
+		var challenge_ray := PhysicsRayQueryParameters3D.create(
+			perception_challenge.global_position + Vector3(0.0, 0.6, 2.0),
+			perception_challenge.global_position + Vector3(0.0, 0.6, -2.0)
+		)
+		var challenge_space := perception_challenge.get_world_3d().direct_space_state
+		await get_tree().physics_frame
+		_expect(
+			challenge_space.intersect_ray(challenge_ray).get("collider") == perception_challenge,
+			true,
+			"unsolved challenge blocks the way"
+		)
 		perception_challenge.dc = 1
 		var challenge_result := {}
 		for seed_value in range(1, 31):
@@ -193,6 +204,13 @@ func _ready() -> void:
 		_expect(bool(challenge_result.get("success", false)), true, "challenge can succeed")
 		_expect(perception_challenge.completed, true, "success completes the challenge")
 		_expect(perception_challenge.is_available(), false, "completed challenge is hidden")
+		await get_tree().physics_frame
+		await get_tree().physics_frame
+		_expect(
+			challenge_space.intersect_ray(challenge_ray).get("collider") == perception_challenge,
+			false,
+			"completed challenge no longer blocks the way"
+		)
 
 	var base_sleight := local.skill_bonus(&"sleight_of_hand")
 	var base_stealth_advantage := local.skill_check_advantage(&"stealth")

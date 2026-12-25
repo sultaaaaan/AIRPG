@@ -18,6 +18,7 @@ const REACH: float = 3.5
 @export var reward_quantity: int = 1
 
 @onready var label: Label3D = $Label
+@onready var collision_shape: CollisionShape3D = $CollisionShape3D
 
 var completed: bool = false
 
@@ -100,6 +101,8 @@ func _set_completed(value: bool) -> void:
 func _set_completed_local(value: bool) -> void:
 	completed = value
 	visible = not value
+	# A solved trap or box is gone from the world, so it must not block the way.
+	collision_shape.set_deferred("disabled", value)
 
 
 # --- helpers ----------------------------------------------------------------
