@@ -126,6 +126,9 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_clock += delta
+	# Creatures set their hit points after this node is ready, without a signal.
+	if _creature != null and is_instance_valid(_creature):
+		_last_hp = _creature.current_hp
 	if _orphan:
 		_dead_time += delta
 		_fade_corpse()

@@ -682,9 +682,9 @@ def blow(r, weight, wet=0.5):
     squelch = sweep(r, 0.3, glide(0.3, (0, about(r, 1100, 0.2)), (0.07, 420), (0.3, 260)), 0.6)
     lumps = np.clip(1 + 45 * band(r.standard_normal(len(squelch)), 25, 90), 0, 3)
     return warm(mix(
-        (weight, 0, noise(r, 0.3, 75, 300) * env(0.3, 0.003, 0.022)),
-        (0.8, 0, noise(r, 0.3, 280, 950) * env(0.3, 0.002, 0.02)),
-        (0.4, 0, smack(r, 0.12, 1100, 3800, 0.008)),
+        (weight, 0, noise(r, 0.3, 75, 300) * env(0.3, 0.003, 0.04)),
+        (0.8, 0, noise(r, 0.3, 280, 950) * env(0.3, 0.002, 0.035)),
+        (0.55, 0, smack(r, 0.12, 1100, 3800, 0.012)),
         (wet, 0.012, squelch * lumps * env(0.3, 0.012, 0.045)),
         (wet * 0.35, 0.02, grains(r, 0.12, 14, 500, 2200, 0.004, 1.5)),
     ), 1.2)

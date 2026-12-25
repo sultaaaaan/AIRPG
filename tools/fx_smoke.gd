@@ -36,6 +36,7 @@ func _ready() -> void:
 		_fail("Game.tscn is missing the hero or the dummy")
 	else:
 		_check_sounds()
+		await _check_blow(hero, dummy)
 		await _check_recipes()
 		await _check_landing(game.combat_manager, hero, dummy)
 	if _failures == 0:
@@ -63,6 +64,25 @@ func _check_sounds() -> void:
 	for index in 10:
 		FxSound.play(self, "hurt", Vector3.ZERO)
 	_expect(get_tree().get_node_count_in_group(FxSound.GROUP), 1, "copies of a sound do not pile up")
+
+
+## The very first wound of a creature must be heard and marked too.
+func _check_blow(hero: PlayerCharacter, dummy: Creature) -> void:
+	if not FxSound.has("hurt"):
+		return
+	for sound in get_tree().get_nodes_in_group(FxSound.GROUP):
+		sound.free()
+	# Out of sight the dummy would be hidden and silent.
+	hero.global_position = dummy.global_position + Vector3(0.0, 0.0, 2.0)
+	await get_tree().create_timer(0.5).timeout
+	dummy.receive_damage(1)
+	var heard := false
+	var until := Time.get_ticks_msec() + 1000
+	while not heard and Time.get_ticks_msec() < until:
+		await get_tree().process_frame
+		for sound in get_tree().get_nodes_in_group(FxSound.GROUP):
+			heard = heard or sound.get_meta(&"sound") == "hurt"
+	_expect(heard, true, "the first blow on a creature is heard")
 
 
 ## Every spell and class ability shows something, and nothing stays behind.
