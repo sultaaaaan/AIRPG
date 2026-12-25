@@ -1,16 +1,7 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/merchant.gd" id="1_merchant"]
-
-[sub_resource type="CapsuleMesh" id="CapsuleMesh_merchant"]
-radius = 0.45
-height = 1.8
-radial_segments = 16
-
-[sub_resource type="StandardMaterial3D" id="Material_merchant"]
-albedo_color = Color(0.35, 0.55, 0.35, 1)
-metallic = 0.1
-roughness = 0.7
+[ext_resource type="Script" path="res://scripts/visuals/creature_visual.gd" id="9_visual"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape_merchant"]
 radius = 0.45
@@ -20,11 +11,6 @@ height = 1.8
 collision_layer = 1
 collision_mask = 1
 script = ExtResource("1_merchant")
-
-[node name="Mesh" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
-mesh = SubResource("CapsuleMesh_merchant")
-material_override = SubResource("Material_merchant")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
@@ -39,3 +25,6 @@ text = "ТОРГОВЕЦ"
 font_size = 36
 outline_modulate = Color(0, 0, 0, 0.85)
 pixel_size = 0.004
+
+[node name="Visual" type="Node3D" parent="."]
+script = ExtResource("9_visual")

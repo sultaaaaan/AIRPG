@@ -257,6 +257,7 @@ func max_attack_range_units() -> float:
 
 
 func _attack(target: Creature) -> void:
+	show_action(&"attack", target.global_position)
 	if is_invisible() and invisible_break_on_attack:
 		break_invisibility()
 

@@ -17,6 +17,9 @@ signal health_changed(current: int, maximum: int)
 signal died(creature: Creature)
 signal revived(creature: Creature)
 signal status_changed
+## Visual only: an attack, shot or spell begins. `aim` is the target point, or
+## Vector3.INF when there is none. See CreatureVisual.play_action().
+signal acted(action_id: StringName, aim: Vector3)
 
 enum Kind {
 	HUMANOID,
@@ -730,6 +733,22 @@ func _alive_sync(alive: bool) -> void:
 		current_hp = 1
 	_on_alive_changed(alive)
 	_on_vitals_changed()
+
+
+# --- visuals ----------------------------------------------------------------
+
+## Server -> everyone: play the animation of an action. Creatures owned by the
+## server only; PlayerCharacter reports through its own play_* calls.
+func show_action(action_id: StringName, aim: Vector3) -> void:
+	if multiplayer.has_multiplayer_peer() and not multiplayer.get_peers().is_empty():
+		_show_action.rpc(action_id, aim)
+	else:
+		_show_action(action_id, aim)
+
+
+@rpc("authority", "call_local", "unreliable")
+func _show_action(action_id: StringName, aim: Vector3) -> void:
+	acted.emit(action_id, aim)
 
 
 # --- statuses ---------------------------------------------------------------

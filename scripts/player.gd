@@ -840,8 +840,7 @@ func combat_cast_area_spell(
 		],
 		true
 	)
-	if multiplayer.has_multiplayer_peer() and not multiplayer.get_peers().is_empty():
-		play_ability.rpc(ability.id)
+	play_ability.rpc(ability.id)
 	_broadcast_ability_state()
 	return true
 
@@ -1120,8 +1119,7 @@ func cast_stored_spell(ring_uid: int, index: int, target: Creature = null) -> bo
 	_apply_ability_result(ability, {"slot_level": level}, target)
 	if ability.spell_concentration and ability.spell_duration_sec > 0.0:
 		abilities.begin_concentration(ability.id, ability.spell_duration_sec)
-	if multiplayer.has_multiplayer_peer() and not multiplayer.get_peers().is_empty():
-		play_ability.rpc(ability.id)
+	play_ability.rpc(ability.id)
 	_broadcast_ability_state()
 	_notify_attacker("Из кольца сотворено «%s» (%d ур.)." % [
 		spell.display_name, level,
@@ -1617,8 +1615,7 @@ func combat_use_ability(
 			true
 		)
 
-	if multiplayer.has_multiplayer_peer() and not multiplayer.get_peers().is_empty():
-		play_ability.rpc(ability.id)
+	play_ability.rpc(ability.id)
 	_broadcast_ability_state()
 	return true
 
@@ -2504,13 +2501,7 @@ func play_ability(ability_id: StringName) -> void:
 	var ability := abilities.find(ability_id)
 	if ability == null:
 		return
-	var tween := create_tween()
-	tween.set_parallel(true)
-	tween.tween_property(body, "scale", Vector3(1.12, 1.12, 1.12), 0.10)
-	tween.tween_property(body, "scale", Vector3.ONE, 0.22).set_delay(0.10)
-	if ability.effect_kind == AbilityData.EffectKind.SELF_BUFF:
-		tween.tween_property(visor, "scale", Vector3(1.5, 1.5, 1.5), 0.10)
-		tween.tween_property(visor, "scale", Vector3.ONE, 0.22).set_delay(0.10)
+	acted.emit(&"cast", Vector3.INF)
 
 
 func _on_ability_state_changed() -> void:
@@ -3367,7 +3358,8 @@ func perform_attack(target: Creature, deferred: bool = false) -> void:
 	# Action Surge: the next attack is free within the action economy.
 	var free_attack := abilities.has_extra_attack() and beast == null
 	_last_attack_ms = Time.get_ticks_msec()
-	play_swing.rpc()
+	if not attack_ranged:
+		play_swing.rpc(target.global_position)
 
 	if free_attack:
 		abilities.consume_extra_attack()
@@ -3595,6 +3587,7 @@ func play_shot(
 	if Vector2(toward.x, toward.z).length_squared() > 0.0001:
 		rotation.y = atan2(-toward.x, -toward.z)
 		_remote_yaw = rotation.y
+	acted.emit(&"shoot" if kind == &"arrow" or kind == &"bolt" else &"throw", aim)
 	var scene := get_tree().current_scene
 	if scene == null:
 		return
@@ -4036,12 +4029,10 @@ func combat_result(text: String, hit: bool) -> void:
 
 
 @rpc("any_peer", "call_local", "unreliable")
-func play_swing() -> void:
+func play_swing(aim: Vector3) -> void:
 	if not _rpc_from_server() or not is_alive:
 		return
-	var tween := create_tween()
-	tween.tween_property(body, "rotation:x", -0.5, 0.08)
-	tween.tween_property(body, "rotation:x", 0.0, 0.16)
+	acted.emit(&"swing", aim)
 
 
 ## Simple tracer for ranged spells. Weapons use play_shot().
@@ -4049,6 +4040,7 @@ func play_swing() -> void:
 func play_projectile(from: Vector3, to: Vector3, damage_type: StringName) -> void:
 	if not _rpc_from_server():
 		return
+	acted.emit(&"cast", to)
 	var scene := get_tree().current_scene
 	if scene == null:
 		return

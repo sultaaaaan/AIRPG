@@ -1,14 +1,7 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/skill_challenge.gd" id="1_challenge"]
-
-[sub_resource type="BoxMesh" id="BoxMesh_challenge"]
-size = Vector3(0.8, 1.2, 0.8)
-
-[sub_resource type="StandardMaterial3D" id="Material_challenge"]
-albedo_color = Color(0.22, 0.38, 0.52, 1)
-metallic = 0.15
-roughness = 0.55
+[ext_resource type="Script" path="res://scripts/visuals/prop_visual.gd" id="9_prop"]
 
 [sub_resource type="BoxShape3D" id="BoxShape_challenge"]
 size = Vector3(0.8, 1.2, 0.8)
@@ -18,10 +11,9 @@ collision_layer = 1
 collision_mask = 1
 script = ExtResource("1_challenge")
 
-[node name="Mesh" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
-mesh = SubResource("BoxMesh_challenge")
-material_override = SubResource("Material_challenge")
+[node name="Mesh" type="Node3D" parent="."]
+script = ExtResource("9_prop")
+model_file = "res://assets/models/world/challenge.glb"
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)

@@ -68,6 +68,6 @@ func _apply() -> void:
 	if _world_environment == null or _world_environment.environment == null:
 		return
 	var environment := _world_environment.environment
-	environment.ambient_light_energy = lerpf(0.04, 0.7, light)
+	environment.ambient_light_energy = lerpf(0.08, 1.3, light)
 	environment.ambient_light_color = NIGHT_AMBIENT.lerp(DAY_AMBIENT, light)
 	environment.background_color = NIGHT_BACKGROUND.lerp(DAY_BACKGROUND, light)

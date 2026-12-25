@@ -250,6 +250,7 @@ func _cast_monster_spell(spell: SpellDefinition, target: Creature) -> void:
 		)
 		return
 	var damage_type := spell.damage_type
+	show_action(&"cast", target.global_position)
 	_play_projectile(
 		global_position + Vector3(0.0, 1.1, 0.0),
 		target.global_position + Vector3(0.0, 1.0, 0.0),
@@ -421,6 +422,7 @@ func _attack_with(action: MonsterAction, target: Creature) -> void:
 		if left <= 0:
 			return
 		_ammo[action.id] = left - 1
+	show_action(action.id, target.global_position)
 
 	var natural := _rng.randi_range(1, 20)
 	var advantage := target.is_restrained() or _has_pack_advantage(target)

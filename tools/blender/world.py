@@ -205,5 +205,5 @@ def dummy(b):
 DUMMY_PAL = pal(skin='#c9a24e', skin2='#e0be6e', wood='#6d4727', leather='#7d5a34', leather2='#4a3220', cloth='#a8322c', white='#efe6d0', dark='#231811')
 
 # name -> (builder, palette, ambient occlusion distance, sharp edge angle)
-WORLD = dict(mountain=(mountain, ROCK_PAL, 1.6, 25), peak=(peak, ROCK_PAL, 1.2, 25), crate=(crate, CRATE_PAL, .25, 42), chest=(chest, CHEST_PAL, .2, 42), pickup=(pickup, PICKUP_PAL, .12, 42),
+WORLD = dict(mountain=(mountain, ROCK_PAL, 1.6, 25), peak=(peak, ROCK_PAL, 1.2, 25), crate=(crate, CRATE_PAL, .07, 42), chest=(chest, CHEST_PAL, .2, 42), pickup=(pickup, PICKUP_PAL, .12, 42),
              challenge=(challenge, CHALLENGE_PAL, .3, 42), dummy=(dummy, DUMMY_PAL, .3, 42))
