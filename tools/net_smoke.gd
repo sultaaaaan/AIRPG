@@ -15,6 +15,8 @@ var _client_id: int = 0
 var _is_client := false
 var _report: Dictionary = {}
 var _messages: Array[String] = []
+## Client: "node name:action" of every animation it was told to play.
+var _acted: Array[String] = []
 
 
 func _ready() -> void:
@@ -69,6 +71,7 @@ func _run_host() -> void:
 	await _check_statuses(hero)
 	await _check_dying(hero)
 	await _check_messages(game)
+	await _check_animations(game, hero)
 	await _check_session(game)
 
 
@@ -120,6 +123,27 @@ func _check_messages(game: Node) -> void:
 	_expect(state.get("messages"), ["Хост: Привет"], "the client receives the sending once")
 
 
+## Attacks are resolved on the server; every peer has to see them.
+func _check_animations(game: Node, hero: PlayerCharacter) -> void:
+	var own := game.get_node("Players/1") as PlayerCharacter
+	var master := get_tree().get_first_node_in_group("world_master")
+	master.run("spawn goblin 20 0")
+	var monster := master.find_creature("Master1") as Creature
+	if monster == null:
+		_fail("the goblin did not spawn")
+		return
+	await _settle()
+	own.play_swing.rpc(Vector3.ZERO)
+	hero.play_swing.rpc(Vector3.ZERO)
+	monster.show_action(&"scimitar", Vector3.ZERO)
+	var state := await _ask()
+	var acted: Array = state.get("acted", [])
+	_expect("1:swing" in acted, true, "the client sees the host's hero swing")
+	_expect("%d:swing" % _client_id in acted, true, "the client sees its own hero swing")
+	_expect("%s:scimitar" % monster.name in acted, true, "the client sees a monster attack")
+	monster.queue_free()
+
+
 ## Loading on the host has to rebuild the ground items on the client too.
 func _check_session(game: Node) -> void:
 	game.save_session("net")
@@ -152,6 +176,7 @@ func _ask_state() -> void:
 		"poisoned": hero.is_poisoned(),
 		"temp_hp": hero.temp_hp,
 		"messages": _messages,
+		"acted": _acted,
 		"drops": game.get_node("DroppedItems").get_child_count(),
 		"armor": (game.get_node("PickupArmor") as ItemPickup).visible,
 	})
@@ -172,6 +197,12 @@ func _process(_delta: float) -> void:
 		as PlayerCharacter
 	if hero != null and not hero.sending_message_received.is_connected(_on_sending):
 		hero.sending_message_received.connect(_on_sending)
+	for node in get_tree().get_nodes_in_group("creatures"):
+		var creature := node as Creature
+		if creature != null and not creature.has_meta("watched"):
+			creature.set_meta("watched", true)
+			creature.acted.connect(func(action: StringName, _aim: Vector3) -> void:
+				_acted.append("%s:%s" % [creature.name, action]))
 
 
 func _on_sending(sender: String, text: String) -> void:
@@ -252,5 +283,5 @@ func _finish() -> void:
 	if _client_pid > 0 and OS.is_process_running(_client_pid):
 		OS.kill(_client_pid)
 	if _failures == 0:
-		print("Net smoke OK — statuses, dying, respawn and messages reach the client")
+		print("Net smoke OK — statuses, dying, respawn, messages and attacks reach the client")
 	get_tree().quit(0 if _failures == 0 else 1)
