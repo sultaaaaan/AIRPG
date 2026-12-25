@@ -140,11 +140,11 @@ func request_open() -> void:
 		_request_open.rpc_id(1)
 
 
-func request_take(uid: int, quantity: int = 1) -> void:
+func request_take(uid: int, quantity: int = 1, equip := false) -> void:
 	if not multiplayer.has_multiplayer_peer() or multiplayer.is_server():
-		_request_take(uid, quantity)
+		_request_take(uid, quantity, equip)
 	else:
-		_request_take.rpc_id(1, uid, quantity)
+		_request_take.rpc_id(1, uid, quantity, equip)
 
 
 func request_put(uid: int, quantity: int = 1) -> void:
@@ -165,7 +165,7 @@ func _request_open() -> void:
 
 
 @rpc("any_peer", "reliable")
-func _request_take(uid: int, quantity: int) -> void:
+func _request_take(uid: int, quantity: int, equip := false) -> void:
 	if not multiplayer.is_server():
 		return
 	var player := _requesting_player()
@@ -176,7 +176,7 @@ func _request_take(uid: int, quantity: int) -> void:
 	if taken == null:
 		return
 
-	var leftover := player.server_add_instance(taken)
+	var leftover := player.server_add_instance(taken, equip)
 	if leftover > 0:
 		inventory.add_instance(taken)
 	_broadcast()

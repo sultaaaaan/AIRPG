@@ -111,7 +111,8 @@ func can_equip(
 	instance: ItemInstance,
 	slot: int,
 	inventory: Inventory,
-	context: Dictionary
+	context: Dictionary,
+	replace_conflicts := false
 ) -> Dictionary:
 	if instance == null or inventory == null or inventory.find_uid(instance.uid) == null:
 		return _result(false, &"not_owned")
@@ -132,14 +133,17 @@ func can_equip(
 	var two_handed := &"two_handed" in _weapon_properties(definition)
 	if two_handed and slot == ItemTypes.Slot.OFF_HAND:
 		return _result(false, &"two_handed")
-	if slot == ItemTypes.Slot.MAIN_HAND and two_handed \
-			and equipped_uid(ItemTypes.Slot.OFF_HAND) != 0:
-		return _result(false, &"two_handed")
-	if slot == ItemTypes.Slot.OFF_HAND:
+	var conflict := ItemTypes.Slot.NONE
+	if slot == ItemTypes.Slot.MAIN_HAND and two_handed and equipped_uid(ItemTypes.Slot.OFF_HAND) != 0:
+		conflict = ItemTypes.Slot.OFF_HAND
+	elif slot == ItemTypes.Slot.OFF_HAND:
 		var main_definition := equipped_def(ItemTypes.Slot.MAIN_HAND, inventory)
-		if main_definition != null and &"two_handed" in _weapon_properties(main_definition):
+		if &"two_handed" in _weapon_properties(main_definition):
+			conflict = ItemTypes.Slot.MAIN_HAND
+	if conflict != ItemTypes.Slot.NONE:
+		if not replace_conflicts:
 			return _result(false, &"two_handed")
-
+		return {"ok": true, "reason": &"", "remove_slot": conflict}
 	return _result(true, &"")
 
 
@@ -147,11 +151,15 @@ func equip(
 	instance: ItemInstance,
 	slot: int,
 	inventory: Inventory,
-	context: Dictionary
+	context: Dictionary,
+	replace_conflicts := false
 ) -> Dictionary:
-	var result := can_equip(instance, slot, inventory, context)
+	var result := can_equip(instance, slot, inventory, context, replace_conflicts)
 	if not bool(result["ok"]):
 		return result
+	# Commit a requested hand swap only after all requirements pass.
+	if result.has("remove_slot"):
+		slots.erase(result.remove_slot)
 	slots[slot] = instance.uid
 	changed.emit()
 	return result

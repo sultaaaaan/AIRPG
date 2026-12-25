@@ -7,6 +7,7 @@ extends Control
 @onready var queue_label: Label = $TurnPanel/Margin/VBox/Queue
 @onready var selected_label: Label = $TurnPanel/Margin/VBox/Selected
 
+var _portrait := TextureRect.new()
 var _vitals := PanelContainer.new()
 var _life := ProgressBar.new()
 var _value := Label.new()
@@ -35,6 +36,8 @@ func bind_player(player: PlayerCharacter) -> void:
 		if _player.abilities_changed.is_connected(_on_player_changed):
 			_player.abilities_changed.disconnect(_on_player_changed)
 	_player = player
+	if is_instance_valid(player):
+		_portrait.texture = preload("res://scripts/ui/gothic_art.gd").portrait(str(player.character.get("class", "")))
 	if _player != null:
 		_player.abilities_changed.connect(_on_player_changed)
 	_refresh()
@@ -157,14 +160,21 @@ func _build_vitals() -> void:
 	add_child(_vitals)
 	_vitals.visible = false
 	_vitals.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_vitals.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	_vitals.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	_vitals.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_vitals.offset_left = 16
-	_vitals.offset_right = 256
+	_vitals.offset_left = -602
+	_vitals.offset_right = -420
+	_vitals.offset_top = -153
 	_vitals.offset_bottom = -12
 	var stack := VBoxContainer.new()
 	stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_vitals.add_child(stack)
+	stack.alignment = BoxContainer.ALIGNMENT_CENTER
+	_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_portrait.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stack.add_child(_portrait)
 	stack.add_child(_effects)
 	_effects.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_effects.add_theme_font_size_override("font_size", 13)
@@ -174,7 +184,7 @@ func _build_vitals() -> void:
 	_life.show_percentage = false
 	for key in ["background", "fill"]:
 		var style := StyleBoxFlat.new()
-		style.bg_color = Color("250d13") if key == "background" else Color("971e28")
+		style.bg_color = Color("250d13") if key == "background" else Color("8e3437")
 		style.border_color = Color("bd8955")
 		style.set_border_width_all(1)
 		style.set_corner_radius_all(5)

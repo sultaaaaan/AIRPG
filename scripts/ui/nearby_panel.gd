@@ -1,13 +1,9 @@
 class_name NearbyPanel
 extends PanelContainer
-## Compact left-side list of ground items in range.
-##
-## Appears automatically while the player is near pickups; each row has a
-## "Взять" button that sends the same server request as the full inventory
-## screen. Hidden while the full inventory/chest screen is open.
+const Art := preload("res://scripts/ui/gothic_art.gd")
 
 @onready var title: Label = $Content/Title
-@onready var list: VBoxContainer = $Content/List
+@onready var list: GridContainer = $Content/List
 
 var _ids: Array = []
 
@@ -38,26 +34,12 @@ func _rebuild(pickups: Array) -> void:
 	for pickup in pickups:
 		if not is_instance_valid(pickup) or not pickup.is_available():
 			continue
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 6)
-
-		var name_label := Label.new()
-		name_label.text = str(pickup.display_name)
-		name_label.clip_text = true
-		name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		name_label.add_theme_font_size_override("font_size", 12)
-		if int(pickup.quantity) > 1:
-			name_label.text += " ×%d" % int(pickup.quantity)
-		row.add_child(name_label)
-
-		var button := Button.new()
-		button.text = "Взять"
-		button.custom_minimum_size = Vector2(70, 0)
-		button.add_theme_font_size_override("font_size", 12)
+		var button := Art.ItemButton.new()
+		button.custom_minimum_size = Vector2(40, 40)
+		Art.decorate_item(button, pickup.item_id, pickup.instance, pickup.quantity, 32)
+		button.tooltip_text += "\nНажмите, чтобы взять"
 		button.pressed.connect(_on_take_pressed.bind(pickup))
-		row.add_child(button)
-
-		list.add_child(row)
+		list.add_child(button)
 		shown += 1
 
 	if shown == 0:

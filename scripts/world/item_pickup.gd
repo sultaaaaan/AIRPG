@@ -51,15 +51,15 @@ func prompt_text() -> String:
 	return "E — подобрать «%s»" % display_name
 
 
-func request() -> void:
+func request(equip := false) -> void:
 	if not multiplayer.has_multiplayer_peer() or multiplayer.is_server():
-		_request_pickup()
+		_request_pickup(equip)
 	else:
-		_request_pickup.rpc_id(1)
+		_request_pickup.rpc_id(1, equip)
 
 
 @rpc("any_peer", "reliable")
-func _request_pickup() -> void:
+func _request_pickup(equip := false) -> void:
 	if not multiplayer.is_server() or taken:
 		return
 	var player := _requesting_player()
@@ -76,7 +76,7 @@ func _request_pickup() -> void:
 			instance = ItemInstance.from_legacy(item_id, display_name, quantity)
 
 	var original := instance.quantity
-	var leftover := player.server_add_instance(instance)
+	var leftover := player.server_add_instance(instance, equip)
 	if leftover <= 0:
 		_set_taken.rpc(true)
 	elif leftover < original:

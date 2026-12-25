@@ -49,10 +49,10 @@
 
 | Экран | Файлы |
 |---|---|
-| Оформление и лобби | `dusk.gd` рисует фон. `gothic_art.gd` выбирает портреты, иконки и цвета редкости. Общая тема — `assets/dusk.tres`. Кнопки лобби — `scripts/main_menu.gd`. |
+| Оформление и лобби | `dusk.gd` рисует фон. `gothic_art.gd` выбирает портреты, иконки и цвета редкости, формирует подсказки предметов. Общая тема — `assets/dusk.tres`. Кнопки лобби — `scripts/main_menu.gd`. |
 | Герой | `character_creation.gd`, `level_up_panel.gd` |
-| Инвентарь, торговля и добыча | `inventory_panel.gd`, `nearby_panel.gd` |
-| Бой | `combat_hud.gd` — хиты, эффекты и очередь. `ability_bar.gd` — действия. `combat_log_panel.gd` — журнал. `ranged_aim.gd` — прицел. |
+| Инвентарь, торговля и добыча | `inventory_panel.gd` — вкладки «Инвентарь» и «Персонаж», меню ПКМ, быстрые действия и перетаскивание. Отдельное окно справа для добычи, сундука или торговца. `nearby_panel.gd` — быстрый подбор при закрытом инвентаре. |
+| Бой | `combat_hud.gd` — портрет, хиты, эффекты и очередь. `ability_bar.gd` — нижняя панель действий с кнопками отмены и завершения хода. `combat_log_panel.gd` — журнал. `ranged_aim.gd` — прицел. |
 | Магия и сообщения | `spell_panel.gd`, `spell_storing_panel.gd`, `sending_stone_panel.gd` |
 | Разговоры, подсказки, режим мастера | `dialogue_panel.gd`, `hint_plate.gd`, `master_panel.gd` |
 
@@ -77,7 +77,9 @@
 
 | Каталог | Содержимое |
 |---|---|
-| `assets/` | Тема интерфейса, атласы `portraits.png` и `relics.png`, иллюстрация экипировки `knight.png`. |
+| `assets/` | Тема интерфейса, атласы `portraits.png` и `relics.png`, резервная иллюстрация `knight.png`. |
+| `assets/actions/` | Иконки нижней панели по идентификатору команды, навыка или заклинания. Заряды и время восстановления рисует `ability_bar.gd`. |
+| `assets/items/` | `assets/items/icons/<id>.png` — иконки предметов по идентификатору каталога. `assets/items/slots/` — значки пустой экипировки и неопознанного предмета. |
 | `assets/materials/` | Материалы и шейдеры существ, исчезновения, огня и объектов. |
 | `assets/models/` | 3D-модели GLB. В `assets/models/creatures/` — персонажи и существа, в `assets/models/weapons/` — оружие и снаряды, в `assets/models/world/` — окружение. |
 | `assets/models/custom/` | Приоритетные замены моделей по имени файла. [Требования к моделям и анимациям](assets/models/custom/README.md). |
@@ -85,6 +87,7 @@
 | `tools/` | Генераторы `generate_*.gd`, проверки данных `validate_*.gd`, сценарии тестов `*_smoke.gd` и их сцены `*Smoke.tscn`. Тесты с автозагрузками запускай как сцены, например `godot --headless --path . res://tools/UiSmoke.tscn`. |
 | `tools/blender/` | Python-скрипты генерации моделей существ, оружия и мира в Blender. Точка входа — `build.py`. |
 | `docs/` | Проектная документация. `docs/art/` — заметки об иконках. `docs/decisions/` — принятые решения по системам. `docs/plans/` — планы и оставшиеся работы. Сверяй планы с текущим кодом. |
+| `.agents/skills/airpg-art-style/` | Навык и утверждённые референсы для портретов, иконок и интерфейса AIRPG. Точка входа — [SKILL.md](.agents/skills/airpg-art-style/SKILL.md), подключение — через `AGENTS.md`. |
 
 ## Сохранения и локальные файлы
 

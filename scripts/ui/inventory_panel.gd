@@ -2,23 +2,16 @@ class_name InventoryPanel
 extends CanvasLayer
 
 const Art := preload("res://scripts/ui/gothic_art.gd")
-## Full inventory screen:
-##   left   — character profile / stats / skills
-##   centre — 12 equipment slots
-##   right  — 5×8 backpack
-##   bottom — nearby ground items or an open chest
-##
 ## All item mutations go through the server; this screen only renders synced
 ## state. Level-up is a local profile action and is sent to the server through
 ## PlayerCharacter.request_character_update().
 
 signal toggled(open: bool)
 
-const BACKPACK_COLUMNS: int = 5
-const SLOT_SIZE := Vector2(72, 54)
+const BACKPACK_COLUMNS: int = 10
+const SLOT_SIZE := Vector2(56, 54)
 const ACCENT := Color(0.937, 0.78, 0.533, 1)
 const MUTED := Color(0.749, 0.706, 0.651, 1)
-const GOOD := Color(0.6, 0.95, 0.7)
 const BAD := Color(0.95, 0.55, 0.5)
 
 var _player: PlayerCharacter = null
@@ -29,17 +22,20 @@ var _nearby: Array = []
 var _nearby_ids: Array = []
 var _selection: Dictionary = {}
 
+var _slots := ButtonGroup.new()
+var _tabs: TabBar
 var _gold_label: Label
 var _character_text: RichTextLabel
 var _level_button: Button
 var _level_hint: Label
 var _equipment_grid: GridContainer
-var _equipped_label: Label
 var _backpack_grid: GridContainer
 var _external_panel: PanelContainer
 var _external_title: Label
 var _external_grid: GridContainer
+var _menu: PopupPanel
 var _details_label: Label
+var _equip_button: Button
 var _primary_button: Button
 var _secondary_button: Button
 var _drop_button: Button
@@ -129,6 +125,7 @@ func set_nearby(pickups: Array) -> void:
 
 
 func open_nearby() -> void:
+	_tabs.current_tab = 0
 	_disconnect_container()
 	if not visible:
 		open()
@@ -137,6 +134,7 @@ func open_nearby() -> void:
 
 
 func open_container(chest: LootChest) -> void:
+	_tabs.current_tab = 0
 	if _container != chest:
 		_disconnect_container()
 		_container = chest
@@ -149,6 +147,7 @@ func open_container(chest: LootChest) -> void:
 
 
 func open_merchant(merchant: Merchant) -> void:
+	_tabs.current_tab = 0
 	if _merchant != merchant:
 		_disconnect_container()
 		_merchant = merchant
@@ -167,6 +166,7 @@ func open() -> void:
 
 
 func close() -> void:
+	_menu.hide()
 	visible = false
 	_disconnect_container()
 	toggled.emit(false)
@@ -193,7 +193,7 @@ func _on_inventory_changed() -> void:
 
 func _on_equipment_error(message: String) -> void:
 	if visible:
-		_details_label.text = "Нельзя: %s" % message
+		_player.combat_message.emit("Нельзя: %s" % message, false)
 
 
 func _on_rest_changed() -> void:
@@ -341,17 +341,18 @@ func _build_ui() -> void:
 
 	var overlay := ColorRect.new()
 	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	overlay.color = Color(0.02, 0.03, 0.05, 0.72)
+	overlay.color = Color(0.02, 0.03, 0.05, 0.18)
 	root.add_child(overlay)
 
-	var center := CenterContainer.new()
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	root.add_child(center)
-
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(1240, 690)
+	root.add_child(panel)
+	panel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	panel.anchor_right = 0.5
+	panel.offset_left = 24
+	panel.offset_right = 320
+	panel.offset_top = 60
+	panel.offset_bottom = -166
 	panel.add_theme_stylebox_override("panel", _panel_style())
-	center.add_child(panel)
 
 	var margin := MarginContainer.new()
 	margin.add_theme_constant_override("margin_left", 14)
@@ -368,11 +369,19 @@ func _build_ui() -> void:
 	var header := HBoxContainer.new()
 	header.add_theme_constant_override("separation", 12)
 	content.add_child(header)
-	var title := Label.new()
-	title.text = "Инвентарь и персонаж"
-	title.add_theme_font_size_override("font_size", 26)
-	title.add_theme_color_override("font_color", Color(0.937, 0.78, 0.533, 1))
-	header.add_child(title)
+	_tabs = TabBar.new()
+	_tabs.clip_tabs = false
+	var active_tab := _panel_style()
+	active_tab.bg_color = Color("392a21")
+	active_tab.border_color = ACCENT
+	_tabs.add_theme_stylebox_override("tab_selected", active_tab)
+	_tabs.add_theme_stylebox_override("tab_unselected", _panel_style())
+	_tabs.add_tab("Инвентарь")
+	_tabs.add_tab("Персонаж")
+	_tabs.add_theme_font_size_override("font_size", 20)
+	_tabs.add_theme_color_override("font_selected_color", ACCENT)
+	_tabs.add_theme_color_override("font_unselected_color", MUTED)
+	header.add_child(_tabs)
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(spacer)
@@ -386,35 +395,44 @@ func _build_ui() -> void:
 	close_button.pressed.connect(close)
 	header.add_child(close_button)
 
-	# Three columns
+	var inventory_page := VBoxContainer.new()
+	inventory_page.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	content.add_child(inventory_page)
 	var columns := HBoxContainer.new()
 	columns.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	columns.add_theme_constant_override("separation", 10)
-	content.add_child(columns)
+	inventory_page.add_child(columns)
 
-	# Left: profile and stats
+	# Character tab
 	var character_panel := PanelContainer.new()
-	character_panel.custom_minimum_size = Vector2(360, 0)
+	character_panel.custom_minimum_size = Vector2(250, 0)
 	character_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	character_panel.add_theme_stylebox_override("panel", _panel_style())
-	columns.add_child(character_panel)
+	character_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	content.add_child(character_panel)
+	character_panel.hide()
+	var profile := HBoxContainer.new()
+	profile.add_theme_constant_override("separation", 24)
+	character_panel.add_child(profile)
 	var character_box := VBoxContainer.new()
 	character_box.add_theme_constant_override("separation", 6)
-	character_panel.add_child(character_box)
-	character_box.add_child(_section_label("ПЕРСОНАЖ"))
-	var character_scroll := ScrollContainer.new()
-	character_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	character_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	character_box.add_child(character_scroll)
+	var profile_scroll := ScrollContainer.new()
+	profile_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	profile.add_child(profile_scroll)
+	profile_scroll.custom_minimum_size.x = 320
+	character_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	profile_scroll.add_child(character_box)
+	character_box.add_child(_section_label("РАЗВИТИЕ"))
 	_character_text = RichTextLabel.new()
 	_character_text.bbcode_enabled = true
-	_character_text.fit_content = true
-	_character_text.scroll_active = false
 	_character_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_character_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_character_text.add_theme_font_size_override("normal_font_size", 12)
 	_character_text.add_theme_font_size_override("bold_font_size", 13)
-	character_scroll.add_child(_character_text)
+	_character_text.fit_content = false
+	_character_text.scroll_active = true
+	profile.add_child(_character_text)
+	profile.move_child(_character_text, 0)
 
 	_level_button = Button.new()
 	_level_button.text = "Повысить уровень"
@@ -465,38 +483,30 @@ func _build_ui() -> void:
 	_craft_box.add_theme_constant_override("separation", 4)
 	character_box.add_child(_craft_box)
 
-	# Centre: equipment slots
+	# Equipment
 	var equipment_panel := PanelContainer.new()
-	equipment_panel.custom_minimum_size = Vector2(366, 0)
+	equipment_panel.custom_minimum_size = Vector2(248, 0)
 	equipment_panel.add_theme_stylebox_override("panel", _panel_style())
 	columns.add_child(equipment_panel)
 	var equipment_box := VBoxContainer.new()
 	equipment_box.add_theme_constant_override("separation", 6)
 	equipment_panel.add_child(equipment_box)
-	equipment_box.add_child(_section_label("СЛОТЫ ПЕРСОНАЖА"))
-	_equipped_label = Label.new()
-	_equipped_label.add_theme_font_size_override("font_size", 11)
-	_equipped_label.add_theme_color_override("font_color", MUTED)
-	_equipped_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	equipment_box.add_child(_equipped_label)
+	equipment_box.add_child(_section_label("ЭКИПИРОВКА"))
 	_equipment_grid = GridContainer.new()
-	_equipment_grid.columns = 2
+	_equipment_grid.columns = 3
 	_equipment_grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_equipment_grid.add_theme_constant_override("h_separation", 118)
+	_equipment_grid.add_theme_constant_override("h_separation", 6)
 	_equipment_grid.add_theme_constant_override("v_separation", 4)
-	var mannequin := TextureRect.new()
-	mannequin.texture = preload("res://assets/knight.png")
-	mannequin.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	mannequin.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	mannequin.custom_minimum_size.y = 284
-	mannequin.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	equipment_box.add_child(mannequin)
-	mannequin.add_child(_equipment_grid)
-	_equipment_grid.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var gear_scroll := ScrollContainer.new()
+	gear_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	gear_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	equipment_box.add_child(gear_scroll)
+	_equipment_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	gear_scroll.add_child(_equipment_grid)
 
 	# Right: backpack
 	var backpack_panel := PanelContainer.new()
-	backpack_panel.custom_minimum_size = Vector2(410, 0)
+	backpack_panel.custom_minimum_size = Vector2(338, 0)
 	backpack_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	backpack_panel.add_theme_stylebox_override("panel", _panel_style())
 	columns.add_child(backpack_panel)
@@ -508,49 +518,58 @@ func _build_ui() -> void:
 	backpack_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	backpack_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	backpack_box.add_child(backpack_scroll)
+	backpack_scroll.set_drag_forwarding(_no_drag, _can_drop_backpack, _drop_backpack)
 	_backpack_grid = GridContainer.new()
 	_backpack_grid.columns = BACKPACK_COLUMNS
 	_backpack_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_backpack_grid.add_theme_constant_override("h_separation", 4)
 	_backpack_grid.add_theme_constant_override("v_separation", 4)
 	backpack_scroll.add_child(_backpack_grid)
+	_backpack_grid.set_drag_forwarding(_no_drag, _can_drop_backpack, _drop_backpack)
 
-	# Bottom: nearby / chest
+	# Separate loot window
 	_external_panel = PanelContainer.new()
 	_external_panel.add_theme_stylebox_override("panel", _panel_style())
-	content.add_child(_external_panel)
+	root.add_child(_external_panel)
+	_external_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_external_panel.anchor_left = panel.anchor_right
+	_external_panel.offset_left = panel.offset_right + 16
+	_external_panel.offset_right = -24
+	_external_panel.offset_top = panel.offset_top
+	_external_panel.offset_bottom = panel.offset_bottom
 	var external_box := VBoxContainer.new()
 	external_box.add_theme_constant_override("separation", 4)
 	_external_panel.add_child(external_box)
 	_external_title = _section_label("ПРЕДМЕТЫ РЯДОМ")
+	_external_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	external_box.add_child(_external_title)
 	var external_scroll := ScrollContainer.new()
-	external_scroll.custom_minimum_size = Vector2(0, 96)
+	external_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	external_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	external_box.add_child(external_scroll)
 	_external_grid = GridContainer.new()
-	_external_grid.columns = 10
+	_external_grid.columns = 4
 	_external_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_external_grid.add_theme_constant_override("h_separation", 4)
 	_external_grid.add_theme_constant_override("v_separation", 4)
 	external_scroll.add_child(_external_grid)
 
-	# Details
-	var details := HBoxContainer.new()
-	details.add_theme_constant_override("separation", 8)
-	content.add_child(details)
-	_details_label = Label.new()
-	_details_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_details_label.add_theme_font_size_override("font_size", 12)
-	_details_label.add_theme_color_override("font_color", MUTED)
+	_menu = PopupPanel.new()
+	_menu.add_theme_stylebox_override("panel", _panel_style())
+	add_child(_menu)
+	var details := VBoxContainer.new()
+	details.add_theme_constant_override("separation", 3)
+	_menu.add_child(details)
+	_details_label = _section_label("")
+	_details_label.custom_minimum_size.x = 150
 	_details_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	details.add_child(_details_label)
+	_equip_button = _action_button("Надеть", _equip_selected)
+	details.add_child(_equip_button)
 	_primary_button = _action_button("Экипировать", _on_primary_pressed)
 	details.add_child(_primary_button)
 	_secondary_button = _action_button("В сундук", _on_secondary_pressed)
 	details.add_child(_secondary_button)
-	_drop_button = _action_button("Выбросить", _on_drop_pressed)
-	details.add_child(_drop_button)
 	_attune_button = _action_button("Настроиться", _on_attune_pressed)
 	details.add_child(_attune_button)
 	_use_button = _action_button("Использовать", _on_use_pressed)
@@ -559,13 +578,22 @@ func _build_ui() -> void:
 	details.add_child(_identify_button)
 	_repair_button = _action_button("Починить", _on_repair_pressed)
 	details.add_child(_repair_button)
+	_drop_button = _action_button("Выбросить", _on_drop_pressed)
+	_drop_button.add_theme_color_override("font_color", Color("ed9884"))
+	details.add_child(_drop_button)
 
 	var hint := Label.new()
-	hint.text = "I или Esc — закрыть · клик — выбрать · перетаскивание — экипировать/переложить"
+	hint.text = "ПКМ — действия · Двойной щелчок — надеть · Ctrl + ЛКМ — перенести между сундуком и рюкзаком"
 	hint.add_theme_font_size_override("font_size", 11)
-	hint.add_theme_color_override("font_color", Color(0.45, 0.55, 0.7))
+	hint.add_theme_color_override("font_color", Color("b7a48d"))
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	content.add_child(hint)
+	inventory_page.add_child(hint)
+	_tabs.tab_changed.connect(func(index: int) -> void:
+		_menu.hide()
+		inventory_page.visible = index == 0
+		character_panel.visible = index == 1
+		_external_panel.visible = index == 0 and _has_external_items()
+	)
 
 	_clear_details()
 
@@ -582,19 +610,21 @@ func _action_button(text: String, callback: Callable) -> Button:
 	var button := Button.new()
 	button.text = text
 	button.visible = false
-	button.custom_minimum_size = Vector2(140, 34)
+	button.add_theme_font_size_override("font_size", 12)
+	button.custom_minimum_size = Vector2(94, 34)
+	button.pressed.connect(_menu.hide)
 	button.pressed.connect(callback)
 	return button
 
 
 func _panel_style() -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.067, 0.054, 0.062, 0.97)
+	style.bg_color = Color("211c1b")
 	style.border_width_left = 1
 	style.border_width_top = 1
 	style.border_width_right = 1
 	style.border_width_bottom = 1
-	style.border_color = Color(0.58, 0.459, 0.302, 1)
+	style.border_color = Color("846443")
 	style.corner_radius_top_left = 3
 	style.corner_radius_top_right = 3
 	style.corner_radius_bottom_right = 3
@@ -609,6 +639,7 @@ func _panel_style() -> StyleBoxFlat:
 # --- rendering --------------------------------------------------------------
 
 func _refresh() -> void:
+	_menu.hide()
 	_selection = {}
 	_clear_grid(_equipment_grid)
 	_clear_grid(_backpack_grid)
@@ -619,7 +650,6 @@ func _refresh() -> void:
 		_character_text.text = "Нет локального игрока."
 		_level_button.visible = false
 		_level_hint.text = ""
-		_equipped_label.text = ""
 		_external_panel.visible = false
 		_add_empty_slots(_backpack_grid, Inventory.MAX_SLOTS)
 		_clear_details()
@@ -638,7 +668,6 @@ func _refresh() -> void:
 	)
 	_character_text.text = _build_character_text()
 	_update_level_button()
-	_equipped_label.text = "Правая рука: %s" % _item_name(_player.weapon_id)
 	_build_equipment_grid()
 	_fill_backpack()
 	_refresh_external()
@@ -737,27 +766,26 @@ func _build_equipment_grid() -> void:
 			ItemCatalog.Slot.RING_1, ItemCatalog.Slot.RING_2,
 			ItemCatalog.Slot.BELT, ItemCatalog.Slot.BOOTS]:
 		var item_id := _player.get_equipped_id(slot)
-		var button := Button.new()
-		button.custom_minimum_size = Vector2(108, 44)
+		var button := Art.ItemButton.new()
+		button.custom_minimum_size = Vector2(62, 54)
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		button.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		button.clip_text = true
-		button.add_theme_font_size_override("font_size", 10)
-		var item_name := _item_name(item_id)
-		button.text = "%s\n%s" % [ItemCatalog.SLOT_NAMES_RU.get(slot, "—"), item_name]
-		button.tooltip_text = "%s\n%s" % [ItemCatalog.SLOT_NAMES_RU.get(slot, "—"), item_name]
-		if item_id != &"" and item_id != &"unarmed":
-			button.add_theme_color_override("font_color", GOOD)
+		var slot_name: String = ItemCatalog.SLOT_NAMES_RU.get(slot, "—")
+		if item_id == &"" or item_id == &"unarmed":
+			button.tooltip_text = slot_name
+			Art.empty_slot(button, slot)
+		else:
 			var worn := _player.inventory.find_uid(_player.get_equipped_uid(slot))
-			if worn == null or worn.identified:
-				button.tooltip_text += "\n" + ItemCatalog.describe(item_id)
-				Art.decorate_item(button, item_id, true)
-		button.pressed.connect(_on_equipment_slot_pressed.bind(slot))
+			Art.decorate_item(button, item_id, worn, 1, 44)
+			button.tooltip_text += "\nСлот: " + slot_name
+		button.gui_input.connect(_item_input.bind(button, _on_equipment_slot_pressed.bind(slot)))
 		button.set_drag_forwarding(
 			_no_drag,
 			_can_drop_equipment.bind(slot),
 			_drop_equipment.bind(slot)
 		)
+		_selectable(button)
 		_equipment_grid.add_child(button)
 
 
@@ -769,9 +797,12 @@ func _fill_backpack() -> void:
 	_add_empty_slots(_backpack_grid, maxi(0, _player.inventory.capacity - _player.inventory.slots.size()))
 
 
+func _has_external_items() -> bool:
+	return _player != null and (_container != null or _merchant != null or not _nearby.is_empty())
+
+
 func _refresh_external() -> void:
-	_external_panel.visible = _container != null or _merchant != null \
-		or not _nearby.is_empty()
+	_external_panel.visible = _tabs.current_tab == 0 and _has_external_items()
 	if not _external_panel.visible:
 		return
 	if _container != null:
@@ -794,84 +825,56 @@ func _refresh_external() -> void:
 			_external_grid.add_child(_make_pickup_slot(pickup))
 
 
-func _show_quantity(button: Button, quantity: int) -> void:
-	button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	if quantity <= 1:
-		return
-	var count := Label.new()
-	count.text = "×%d" % quantity
-	count.add_theme_font_size_override("font_size", 13)
-	count.add_theme_color_override("font_color", Color("fff2c8"))
-	count.add_theme_color_override("font_outline_color", Color.BLACK)
-	count.add_theme_constant_override("outline_size", 4)
-	button.add_child(count)
-	count.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	count.position += Vector2(-4, 2)
+func _selectable(button: Button) -> void:
+	button.toggle_mode = true
+	button.button_group = _slots
+	var selected := StyleBoxFlat.new()
+	selected.bg_color = Color("422e22")
+	selected.border_color = ACCENT
+	selected.set_border_width_all(2)
+	button.add_theme_stylebox_override("pressed", selected)
+	button.add_theme_stylebox_override("hover_pressed", selected)
 
 
 func _make_item_slot(uid: int, item_id: StringName, display_name: String, quantity: int, source: String) -> Button:
-	var button := Button.new()
+	var button := Art.ItemButton.new()
 	button.custom_minimum_size = SLOT_SIZE
 	button.clip_text = true
-	button.add_theme_font_size_override("font_size", 10)
-	var text := display_name
-	_show_quantity(button, quantity)
-	if _player.is_uid_equipped(uid):
-		text = "• " + text
-		button.add_theme_color_override("font_color", GOOD)
-	button.text = text
-	button.tooltip_text = "%s\n%s\nКоличество: %d\nВес: %s · Стоимость: %s" % [
-		display_name,
-		_item_description(uid, item_id),
-		quantity,
-		_item_weight_text(uid, item_id, quantity),
-		_item_value_text(uid, item_id, quantity),
-	]
-	var durability := _durability_text(uid, item_id)
-	if not durability.is_empty():
-		button.tooltip_text += "\n" + durability
 	var owner_inventory := _player.inventory
 	if source == "merchant" and _merchant != null:
 		owner_inventory = _merchant.inventory
 	elif source == "chest" and _container != null:
 		owner_inventory = _container.inventory
 	var instance := owner_inventory.find_uid(uid)
-	if instance == null or instance.identified:
-		Art.decorate_item(button, item_id)
-	else:
-		button.tooltip_text = "%s\nСвойства неизвестны." % display_name
-	button.pressed.connect(_on_item_slot_pressed.bind(source, uid, item_id, display_name, quantity))
+	Art.decorate_item(button, item_id, instance, quantity)
+	if source == "player" and _player.is_uid_equipped(uid):
+		button.tooltip_text += "\nЭкипировано"
+	_selectable(button)
+	var select := _on_item_slot_pressed.bind(source, uid, item_id, display_name, quantity)
+	button.gui_input.connect(_item_input.bind(button, select))
 	button.set_drag_forwarding(
 		_slot_drag_data.bind(button, source, uid, item_id, display_name, quantity, null),
-		_can_drop_backpack,
-		_drop_backpack
+		_can_drop_backpack if source == "player" else Callable(),
+		_drop_backpack if source == "player" else Callable()
 	)
 	return button
 
 
 func _make_pickup_slot(pickup: ItemPickup) -> Button:
-	var button := Button.new()
+	var button := Art.ItemButton.new()
 	button.custom_minimum_size = SLOT_SIZE
 	button.clip_text = true
-	button.add_theme_font_size_override("font_size", 10)
-	button.text = str(pickup.display_name)
-	_show_quantity(button, pickup.quantity)
-	button.tooltip_text = "%s\n%s\nКоличество: %d" % [
-		pickup.display_name, ItemCatalog.describe(pickup.item_id), pickup.quantity,
-	]
-	if pickup.instance == null or pickup.instance.identified:
-		Art.decorate_item(button, pickup.item_id)
-	else:
-		button.tooltip_text = "%s\nСвойства неизвестны." % pickup.display_name
-	button.pressed.connect(_on_pickup_slot_pressed.bind(pickup))
+	Art.decorate_item(button, pickup.item_id, pickup.instance, pickup.quantity)
+	_selectable(button)
+	button.gui_input.connect(_item_input.bind(button, _on_pickup_slot_pressed.bind(pickup)))
 	button.set_drag_forwarding(
 		_slot_drag_data.bind(
 			button, "pickup",
 			pickup.instance.uid if pickup.instance != null else 0,
 			pickup.item_id, pickup.display_name, pickup.quantity, pickup
 		),
-		_can_drop_backpack,
-		_drop_backpack
+		Callable(),
+		Callable()
 	)
 	return button
 
@@ -881,7 +884,7 @@ func _add_empty_slots(grid: GridContainer, count: int) -> void:
 		var button := Button.new()
 		button.custom_minimum_size = SLOT_SIZE
 		button.disabled = true
-		button.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		button.set_drag_forwarding(_no_drag, _can_drop_backpack, _drop_backpack)
 		button.modulate = Color(1, 1, 1, 0.35)
 		grid.add_child(button)
 
@@ -909,6 +912,47 @@ func _cost_label(ability: AbilityData) -> String:
 
 
 # --- selection / actions ----------------------------------------------------
+
+func _item_input(event: InputEvent, button: Button, select: Callable) -> void:
+	if not event is InputEventMouseButton or not event.pressed or _player == null:
+		return
+	var right: bool = event.button_index == MOUSE_BUTTON_RIGHT
+	var left: bool = event.button_index == MOUSE_BUTTON_LEFT
+	if not right and not (left and (event.double_click or event.ctrl_pressed)):
+		return
+	button.accept_event()
+	select.call()
+	if _selection.is_empty():
+		return
+	button.button_pressed = true
+	if right:
+		_menu.reset_size()
+		_menu.popup(Rect2i(Vector2i(button.get_global_mouse_position()), _menu.size))
+	elif event.ctrl_pressed:
+		if _container != null and _player.is_alive:
+			match _selection.source:
+				"player":
+					_on_secondary_pressed()
+				"chest":
+					_on_primary_pressed()
+	elif event.double_click:
+		_equip_selected()
+
+
+func _equip_selected() -> void:
+	if not _player.is_alive or not ItemCatalog.is_equipment(_selection.item_id):
+		return
+	match _selection.source:
+		"player":
+			_player.request_equip(_selection.uid)
+		"chest":
+			if _container != null:
+				_container.request_take(_selection.uid, _selection.quantity, true)
+		"pickup":
+			var pickup: ItemPickup = _selection.pickup
+			if is_instance_valid(pickup):
+				pickup.request(true)
+
 
 func _on_equipment_slot_pressed(slot: int) -> void:
 	var item_id := _player.get_equipped_id(slot) if _player != null else &""
@@ -955,20 +999,13 @@ func _update_details() -> void:
 		_clear_details()
 		return
 	var item_id: StringName = _selection["item_id"]
-	var item_name := str(_selection["display_name"])
 	var quantity := int(_selection["quantity"])
 	var source := str(_selection["source"])
 	var uid := int(_selection.get("uid", 0))
-	_details_label.text = "%s%s\n%s\nВес: %s · Стоимость: %s" % [
-		item_name,
-		" ×%d" % quantity if quantity > 1 else "",
-		_item_description(uid, item_id),
-		_item_weight_text(uid, item_id, quantity),
-		_item_value_text(uid, item_id, quantity),
-	]
-	var durability := _durability_text(uid, item_id)
-	if not durability.is_empty():
-		_details_label.text += "\n" + durability
+	_clear_details()
+	_details_label.text = _selection.display_name
+	_equip_button.visible = source in ["player", "chest", "pickup"] and ItemCatalog.is_equipment(item_id)
+	_equip_button.disabled = not _player.is_alive
 	if _merchant != null:
 		if source == "merchant":
 			var stock_instance := _merchant.inventory.find_uid(uid)
@@ -986,14 +1023,6 @@ func _update_details() -> void:
 				_details_label.text += "\nПродажа: %s" % ItemFormat.money(
 					ItemFormat.sell_price(sale_definition, Merchant.SELL_MULTIPLIER) * quantity
 				)
-	_primary_button.visible = false
-	_secondary_button.visible = false
-	_drop_button.visible = false
-	_attune_button.visible = false
-	_use_button.visible = false
-	_identify_button.visible = false
-	_repair_button.visible = false
-
 	match source:
 		"player":
 			var instance := _player.inventory.find_uid(uid)
@@ -1009,10 +1038,6 @@ func _update_details() -> void:
 					if definition.use.target == ItemTypes.UseTarget.CREATURE \
 							and not _player.in_combat:
 						_use_button.tooltip_text = "Применяется к цели в бою"
-			if ItemCatalog.is_equipment(item_id):
-				_primary_button.visible = true
-				_primary_button.text = "Экипировать"
-				_primary_button.disabled = not _player.is_alive
 			if _container != null:
 				_secondary_button.visible = true
 				_secondary_button.text = "В сундук"
@@ -1061,7 +1086,7 @@ func _update_details() -> void:
 			_primary_button.disabled = not _player.is_alive
 		"chest":
 			_primary_button.visible = true
-			_primary_button.text = "Забрать"
+			_primary_button.text = "В рюкзак"
 			_primary_button.disabled = not _player.is_alive
 		"merchant":
 			_primary_button.visible = true
@@ -1075,12 +1100,14 @@ func _update_details() -> void:
 				_primary_button.disabled = true
 		"pickup":
 			_primary_button.visible = true
-			_primary_button.text = "Подобрать"
+			_primary_button.text = "В рюкзак"
 			_primary_button.disabled = not _player.is_alive
 
 
 func _clear_details() -> void:
-	_details_label.text = "Выберите предмет, чтобы увидеть описание и действия."
+	_equip_button.hide()
+	_primary_button.tooltip_text = ""
+	_secondary_button.tooltip_text = ""
 	_primary_button.visible = false
 	_primary_button.disabled = false
 	_secondary_button.visible = false
@@ -1101,8 +1128,6 @@ func _on_primary_pressed() -> void:
 	if _selection.is_empty():
 		return
 	match str(_selection["source"]):
-		"player":
-			_player.request_equip(int(_selection.get("uid", 0)))
 		"equipment":
 			_player.request_unequip(int(_selection["slot"]))
 		"chest":
@@ -1152,14 +1177,14 @@ func _on_use_pressed() -> void:
 		return
 	if definition.use.target == ItemTypes.UseTarget.CREATURE:
 		if not _player.in_combat:
-			_details_label.text = "Этот предмет применяется к цели в бою."
+			_on_equipment_error("Этот предмет применяется к цели в бою.")
 			return
 		_player.select_action(StringName("item:%d" % uid))
 		_player.combat_message.emit("Выберите цель предмета.", true)
 		close()
 		return
 	if definition.use.target == ItemTypes.UseTarget.POINT:
-		_details_label.text = "Применение по точке пока не поддерживается."
+		_on_equipment_error("Применение по точке пока не поддерживается.")
 		return
 	_player.request_use(uid)
 
@@ -1174,52 +1199,6 @@ func _on_repair_pressed() -> void:
 	if _selection.is_empty() or _player == null:
 		return
 	_player.request_repair(int(_selection.get("uid", 0)))
-
-
-func _durability_text(uid: int, _item_id: StringName) -> String:
-	if uid <= 0 or _player == null:
-		return ""
-	var instance := _player.inventory.find_uid(uid)
-	if instance == null or instance.durability_max() <= 0:
-		return ""
-	var text := "Прочность: %d/%d" % [instance.durability, instance.durability_max()]
-	if instance.condition == ItemTypes.Condition.DAMAGED:
-		text += " (повреждён)"
-	elif instance.condition == ItemTypes.Condition.BROKEN:
-		text += " (сломан)"
-	return text
-
-
-func _item_description(uid: int, item_id: StringName) -> String:
-	if uid > 0 and _player != null:
-		var instance := _player.inventory.find_uid(uid)
-		if instance != null and not instance.identified:
-			return "Свойства неизвестны."
-	return ItemCatalog.describe(item_id)
-
-
-func _item_weight_text(uid: int, item_id: StringName, quantity: int) -> String:
-	if uid > 0 and _player != null:
-		var instance := _player.inventory.find_uid(uid)
-		if instance != null:
-			return ItemFormat.weight(instance.total_weight())
-	var definition := ItemDatabase.find(item_id)
-	if definition == null:
-		return "—"
-	return ItemFormat.weight(definition.weight_lb * quantity)
-
-
-func _item_value_text(uid: int, item_id: StringName, quantity: int) -> String:
-	if uid > 0 and _player != null:
-		var instance := _player.inventory.find_uid(uid)
-		if instance != null:
-			if not instance.identified:
-				return "?"
-			return ItemFormat.money(instance.total_value_cp())
-	var definition := ItemDatabase.find(item_id)
-	if definition == null:
-		return "—"
-	return ItemFormat.money(definition.value_cp * quantity)
 
 
 # --- level up ---------------------------------------------------------------
@@ -1277,11 +1256,10 @@ func _slot_drag_data(
 ) -> Variant:
 	if _player == null or not _player.is_alive:
 		return null
-	var preview := Label.new()
-	preview.text = display_name
-	if quantity > 1:
-		preview.text += " ×%d" % quantity
-	preview.add_theme_color_override("font_color", Color(1, 0.95, 0.7))
+	var preview := TextureRect.new()
+	preview.texture = button.icon
+	preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	preview.size = Vector2(48, 48)
 	if button.get_viewport().gui_is_dragging():
 		button.set_drag_preview(preview)
 	return {

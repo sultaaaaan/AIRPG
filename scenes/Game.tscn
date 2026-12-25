@@ -494,9 +494,9 @@ theme_override_colors/font_color = Color(0.937, 0.78, 0.533, 1)
 theme_override_font_sizes/font_size = 11
 text = "РЯДОМ"
 
-[node name="List" type="VBoxContainer" parent="HUD/NearbyPanel/Content" unique_id=1700000043]
+[node name="List" type="GridContainer" parent="HUD/NearbyPanel/Content" unique_id=1700000043]
 layout_mode = 2
-theme_override_constants/separation = 4
+columns = 5
 
 [node name="TopRightMenu" type="HBoxContainer" parent="HUD" unique_id=1700000092]
 anchors_preset = 1
@@ -597,9 +597,9 @@ anchor_left = 0.5
 anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
-offset_left = -360.0
-offset_top = -82.0
-offset_right = 360.0
+offset_left = -414.0
+offset_top = -153.0
+offset_right = 602.0
 offset_bottom = -12.0
 grow_horizontal = 2
 grow_vertical = 0

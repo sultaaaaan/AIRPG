@@ -92,7 +92,24 @@ func _ready() -> void:
 
 	# New equipment slots accept items and recalculate AC.
 	local.request_equip_slot(_uid_for(local, &"chain_mail"), ItemCatalog.Slot.ARMOR)
-	local.request_equip_slot(_uid_for(local, &"greatsword"), ItemCatalog.Slot.MAIN_HAND)
+	local.server_add_item(&"shield", "Щит", 1)
+	var shield_uid := _uid_for(local, &"shield")
+	var flail_uid := _uid_for(local, &"flail")
+	var greatsword_uid := _uid_for(local, &"greatsword")
+	local.request_equip(flail_uid)
+	local.request_equip(shield_uid)
+	if local.weapon_id != &"flail" or local.off_hand_id != &"shield":
+		_fail("One-handed weapon and shield should coexist")
+	local.request_equip(greatsword_uid)
+	if local.weapon_id != &"greatsword" or local.off_hand_id != &"":
+		_fail("Greatsword should replace both held items")
+	if local.inventory.find_uid(shield_uid) == null or local.inventory.find_uid(flail_uid) == null:
+		_fail("Replaced items must stay in the backpack")
+	local.request_equip(flail_uid)
+	if local.weapon_id != &"flail":
+		_fail("Automatic one-handed equip should replace a greatsword")
+	local.request_equip_slot(greatsword_uid, ItemCatalog.Slot.MAIN_HAND)
+	local.server_remove_uid(shield_uid, 1)
 	if local.armor_id != &"chain_mail":
 		_fail("Armor slot did not accept chain mail")
 	if local.weapon_id != &"greatsword":

@@ -2590,11 +2590,14 @@ func _request_equip_item(uid: int, slot: int) -> void:
 		_send_equipment_error(&"wrong_slot")
 		return
 	if slot == ItemTypes.Slot.NONE:
-		slot = equipment.first_free_slot(allowed)
+		if definition.weapon != null and ItemTypes.Slot.MAIN_HAND in allowed:
+			slot = ItemTypes.Slot.MAIN_HAND
+		else:
+			slot = equipment.first_free_slot(allowed)
 	if slot == ItemTypes.Slot.NONE:
 		slot = allowed[0]
 
-	var result := equipment.equip(instance, slot, inventory, _equipment_context())
+	var result := equipment.equip(instance, slot, inventory, _equipment_context(), true)
 	if not bool(result.get("ok", false)):
 		_send_equipment_error(StringName(str(result.get("reason", &"wrong_slot"))))
 		return
@@ -3121,17 +3124,26 @@ func _inventory_sync(data: Dictionary) -> void:
 
 
 ## Server-only helpers used by pickups and containers.
-func server_add_instance(instance: ItemInstance) -> int:
+func server_add_instance(instance: ItemInstance, equip := false) -> int:
 	if not _is_server_context() or instance == null:
 		return instance.quantity if instance != null else 0
 	if not can_carry_instance(instance):
 		_notify_attacker("Слишком тяжело: «%s»." % instance.display_name(), false)
 		return instance.quantity
 	var original := instance.quantity
+	var equip_uid := instance.uid
+	if equip and instance.stack_limit() > 1:
+		# Inventory fills an existing compatible stack before opening a slot.
+		for stack in inventory.slots:
+			if stack.can_stack_with(instance) and stack.quantity < stack.stack_limit():
+				equip_uid = stack.uid
+				break
 	var leftover := inventory.add_instance(instance)
 	if leftover < original:
 		_recalculate_capacity()
 		_broadcast_inventory()
+		if equip and ItemCatalog.is_equipment(instance.def_id):
+			_request_equip_item(equip_uid, ItemTypes.Slot.NONE)
 	return leftover
 
 
