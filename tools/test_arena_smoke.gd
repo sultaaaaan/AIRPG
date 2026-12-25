@@ -98,6 +98,19 @@ func _ready() -> void:
 		await get_tree().process_frame
 		for light: NightLight in lights:
 			_expect(light.is_lit(), false, "%s is out by day" % light.name)
+		var sun := game.get_node("Sun") as DirectionalLight3D
+		day_night.call("set_hour", 0.0)
+		var last_ray := -sun.global_basis.z
+		var steepest_jump := 0.0
+		var lowest_ray := -1.0
+		for step in range(1, 97):
+			day_night.call("set_hour", step * 0.25)
+			var ray := -sun.global_basis.z
+			steepest_jump = maxf(steepest_jump, ray.angle_to(last_ray))
+			lowest_ray = maxf(lowest_ray, ray.y)
+			last_ray = ray
+		_expect(steepest_jump < deg_to_rad(5.0), true, "shadows never jump at dusk or dawn")
+		_expect(lowest_ray < -0.7, true, "shadows stay no longer than their casters")
 		day_night.call("set_hour", 9.0)
 
 	var water := game.get_node_or_null("WaterVolume")

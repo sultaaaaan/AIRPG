@@ -24,6 +24,9 @@ const FLAME_SHADER := preload("res://assets/materials/flame.gdshader")
 @onready var _light: OmniLight3D = $Light
 
 var _flame: MeshInstance3D
+## Everything but the flame. While the lamp burns these cast no shadow: the
+## moon's shadow of a post right under its own light looks misplaced.
+var _posts: Array[MeshInstance3D] = []
 var _flame_material: ShaderMaterial
 var _cycle: DayNightCycle
 var _time: float = 0.0
@@ -44,6 +47,9 @@ func _ready() -> void:
 		_flame_material.set_shader_parameter(&"phase", _time)
 		_flame.material_override = _flame_material
 		_flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for node in find_children("*", "MeshInstance3D", true, false):
+		if node != _flame:
+			_posts.append(node as MeshInstance3D)
 	_update()
 
 
@@ -70,6 +76,10 @@ func _update() -> void:
 	_light.visible = lit
 	if _flame != null:
 		_flame.visible = lit
+	var post_shadow := GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if amount > 0.5 \
+		else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	for post in _posts:
+		post.cast_shadow = post_shadow
 	if not lit:
 		return
 	var tremble := sin(_time * 9.0) * 0.5 + sin(_time * 14.3 + 1.7) * 0.3 + sin(_time * 23.1) * 0.2

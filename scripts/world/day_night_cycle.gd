@@ -22,8 +22,9 @@ const DAY_AMBIENT_ENERGY: float = 1.3
 ## two to make it brighter.
 const NIGHT_AMBIENT_ENERGY: float = 0.6
 const MOON_ENERGY: float = 0.35
-## The moon hangs still: a fixed angle keeps its shadows short and calm.
-const MOON_PITCH_DEGREES: float = -60.0
+## The sun and the moon never sink lower than this: a shadow stays at most as
+## long as the thing that casts it.
+const LOWEST_PITCH_DEGREES: float = 45.0
 
 var time_hours: float = 9.0
 var _sun: DirectionalLight3D
@@ -74,15 +75,12 @@ func advance_hours(hours: float) -> void:
 func _apply() -> void:
 	var light := daylight()
 	if _sun != null:
+		_sun.rotation_degrees.x = _light_pitch()
 		if light > 0.0:
-			var angle := (time_hours - 6.0) / 12.0 * PI
-			_sun.rotation_degrees.x = -rad_to_deg(angle)
 			_sun.light_energy = 1.25 * light
 			_sun.light_color = DAY_LIGHT
 		else:
-			# The same lamp plays the moon. It takes over at zero energy, so
-			# the jump from the horizon is never seen.
-			_sun.rotation_degrees.x = MOON_PITCH_DEGREES
+			# The same lamp plays the moon; it takes over at zero energy.
 			_sun.light_energy = MOON_ENERGY * _moonlight()
 			_sun.light_color = MOON_LIGHT
 	if _world_environment == null or _world_environment.environment == null:
@@ -93,6 +91,14 @@ func _apply() -> void:
 	)
 	environment.ambient_light_color = NIGHT_AMBIENT.lerp(DAY_AMBIENT, light)
 	environment.background_color = NIGHT_BACKGROUND.lerp(DAY_BACKGROUND, light)
+
+
+## The sun crosses the sky by day and the moon goes the same way back at night,
+## so shadows never jump to the other side at sunset or sunrise.
+func _light_pitch() -> float:
+	var hours_from_dawn := fposmod(time_hours - 6.0, 24.0)
+	var across := 1.0 - absf(hours_from_dawn - 12.0) / 12.0
+	return lerpf(-LOWEST_PITCH_DEGREES, LOWEST_PITCH_DEGREES - 180.0, across)
 
 
 ## Rises during the first hour after sunset and fades in the last one before dawn.
