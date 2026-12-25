@@ -37,6 +37,7 @@ func _ready() -> void:
 	await _check_skeleton(game, local)
 	await _check_body(game)
 	_check_concentration(local, dummy)
+	await _check_fly_toggle(game, local)
 	_check_free_casting(local, dummy)
 	_check_spell_saves(local)
 	_check_absorption(local)
@@ -128,6 +129,51 @@ func _check_concentration(local: PlayerCharacter, dummy: Creature) -> void:
 	_expect(dummy.is_paralyzed(), true, "Hold Person paralyzes")
 	local.abilities.break_concentration()
 	_expect(dummy.is_paralyzed(), false, "losing concentration frees the target")
+
+
+## Using Fly again ends it for free, and the hero lands unhurt.
+func _check_fly_toggle(game: Node, local: PlayerCharacter) -> void:
+	local.revive_at(Vector3(0, 0.1, 0), local.max_hp)
+	local.abilities.reset_uses()
+	var bar: Node = game.find_children("*", "AbilityBar", true, false)[0]
+	bar._on_ability_pressed(&"fly")
+	_expect(local.is_flying(), true, "the first press starts Fly")
+	while local.abilities.spend_spell_slot(1) > 0:
+		pass
+	bar._refresh()
+	var index: int = bar._ids(bar._visible_abilities()).find(&"fly")
+	_expect(bar._buttons[bar._slot_for_ability(index)].disabled, false,
+		"Fly can be ended without slots")
+	local.global_position.y = 9.0
+	local.velocity = Vector3.ZERO
+	# Not the hero's turn and no action left: ending the spell still works.
+	local.in_combat = true
+	bar._on_ability_pressed(&"fly")
+	local.in_combat = false
+	_expect(local.is_flying(), false, "the second press ends Fly")
+	_expect(local.abilities.is_concentrating(), false, "ending Fly ends concentration")
+	# is_on_floor() is stale until the body has moved from its new height.
+	for _index in 3:
+		await get_tree().physics_frame
+	_expect(local.is_on_floor(), false, "the hero is still in the air")
+	for _index in 400:
+		await get_tree().physics_frame
+		if local.is_on_floor():
+			break
+	_expect(local.is_on_floor(), true, "the hero comes down")
+	_expect(local.global_position.y < 1.0, true, "the hero reaches the ground")
+	await get_tree().physics_frame
+	_expect(local.current_hp, local.max_hp, "the descent does not hurt")
+	_expect(local._gentle_descent, false, "the next fall is a normal one")
+	local.abilities.reset_uses()
+
+	var panel := game.find_children("*", "SpellPanel", true, false)[0] as SpellPanel
+	panel.press_spell(&"fly")
+	_expect(local.is_flying(), true, "the spell panel starts Fly")
+	var slots := local.abilities.spell_slots_text()
+	panel.press_spell(&"fly")
+	_expect(local.is_flying(), false, "the spell panel ends Fly")
+	_expect(local.abilities.spell_slots_text(), slots, "ending Fly costs no slot")
 
 
 func _check_free_casting(local: PlayerCharacter, dummy: Creature) -> void:

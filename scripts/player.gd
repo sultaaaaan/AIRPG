@@ -119,6 +119,10 @@ var _regen_timer: float = 0.0
 var _animated_shield_uid: int = 0
 var _loaded_persisted_state: bool = false
 var _spawned_on_server: bool = false
+## Falling speed after the hero ends Fly in the air: too slow to hurt on landing.
+const GENTLE_DESCENT_SPEED: float = 4.0
+## Local authority only: the hero ended Fly and has not landed yet.
+var _gentle_descent: bool = false
 ## Server-only: what the current concentration spell applied and to whom.
 var _concentration_target: Creature = null
 var _concentration_effect: StringName = &""
@@ -461,6 +465,8 @@ func _physics_process(delta: float) -> void:
 	else:
 		if not is_on_floor():
 			velocity.y -= _gravity * delta
+			if _gentle_descent:
+				velocity.y = maxf(velocity.y, -GENTLE_DESCENT_SPEED)
 		if can_move and Input.is_action_just_pressed("jump") and is_on_floor():
 			velocity.y = jump_velocity * jump_multiplier()
 
@@ -491,6 +497,8 @@ func _physics_process(delta: float) -> void:
 	if not flying and not swimming and not water_walking \
 			and not was_on_floor and is_on_floor() and landing_speed > 0.0:
 		_request_fall_damage(landing_speed)
+	if not flying and (is_on_floor() or swimming or water_walking):
+		_gentle_descent = false
 	_update_breath(delta, submerged)
 	_tick_state_sync(delta)
 
@@ -596,6 +604,42 @@ func request_use_ability(ability_id: StringName, slot_level: int = 0) -> void:
 		request_ability(ability_id, slot_level)
 	else:
 		request_ability.rpc_id(1, ability_id, slot_level)
+
+
+## True while the hero keeps a flight spell up; using it again turns it off.
+func is_sustaining_flight(ability_id: StringName) -> bool:
+	if ability_id == &"" or abilities.concentration_id() != ability_id:
+		return false
+	var ability := abilities.find(ability_id)
+	return ability != null and ability.spell_utility_kind == &"flight"
+
+
+## Ends the hero's own flight spell. Letting concentration go is free: it takes
+## no slot or action and works on any turn. The hero then sinks gently.
+func request_end_flight(ability_id: StringName) -> void:
+	if not _is_authority() or not is_alive or not is_sustaining_flight(ability_id):
+		return
+	_gentle_descent = true
+	if multiplayer.is_server():
+		_end_flight_request(ability_id)
+	else:
+		_end_flight_request.rpc_id(1, ability_id)
+
+
+@rpc("any_peer", "reliable")
+func _end_flight_request(ability_id: StringName) -> void:
+	if not multiplayer.is_server() or not is_alive:
+		return
+	var sender := multiplayer.get_remote_sender_id()
+	if sender != 0 and sender != get_multiplayer_authority():
+		return
+	if not is_sustaining_flight(ability_id):
+		return
+	var ability := abilities.find(ability_id)
+	abilities.break_concentration()
+	_broadcast_status()
+	_broadcast_ability_state()
+	_notify_attacker("«%s» выключен." % ability.display_name, true)
 
 
 # --- session save / load ----------------------------------------------------

@@ -249,6 +249,9 @@ func _on_ability_pressed(ability_id: StringName) -> void:
 	var ability := _player.abilities.find(ability_id)
 	if ability == null:
 		return
+	if _player.is_sustaining_flight(ability_id):
+		_player.request_end_flight(ability_id)
+		return
 	if ability.is_spell and ability.spell_area_shape != SpellDefinition.AreaShape.NONE:
 		_player.begin_spell_targeting(ability.id, 0, true)
 		return
@@ -295,7 +298,8 @@ func _refresh() -> void:
 		var extra := _player.abilities.extra_attacks_left()
 		var smite_active := _player.abilities.has_smite()
 		var selected := _player.selected_action == ability.id
-		button.theme_type_variation = &"Primary" if selected else &""
+		var flying := _player.is_sustaining_flight(ability.id)
+		button.theme_type_variation = &"Primary" if selected or flying else &""
 
 		var lines := PackedStringArray([ability.display_name, ability.description, _cost_label(ability)])
 		if not ability.at_will:
@@ -305,6 +309,10 @@ func _refresh() -> void:
 			lines.append("Перезарядка: %d с" % ceili(cooldown))
 		if selected:
 			lines.append("Выберите цель" if ability.requires_target else "Выбрано")
+		if flying:
+			lines.append("Активно: %d с. Нажмите ещё раз, чтобы выключить" % ceili(
+				_player.abilities.concentration_time_left()
+			))
 		if buff > 0:
 			lines.append("Активно: %d с" % ceili(buff))
 		if extra > 0 and ability.effect_kind == AbilityData.EffectKind.SELF_ATTACK_SURGE:
@@ -323,13 +331,13 @@ func _refresh() -> void:
 
 		button.tooltip_text = "\n".join(lines)
 		button.update_meter(uses, 0 if ability.at_will else capacity, cooldown)
-		button.disabled = (
-			not _player.is_alive
-			or uses <= 0
+		# Ending a flight spell is free, so an empty slot pool cannot block it.
+		button.disabled = not _player.is_alive or (not flying and (
+			uses <= 0
 			or cooldown > 0.0
 			or combat_blocked
 			or (ability.effect_kind == AbilityData.EffectKind.SELF_SMITE and smite_active)
-		)
+		))
 
 	var cancel_button := _buttons[SLOT_CANCEL]
 	cancel_button.disabled = _player.selected_action == &""

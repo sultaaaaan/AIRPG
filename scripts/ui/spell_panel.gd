@@ -204,6 +204,10 @@ func _refresh() -> void:
 func _on_spell_pressed(spell: SpellDefinition) -> void:
 	if _player == null or not is_instance_valid(_player):
 		return
+	if _player.is_sustaining_flight(spell.id):
+		_player.request_end_flight(spell.id)
+		_append_log("«%s» выключен." % spell.display_name)
+		return
 	var slot_level := _cast_slot_for(spell)
 	if spell.is_area():
 		_player.begin_spell_targeting(spell.id, slot_level, true)
