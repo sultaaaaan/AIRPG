@@ -112,6 +112,8 @@ static func launch(
 	projectile.kind = shot_kind
 	projectile.stick = stuck
 	parent.add_child(projectile)
+	if shot_kind == &"arrow" or shot_kind == &"bolt":
+		FxSound.play(parent, "shoot", from)
 	return projectile
 
 
@@ -163,6 +165,8 @@ func _arrive() -> void:
 	has_arrived = true
 	_trail.visible = false
 	arrived.emit()
+	if stick and kind != &"web":
+		FxSound.play(get_parent(), "stick", global_position)
 	var linger := STUCK_SECONDS if stick and kind != &"web" else 0.12
 	get_tree().create_timer(linger).timeout.connect(queue_free)
 

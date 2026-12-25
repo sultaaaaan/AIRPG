@@ -48,6 +48,13 @@ const SWING_CLIPS := {
 	&"attack_slash": 1.0, &"attack_slash2": 1.0, &"attack_heavy": 1.25, &"attack_claw": 0.7,
 }
 const SWING_DELAY: float = 0.1
+## Clips without an arc still cut the air. Default sound is "swing".
+const SWING_SOUNDS := {
+	&"attack_heavy": "swing_heavy", &"attack_claw": "swing_quick", &"attack_punch": "swing_quick",
+	&"attack": "swing_quick", &"fly_attack": "swing_quick", &"throw": "swing_quick",
+	&"attack_slash": "swing", &"attack_slash2": "swing", &"attack_stab": "swing",
+}
+const FALL_SOUND_DELAY: float = 0.4
 const BOW_DRAW_START: float = 0.10
 const BOW_DRAWN: float = 0.29
 const BOW_RELEASE: float = 0.35
@@ -366,6 +373,8 @@ func _update_life(delta: float) -> void:
 
 
 func _fall_down() -> void:
+	if _creature != null and is_visible_in_tree():
+		FxSound.play(get_tree().current_scene, "fall", _host.global_position, FALL_SOUND_DELAY)
 	if not _play(&"death", 0.12):
 		_tilt(-1.45, 0.45)
 
@@ -419,6 +428,7 @@ func _update_hit(delta: float) -> void:
 		FxCatalog.hit_mark(
 			get_tree().current_scene, ArrowProjectile.chest_of(_creature), _bulk()
 		)
+		FxSound.play_blow(get_tree().current_scene, ArrowProjectile.chest_of(_creature))
 	if player == null:
 		_tilt(-0.22, 0.07, true)
 	elif _action.is_empty() and _speed < 1.0 and not _is_down():
@@ -551,6 +561,11 @@ func _start(action: Dictionary) -> void:
 		clip = &"fly_attack"
 	if SWING_CLIPS.has(clip) and _creature != null and is_visible_in_tree():
 		get_tree().create_timer(SWING_DELAY).timeout.connect(_show_swing.bind(action.get("aim"), clip))
+	if SWING_SOUNDS.has(clip) and _creature != null and is_visible_in_tree():
+		FxSound.play(
+			get_tree().current_scene, SWING_SOUNDS[clip], _host.global_position,
+			0.0 if clip == &"throw" else SWING_DELAY
+		)
 	_action = action
 	_action_time = 0.0
 	_action_length = 0.5

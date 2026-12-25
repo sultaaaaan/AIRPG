@@ -40,7 +40,7 @@
 | `scripts/session/` | `session_save_service.gd` сохраняет и восстанавливает игровую сессию. |
 | `scripts/summons/` | Профили, служба призыва и поведение призванных существ. |
 | `scripts/transformations/` | Профили и каталоги зверей и превращений, применение и завершение эффектов. |
-| `scripts/visuals/` | `visual_catalog.gd` сопоставляет модели, оружие и цвета. `creature_visual.gd` и `prop_visual.gd` отвечают за отображение. `fx_catalog.gd` подбирает эффект и цвета заклинанию, способности и предмету, `fx_effect.gd` проигрывает его, `fx_shot.gd` ведёт снаряд. Запуск для всех игроков — `launch_spell_fx()` и `show_fx()` в `scripts/creatures/creature.gd`. |
+| `scripts/visuals/` | `visual_catalog.gd` сопоставляет модели, оружие и цвета. `creature_visual.gd` и `prop_visual.gd` отвечают за отображение. `fx_catalog.gd` подбирает эффект и цвета заклинанию, способности и предмету, `fx_effect.gd` проигрывает его, `fx_shot.gd` ведёт снаряд. `fx_sound.gd` подбирает им звук, держит громкость групп и не даёт копиям звука накладываться. Запуск для всех игроков — `launch_spell_fx()` и `show_fx()` в `scripts/creatures/creature.gd`. |
 | `scripts/ui/` | Игровые панели и экраны. Часть узлов создаётся кодом при запуске. Подробности ниже. |
 
 ## Где менять интерфейс
@@ -84,8 +84,10 @@
 | `assets/models/` | 3D-модели GLB. В `assets/models/creatures/` — персонажи и существа, в `assets/models/weapons/` — оружие и снаряды, в `assets/models/world/` — окружение. |
 | `assets/models/custom/` | Приоритетные замены моделей по имени файла. [Требования к моделям и анимациям](assets/models/custom/README.md). |
 | `assets/vfx/` | Сцены и шейдеры боевых эффектов из наборов Binbun (CC0, см. `assets/vfx/LICENSE.txt`), взмах оружия `swing.tscn`. Цвета и размер задаёт `scripts/visuals/fx_catalog.gd`. |
+| `assets/sfx/magic/` | Звуки `<имя>_<номер>.wav` только на локальном компьютере: библиотека лицензионная, папка в `.gitignore`. Собирает `tools/sounds/build.py` из папки `WOW.Sound.RPG.Magic.SFX.2.WAV-DECiBEL/`. Без файлов игра работает молча. Шина `SFX` с лимитером — `default_bus_layout.tres`. |
 | `assets/objects/` | Пустой каталог в локальном дереве. |
 | `tools/` | Генераторы `generate_*.gd`, проверки данных `validate_*.gd`, сценарии тестов `*_smoke.gd` и их сцены `*Smoke.tscn`. Тесты с автозагрузками запускай как сцены, например `godot --headless --path . res://tools/UiSmoke.tscn`. |
+| `tools/sounds/` | `build.py` — отбор, обрезка и выравнивание громкости звуков. Источник каждого звука указан в нём. |
 | `tools/blender/` | Python-скрипты генерации моделей существ, оружия и мира в Blender. Точка входа — `build.py`. |
 | `docs/` | Проектная документация. `docs/art/` — заметки об иконках. `docs/decisions/` — принятые решения по системам. `docs/plans/` — планы и оставшиеся работы. Сверяй планы с текущим кодом. |
 | `.agents/skills/airpg-art-style/` | Навык и утверждённые референсы для портретов, иконок и интерфейса AIRPG. Точка входа — [SKILL.md](.agents/skills/airpg-art-style/SKILL.md), подключение — через `AGENTS.md`. |

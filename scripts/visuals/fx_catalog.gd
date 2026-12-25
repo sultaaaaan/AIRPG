@@ -145,6 +145,7 @@ const RECIPES := {
 }
 ## Spells known only to items share a recipe with a close relative.
 const ALIASES := {
+	&"potion": &"cure_wounds",
 	&"hold_monster": &"hold_person", &"web": &"hold_person",
 	&"fear": &"toll_the_dead", &"charm_person": &"charm", &"charm_monster": &"charm",
 	&"animal_friendship": &"charm", &"mass_cure_wounds": &"heal",
@@ -186,7 +187,9 @@ static func for_item(item_id: StringName, effects: Array) -> Dictionary:
 				var fallback: StringName = &"flask" if thrown else &"bolt"
 				return {"id": named if named != &"" else fallback, "type": type}
 			"heal":
-				out = {"id": named if named != &"" else &"cure_wounds", "type": &"heal"}
+				var drunk := String(item_id).begins_with("potion")
+				var healing: StringName = &"potion" if drunk else &"cure_wounds"
+				out = {"id": named if named != &"" else healing, "type": &"heal"}
 			_:
 				var spell := recipe_id(StringName(str(effect.get("spell", ""))))
 				if out.is_empty() and spell != &"":
@@ -216,20 +219,30 @@ static func play(
 	if recipe.is_empty() or parent == null:
 		return
 	var palette: Array = PALETTES.get(recipe.get("colors", damage_type), PALETTES[&"arcane"])
+	var voice: StringName = recipe.get("colors", damage_type)
+	var cast := FxSound.cast_of(id, voice)
+	var impact := FxSound.impact_of(id, voice)
 	if recipe.has("shot") and seconds > 0.0:
 		for index in maxi(1, count):
 			var shot := _shot(recipe, palette, from, to, seconds, index, count)
 			shot.delay = delay + VOLLEY_GAP * index
+			FxSound.play(parent, cast, from, shot.delay)
 			if missed:
 				shot.arrived.connect(_place.bind(parent, [&"hit_bits", 0.5, 0.0, "body"], palette, to, null))
+				shot.arrived.connect(_sound.bind(parent, "fizzle", to))
 			else:
 				shot.arrived.connect(_land.bind(parent, recipe, palette, to, null))
+				shot.arrived.connect(_sound.bind(parent, impact, to))
 			parent.add_child(shot)
 		return
 	if missed:
 		_place(parent, [&"hit_bits", 0.5, 0.0, "body"], palette, to, follow)
+		FxSound.play(parent, "fizzle", to)
 		return
 	var path := to - from
+	if recipe.has("stream") or recipe.has("line"):
+		FxSound.play(parent, cast, from)
+	FxSound.play_impact(parent, impact, to)
 	if recipe.has("stream"):
 		var fan := int(recipe.get("fan", 1))
 		for index in fan:
@@ -240,6 +253,11 @@ static func play(
 	if recipe.has("line"):
 		_line(parent, recipe["line"], palette, from, path)
 	_land(parent, recipe, palette, to, follow)
+
+
+static func _sound(parent: Node, sound: String, at: Vector3) -> void:
+	if is_instance_valid(parent):
+		FxSound.play_impact(parent, sound, at)
 
 
 static func swing(parent: Node, at: Vector3, yaw: float, size: float, tint: Color) -> void:

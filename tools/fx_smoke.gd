@@ -35,11 +35,34 @@ func _ready() -> void:
 	if hero == null or dummy == null:
 		_fail("Game.tscn is missing the hero or the dummy")
 	else:
+		_check_sounds()
 		await _check_recipes()
 		await _check_landing(game.combat_manager, hero, dummy)
 	if _failures == 0:
 		print("Fx smoke OK")
 	get_tree().quit(0 if _failures == 0 else 1)
+
+
+## Sound files are optional, but a library that is there must be complete.
+func _check_sounds() -> void:
+	FxSound.play(self, "no_such_sound", Vector3.ZERO)
+	_expect(get_tree().get_node_count_in_group(FxSound.GROUP), 0, "a missing sound is silent")
+	if not FxSound.has("hurt"):
+		print("Fx smoke: no sound files, skipping the sound check")
+		return
+	var names := ["fizzle", "hurt", "shoot", "stick", "fall"]
+	names.append_array(CreatureVisual.SWING_SOUNDS.values())
+	names.append_array(FxSound.VOLUME.keys())
+	for pairs: Dictionary in [FxSound.BY_ID, FxSound.BY_TYPE]:
+		for pair: Array in pairs.values():
+			names.append_array(pair)
+	for sound: String in names:
+		_expect(sound.is_empty() or FxSound.has(sound), true, "sound %s has a file" % sound)
+	for type: StringName in FxCatalog.PALETTES:
+		_expect(FxSound.BY_TYPE.has(type), true, "%s effects have a sound" % type)
+	for index in 10:
+		FxSound.play(self, "hurt", Vector3.ZERO)
+	_expect(get_tree().get_node_count_in_group(FxSound.GROUP), 1, "copies of a sound do not pile up")
 
 
 ## Every spell and class ability shows something, and nothing stays behind.

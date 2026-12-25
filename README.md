@@ -998,6 +998,11 @@ godot --headless --path . res://tools/SpellSmoke.tscn
 # Эффекты: рецепты заклинаний и способностей, урон в момент попадания снаряда
 godot --headless --path . res://tools/FxSmoke.tscn
 
+# Звуки эффектов в репозиторий не входят, без них игра работает молча. Сборка из
+# библиотеки RPG Magic SFX 2 в корне проекта, затем импорт в Godot:
+python tools/sounds/build.py
+godot --headless --path . --import
+
 # Сессия: сохранение, загрузка, мир и версия формата
 godot --headless --path . res://tools/SessionSaveSmoke.tscn
 

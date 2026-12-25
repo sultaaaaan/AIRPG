@@ -7,3 +7,7 @@ Thumbs.db
 Desktop.ini
 .DS_Store
 .vscode/
+
+# Licensed sound library and the sounds picked from it: local only
+/WOW.Sound.RPG.Magic.SFX.2.WAV-DECiBEL/
+/assets/sfx/magic/
