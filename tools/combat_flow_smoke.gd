@@ -38,6 +38,8 @@ func _ready() -> void:
 	var skeleton: UndeadSkeleton = skeleton_scene.instantiate()
 	game.add_child(skeleton)
 	skeleton.global_position = local.global_position + Vector3(2.0, 0.0, 0.0)
+	if local.name_label.visible or game.combat_hud._name.text != local.nickname:
+		_fail("the local hero's name must be in the HUD, not overhead")
 	if skeleton.health_label.visible or local.health_label.visible:
 		_fail("HP should stay hidden before the fight")
 	await get_tree().physics_frame

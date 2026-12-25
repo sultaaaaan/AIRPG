@@ -10,6 +10,7 @@ extends Control
 var _portrait := TextureRect.new()
 var _vitals := PanelContainer.new()
 var _life := ProgressBar.new()
+var _name := Label.new()
 var _value := Label.new()
 var _effects := Label.new()
 
@@ -190,12 +191,21 @@ func _build_vitals() -> void:
 		style.set_corner_radius_all(5)
 		_life.add_theme_stylebox_override(key, style)
 	stack.add_child(_life)
-	_life.add_child(_value)
-	_value.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_value.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_value.add_theme_constant_override("outline_size", 4)
-	_value.add_theme_color_override("font_outline_color", Color("230a0e"))
+	var row := HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_life.add_child(row)
+	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	row.offset_left = 8
+	row.offset_right = -8
+	# A long name is cut short; the hit points always stay whole.
+	_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	for label: Label in [_name, _value]:
+		row.add_child(label)
+		label.size_flags_vertical = Control.SIZE_FILL
+		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		label.add_theme_constant_override("outline_size", 4)
+		label.add_theme_color_override("font_outline_color", Color("230a0e"))
 
 
 func _refresh_vitals() -> void:
@@ -204,9 +214,10 @@ func _refresh_vitals() -> void:
 		return
 	_life.max_value = maxi(1, _player.max_hp)
 	_life.value = _player.current_hp
-	_value.text = "Хиты   %d / %d" % [_player.current_hp, _player.max_hp]
+	_name.text = _player.nickname
+	_value.text = "%d / %d" % [_player.current_hp, _player.max_hp]
 	if _player.temp_hp > 0:
-		_value.text += "   +%d" % _player.temp_hp
+		_value.text += " +%d" % _player.temp_hp
 	var active := PackedStringArray()
 	var timers := {"Яд": _player.poisoned_time, "Паралич": _player.paralyzed_time,
 		"Оглушение": _player.stunned_time, "Страх": _player.frightened_time,

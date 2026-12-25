@@ -197,6 +197,8 @@ func _ready() -> void:
 	status_changed.connect(_on_status_changed)
 	_apply_character()
 	name_label.text = nickname
+	# The combat HUD names the local hero; only other heroes need it overhead.
+	name_label.visible = not _is_authority()
 	global_position = _slot_position(slot)
 	_apply_body_color()
 	_update_health_label()
@@ -4791,7 +4793,7 @@ func _refresh_body_visibility() -> void:
 	body.visible = shown
 	visor.visible = shown and not is_transformed()
 	if is_instance_valid(name_label):
-		name_label.visible = shown
+		name_label.visible = shown and not _is_authority()
 	_refresh_health_label()
 
 
