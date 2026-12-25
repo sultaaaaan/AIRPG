@@ -212,7 +212,7 @@ func take_combat_turn(_combat: Node) -> void:
 			else:
 				_apply_gravity(delta))
 		return
-	var target := find_combat_target(30.0)
+	var target := find_combat_target(30.0) if _combat != null else find_nearest_hostile(30.0)
 	if target == null:
 		await get_tree().process_frame
 		return
