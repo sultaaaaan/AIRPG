@@ -518,8 +518,12 @@ godot --headless --path . res://tools/DialogueSmoke.tscn
   Falling полностью его отменяет, Eyes of the Eagle дают +5 к пассивному
   Восприятию.
 - Окружение: на арене есть бассейн (`WaterVolume`) и гора (`Mountain`/`Peak`).
-  В воде можно плавать (Space вверх, Shift вниз), Ring of Water Walking держит
-  на поверхности, Potion of Water Breathing снимает утопление. По стенам горы
+  Бассейн выкопан в земле (`GroundWithBasin`) с пологими берегами: герой входит
+  пешком, на глубине по грудь сам держится на поверхности, WASD — плыть, Shift —
+  нырнуть, Space — всплыть. Дыхание тратится, только когда голова под водой; в
+  бою плавание без скорости плавания стоит вдвое больше движения. Ring of Water
+  Walking держит на поверхности, Potion of Water Breathing снимает утопление
+  (проверка: `tools/SwimSmoke.tscn`). По стенам горы
   можно лазать при наличии `climb_speed_ft` (slippers, gloves, potion),
   удерживая прыжок/Shift. `DayNightCycle` меняет день и ночь за 180 секунд;
   Goggles of Night и видовое тёмное зрение включают персональный свет.

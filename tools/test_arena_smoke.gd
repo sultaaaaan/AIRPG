@@ -110,9 +110,9 @@ func _ready() -> void:
 			"water has a finite size"
 		)
 		_expect(
-			is_equal_approx(float(water.call("surface_y")), 3.0),
+			is_equal_approx(float(water.call("surface_y")), -0.15),
 			true,
-			"water surface height"
+			"water surface lies just below the shore"
 		)
 		_expect(local.water_volume_at(water.global_position), water, "player finds water")
 

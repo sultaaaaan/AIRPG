@@ -478,6 +478,11 @@ func find_undead_in_range(max_distance: float) -> Array[Creature]:
 	return out
 
 
+## The point other creatures look at, and this one looks from.
+func sight_point() -> Vector3:
+	return global_position + Vector3(0.0, 1.0, 0.0)
+
+
 func _flat_distance_to(point: Vector3) -> float:
 	return Vector2(global_position.x, global_position.z).distance_to(Vector2(point.x, point.z))
 

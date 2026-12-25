@@ -1,4 +1,4 @@
-[gd_scene load_steps=43 format=3 uid="uid://c1u0tejjkrari"]
+[gd_scene load_steps=42 format=3 uid="uid://c1u0tejjkrari"]
 
 [ext_resource type="Script" uid="uid://cqppray4js083" path="res://scripts/game.gd" id="1_game"]
 [ext_resource type="Script" path="res://scripts/pause_menu.gd" id="2_pause"]
@@ -28,6 +28,7 @@
 [ext_resource type="PackedScene" path="res://scenes/DialogueNpc.tscn" id="28_dialognpc"]
 [ext_resource type="Script" path="res://scripts/ui/sending_stone_panel.gd" id="29_sendingpanel"]
 [ext_resource type="Script" path="res://scripts/ui/spell_storing_panel.gd" id="30_spellstoring"]
+[ext_resource type="Script" path="res://scripts/world/ground_with_basin.gd" id="31_ground"]
 
 [sub_resource type="Environment" id="Environment_main"]
 background_mode = 1
@@ -41,13 +42,6 @@ tonemap_mode = 2
 albedo_color = Color(0.17, 0.24, 0.2, 1)
 roughness = 0.95
 
-[sub_resource type="BoxMesh" id="BoxMesh_ground"]
-material = SubResource("Material_ground")
-size = Vector3(80, 1, 80)
-
-[sub_resource type="BoxShape3D" id="BoxShape_ground"]
-size = Vector3(80, 1, 80)
-
 [sub_resource type="StandardMaterial3D" id="Material_box"]
 albedo_color = Color(0.55, 0.35, 0.2, 1)
 roughness = 0.8
@@ -60,7 +54,7 @@ size = Vector3(2, 2, 2)
 size = Vector3(2, 2, 2)
 
 [sub_resource type="BoxMesh" id="BoxMesh_water"]
-size = Vector3(10, 3, 10)
+size = Vector3(12, 3.2, 12)
 
 [sub_resource type="StandardMaterial3D" id="Material_water"]
 transparency = 1
@@ -139,14 +133,9 @@ cycle_seconds = 180.0
 start_hour = 9.0
 
 [node name="Ground" type="StaticBody3D" parent="." unique_id=727144637]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
-
-[node name="MeshInstance3D" type="MeshInstance3D" parent="Ground" unique_id=929743269]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0034637451, 0.009389877, -0.023462296)
-mesh = SubResource("BoxMesh_ground")
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Ground" unique_id=195028132]
-shape = SubResource("BoxShape_ground")
+script = ExtResource("31_ground")
+basin_center = Vector2(14, -12)
+material = SubResource("Material_ground")
 
 [node name="Crate1" type="StaticBody3D" parent="." unique_id=398349278]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 1, -4)
@@ -185,20 +174,21 @@ mesh = SubResource("BoxMesh_box")
 shape = SubResource("BoxShape_box")
 
 [node name="WaterVolume" type="Node3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 1.5, -12)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, -1.75, -12)
 script = ExtResource("17_water")
-size = Vector3(10, 3, 10)
+size = Vector3(12, 3.2, 12)
 
 [node name="WaterMesh" type="MeshInstance3D" parent="WaterVolume"]
 mesh = SubResource("BoxMesh_water")
 material_override = SubResource("Material_water")
 
 [node name="Label" type="Label3D" parent="WaterVolume"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.2, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, 0)
 billboard = 1
 no_depth_test = true
 outline_size = 12
-text = "ВОДА"
+text = "ВОДА
+Space — вверх, Shift — вниз"
 font_size = 48
 outline_modulate = Color(0, 0, 0, 0.85)
 pixel_size = 0.004
@@ -244,7 +234,7 @@ chest_id = &"supplies"
 display_name = "Сундук припасов"
 
 [node name="SecretCache" parent="." instance=ExtResource("4_chest")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, 0, -16)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.5, -3, -13)
 chest_id = &"secret_cache"
 display_name = "Тайник"
 hidden = true
