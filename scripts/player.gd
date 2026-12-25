@@ -2274,6 +2274,12 @@ func _swim_speed_units() -> float:
 	return float(swim_speed_ft()) * 0.2
 
 
+## Without a climb speed anybody climbs at half speed (D&D 2024: every foot of
+## climbing costs one extra foot). Items and potions replace that limit.
+func _climb_speed_units() -> float:
+	return maxf(float(climb_speed_ft()) * 0.2, _effective_move_speed() * 0.5)
+
+
 func _update_breath(delta: float, submerged: bool) -> void:
 	if not submerged or has_water_breathing():
 		_breath_left = BREATH_SECONDS
@@ -4505,12 +4511,6 @@ func climb_hint() -> String:
 	if _climbing:
 		return "К стене / Пробел — вверх, от стены / Shift — вниз, от стены + Пробел — отпустить"
 	return "Пробел — карабкаться" if _climb_wall_near else ""
-
-
-## Without a climb speed anybody climbs at half speed (D&D 2024: every foot of
-## climbing costs one extra foot). Items and potions replace that limit.
-func _climb_speed_units() -> float:
-	return maxf(float(climb_speed_ft()) * 0.2, _effective_move_speed() * 0.5)
 
 
 ## Budget spent per world unit moved on a wall.
