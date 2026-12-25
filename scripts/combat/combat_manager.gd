@@ -338,11 +338,47 @@ func _connect_death(creature: Creature) -> void:
 		return
 	if not creature.died.is_connected(_on_creature_died):
 		creature.died.connect(_on_creature_died)
+	var on_left := _on_creature_left.bind(creature)
+	if not creature.tree_exiting.is_connected(on_left):
+		creature.tree_exiting.connect(on_left)
 
 
 func _disconnect_death(creature: Creature) -> void:
+	if creature != null and creature.tree_exiting.is_connected(_on_creature_left.bind(creature)):
+		creature.tree_exiting.disconnect(_on_creature_left.bind(creature))
 	if creature != null and creature.died.is_connected(_on_creature_died):
 		creature.died.disconnect(_on_creature_died)
+
+
+## A player disconnected or a creature was removed: take it out of the queue
+## before the node is freed, and pass the turn on if it was theirs.
+func _on_creature_left(creature: Creature) -> void:
+	var index := order.find(creature)
+	if index < 0:
+		return
+	var was_current := index == turn_index
+	order.remove_at(index)
+	if index <= turn_index:
+		turn_index -= 1
+	if _is_server_context() and active:
+		_continue_after_leaving.call_deferred(was_current)
+
+
+func _continue_after_leaving(was_current: bool) -> void:
+	if not is_inside_tree() or not active:
+		return
+	if _should_end_combat():
+		end_combat()
+	elif was_current:
+		_begin_next_turn()
+	else:
+		_publish_state()
+
+
+## Bystanders such as villagers do not roll initiative unless someone attacks them.
+func _takes_part(creature: Creature) -> bool:
+	return creature.is_alive and (creature.faction != Creature.Faction.NEUTRAL \
+		or not creature.combat_enemies.is_empty())
 
 
 ## If the last hostile dies, finish the encounter immediately instead of
@@ -384,7 +420,7 @@ func _gather_participants(initiator: Creature) -> Array[Creature]:
 		if not (node is Creature):
 			continue
 		var creature := node as Creature
-		if not creature.is_alive:
+		if not _takes_part(creature):
 			continue
 		if initiator._flat_distance_to(creature.global_position) <= START_RADIUS:
 			participants.append(creature)
@@ -399,7 +435,7 @@ func _scan_for_joiners() -> void:
 		if not (node is Creature):
 			continue
 		var creature := node as Creature
-		if not creature.is_alive or creature.in_combat:
+		if not _takes_part(creature) or creature.in_combat:
 			continue
 		for member in order:
 			# Someone who got away is only drawn back in by an enemy, not by a

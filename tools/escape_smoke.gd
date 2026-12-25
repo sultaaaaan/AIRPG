@@ -41,6 +41,7 @@ func _ready() -> void:
 	await _winning_or_cornered_fights()
 	await _rejoin_rules()
 	await _client_budget()
+	await _bystanders_and_leavers()
 
 	if _failures == 0:
 		print("Escape smoke OK")
@@ -184,6 +185,28 @@ func _rejoin_rules() -> void:
 	_hero.global_position = Vector3(6.0, 0.1, 30.0)
 	await _frames(300)
 	_expect(second.in_combat, true, "an enemy who catches up does")
+	await _clear()
+
+
+func _bystanders_and_leavers() -> void:
+	await _place_hero(Vector3(-20.0, 0.1, 30.0))
+	var villager: Creature = (load("res://scenes/DialogueNpc.tscn") as PackedScene).instantiate()
+	_game.add_child(villager)
+	villager.global_position = Vector3(-21.0, 0.05, 31.0)
+	var first := await _spawn("goblin", Vector3(-17.0, 0.05, 30.0))
+	var second := await _spawn("goblin", Vector3(-17.0, 0.05, 32.0))
+	first.master_controlled = true
+	second.master_controlled = true
+	_combat.start_combat(_hero, first)
+	await _frames(200)
+	_expect(_combat.order.has(villager), false, "a villager does not roll initiative")
+	await _force_turn(first)
+	first.queue_free()
+	await _frames(3)
+	_expect(_combat.active, true, "the fight goes on when someone vanishes")
+	_expect(_combat.order.size(), 2, "the vanished creature leaves the queue")
+	_expect(_combat.current_creature() != null, true, "the turn passes on")
+	villager.queue_free()
 	await _clear()
 
 
