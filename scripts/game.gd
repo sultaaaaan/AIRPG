@@ -18,6 +18,7 @@ const MASTER_CAMERA_MAX_HEIGHT := 70.0
 var master_mode: bool = false
 var master_camera: Camera3D = null
 var spell_template: SpellTemplate = null
+var ranged_aim: RangedAim = null
 
 @onready var spawner: MultiplayerSpawner = $MultiplayerSpawner
 @onready var players_root: Node3D = $Players
@@ -74,6 +75,9 @@ func _ready() -> void:
 	spell_template = SpellTemplate.new()
 	spell_template.name = "SpellTemplate"
 	add_child(spell_template)
+	ranged_aim = RangedAim.new()
+	ranged_aim.name = "RangedAim"
+	add_child(ranged_aim)
 	master_panel.bind(self)
 	dialogue_panel.bind(dialogue_service)
 	_add_spell_button()
@@ -121,6 +125,7 @@ func _process(delta: float) -> void:
 		CAMERA_OFFSET.y,
 		_local_player.global_position.z + CAMERA_OFFSET.z
 	)
+	target += ranged_aim.update_camera(_local_player, CAMERA_OFFSET, delta)
 	arena_camera.global_position = arena_camera.global_position.lerp(
 		target, minf(1.0, CAMERA_FOLLOW_SPEED * delta)
 	)
@@ -493,6 +498,10 @@ func _try_combat_click(screen_position: Vector2) -> bool:
 	if combat_manager.active and not _local_player.is_current_turn:
 		return false
 	var creature := _pick_creature_at(screen_position)
+	if ranged_aim.is_aiming() and (creature == null or creature == _local_player):
+		creature = ranged_aim.pick_near(screen_position)
+		if creature == null:
+			_on_combat_message("Под курсором нет видимой цели.", false)
 	if creature == null:
 		return false
 	_local_player.execute_selected_action(creature)

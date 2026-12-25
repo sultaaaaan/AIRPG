@@ -61,6 +61,8 @@ enum Faction {
 }
 
 const FRIGHTENED_ATTACK_PENALTY: int = 2
+## Body height of a scale-1 creature in world units.
+const BODY_HEIGHT: float = 1.8
 
 @export_group("Identity")
 @export var display_name: String = "Существо"
@@ -478,8 +480,39 @@ func find_undead_in_range(max_distance: float) -> Array[Creature]:
 	return out
 
 
+## The point other creatures look at, and this one looks from.
+func sight_point() -> Vector3:
+	return global_position + Vector3(0.0, 1.0, 0.0)
+
+
 func _flat_distance_to(point: Vector3) -> float:
 	return Vector2(global_position.x, global_position.z).distance_to(Vector2(point.x, point.z))
+
+
+## Straight-line distance for shots: height counts, unlike movement distances.
+func shot_distance_to(target: Creature) -> float:
+	return global_position.distance_to(target.global_position)
+
+
+## Melee reach along the ground, plus height: the gap between the head of the
+## lower creature and the feet of the upper one must also be within reach. A
+## hovering flyer or a hero on a crate can be hit, one on a cliff cannot.
+func in_melee_reach(target: Creature, reach: float) -> bool:
+	if _flat_distance_to(target.global_position) > reach + 0.2:
+		return false
+	var lower := self if global_position.y <= target.global_position.y else target
+	var gap := absf(global_position.y - target.global_position.y) \
+		- BODY_HEIGHT * lower.scale.y
+	return gap <= reach
+
+
+## Farthest distance (world units) at which this creature can attack right now.
+func max_attack_range_units() -> float:
+	return 2.2
+
+
+static func units_to_feet(units: float) -> int:
+	return roundi(units * 5.0)
 
 
 ## Where this creature comes back after combat. Override in subclasses.

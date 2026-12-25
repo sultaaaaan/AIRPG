@@ -1672,7 +1672,7 @@ func _spell_attack_once(ability: AbilityData, target: Creature, slot_level: int)
 	var natural := _roll_attack_d20(target)
 	var total := natural + spell_attack_bonus(ability)
 	var target_ac := target.armor_class_against(false) \
-		+ VisibilityService.cover_bonus(global_position, target)
+		+ VisibilityService.cover_from(self, target)
 	if natural == 1 or (natural != 20 and total < target_ac):
 		_notify_attacker("«%s» промахивается по «%s»: %d против КД %d." % [
 			ability.display_name, target.get_display_name(), total, target_ac,
@@ -3175,9 +3175,11 @@ func request_attack() -> void:
 		return
 	var target := _find_target()
 	if target == null:
-		_notify_attacker("В радиусе атаки никого нет.", false)
+		_notify_attacker(_no_target_text(), false)
 		return
-	if manager != null:
+	if manager != null and is_ranged_mode(attack_mode_for(target)):
+		manager.request_attack(str(name), str(target.name))
+	elif manager != null:
 		if not manager.start_combat(self, target):
 			_notify_attacker("Не удалось начать бой.", false)
 	else:
@@ -3186,19 +3188,22 @@ func request_attack() -> void:
 
 ## Server-side attack resolution. CombatManager validates the turn and action;
 ## this method handles the roll, Action Surge, Smite, Rage and damage.
-func perform_attack(target: Creature) -> void:
+## Everything is rolled now; with `deferred` the damage and text of a ranged
+## attack land when the projectile arrives (see ShotResolver).
+func perform_attack(target: Creature, deferred: bool = false) -> void:
 	if not _is_server_context() or not is_alive or target == null or not target.is_alive:
 		return
 	if not can_attack_now():
 		_notify_attacker("В этой форме нельзя атаковать.", false)
 		return
+	var problem := attack_problem(target)
+	if not problem.is_empty():
+		_notify_attacker(problem, false)
+		return
 	var beast := polymorph_beast()
 	if is_invisible() and invisible_break_on_attack:
 		break_invisibility()
 	var mode := attack_mode_for(target)
-	if mode == &"out":
-		_notify_attacker("Цель вне дистанции атаки.", false)
-		return
 	var attack_ranged := mode != &"melee"
 	_prepare_oath_attack(target)
 	if not _spend_attack_ammunition(mode, target):
@@ -3207,9 +3212,6 @@ func perform_attack(target: Creature) -> void:
 	var free_attack := abilities.has_extra_attack() and beast == null
 	_last_attack_ms = Time.get_ticks_msec()
 	play_swing.rpc()
-	if attack_ranged:
-		var projectile_type := StringName(str(weapon.get("damage_type", "")))
-		play_projectile.rpc(global_position, target.global_position, projectile_type)
 
 	if free_attack:
 		abilities.consume_extra_attack()
@@ -3218,7 +3220,7 @@ func perform_attack(target: Creature) -> void:
 
 	var melee := not attack_ranged
 	var target_ac := target.armor_class_against(attack_ranged) \
-		+ (VisibilityService.cover_bonus(global_position, target) \
+		+ (VisibilityService.cover_from(self, target) \
 			if attack_ranged and not _is_oath_sworn(target) else 0)
 	var natural := _roll_attack_d20(target, mode == &"long")
 	if natural == 1 and beast == null:
@@ -3226,12 +3228,16 @@ func perform_attack(target: Creature) -> void:
 	var total := natural + attack_bonus()
 	var hit: bool = natural != 1 and (natural == 20 or total >= target_ac)
 
+	var flight := _launch_shot(target, hit) if attack_ranged else 0.0
+	if not deferred:
+		flight = 0.0
+
 	if not hit:
 		var range_note := " (дальняя дистанция)" if mode == &"long" else ""
-		_notify_attacker("%sПромах по «%s»: %d против КД %d%s." % [
-			prefix, target.get_display_name(), total, target_ac, range_note,
-		], false)
 		_consume_thrown_weapon(mode)
+		_resolve_impact(flight, target, {"text": "%sПромах по «%s»: %d против КД %d%s." % [
+			prefix, target.get_display_name(), total, target_ac, range_note,
+		]})
 		return
 
 	var critical := natural == 20
@@ -3282,11 +3288,6 @@ func perform_attack(target: Creature) -> void:
 		target, natural == 20 and not target.is_crit_immune(), critical, attack_ranged
 	)
 	damage += int(on_hit.get("damage", 0))
-	target.note_damage_type(damage_type)
-	target.receive_damage.rpc(damage)
-	if critical and target is PlayerCharacter:
-		(target as PlayerCharacter).server_wear_armor(1)
-	_on_oath_target_resolved(target)
 	var smite_note := " (кара +%d)" % smite_damage if smite_damage > 0 else ""
 	var extra_note := ""
 	if not extra_notes.is_empty():
@@ -3295,7 +3296,7 @@ func perform_attack(target: Creature) -> void:
 	if on_hit_note.is_empty():
 		on_hit_note = "."
 	_consume_thrown_weapon(mode)
-	_notify_attacker("%s%s «%s»: %d урона%s%s%s" % [
+	var text := "%s%s «%s»: %d урона%s%s%s" % [
 		prefix,
 		"Критическое попадание по" if critical else "Попадание по",
 		target.get_display_name(),
@@ -3303,7 +3304,170 @@ func perform_attack(target: Creature) -> void:
 		smite_note,
 		extra_note,
 		on_hit_note,
-	], true)
+	]
+	_resolve_impact(flight, target, {
+		"text": text,
+		"damage": damage,
+		"damage_type": damage_type,
+		"critical": critical,
+	})
+
+
+# --- ranged attacks ----------------------------------------------------------
+
+func is_ranged_mode(mode: StringName) -> bool:
+	return mode == &"ranged" or mode == &"long" or mode == &"thrown"
+
+
+## True while the held weapon can shoot or be thrown.
+func has_ranged_attack() -> bool:
+	return polymorph_beast() == null \
+		and (bool(weapon.get("ranged", false)) or bool(weapon.get("thrown", false)))
+
+
+func _ammunition_id() -> StringName:
+	if not bool(weapon.get("ranged", false)) or not bool(weapon.get("ammunition", false)):
+		return &""
+	return StringName(str(weapon.get("ammunition_id", "")))
+
+
+func _has_ammunition(target: Creature = null) -> bool:
+	var ammo_id := _ammunition_id()
+	return ammo_id == &"" or inventory.get_item_count(ammo_id) > 0 \
+		or _find_slaying_ammo(target) != null
+
+
+func _ammunition_name() -> String:
+	var definition := ItemDatabase.find(_ammunition_id())
+	return definition.display_name if definition != null else String(_ammunition_id())
+
+
+func _no_ammunition_text() -> String:
+	return "Нет боеприпасов: «%s»." % _ammunition_name()
+
+
+## Why the held weapon cannot attack this target, or "" when it can.
+func attack_problem(target: Creature) -> String:
+	var mode := attack_mode_for(target)
+	if mode == &"out":
+		if target == null:
+			return "Нужно выбрать цель."
+		return "Цель вне дистанции атаки: до неё %d фт, оружие достаёт на %d фт." % [
+			units_to_feet(shot_distance_to(target)),
+			units_to_feet(_attack_reach_units()),
+		]
+	if mode == &"melee":
+		return ""
+	if not _has_ammunition(target):
+		return _no_ammunition_text()
+	if not VisibilityService.has_clear_shot(self, target):
+		return "Нет линии выстрела: цель за укрытием."
+	return ""
+
+
+## A fight may be opened by walking up to a near enemy, so only a target beyond
+## `near_units` is refused for distance.
+func opening_attack_problem(target: Creature, near_units: float) -> String:
+	if attack_mode_for(target) == &"out" and target != null \
+			and _flat_distance_to(target.global_position) <= near_units:
+		return ""
+	return attack_problem(target)
+
+
+func max_attack_range_units() -> float:
+	if polymorph_beast() == null and not _has_ammunition():
+		return float(WeaponTable.UNARMED["range"])
+	return _attack_reach_units() + 0.2
+
+
+## Nearest enemy the hero sees and can hit; F must not pick one behind a wall.
+func _find_ranged_target() -> Creature:
+	var sight := get_tree().get_first_node_in_group("visibility_service") as VisibilityService
+	var best: Creature = null
+	var best_distance := INF
+	for creature in find_hostiles_in_range(_attack_reach_units()):
+		var distance := _flat_distance_to(creature.global_position)
+		if distance >= best_distance or not can_reach(creature) \
+				or not VisibilityService.has_clear_shot(self, creature):
+			continue
+		if sight != null and not sight.can_see(self, creature):
+			continue
+		best = creature
+		best_distance = distance
+	return best
+
+
+func _no_target_text() -> String:
+	if not has_ranged_attack():
+		return "В радиусе атаки никого нет."
+	if not _has_ammunition():
+		return _no_ammunition_text()
+	return "Не видно врагов в пределах %d фт." % units_to_feet(_attack_reach_units())
+
+
+## One line for the aiming label: ranges in feet and ammunition left.
+func ranged_weapon_text() -> String:
+	var text := "%s: до %d фт, с помехой до %d фт" % [
+		str(weapon.get("name", "")),
+		units_to_feet(float(weapon.get("range_normal", 0.0))),
+		units_to_feet(float(weapon.get("range_long", 0.0))),
+	]
+	if _ammunition_id() != &"":
+		text += "\n%s: %d" % [_ammunition_name(), inventory.get_item_count(_ammunition_id())]
+	return text
+
+
+## Shows the projectile on every peer; returns the seconds until it arrives.
+func _launch_shot(target: Creature, hit: bool) -> float:
+	var shot := ArrowProjectile.plan(self, target, hit)
+	var kind := ArrowProjectile.kind_for(
+		str(weapon.get("ammunition_id", "")), str(weapon.get("id", ""))
+	)
+	play_shot.rpc(
+		shot["from"], shot["to"], target.global_position, float(shot["seconds"]), kind, not hit
+	)
+	return float(shot["impact"])
+
+
+@rpc("any_peer", "call_local", "reliable")
+func play_shot(
+	from: Vector3, to: Vector3, aim: Vector3, seconds: float, kind: StringName, missed: bool
+) -> void:
+	if not _rpc_from_server():
+		return
+	var toward := aim - global_position
+	if Vector2(toward.x, toward.z).length_squared() > 0.0001:
+		rotation.y = atan2(-toward.x, -toward.z)
+		_remote_yaw = rotation.y
+	var scene := get_tree().current_scene
+	if scene == null:
+		return
+	ArrowProjectile.launch(scene, from, to, seconds, kind, missed)
+	get_tree().call_group(RangedAim.GROUP, "follow_shot", self, aim, seconds)
+
+
+func _resolve_impact(delay: float, target: Creature, impact: Dictionary) -> void:
+	var manager = get_combat_manager()
+	if delay > 0.0 and manager != null:
+		manager.shots.schedule(
+			delay, _land_attack.bind(target.get_instance_id(), impact)
+		)
+	else:
+		_land_attack(target.get_instance_id(), impact)
+
+
+## Applies an attack that was already rolled. The target is looked up by id: it
+## may have been removed while the projectile was flying.
+func _land_attack(target_id: int, impact: Dictionary) -> void:
+	var target := instance_from_id(target_id) as Creature
+	var hit := impact.has("damage")
+	if hit and target != null and target.is_alive:
+		target.note_damage_type(impact["damage_type"])
+		target.receive_damage.rpc(int(impact["damage"]))
+		if bool(impact["critical"]) and target is PlayerCharacter:
+			(target as PlayerCharacter).server_wear_armor(1)
+		_on_oath_target_resolved(target)
+	_notify_attacker(str(impact["text"]), hit)
 
 
 ## Advantage from a restrained target and disadvantage from poison cancel out.
@@ -3337,7 +3501,7 @@ func _spend_attack_ammunition(mode: StringName, target: Creature = null) -> bool
 		var ammo_id := StringName(str(weapon.get("ammunition_id", "")))
 		if ammo_id != &"":
 			if inventory.get_item_count(ammo_id) <= 0:
-				_notify_attacker("Нет боеприпасов: %s." % String(ammo_id), false)
+				_notify_attacker(_no_ammunition_text(), false)
 				return false
 			server_remove_item(ammo_id, 1)
 	return true
@@ -3724,7 +3888,7 @@ func play_swing() -> void:
 	tween.tween_property(body, "rotation:x", 0.0, 0.16)
 
 
-## Simple tracer for bows, crossbows, thrown weapons and ranged spells.
+## Simple tracer for ranged spells. Weapons use play_shot().
 @rpc("any_peer", "call_local", "unreliable")
 func play_projectile(from: Vector3, to: Vector3, damage_type: StringName) -> void:
 	if not _rpc_from_server():
@@ -3813,6 +3977,8 @@ func _respawn_after_delay() -> void:
 
 
 func _find_target() -> Creature:
+	if has_ranged_attack():
+		return _find_ranged_target()
 	return find_nearest_hostile(_attack_reach_units())
 
 
@@ -3832,22 +3998,23 @@ func _melee_reach_units() -> float:
 func attack_mode_for(target: Creature) -> StringName:
 	if target == null:
 		return &"out"
-	var distance := _flat_distance_to(target.global_position)
+	var distance := shot_distance_to(target)
 	var beast := polymorph_beast()
 	if beast != null:
 		var beast_reach := float(beast.reach_ft) * 0.2
-		return &"melee" if distance <= beast_reach + 0.2 else &"out"
+		return &"melee" if in_melee_reach(target, beast_reach) else &"out"
 	var normal := float(weapon.get("range_normal", _melee_reach_units()))
 	var long := float(weapon.get("range_long", normal))
 	var thrown := bool(weapon.get("thrown", false))
 	var ranged := bool(weapon.get("ranged", false))
 	if not ranged and not thrown:
-		return &"melee" if distance <= _melee_reach_units() + 0.2 else &"out"
+		return &"melee" if in_melee_reach(target, _melee_reach_units()) else &"out"
 	# Thrown weapons remain usable as melee weapons in close quarters.
-	if thrown and distance <= _melee_reach_units() + 0.2:
+	# Darts are ranged weapons, so they are always thrown.
+	if thrown and not ranged and in_melee_reach(target, _melee_reach_units()):
 		return &"melee"
 	if distance <= normal + 0.2:
-		return &"ranged" if ranged else &"thrown"
+		return &"thrown" if thrown else &"ranged"
 	if distance <= long + 0.2:
 		return &"long"
 	return &"out"

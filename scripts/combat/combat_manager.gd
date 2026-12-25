@@ -40,10 +40,14 @@ var _join_scan_timer: float = 0.0
 var _ai_turn_serial: int = -1
 var _last_turn_serial: Dictionary = {}
 var _death_check_pending: bool = false
+## Arrows in the air: their damage lands on arrival, or when the turn ends.
+var shots: ShotResolver = ShotResolver.new()
 
 
 func _ready() -> void:
 	add_to_group("combat_manager")
+	shots.name = "Shots"
+	add_child(shots)
 
 
 func _process(delta: float) -> void:
@@ -144,6 +148,7 @@ func end_turn(creature: Creature = null) -> void:
 	var current := current_creature()
 	if creature != null and current != null and creature != current:
 		return
+	shots.flush()
 	if current != null:
 		current.end_combat_turn()
 	time_left = 0.0
@@ -323,9 +328,21 @@ func request_attack(attacker_name: String, target_name: String) -> void:
 		return
 
 	if not active:
+		var opener := attacker as PlayerCharacter
+		var refusal := opener.opening_attack_problem(target, START_RADIUS) \
+			if opener != null else ""
+		if not refusal.is_empty():
+			attacker.notify_combat(refusal, false)
+			return
 		if not start_combat(attacker, target):
 			attacker.notify_combat("Не удалось начать бой.", false)
-		return
+			return
+		# A declared shot is made at once by an archer who wins the initiative.
+		if opener == null or not opener.is_ranged_mode(opener.attack_mode_for(target)):
+			return
+		if current_creature() != attacker:
+			attacker.notify_combat("Бой начался. Стреляйте в свой ход.", true)
+			return
 
 	var player := attacker as PlayerCharacter
 	if player == null:
@@ -347,12 +364,13 @@ func request_attack(attacker_name: String, target_name: String) -> void:
 	if not attacker.action_available and not free_attack:
 		attacker.notify_combat("Действие уже потрачено.", false)
 		return
-	if not player.can_reach(target):
-		attacker.notify_combat("Цель вне дистанции атаки.", false)
+	var problem := player.attack_problem(target)
+	if not problem.is_empty():
+		attacker.notify_combat(problem, false)
 		return
 
 	attacker.add_combat_enemy(target)
-	player.perform_attack(target)
+	player.perform_attack(target, true)
 	if not free_attack:
 		attacker.spend_action()
 	_publish_state()
@@ -546,6 +564,11 @@ func request_end_turn(attacker_name: String) -> void:
 		return
 	if current_creature() != attacker:
 		return
+	if shots.is_busy():
+		var serial := turn_serial
+		await shots.wait_until_settled()
+		if not active or serial != turn_serial:
+			return
 	end_turn(attacker)
 
 

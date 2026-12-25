@@ -181,7 +181,7 @@ func take_combat_turn(_combat: Node) -> void:
 		return
 
 	var profile := AIProfile.get_profile(definition.ai_profile)
-	var target := find_nearest_hostile(float(profile.get("aggro_range_ft", 30)) * 0.2)
+	var target := _combat_target(float(profile.get("aggro_range_ft", 30)) * 0.2)
 	if target == null:
 		await get_tree().process_frame
 		return
@@ -197,6 +197,21 @@ func take_combat_turn(_combat: Node) -> void:
 		await _ranged_turn(target, profile)
 		return
 	await _melee_turn(target)
+
+
+## The nearest foe, or, when a sniper stays beyond the aggro radius, the nearest
+## opponent of this fight at any distance.
+func _combat_target(aggro_units: float) -> Creature:
+	var nearest := find_nearest_hostile(aggro_units)
+	if nearest != null:
+		return nearest
+	var best_distance := INF
+	for creature in find_hostiles_in_range(INF):
+		var distance := _flat_distance(creature.global_position)
+		if creature.in_combat and distance < best_distance:
+			nearest = creature
+			best_distance = distance
+	return nearest
 
 
 ## A caster monster uses the first spell that can reach the target; otherwise it
@@ -242,7 +257,7 @@ func _cast_monster_spell(spell: SpellDefinition, target: Creature) -> void:
 			var natural := _rng.randi_range(1, 20)
 			var total := natural + definition.spell_attack_bonus
 			var ac := target.armor_class_against(false) \
-				+ VisibilityService.cover_bonus(global_position, target)
+				+ VisibilityService.cover_from(self, target)
 			if natural == 1 or (natural != 20 and total < ac):
 				target.notify_combat("%s: «%s» промахивается (%d против КД %d)." % [
 					display_name, spell.display_name, total, ac,
@@ -301,12 +316,56 @@ func _melee_turn(target: Creature) -> void:
 	await _move_into_range(target, stop)
 	if not is_alive or not action_available:
 		return
-	if _flat_distance(target.global_position) > stop + 0.2:
+	if not in_melee_reach(target, stop):
+		# Too far to strike this turn: a swordsman who carries a bow shoots.
+		await _shoot(definition.primary_ranged(), target)
 		return
 	if not spend_action():
 		return
 	var sequence := definition.multiattack_action()
 	_perform_action(sequence if sequence != null else reach, target)
+	await _wait_for_shots()
+
+
+## Spends the action on one shot when range, ammunition and cover allow it.
+func _shoot(attack: MonsterAction, target: Creature) -> void:
+	if attack == null or not _has_ammo(attack) \
+			or shot_distance_to(target) > float(attack.range_long_ft) * 0.2 + 0.2 \
+			or not VisibilityService.has_clear_shot(self, target):
+		return
+	if not spend_action():
+		return
+	_perform_action(attack, target)
+	await _wait_for_shots()
+
+
+## The turn goes on only after every projectile has landed.
+func _wait_for_shots() -> void:
+	var manager = get_combat_manager()
+	if manager != null:
+		await manager.shots.wait_until_settled()
+
+
+func max_attack_range_units() -> float:
+	var reach := 0.0
+	if definition == null:
+		return super.max_attack_range_units()
+	for action in definition.actions:
+		if action == null:
+			continue
+		if action.kind == MonsterAction.Kind.MELEE:
+			reach = maxf(reach, _reach_units(action) + 0.2)
+		elif action.kind == MonsterAction.Kind.RANGED and _has_ammo(action):
+			reach = maxf(reach, float(action.range_long_ft) * 0.2 + 0.2)
+	for spell_id in definition.spells:
+		var spell := SpellCatalog.find(spell_id)
+		if spell != null and not spell.is_area() and spell.effect in [
+			SpellDefinition.Effect.ATTACK,
+			SpellDefinition.Effect.AUTO_DAMAGE,
+			SpellDefinition.Effect.SAVE_DAMAGE,
+		]:
+			reach = maxf(reach, float(spell.range_ft) * 0.2 + 0.2)
+	return reach
 
 
 func _ranged_turn(target: Creature, profile: Dictionary) -> void:
@@ -322,14 +381,11 @@ func _ranged_turn(target: Creature, profile: Dictionary) -> void:
 		distance = _flat_distance(target.global_position)
 	elif distance > normal_units * 0.9:
 		await _move_into_range(target, normal_units * 0.9)
-		distance = _flat_distance(target.global_position)
+	if not VisibilityService.has_clear_shot(self, target):
+		await _move_into_range(target, normal_units * 0.9, true)
 	if not is_alive or not action_available:
 		return
-	if distance > float(attack.range_long_ft) * 0.2 + 0.2:
-		return
-	if not spend_action():
-		return
-	_perform_action(attack, target)
+	await _shoot(attack, target)
 
 
 func _perform_action(action: MonsterAction, target: Creature) -> void:
@@ -352,7 +408,7 @@ func _attack_with(action: MonsterAction, target: Creature) -> void:
 		break_invisibility()
 
 	var ranged := action.kind == MonsterAction.Kind.RANGED
-	var distance := _flat_distance(target.global_position)
+	var distance := shot_distance_to(target)
 	if ranged and distance > float(action.range_long_ft) * 0.2 + 0.2:
 		return
 	if ranged and action.ammunition_id != &"":
@@ -360,12 +416,6 @@ func _attack_with(action: MonsterAction, target: Creature) -> void:
 		if left <= 0:
 			return
 		_ammo[action.id] = left - 1
-	if ranged:
-		_play_projectile(
-			global_position + Vector3(0.0, 1.1, 0.0),
-			target.global_position + Vector3(0.0, 1.0, 0.0),
-			_projectile_color(action.damage_type)
-		)
 
 	var natural := _rng.randi_range(1, 20)
 	var advantage := target.is_restrained() or _has_pack_advantage(target)
@@ -378,15 +428,13 @@ func _attack_with(action: MonsterAction, target: Creature) -> void:
 
 	var total := natural + action.attack_bonus
 	var target_ac := target.armor_class_against(ranged) \
-		+ (VisibilityService.cover_bonus(global_position, target) if ranged else 0)
+		+ (VisibilityService.cover_from(self, target) if ranged else 0)
 	var hit := natural != 1 and (natural == 20 or total >= target_ac)
+	var flight := _launch_shot(action, target, hit) if ranged else 0.0
 	if not hit:
-		target.notify_combat(
-			"%s промахивается: %d против КД %d." % [
-				display_name, total, target_ac,
-			],
-			false
-		)
+		_resolve_impact(flight, target, {"text": "%s промахивается: %d против КД %d." % [
+			display_name, total, target_ac,
+		]})
 		return
 
 	var critical := natural == 20 or target.is_paralyzed()
@@ -394,23 +442,34 @@ func _attack_with(action: MonsterAction, target: Creature) -> void:
 		critical = false
 	var damage := action.damage_bonus + _roll_damage(action.damage_dice, critical)
 	damage = target.modify_incoming_damage(damage, action.damage_type, ranged)
-	_apply_damage(target, damage, action.damage_type)
-	if action.condition != &"":
-		_apply_on_hit_condition(action, target)
-
 	var verb := "Критический удар" if critical else "Попадание"
-	if damage > 0:
-		target.notify_combat(
-			"%s: %s по «%s» — %d урона." % [
-				display_name, verb, target.get_display_name(), damage,
-			],
-			false
+	var text := "%s: %s по «%s»" % [display_name, verb, target.get_display_name()]
+	text += " — %d урона." % damage if damage > 0 else "."
+	_resolve_impact(flight, target, {"text": text, "damage": damage, "action": action})
+
+
+## Damage waits for the projectile only inside this monster's own combat turn;
+## CombatManager lands it before the turn can end.
+func _resolve_impact(delay: float, target: Creature, impact: Dictionary) -> void:
+	var manager = get_combat_manager()
+	if delay > 0.0 and in_combat and is_current_turn and manager != null and manager.active:
+		manager.shots.schedule(
+			delay, _land_attack.bind(target.get_instance_id(), impact)
 		)
 	else:
-		target.notify_combat(
-			"%s: %s по «%s»." % [display_name, verb, target.get_display_name()],
-			false
-		)
+		_land_attack(target.get_instance_id(), impact)
+
+
+func _land_attack(target_id: int, impact: Dictionary) -> void:
+	var target := instance_from_id(target_id) as Creature
+	if target == null:
+		return
+	if impact.has("damage") and target.is_alive:
+		var action := impact["action"] as MonsterAction
+		_apply_damage(target, int(impact["damage"]), action.damage_type)
+		if action.condition != &"":
+			_apply_on_hit_condition(action, target)
+	target.notify_combat(str(impact["text"]), false)
 
 
 func _apply_on_hit_condition(action: MonsterAction, target: Creature) -> void:
@@ -501,7 +560,7 @@ func master_attack(target: Creature) -> bool:
 	var reach := definition.primary_melee()
 	if reach == null:
 		return false
-	if _flat_distance(target.global_position) > _reach_units(reach) + 0.2:
+	if not in_melee_reach(target, _reach_units(reach)):
 		return false
 	if not spend_action():
 		return false
@@ -580,9 +639,12 @@ func _reach_units(action: MonsterAction) -> float:
 	return maxf(1.6, float(action.reach_ft) * 0.2 + 0.9)
 
 
-func _move_into_range(target: Creature, stop_distance: float) -> void:
+func _move_into_range(
+	target: Creature, stop_distance: float, until_clear_shot: bool = false
+) -> void:
 	while movement_left > 0.05 and is_alive:
-		if _flat_distance(target.global_position) <= stop_distance * 0.9:
+		if _flat_distance(target.global_position) <= stop_distance * 0.9 \
+				and (not until_clear_shot or VisibilityService.has_clear_shot(self, target)):
 			break
 		var direction := target.global_position - global_position
 		direction.y = 0.0
@@ -700,6 +762,29 @@ func restore_hp(value: int) -> void:
 
 
 # --- ranged visuals ---------------------------------------------------------
+
+## Shows the projectile on every peer; returns the seconds until it arrives.
+func _launch_shot(action: MonsterAction, target: Creature, hit: bool) -> float:
+	var shot := ArrowProjectile.plan(self, target, hit)
+	var kind := ArrowProjectile.kind_for(String(action.ammunition_id), String(action.id))
+	_spawn_shot.rpc(
+		shot["from"], shot["to"], target.global_position, float(shot["seconds"]), kind, not hit
+	)
+	return float(shot["impact"])
+
+
+@rpc("authority", "call_local", "reliable")
+func _spawn_shot(
+	from: Vector3, to: Vector3, aim: Vector3, seconds: float, kind: StringName, missed: bool
+) -> void:
+	var toward := aim - global_position
+	if Vector2(toward.x, toward.z).length_squared() > 0.0001:
+		rotation.y = atan2(-toward.x, -toward.z)
+		_remote_yaw = rotation.y
+	var scene := get_tree().current_scene
+	if scene != null:
+		ArrowProjectile.launch(scene, from, to, seconds, kind, missed)
+
 
 func _play_projectile(from: Vector3, to: Vector3, color: Color) -> void:
 	if _has_peers(self):
