@@ -8,6 +8,10 @@ signal dialogue_closed
 
 const SERVICE_GROUP: StringName = &"dialogue_service"
 
+## Server-only: peer id -> "npc/node" the player is looking at. A second click
+## sent before the next node arrives must not run the same option twice.
+var _shown: Dictionary = {}
+
 
 func _ready() -> void:
 	add_to_group(SERVICE_GROUP)
@@ -57,6 +61,8 @@ func _server_choice(npc_name: String, node_id: StringName, option_index: int) ->
 		return
 	var dialogue := DialogueCatalog.find(StringName(str(npc.get("dialogue_id"))))
 	if dialogue == null:
+		return
+	if _shown.get(player.get_multiplayer_authority(), "") != "%s/%s" % [npc.name, node_id]:
 		return
 	var node := dialogue.node(node_id)
 	if node == null or option_index < 0 or option_index >= node.options.size():
@@ -118,6 +124,7 @@ func _send_node(
 	if dialogue.language != &"" and not player.understands_language(dialogue.language):
 		text = "«Незнакомая речь: %s». Понимание языков требует знания языка или шлема понимания языков." % CharacterText.language_name(dialogue.language)
 	var peer_id := player.get_multiplayer_authority()
+	_shown[peer_id] = "%s/%s" % [npc.name, node.id]
 	if multiplayer.has_multiplayer_peer() and not multiplayer.get_peers().is_empty():
 		show_node.rpc_id(peer_id, speaker, text, options, str(npc.name), node.id)
 	else:
@@ -126,6 +133,7 @@ func _send_node(
 
 func _close(player: PlayerCharacter) -> void:
 	var peer_id := player.get_multiplayer_authority()
+	_shown.erase(peer_id)
 	if multiplayer.has_multiplayer_peer() and not multiplayer.get_peers().is_empty():
 		close_dialogue.rpc_id(peer_id)
 	else:

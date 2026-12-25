@@ -16,9 +16,17 @@ signal combat_ended
 signal turn_started(creature: Creature)
 signal turn_ended(creature: Creature)
 signal state_changed
+## A creature ran far enough and left the fight alive.
+signal creature_escaped(creature: Creature)
 
 const START_RADIUS: float = 12.0
 const JOIN_RADIUS: float = 12.0
+## A creature that ends its turn farther than this from every enemy, after
+## moving away from them, leaves the fight. Well above JOIN_RADIUS, so a runner
+## is not pulled straight back in.
+const ESCAPE_RADIUS: float = 20.0
+## An escaped monster does not pick a new fight by itself for this long.
+const CALM_MS: int = 20000
 const TURN_DURATION: float = 60.0
 const AI_THINK_DELAY: float = 0.7
 const AI_AFTER_ACTION_DELAY: float = 0.4
@@ -40,10 +48,19 @@ var _join_scan_timer: float = 0.0
 var _ai_turn_serial: int = -1
 var _last_turn_serial: Dictionary = {}
 var _death_check_pending: bool = false
+## Instance ids of creatures that got away from the current fight.
+var _escaped: Dictionary = {}
+## Instance id -> time until which an escaped creature stays calm.
+var _calm_until: Dictionary = {}
+var _losses: Dictionary = {}
+## Arrows in the air: their damage lands on arrival, or when the turn ends.
+var shots: ShotResolver = ShotResolver.new()
 
 
 func _ready() -> void:
 	add_to_group("combat_manager")
+	shots.name = "Shots"
+	add_child(shots)
 
 
 func _process(delta: float) -> void:
@@ -79,6 +96,8 @@ func start_combat(initiator: Creature, target: Creature = null) -> bool:
 		return false
 
 	order.clear()
+	_escaped.clear()
+	_losses.clear()
 	_initiative_by_name.clear()
 	var rolls: Array[Dictionary] = []
 	for index in participants.size():
@@ -126,6 +145,8 @@ func end_combat() -> void:
 		creature.leave_combat()
 		_disconnect_death(creature)
 	order.clear()
+	_escaped.clear()
+	_losses.clear()
 	_death_check_pending = false
 	turn_index = -1
 	turn_serial = 0
@@ -144,8 +165,10 @@ func end_turn(creature: Creature = null) -> void:
 	var current := current_creature()
 	if creature != null and current != null and creature != current:
 		return
+	shots.flush()
 	if current != null:
 		current.end_combat_turn()
+		_try_escape(current)
 	time_left = 0.0
 	turn_ended.emit(current)
 	if _should_end_combat():
@@ -160,6 +183,91 @@ func current_creature() -> Creature:
 	if turn_index < 0 or turn_index >= order.size():
 		return null
 	return order[turn_index]
+
+
+# --- server: leaving the fight ----------------------------------------------
+
+## Distance to the nearest living enemy in this fight, INF when there is none.
+func nearest_enemy_distance(creature: Creature, from: Vector3) -> float:
+	var nearest := INF
+	for other in order:
+		if other == null or not is_instance_valid(other) or other == creature \
+				or not other.is_alive or not other.in_combat:
+			continue
+		if creature.is_hostile_to(other) or other.is_hostile_to(creature):
+			nearest = minf(nearest, other._flat_distance_to(from))
+	return nearest
+
+
+## Only a creature that moved away counts as running: an archer standing far
+## back, shooting on the retreat, or a fighter still closing in stays in the fight.
+func can_escape(creature: Creature) -> bool:
+	if creature == null or not creature.is_alive or creature.is_incapacitated() \
+			or creature.attacked_this_turn:
+		return false
+	var distance := nearest_enemy_distance(creature, creature.global_position)
+	if distance == INF or distance <= ESCAPE_RADIUS:
+		return false
+	return distance > nearest_enemy_distance(creature, creature.turn_start_position) + 0.5
+
+
+func _try_escape(creature: Creature) -> void:
+	if not can_escape(creature):
+		return
+	announce("%s убегает из боя." % creature.get_display_name(), creature)
+	creature.notify_combat("Вы оторвались от врагов и вышли из боя.", true)
+	_remove_from_fight(creature)
+	creature_escaped.emit(creature)
+
+
+func _remove_from_fight(creature: Creature) -> void:
+	var index := order.find(creature)
+	if index < 0:
+		return
+	order.remove_at(index)
+	# Keep the pointer just before whoever acts next.
+	if index <= turn_index:
+		turn_index -= 1
+	var id := creature.get_instance_id()
+	_escaped[id] = true
+	_calm_until[id] = Time.get_ticks_msec() + CALM_MS
+	_count_loss(creature)
+	for other in creature.combat_enemies:
+		if other != null and is_instance_valid(other):
+			other.combat_enemies.erase(creature)
+	creature.clear_combat_enemies()
+	creature.leave_combat()
+	_disconnect_death(creature)
+
+
+func has_escaped(creature: Creature) -> bool:
+	return creature != null and _escaped.has(creature.get_instance_id())
+
+
+func is_calm(creature: Creature) -> bool:
+	return Time.get_ticks_msec() < int(_calm_until.get(creature.get_instance_id(), 0))
+
+
+func _count_loss(creature: Creature) -> void:
+	_losses[creature.faction] = int(_losses.get(creature.faction, 0)) + 1
+
+
+## True when the creature had allies in this fight and all of them are gone.
+func is_last_of_side(creature: Creature) -> bool:
+	if int(_losses.get(creature.faction, 0)) == 0:
+		return false
+	for other in order:
+		if other != null and is_instance_valid(other) and other != creature \
+				and other.is_alive and other.faction == creature.faction:
+			return false
+	return true
+
+
+## Combat log line for every player in the fight.
+func announce(text: String, except: Creature = null) -> void:
+	for creature in order:
+		if is_instance_valid(creature) and creature is PlayerCharacter and creature != except:
+			creature.notify_combat(text, true)
 
 
 func _begin_next_turn() -> void:
@@ -236,17 +344,56 @@ func _connect_death(creature: Creature) -> void:
 		return
 	if not creature.died.is_connected(_on_creature_died):
 		creature.died.connect(_on_creature_died)
+	var on_left := _on_creature_left.bind(creature)
+	if not creature.tree_exiting.is_connected(on_left):
+		creature.tree_exiting.connect(on_left)
 
 
 func _disconnect_death(creature: Creature) -> void:
+	if creature != null and creature.tree_exiting.is_connected(_on_creature_left.bind(creature)):
+		creature.tree_exiting.disconnect(_on_creature_left.bind(creature))
 	if creature != null and creature.died.is_connected(_on_creature_died):
 		creature.died.disconnect(_on_creature_died)
 
 
+## A player disconnected or a creature was removed: take it out of the queue
+## before the node is freed, and pass the turn on if it was theirs.
+func _on_creature_left(creature: Creature) -> void:
+	var index := order.find(creature)
+	if index < 0:
+		return
+	var was_current := index == turn_index
+	order.remove_at(index)
+	if index <= turn_index:
+		turn_index -= 1
+	if _is_server_context() and active:
+		_continue_after_leaving.call_deferred(was_current)
+
+
+func _continue_after_leaving(was_current: bool) -> void:
+	if not is_inside_tree() or not active:
+		return
+	if _should_end_combat():
+		end_combat()
+	elif was_current:
+		_begin_next_turn()
+	else:
+		_publish_state()
+
+
+## Bystanders such as villagers do not roll initiative unless someone attacks them.
+func _takes_part(creature: Creature) -> bool:
+	return creature.is_alive and (creature.faction != Creature.Faction.NEUTRAL \
+		or not creature.combat_enemies.is_empty())
+
+
 ## If the last hostile dies, finish the encounter immediately instead of
 ## waiting for the current player to press End Turn.
-func _on_creature_died(_creature: Creature) -> void:
-	if not _is_server_context() or not active or _death_check_pending:
+func _on_creature_died(creature: Creature) -> void:
+	if not _is_server_context() or not active:
+		return
+	_count_loss(creature)
+	if _death_check_pending:
 		return
 	_death_check_pending = true
 	call_deferred("_check_end_after_death")
@@ -279,7 +426,7 @@ func _gather_participants(initiator: Creature) -> Array[Creature]:
 		if not (node is Creature):
 			continue
 		var creature := node as Creature
-		if not creature.is_alive:
+		if not _takes_part(creature):
 			continue
 		if initiator._flat_distance_to(creature.global_position) <= START_RADIUS:
 			participants.append(creature)
@@ -294,16 +441,20 @@ func _scan_for_joiners() -> void:
 		if not (node is Creature):
 			continue
 		var creature := node as Creature
-		if not creature.is_alive or creature.in_combat:
+		if not _takes_part(creature) or creature.in_combat:
 			continue
 		for member in order:
+			# Someone who got away is only drawn back in by an enemy, not by a
+			# friend who is still fighting nearby.
 			if member != null and is_instance_valid(member) and member.is_alive \
+					and (not has_escaped(creature) or member.is_hostile_to(creature)) \
 					and member._flat_distance_to(creature.global_position) <= JOIN_RADIUS:
 				joined.append(creature)
 				break
 	if joined.is_empty():
 		return
 	for creature in joined:
+		_escaped.erase(creature.get_instance_id())
 		creature.enter_combat()
 		order.append(creature)
 		_connect_death(creature)
@@ -323,9 +474,21 @@ func request_attack(attacker_name: String, target_name: String) -> void:
 		return
 
 	if not active:
+		var opener := attacker as PlayerCharacter
+		var refusal := opener.opening_attack_problem(target, START_RADIUS) \
+			if opener != null else ""
+		if not refusal.is_empty():
+			attacker.notify_combat(refusal, false)
+			return
 		if not start_combat(attacker, target):
 			attacker.notify_combat("Не удалось начать бой.", false)
-		return
+			return
+		# A declared shot is made at once by an archer who wins the initiative.
+		if opener == null or not opener.is_ranged_mode(opener.attack_mode_for(target)):
+			return
+		if current_creature() != attacker:
+			attacker.notify_combat("Бой начался. Стреляйте в свой ход.", true)
+			return
 
 	var player := attacker as PlayerCharacter
 	if player == null:
@@ -347,12 +510,14 @@ func request_attack(attacker_name: String, target_name: String) -> void:
 	if not attacker.action_available and not free_attack:
 		attacker.notify_combat("Действие уже потрачено.", false)
 		return
-	if not player.can_reach(target):
-		attacker.notify_combat("Цель вне дистанции атаки.", false)
+	var problem := player.attack_problem(target)
+	if not problem.is_empty():
+		attacker.notify_combat(problem, false)
 		return
 
 	attacker.add_combat_enemy(target)
-	player.perform_attack(target)
+	attacker.attacked_this_turn = true
+	player.perform_attack(target, true)
 	if not free_attack:
 		attacker.spend_action()
 	_publish_state()
@@ -396,6 +561,7 @@ func request_area_spell(
 
 	if not actor.combat_cast_area_spell(ability_id, point, slot_level):
 		return
+	attacker.attacked_this_turn = true
 
 	match ability.action_cost:
 		AbilityData.ActionCost.ACTION:
@@ -463,6 +629,11 @@ func request_ability(
 
 	if not actor.combat_use_ability(ability_id, target, slot_level):
 		return
+	if target != null and attacker.is_hostile_to(target):
+		attacker.attacked_this_turn = true
+	# Cunning Action is a bonus-action Dash; haste alone does not add distance.
+	if ability.id == &"cunning_action":
+		attacker.grant_dash()
 
 	match ability.action_cost:
 		AbilityData.ActionCost.ACTION:
@@ -537,6 +708,29 @@ func request_item(attacker_name: String, uid: int, target_name: String) -> void:
 	_publish_state()
 
 
+## Dash: spend the action to move twice as far this turn.
+@rpc("any_peer", "reliable")
+func request_dash(attacker_name: String) -> void:
+	if not _is_server_context() or not active:
+		return
+	var attacker := _find_creature(attacker_name)
+	if attacker == null or not _validate_sender(attacker):
+		return
+	if current_creature() != attacker or not attacker.is_alive:
+		attacker.notify_combat("Сейчас не ваш ход.", false)
+		return
+	if attacker.is_restrained() or attacker.is_incapacitated():
+		attacker.notify_combat("Сейчас вы не можете бежать.", false)
+		return
+	if not attacker.action_available:
+		attacker.notify_combat("Действие уже потрачено.", false)
+		return
+	attacker.spend_action()
+	attacker.grant_dash()
+	attacker.notify_combat("Рывок: можно пройти ещё столько же.", true)
+	_publish_state()
+
+
 @rpc("any_peer", "reliable")
 func request_end_turn(attacker_name: String) -> void:
 	if not _is_server_context():
@@ -546,6 +740,11 @@ func request_end_turn(attacker_name: String) -> void:
 		return
 	if current_creature() != attacker:
 		return
+	if shots.is_busy():
+		var serial := turn_serial
+		await shots.wait_until_settled()
+		if not active or serial != turn_serial:
+			return
 	end_turn(attacker)
 
 
@@ -630,6 +829,8 @@ func state_payload() -> Dictionary:
 		"movement_left": current.movement_left if current != null else 0.0,
 		"action": current.action_available if current != null else false,
 		"bonus": current.bonus_available if current != null else false,
+		"dash": current.dash_movement if current != null else 0.0,
+		"fleeing": _fleeing_names(),
 		"enemies": _enemy_map(),
 	}
 
@@ -654,6 +855,14 @@ func _build_order_entries() -> Array[Dictionary]:
 			"side": "monster" if creature.faction == Creature.Faction.MONSTERS else "player",
 		})
 	return entries
+
+
+func _fleeing_names() -> Array[String]:
+	var names: Array[String] = []
+	for creature in order:
+		if creature != null and is_instance_valid(creature) and creature.fleeing:
+			names.append(str(creature.name))
+	return names
 
 
 func _enemy_map() -> Dictionary:
@@ -703,11 +912,18 @@ func _apply_client_turn_flags(payload: Dictionary) -> void:
 			continue
 		creature.in_combat = true
 		creature.is_current_turn = str(creature.name) == current_name
+		creature.fleeing = str(creature.name) in payload.get("fleeing", [])
 		if creature.is_current_turn:
 			var serial := int(payload.get("turn_serial", 0))
 			if int(_last_turn_serial.get(str(creature.name), -1)) != serial:
 				creature.movement_left = float(payload.get("movement_left", 0.0))
+				creature.dash_movement = float(payload.get("dash", 0.0))
 				_last_turn_serial[str(creature.name)] = serial
+			# The owner tracks its own steps, so only a new Dash is added on top.
+			var dash := float(payload.get("dash", 0.0))
+			if dash > creature.dash_movement:
+				creature.movement_left += dash - creature.dash_movement
+				creature.dash_movement = dash
 			creature.action_available = bool(payload.get("action", true))
 			creature.bonus_available = bool(payload.get("bonus", true))
 		else:

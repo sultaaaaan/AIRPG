@@ -35,6 +35,7 @@ const LOOT_TABLE := [
 @export var attack_range: float = 1.9
 @export var attack_cooldown: float = 1.2
 @export var attack_bonus: int = 4
+## Faces of the single damage die (1d6 + 2).
 @export_range(1, 20, 1) var damage_dice: int = 6
 @export var damage_bonus: int = 2
 @export var sync_rate: float = 15.0
@@ -136,7 +137,7 @@ func _physics_process(delta: float) -> void:
 	_sync_tick(delta)
 
 	var manager = get_combat_manager()
-	if manager == null or manager.active:
+	if manager == null or manager.active or manager.is_calm(self):
 		return
 	var target := _find_target()
 	if target != null:
@@ -160,14 +161,14 @@ func take_combat_turn(_combat: Node) -> void:
 		await _move_away(fright_source)
 		return
 
-	var target := find_nearest_hostile(30.0)
+	var target := find_combat_target(INF)
 	if target == null:
 		return
 	_set_state(State.CHASE)
 	await _move_into_range(target)
 	if not is_alive or not action_available:
 		return
-	if _flat_distance(target.global_position) <= attack_range + 0.2:
+	if in_melee_reach(target, attack_range):
 		_set_state(State.ATTACK)
 		if spend_action():
 			_attack(target)
@@ -180,7 +181,7 @@ func master_attack(target: Creature) -> bool:
 		return false
 	if not action_available:
 		return false
-	if _flat_distance(target.global_position) > attack_range + 0.2:
+	if not in_melee_reach(target, attack_range):
 		return false
 	if not spend_action():
 		return false
@@ -246,12 +247,16 @@ func _find_target() -> Creature:
 	return find_nearest_hostile(aggro_range)
 
 
+func max_attack_range_units() -> float:
+	return attack_range + 0.2
+
+
 func _attack(target: Creature) -> void:
 	if is_invisible() and invisible_break_on_attack:
 		break_invisibility()
 	var natural := _rng.randi_range(1, 20)
 	var advantage := target.is_restrained()
-	var disadvantage := is_poisoned()
+	var disadvantage := is_poisoned() or target.has_attacker_disadvantage()
 	if advantage != disadvantage:
 		var second := _rng.randi_range(1, 20)
 		natural = maxi(natural, second) if advantage else mini(natural, second)
@@ -264,8 +269,7 @@ func _attack(target: Creature) -> void:
 	if critical and target.is_crit_immune():
 		critical = false
 	var damage := damage_bonus
-	var dice := damage_dice * (2 if critical else 1)
-	for _index in dice:
+	for _index in (2 if critical else 1):
 		damage += _rng.randi_range(1, damage_dice)
 	damage = target.modify_incoming_damage(damage, &"slashing")
 	target.note_damage_type(&"slashing")

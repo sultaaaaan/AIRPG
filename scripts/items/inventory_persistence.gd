@@ -52,6 +52,7 @@ static func load(path: String, inventory: Inventory, equipment: EquipmentState) 
 	var raw_equipment: Variant = parsed.get("equipment", null)
 	if raw_equipment is Dictionary:
 		equipment.apply_payload(raw_equipment, inventory)
+	ItemInstance.renumber(inventory, equipment)
 	return true
 
 

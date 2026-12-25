@@ -21,6 +21,7 @@ var _timer: float = 0.0
 
 func _ready() -> void:
 	add_to_group(SERVICE_GROUP)
+	_connect_escapes.call_deferred()
 	_markers = Node3D.new()
 	_markers.name = "EncounterMarkers"
 	add_child(_markers)
@@ -113,16 +114,36 @@ func export_state() -> Dictionary:
 	var completed: Array = []
 	for encounter_id in _completed:
 		completed.append(String(encounter_id))
-	return {"completed": completed}
+	var active := {}
+	for encounter_id in _active:
+		active[String(encounter_id)] = _active[encounter_id].duplicate()
+	return {"completed": completed, "active": active}
 
 
-func restore_state(data: Dictionary) -> void:
+## `renamed` maps saved node names to the creatures rebuilt from the save.
+func restore_state(data: Dictionary, renamed: Dictionary = {}) -> void:
 	_active.clear()
 	_completed.clear()
 	var completed: Variant = data.get("completed", [])
 	if completed is Array:
 		for encounter_id in completed:
 			_completed[StringName(str(encounter_id))] = true
+	var active: Variant = data.get("active", {})
+	if not (active is Dictionary):
+		return
+	for key in active:
+		var encounter_id := StringName(str(key))
+		var names: Array[String] = []
+		for saved_name in active[key]:
+			var creature := renamed.get(str(saved_name)) as Creature
+			if creature == null:
+				continue
+			names.append(str(creature.name))
+			creature.died.connect(_on_creature_died.bind(encounter_id))
+		if names.is_empty():
+			_completed[encounter_id] = true
+		else:
+			_active[encounter_id] = names
 
 
 func set_markers_visible(visible: bool) -> void:
@@ -167,6 +188,20 @@ func _party_inside(encounter: EncounterDefinition) -> bool:
 
 func _on_creature_died(_creature: Creature, encounter_id: StringName) -> void:
 	call_deferred("_check_completed", encounter_id)
+
+
+func _connect_escapes() -> void:
+	var combat := get_tree().get_first_node_in_group("combat_manager") as CombatManager
+	if combat != null and not combat.creature_escaped.is_connected(_on_creature_escaped):
+		combat.creature_escaped.connect(_on_creature_escaped)
+
+
+## A routed monster no longer guards anything: its encounter counts it as beaten.
+func _on_creature_escaped(creature: Creature) -> void:
+	for encounter_id in _active.keys():
+		if _active[encounter_id].has(str(creature.name)):
+			_active[encounter_id].erase(str(creature.name))
+			_check_completed(encounter_id)
 
 
 func _check_completed(encounter_id: StringName) -> void:

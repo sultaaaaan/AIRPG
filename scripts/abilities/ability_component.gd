@@ -11,6 +11,8 @@ signal state_changed
 signal ability_activated(ability: AbilityData)
 signal ability_failed(ability: AbilityData, reason: String)
 signal buff_expired(ability: AbilityData)
+## Concentration was broken or replaced before the spell ran out.
+signal concentration_broken(ability_id: StringName)
 
 const REASON_UNKNOWN := "unknown"
 const REASON_COOLDOWN := "cooldown"
@@ -120,6 +122,7 @@ func setup(
 	spell_slots: Array[int] = [],
 	p_ability_modifiers: Dictionary = {}
 ) -> void:
+	break_concentration()
 	_abilities.clear()
 	_abilities.append_array(abilities)
 	caster_level = maxi(1, p_caster_level)
@@ -133,8 +136,6 @@ func setup(
 	_smite_charges = 0
 	_smite_time = 0.0
 	_smite_ability_id = &""
-	_concentration_id = &""
-	_concentration_time = 0.0
 	_spell_slots_max = _normalize_slots(spell_slots)
 	_spell_slots = _spell_slots_max.duplicate()
 	for ability in _abilities:
@@ -348,6 +349,7 @@ func spell_slots_text() -> String:
 func begin_concentration(ability_id: StringName, duration: float) -> void:
 	if ability_id == &"":
 		return
+	break_concentration()
 	_concentration_id = ability_id
 	_concentration_time = maxf(0.0, duration)
 	state_changed.emit()
@@ -368,8 +370,10 @@ func concentration_time_left() -> float:
 func break_concentration() -> void:
 	if _concentration_id == &"" and _concentration_time <= 0.0:
 		return
+	var broken := _concentration_id
 	_concentration_id = &""
 	_concentration_time = 0.0
+	concentration_broken.emit(broken)
 	state_changed.emit()
 
 
@@ -470,6 +474,7 @@ func incoming_damage_multiplier() -> float:
 
 ## Restores all uses and clears cooldowns/buffs. Used on respawn.
 func reset_uses() -> void:
+	break_concentration()
 	for ability in _abilities:
 		if ability != null:
 			var key := _resource_key(ability)
@@ -481,15 +486,16 @@ func reset_uses() -> void:
 	_smite_charges = 0
 	_smite_time = 0.0
 	_smite_ability_id = &""
-	_concentration_id = &""
-	_concentration_time = 0.0
 	_spell_slots = _spell_slots_max.duplicate()
 	state_changed.emit()
 
 
 ## Short rest: restores non-spell abilities and cooldowns. Spell slots and
-## spell-slot abilities are refreshed by a long rest.
-func restore_short_rest() -> void:
+## spell-slot abilities are refreshed by a long rest, except Pact Magic.
+func restore_short_rest(pact_magic: bool = false) -> void:
+	if pact_magic:
+		for index in _spell_slots_max.size():
+			_spell_slots[index] = maxi(_spell_slots[index], _spell_slots_max[index])
 	for ability in _abilities:
 		if ability == null or ability.spell_slot_level > 0:
 			continue
@@ -501,8 +507,8 @@ func restore_short_rest() -> void:
 
 ## Ends timed effects on death: buffs, pending extra attacks and smite charges.
 func clear_buffs() -> void:
-	if _buffs.is_empty() and _extra_attacks == 0 and _smite_charges == 0 \
-			and _concentration_id == &"":
+	break_concentration()
+	if _buffs.is_empty() and _extra_attacks == 0 and _smite_charges == 0:
 		return
 	_buffs.clear()
 	_extra_attacks = 0
@@ -510,8 +516,6 @@ func clear_buffs() -> void:
 	_smite_charges = 0
 	_smite_time = 0.0
 	_smite_ability_id = &""
-	_concentration_id = &""
-	_concentration_time = 0.0
 	state_changed.emit()
 
 
@@ -557,10 +561,10 @@ func apply_state(data: Dictionary) -> void:
 
 	var slots: Variant = data.get("spell_slots", null)
 	if slots is Array:
+		# Not clamped to the maximum: a Rod of Absorption slot is above it.
 		_spell_slots.clear()
-		for index in _spell_slots_max.size():
-			var value := int(slots[index]) if index < slots.size() else 0
-			_spell_slots.append(clampi(value, 0, int(_spell_slots_max[index])))
+		for index in maxi(slots.size(), _spell_slots_max.size()):
+			_spell_slots.append(maxi(0, int(slots[index])) if index < slots.size() else 0)
 
 	var uses: Variant = data.get("uses", {})
 	if uses is Dictionary:

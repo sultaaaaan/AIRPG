@@ -36,8 +36,8 @@ func _ready() -> void:
 
 	# Returning from character creation (or a resized menu) must not drop an
 	# already open lobby: restore the joined state instead of resetting it.
+	nickname_edit.text = NetworkManager.nickname
 	if NetworkManager.is_online():
-		nickname_edit.text = NetworkManager.nickname
 		_on_lobby_joined()
 		# Return from character creation while connected: push the edited
 		# character to the server so the lobby and the spawn payload are fresh.

@@ -4,7 +4,8 @@ extends PanelContainer
 ##
 ## Layout:
 ##   [0] Attack
-##   [1..5] abilities
+##   [1] Dash
+##   [2..5] abilities
 ##   [6] Cancel
 ##   [7] End Turn (top-right cell)
 ##   [8..15] empty slots reserved for future actions
@@ -16,19 +17,22 @@ const COLUMNS: int = 8
 const ROWS: int = 3
 const SLOT_COUNT: int = COLUMNS * ROWS
 const SLOT_ATTACK: int = 0
-const SLOT_ABILITY_START: int = 1
+const SLOT_DASH: int = 1
+const SLOT_ABILITY_START: int = 2
 const SLOT_ABILITY_ROW1_END: int = 5
 const SLOT_CANCEL: int = 6
 const SLOT_END_TURN: int = 7
 const SLOT_ABILITY_ROW2_START: int = 8
-## 5 ability slots in the first row plus the 16 slots of rows two and three.
-const MAX_ABILITIES: int = 21
+## 4 ability slots in the first row plus the 16 slots of rows two and three.
+const MAX_ABILITIES: int = 20
 const REFRESH_INTERVAL: float = 0.1
 
 @onready var grid: GridContainer = $Grid
 
 var _player: PlayerCharacter = null
 var _buttons: Array[Button] = []
+## Ability ids the current buttons were built for.
+var _built_ids: Array = []
 var _refresh_accumulator: float = 0.0
 
 
@@ -101,6 +105,10 @@ func _slot_for_ability(index: int) -> int:
 	return SLOT_ABILITY_ROW2_START + (index - (SLOT_ABILITY_ROW1_END - SLOT_ABILITY_START + 1))
 
 
+func _ids(abilities: Array[AbilityData]) -> Array:
+	return abilities.map(func(ability: AbilityData) -> StringName: return ability.id)
+
+
 func _rebuild() -> void:
 	for child in grid.get_children():
 		grid.remove_child(child)
@@ -113,6 +121,7 @@ func _rebuild() -> void:
 	visible = true
 
 	var abilities := _visible_abilities()
+	_built_ids = _ids(abilities)
 	for index in SLOT_COUNT:
 		var button := Button.new()
 		button.custom_minimum_size = Vector2(80, 46)
@@ -124,6 +133,10 @@ func _rebuild() -> void:
 			button.text = "АТАКА"
 			button.tooltip_text = "Обычная атака оружием. Выберите цель кликом."
 			button.pressed.connect(_on_attack_pressed)
+		elif index == SLOT_DASH:
+			button.text = "РЫВОК"
+			button.tooltip_text = "Потратить действие и пройти за ход вдвое больше. Чтобы сбежать из боя, отбегите дальше %d от всех врагов и завершите ход." % int(CombatManager.ESCAPE_RADIUS)
+			button.pressed.connect(_on_dash_pressed)
 		elif _ability_index_for_slot(index) >= 0:
 			var ability_index := _ability_index_for_slot(index)
 			if ability_index < abilities.size():
@@ -161,6 +174,11 @@ func _empty_slot(button: Button) -> void:
 func _on_attack_pressed() -> void:
 	if _player != null:
 		_player.select_action(&"attack")
+
+
+func _on_dash_pressed() -> void:
+	if _player != null:
+		_player.request_dash()
 
 
 func _on_cancel_pressed() -> void:
@@ -201,6 +219,10 @@ func _refresh() -> void:
 		return
 
 	var abilities := _visible_abilities()
+	if _ids(abilities) != _built_ids:
+		# A level-up or a new spell: each button is tied to one ability.
+		_rebuild()
+		return
 	var fighting := _player.in_combat
 	var my_turn := _player.is_current_turn and _player.is_alive
 
@@ -208,6 +230,9 @@ func _refresh() -> void:
 	attack_button.disabled = not _player.is_alive \
 		or (fighting and (not my_turn or not _player.action_available))
 	attack_button.text = "АТАКА\n%s" % ("готово" if not attack_button.disabled else "недоступно")
+
+	var dash_button := _buttons[SLOT_DASH]
+	dash_button.disabled = not (fighting and my_turn and _player.action_available)
 
 	for ability_index in mini(abilities.size(), MAX_ABILITIES):
 		var ability := abilities[ability_index]

@@ -115,6 +115,9 @@ func _apply_snapshot(game: Node, data: Dictionary) -> Dictionary:
 		return _fail("В сохранении нет состояния мира.")
 	var world_data := world as Dictionary
 
+	# A running fight would keep turns for creatures that are about to vanish.
+	if game.combat_manager != null and game.combat_manager.active:
+		game.combat_manager.end_combat()
 	if game.world_master != null:
 		game.world_master.clear_spawned()
 	if game.has_method("clear_dropped_items"):
@@ -131,13 +134,14 @@ func _apply_snapshot(game: Node, data: Dictionary) -> Dictionary:
 					node.restore_state(payload)
 
 	var spawned: Variant = world_data.get("spawned", [])
+	var spawned_names := {}
 	if game.world_master != null and spawned is Array:
-		game.world_master.restore_spawned(spawned)
+		spawned_names = game.world_master.restore_spawned(spawned)
 
 	if game.encounter_service != null:
 		var encounter_state: Variant = world_data.get("encounters", {})
 		if encounter_state is Dictionary:
-			game.encounter_service.restore_state(encounter_state)
+			game.encounter_service.restore_state(encounter_state, spawned_names)
 
 	var drops: Variant = world_data.get("dropped_items", [])
 	if game.has_method("restore_dropped_items") and drops is Array:

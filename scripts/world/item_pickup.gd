@@ -86,6 +86,15 @@ func _request_pickup() -> void:
 		_set_remaining.rpc(leftover)
 
 
+## Server-only: puts a pre-placed pickup back to its saved state on every peer.
+## Zero means it was already taken.
+func restore_quantity(value: int) -> void:
+	instance = null
+	_set_taken.rpc(value <= 0)
+	if value > 0:
+		_set_remaining.rpc(value)
+
+
 @rpc("authority", "call_local", "reliable")
 func _set_remaining(value: int) -> void:
 	quantity = maxi(0, value)

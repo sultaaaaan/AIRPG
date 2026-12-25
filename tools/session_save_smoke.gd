@@ -98,6 +98,8 @@ func _run() -> void:
 	_expect(local.abilities.find(&"invisibility") != null, true, "learned spells survive the session save")
 	_expect(local.abilities.find(&"thunderwave") == null, true, "an unpicked spell stays unknown")
 
+	await _check_busy_world(game, master, local)
+
 	# --- version guard ----------------------------------------------------
 	var path := session.path_for("bad")
 	var file := FileAccess.open(path, FileAccess.WRITE)
@@ -107,6 +109,77 @@ func _run() -> void:
 	var bad: Dictionary = game.load_session("bad")
 	_expect(bool(bad.get("ok", true)), false, "a version mismatch is rejected")
 	_expect(str(bad.get("text", "")).contains("версия"), true, "the version error is explicit")
+
+
+## A save made mid-encounter, loaded while a fight runs and the hero is down.
+func _check_busy_world(
+	game: Node, master: WorldMasterService, local: PlayerCharacter
+) -> void:
+	var encounters := game.encounter_service as EncounterService
+	encounters.set_process(false)
+	encounters.start_encounter(&"skeleton_guard")
+	var names := encounters.active_names(&"skeleton_guard").duplicate()
+	master.find_creature(names[0]).receive_damage(999)
+	var taken := game.get_node("PickupLongbow") as ItemPickup
+	var kept := game.get_node("PickupArrows") as ItemPickup
+	var arrows := kept.quantity
+	var bows := _count(local, &"longbow")
+	local.global_position = taken.global_position
+	taken.request()
+	_expect(taken.taken, true, "the longbow is picked up")
+	game.save_session("busy")
+
+	local.global_position = kept.global_position
+	kept.request()
+	_expect(kept.taken, true, "the arrows are picked up")
+	var second := master.find_creature(names[1])
+	game.combat_manager.start_combat(local, second)
+	_expect(game.combat_manager.active, true, "a fight is running")
+	local.receive_damage(local.max_hp)
+	_expect(local.is_dying(), true, "the hero is dying")
+
+	game.load_session("busy")
+	_expect(game.combat_manager.active, false, "loading ends the fight")
+	_expect(local.is_dying(), false, "the loaded hero is not dying")
+	_expect(taken.taken, true, "a taken item does not come back")
+	_expect(_count(local, &"longbow"), bows + 1, "the picked up longbow is kept")
+	_expect(kept.taken, false, "an item taken after the save is back")
+	_expect(kept.quantity, arrows, "the returned stack is complete")
+	_expect(encounters.is_active(&"skeleton_guard"), true, "the encounter is still running")
+	var restored := encounters.active_names(&"skeleton_guard")
+	_expect(restored.size(), 1, "the slain skeleton stays dead")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if restored.size() == 1:
+		master.find_creature(restored[0]).receive_damage(999)
+		await get_tree().process_frame
+		await get_tree().process_frame
+	_expect(encounters.is_completed(&"skeleton_guard"), true, "the restored encounter can be won")
+
+	for row in master.list_creatures():
+		if str(row["name"]).begins_with("Master"):
+			master.despawn_creature(master.find_creature(str(row["name"])))
+	await get_tree().process_frame
+
+	# Removing a creature mid-fight must not leave a freed one in the order.
+	master.run("spawn goblin 21 0 Первый")
+	master.run("spawn goblin 22 0 Второй")
+	local.global_position = Vector3(20.0, 0.1, 0.0)
+	game.combat_manager.start_combat(local, master.find_creature("Первый"))
+	var size: int = game.combat_manager.order.size()
+	master.despawn_creature(master.find_creature("Второй"))
+	_expect(game.combat_manager.order.size(), size - 1, "a removed creature leaves the order")
+	master.despawn_creature(master.find_creature("Первый"))
+	_expect(game.combat_manager.active, false, "removing the last enemy ends the fight")
+	await get_tree().process_frame
+
+
+func _count(hero: PlayerCharacter, item_id: StringName) -> int:
+	var total := 0
+	for slot in hero.inventory.slots:
+		if slot.def_id == item_id:
+			total += slot.quantity
+	return total
 
 
 func _wizard_draft() -> CharacterDraft:

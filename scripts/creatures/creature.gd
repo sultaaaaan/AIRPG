@@ -61,6 +61,8 @@ enum Faction {
 }
 
 const FRIGHTENED_ATTACK_PENALTY: int = 2
+## Body height of a scale-1 creature in world units.
+const BODY_HEIGHT: float = 1.8
 
 @export_group("Identity")
 @export var display_name: String = "Существо"
@@ -84,6 +86,7 @@ const FRIGHTENED_ATTACK_PENALTY: int = 2
 
 var current_hp: int = 1
 var is_alive: bool = true
+var _alive_collision_layer: int = 0
 
 ## Turn Undead status (only meaningful for undead creatures).
 var turned_time: float = 0.0
@@ -157,6 +160,12 @@ var bonus_available: bool = true
 var reaction_available: bool = true
 var movement_left: float = 0.0
 var turn_start_position: Vector3 = Vector3.ZERO
+## Extra movement granted this turn by Dash; clients use it to top up their budget.
+var dash_movement: float = 0.0
+## Server-only: attacked someone this turn, so this is not running away.
+var attacked_this_turn: bool = false
+## The creature gave up and is running from the fight. Synced by CombatManager.
+var fleeing: bool = false
 var selected_action: StringName = &""
 ## When true, CombatManager does not run this creature's AI turn: the world
 ## master plays it manually. Server-only state; clients do not need it in M1.
@@ -359,9 +368,23 @@ func movement_budget_units() -> float:
 	return float(speed_ft) * 0.2
 
 
+func is_fleeing() -> bool:
+	return fleeing
+
+
+## Dash: one more movement budget for the rest of this turn.
+func grant_dash() -> float:
+	var extra := 0.0 if is_restrained() else movement_budget_units()
+	dash_movement += extra
+	movement_left += extra
+	return extra
+
+
 func begin_combat_turn() -> void:
 	in_combat = true
 	is_current_turn = true
+	dash_movement = 0.0
+	attacked_this_turn = false
 	var incapacitated := is_incapacitated()
 	action_available = not incapacitated
 	bonus_available = not incapacitated
@@ -382,6 +405,8 @@ func enter_combat() -> void:
 	bonus_available = false
 	reaction_available = false
 	movement_left = 0.0
+	dash_movement = 0.0
+	fleeing = false
 
 
 ## Outside combat there is no turn to consume, so reactions are always allowed.
@@ -400,6 +425,8 @@ func leave_combat() -> void:
 	action_available = true
 	bonus_available = true
 	movement_left = 0.0
+	dash_movement = 0.0
+	fleeing = false
 	selected_action = &""
 
 
@@ -451,6 +478,17 @@ func find_nearest_hostile(
 	return best
 
 
+## Like find_nearest_hostile, but only among creatures still in this fight, so
+## nobody keeps chasing someone who already got away.
+func find_combat_target(max_distance: float) -> Creature:
+	var best: Creature = null
+	for other in find_hostiles_in_range(max_distance):
+		if other.in_combat and (best == null
+				or _flat_distance_to(other.global_position) < _flat_distance_to(best.global_position)):
+			best = other
+	return best
+
+
 func find_hostiles_in_range(max_distance: float) -> Array[Creature]:
 	var out: Array[Creature] = []
 	for node in get_tree().get_nodes_in_group("creatures"):
@@ -478,8 +516,39 @@ func find_undead_in_range(max_distance: float) -> Array[Creature]:
 	return out
 
 
+## The point other creatures look at, and this one looks from.
+func sight_point() -> Vector3:
+	return global_position + Vector3(0.0, 1.0, 0.0)
+
+
 func _flat_distance_to(point: Vector3) -> float:
 	return Vector2(global_position.x, global_position.z).distance_to(Vector2(point.x, point.z))
+
+
+## Straight-line distance for shots: height counts, unlike movement distances.
+func shot_distance_to(target: Creature) -> float:
+	return global_position.distance_to(target.global_position)
+
+
+## Melee reach along the ground, plus height: the gap between the head of the
+## lower creature and the feet of the upper one must also be within reach. A
+## hovering flyer or a hero on a crate can be hit, one on a cliff cannot.
+func in_melee_reach(target: Creature, reach: float) -> bool:
+	if _flat_distance_to(target.global_position) > reach + 0.2:
+		return false
+	var lower := self if global_position.y <= target.global_position.y else target
+	var gap := absf(global_position.y - target.global_position.y) \
+		- BODY_HEIGHT * lower.scale.y
+	return gap <= reach
+
+
+## Farthest distance (world units) at which this creature can attack right now.
+func max_attack_range_units() -> float:
+	return 2.2
+
+
+static func units_to_feet(units: float) -> int:
+	return roundi(units * 5.0)
 
 
 ## Where this creature comes back after combat. Override in subclasses.
@@ -582,6 +651,7 @@ func _kill() -> void:
 	if not is_alive:
 		return
 	is_alive = false
+	_refresh_body_collision()
 	clear_statuses()
 	clear_invisibility()
 	clear_flight()
@@ -606,6 +676,7 @@ func revive_at(position: Vector3, hp: int) -> void:
 	global_position = position
 	current_hp = clampi(hp, 1, max_hp)
 	is_alive = true
+	_refresh_body_collision()
 	clear_statuses()
 	clear_invisibility()
 	clear_flight()
@@ -627,6 +698,17 @@ func revive_at(position: Vector3, hp: int) -> void:
 		_on_revived()
 
 
+## A dead body is hidden, so it must not block movement or mouse targeting. The
+## mask stays: the body still stands on the floor and can be revived there.
+func _refresh_body_collision() -> void:
+	if not is_alive:
+		if collision_layer != 0:
+			_alive_collision_layer = collision_layer
+		collision_layer = 0
+	elif _alive_collision_layer != 0:
+		collision_layer = _alive_collision_layer
+
+
 func _broadcast_alive() -> void:
 	if not _is_server_context():
 		return
@@ -636,11 +718,14 @@ func _broadcast_alive() -> void:
 	_alive_sync.rpc(is_alive)
 
 
-@rpc("authority", "call_local", "reliable")
+## `any_peer` because a client owns its hero's node: an "authority" RPC sent by
+## the server on that node would be rejected. The sender is checked instead.
+@rpc("any_peer", "call_local", "reliable")
 func _alive_sync(alive: bool) -> void:
-	if _is_server_context() or is_alive == alive:
+	if _is_server_context() or not _rpc_from_server() or is_alive == alive:
 		return
 	is_alive = alive
+	_refresh_body_collision()
 	if is_alive and current_hp <= 0:
 		current_hp = 1
 	_on_alive_changed(alive)
@@ -1246,9 +1331,9 @@ func _broadcast_status() -> void:
 	})
 
 
-@rpc("authority", "call_local", "reliable")
+@rpc("any_peer", "call_local", "reliable")
 func _status_sync(state: Dictionary) -> void:
-	if _is_server_context():
+	if _is_server_context() or not _rpc_from_server():
 		return
 	turned_time = maxf(0.0, float(state.get("turned", 0.0)))
 	turn_source = state.get("turn_source", Vector3.ZERO)

@@ -22,3 +22,16 @@ func contains_point(point: Vector3) -> bool:
 ## World Y of the water surface (the top face of the box).
 func surface_y() -> float:
 	return global_position.y + size.y * 0.5
+
+
+## `ground_y` raised to the surface of any water above it at this XZ. Flyers use
+## it so that they hover over a pond instead of over its bed.
+static func ground_or_surface(node: Node3D, ground_y: float) -> float:
+	var height := ground_y
+	for other in node.get_tree().get_nodes_in_group(&"water"):
+		var water := other as WaterVolume
+		if water != null and water.contains_point(Vector3(
+			node.global_position.x, water.global_position.y, node.global_position.z
+		)):
+			height = maxf(height, water.surface_y())
+	return height

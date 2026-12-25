@@ -37,7 +37,12 @@ func _run() -> void:
 
 	local.global_position = elder.global_position + Vector3(2.0, 0.0, 0.0)
 	await get_tree().physics_frame
-	_expect(service.start_dialogue(local, elder), true, "the dialogue starts")
+	game._update_interaction_prompt()
+	_expect(game.interact_hint.text, elder.prompt_text(), "standing next to the NPC offers to talk")
+	var press := InputEventAction.new()
+	press.action = &"interact"
+	press.pressed = true
+	game._unhandled_input(press)
 	_expect(panel.visible, true, "the dialogue panel is visible")
 	_expect(panel.current_text().contains("Гоблины"), true, "the first node is shown")
 	_expect(panel.option_count(), 4, "the first node has four options")

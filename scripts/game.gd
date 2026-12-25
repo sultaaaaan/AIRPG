@@ -17,7 +17,11 @@ const MASTER_CAMERA_MAX_HEIGHT := 70.0
 
 var master_mode: bool = false
 var master_camera: Camera3D = null
+## Ground level the follow camera is measured from; see _camera_ground_level().
+var _camera_ground_y: float = 0.0
+var _occluder_fade := OccluderFade.new()
 var spell_template: SpellTemplate = null
+var ranged_aim: RangedAim = null
 
 @onready var spawner: MultiplayerSpawner = $MultiplayerSpawner
 @onready var players_root: Node3D = $Players
@@ -74,6 +78,9 @@ func _ready() -> void:
 	spell_template = SpellTemplate.new()
 	spell_template.name = "SpellTemplate"
 	add_child(spell_template)
+	ranged_aim = RangedAim.new()
+	ranged_aim.name = "RangedAim"
+	add_child(ranged_aim)
 	master_panel.bind(self)
 	dialogue_panel.bind(dialogue_service)
 	_add_spell_button()
@@ -89,7 +96,7 @@ func _ready() -> void:
 
 	if NetworkManager.is_online() and not NetworkManager.is_host():
 		# Client: tell the server this scene (and its spawner) exists.
-		notify_game_ready.rpc_id(1)
+		_announce_ready()
 	else:
 		# Server, or a standalone headless run with no ENet peer.
 		_ready_peers[1] = true
@@ -115,15 +122,28 @@ func _process(delta: float) -> void:
 	_refresh_level_up_button()
 	_update_interaction_prompt()
 
-	# Follow only horizontally so jumps do not bounce the camera.
+	# Height follows the ground under the player, so jumps do not bounce the camera.
 	var target := Vector3(
 		_local_player.global_position.x + CAMERA_OFFSET.x,
-		CAMERA_OFFSET.y,
+		_camera_ground_level() + CAMERA_OFFSET.y,
 		_local_player.global_position.z + CAMERA_OFFSET.z
 	)
+	target += ranged_aim.update_camera(_local_player, CAMERA_OFFSET, delta)
 	arena_camera.global_position = arena_camera.global_position.lerp(
 		target, minf(1.0, CAMERA_FOLLOW_SPEED * delta)
 	)
+	_occluder_fade.update(arena_camera, _local_player)
+
+
+## Standing or climbing height of the local player. In the air the level stays
+## put until the player is more than a jump away from it.
+func _camera_ground_level() -> float:
+	var height := _local_player.global_position.y
+	if _local_player.is_on_floor() or _local_player.is_climbing():
+		_camera_ground_y = height
+	else:
+		_camera_ground_y = clampf(_camera_ground_y, height - 2.0, height + 2.0)
+	return _camera_ground_y
 
 
 func _find_local_player() -> PlayerCharacter:
@@ -414,8 +434,10 @@ func _update_interaction_prompt() -> void:
 	nearby_panel.set_pickups([] if inventory_panel.visible else pickups)
 	_nearest_interactable = best
 
-	if inventory_panel.visible or best == null:
+	if inventory_panel.visible:
 		interact_hint.text = ""
+	elif best == null or _local_player.is_climbing():
+		interact_hint.text = _local_player.climb_hint()
 	elif best is LootChest or best is Merchant or best is SkillChallenge or best is DialogueNpc:
 		interact_hint.text = str(best.prompt_text())
 	else:
@@ -493,6 +515,10 @@ func _try_combat_click(screen_position: Vector2) -> bool:
 	if combat_manager.active and not _local_player.is_current_turn:
 		return false
 	var creature := _pick_creature_at(screen_position)
+	if ranged_aim.is_aiming() and (creature == null or creature == _local_player):
+		creature = ranged_aim.pick_near(screen_position)
+		if creature == null:
+			_on_combat_message("Под курсором нет видимой цели.", false)
 	if creature == null:
 		return false
 	_local_player.execute_selected_action(creature)
@@ -785,6 +811,15 @@ func clear_annihilation_sphere() -> void:
 		child.queue_free()
 
 
+## The host may still be loading its scene and miss the first call, so repeat it
+## until our hero appears.
+func _announce_ready() -> void:
+	while is_inside_tree() and _find_local_player() == null \
+			and NetworkManager.is_online() and not NetworkManager.is_host():
+		notify_game_ready.rpc_id(1)
+		await get_tree().create_timer(0.5).timeout
+
+
 @rpc("any_peer", "reliable")
 func notify_game_ready() -> void:
 	if not NetworkManager.is_host():
@@ -821,6 +856,11 @@ func _on_players_updated(players: Dictionary) -> void:
 		if not players.has(int(str(child.name))):
 			child.queue_free()
 
+	# Someone may leave while others are still loading: spawning now would
+	# replicate heroes to a client whose arena does not exist yet.
+	for peer_id in players:
+		if not _ready_peers.has(int(peer_id)):
+			return
 	for peer_id in players:
 		if players_root.get_node_or_null(str(int(peer_id))) == null:
 			_spawn_peer(int(peer_id))
@@ -846,22 +886,27 @@ func _capture_static_pickups() -> void:
 func export_static_pickups() -> Array:
 	var out: Array = []
 	for node_name in _static_pickup_names:
-		if get_node_or_null(node_name) != null:
-			out.append(node_name)
+		var pickup := get_node_or_null(node_name) as ItemPickup
+		if pickup != null and not pickup.taken:
+			out.append({"name": node_name, "quantity": pickup.quantity})
 	return out
 
 
 func restore_static_pickups(present: Variant) -> void:
 	var present_set := {}
 	if present is Array:
-		for node_name in present:
-			present_set[str(node_name)] = true
+		for entry in present:
+			if entry is Dictionary:
+				present_set[str(entry.get("name", ""))] = int(entry.get("quantity", 1))
+			else:
+				# Older saves list only the names.
+				present_set[str(entry)] = -1
 	for node_name in _static_pickup_names:
-		if present_set.has(node_name):
+		var pickup := get_node_or_null(node_name) as ItemPickup
+		if pickup == null:
 			continue
-		var node := get_node_or_null(node_name)
-		if node != null:
-			node.queue_free()
+		var quantity := int(present_set.get(node_name, 0))
+		pickup.restore_quantity(pickup.quantity if quantity < 0 else quantity)
 
 
 func export_dropped_items() -> Array:
@@ -870,7 +915,7 @@ func export_dropped_items() -> Array:
 		if not (child is ItemPickup):
 			continue
 		var pickup := child as ItemPickup
-		if pickup.instance == null:
+		if pickup.instance == null or pickup.taken or pickup.is_queued_for_deletion():
 			continue
 		out.append({
 			"data": pickup.instance.to_dict(),
@@ -884,6 +929,11 @@ func export_dropped_items() -> Array:
 
 
 func clear_dropped_items() -> void:
+	_clear_dropped_items.rpc()
+
+
+@rpc("authority", "call_local", "reliable")
+func _clear_dropped_items() -> void:
 	for child in dropped_items.get_children():
 		child.queue_free()
 
@@ -901,6 +951,7 @@ func restore_dropped_items(records: Array) -> void:
 			point = Vector3(float(raw_position[0]), float(raw_position[1]), float(raw_position[2]))
 		var instance := ItemInstance.from_dict(data as Dictionary)
 		if instance != null:
+			instance.uid = ItemInstance.allocate_uid()
 			spawn_dropped_item(instance, point)
 
 

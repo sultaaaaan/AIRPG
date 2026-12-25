@@ -40,6 +40,28 @@ static func allocate_uid() -> int:
 	return value
 
 
+## Gives saved items fresh uids. The counter restarts every match, so uids from
+## a file would clash with the ones chests, merchants and drops hand out.
+static func renumber(inventory: Inventory, equipment: EquipmentState = null) -> void:
+	var renamed := {}
+	for item in inventory.slots:
+		var fresh := allocate_uid()
+		renamed[item.uid] = fresh
+		item.uid = fresh
+	if equipment == null:
+		return
+	for slot in equipment.slots.keys():
+		if renamed.has(equipment.slots[slot]):
+			equipment.slots[slot] = renamed[equipment.slots[slot]]
+		else:
+			equipment.slots.erase(slot)
+	for index in range(equipment.attuned.size() - 1, -1, -1):
+		if renamed.has(equipment.attuned[index]):
+			equipment.attuned[index] = renamed[equipment.attuned[index]]
+		else:
+			equipment.attuned.remove_at(index)
+
+
 static func reset_uid_counter() -> void:
 	_next_uid = RUNTIME_UID_BASE
 

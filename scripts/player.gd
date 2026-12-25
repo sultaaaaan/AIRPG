@@ -118,6 +118,10 @@ var _persist_timer: float = 0.0
 var _regen_timer: float = 0.0
 var _animated_shield_uid: int = 0
 var _loaded_persisted_state: bool = false
+var _spawned_on_server: bool = false
+## Server-only: what the current concentration spell applied and to whom.
+var _concentration_target: Creature = null
+var _concentration_effect: StringName = &""
 ## Death saving throws. A dying character has 0 HP but is still alive and
 ## incapacitated until three successes (stable) or three failures (dead).
 var dying: bool = false
@@ -140,6 +144,14 @@ var _last_attack_ms: int = -ATTACK_COOLDOWN_MS
 var _rng := RandomNumberGenerator.new()
 const BREATH_SECONDS: float = 60.0
 const DROWN_INTERVAL: float = 6.0
+## Water depth above the feet at which walking turns into swimming (chest-high).
+const SWIM_MIN_DEPTH: float = 1.1
+## Depth of the feet when floating: head and shoulders stay above the surface.
+const SWIM_FLOAT_DEPTH: float = 1.35
+## Height of the mouth above the feet; breath only runs out below the surface.
+const SWIM_HEAD_HEIGHT: float = 1.6
+## Speed of drifting up to the surface without input, units per second.
+const SWIM_BUOYANCY: float = 1.2
 var _breath_left: float = BREATH_SECONDS
 var _drown_timer: float = 0.0
 ## Cached transformation visual so per-frame status ticks do not rebuild materials.
@@ -167,9 +179,11 @@ func _ready() -> void:
 	creature_kind = Creature.Kind.HUMANOID
 	faction = Creature.Faction.PLAYERS
 	super._ready()
+	_spawned_on_server = _is_server_context()
 	_rng.randomize()
 	abilities.state_changed.connect(_on_ability_state_changed)
 	abilities.buff_expired.connect(_on_ability_buff_expired)
+	abilities.concentration_broken.connect(_on_concentration_broken)
 	status_changed.connect(_on_status_changed)
 	_apply_character()
 	name_label.text = nickname
@@ -374,7 +388,7 @@ func _request_drop(uid: int, quantity: int) -> void:
 		return
 
 	var game := get_tree().current_scene
-	if game == null:
+	if game == null or not game.has_method("spawn_dropped_item"):
 		game = get_parent().get_parent()
 	if game == null or not game.has_method("spawn_dropped_item"):
 		return
@@ -389,7 +403,13 @@ func _request_drop(uid: int, quantity: int) -> void:
 		forward = Vector3.FORWARD
 	forward = forward.normalized()
 	var drop_position := global_position + forward * 1.4
-	drop_position.y = 0.05
+	# On the ground in front of the hero, which may be a cliff or the pond bed.
+	var query := PhysicsRayQueryParameters3D.create(
+		drop_position + Vector3.UP, drop_position + Vector3.DOWN * 40.0, 1
+	)
+	query.exclude = [get_rid()]
+	var ground := get_world_3d().direct_space_state.intersect_ray(query)
+	drop_position.y = (float(ground["position"].y) if not ground.is_empty() else 0.0) + 0.05
 	game.spawn_dropped_item(taken, drop_position)
 
 
@@ -397,22 +417,23 @@ func _physics_process(delta: float) -> void:
 	if not _is_authority():
 		return
 	if not is_alive or is_dying() or is_stable():
-		velocity = Vector3.ZERO
+		_set_climbing(false)
+		_fall_when_downed(delta)
 		return
 
 	var can_move := can_move_in_combat() and not control_locked
+	if _process_climbing(can_move, delta):
+		_update_breath(delta, false)
+		_tick_state_sync(delta)
+		return
 	var flying := is_flying()
 	var was_on_floor := is_on_floor()
-	var water := water_volume_at(global_position)
+	var water := body_water()
 	var in_water := water != null
 	var water_surface := float(water.call("surface_y")) if water != null else global_position.y
 	var water_walking := in_water and not flying and has_water_walking()
-	var swimming := in_water and not flying and not water_walking
-	var submerged := in_water and not flying and global_position.y < water_surface - 0.5
-	var climb_speed := _climb_speed_units()
-	var climbing := false
-	if not flying and not in_water and climb_speed > 0.0 and is_on_wall():
-		climbing = Input.is_action_pressed("jump") or Input.is_key_pressed(KEY_SHIFT)
+	var swimming := is_swimming()
+	var submerged := not flying and _is_head_under(water)
 	var current_speed := _effective_move_speed()
 	if swimming:
 		current_speed = _swim_speed_units()
@@ -432,21 +453,8 @@ func _physics_process(delta: float) -> void:
 	elif water_walking:
 		velocity.y = 0.0
 	elif swimming:
-		var swim_vertical := 0.0
-		if can_move:
-			if Input.is_action_pressed("jump"):
-				swim_vertical = current_speed
-			elif Input.is_key_pressed(KEY_SHIFT):
-				swim_vertical = -current_speed
+		var swim_vertical := _swim_vertical_speed(water_surface, current_speed, can_move)
 		velocity.y = move_toward(velocity.y, swim_vertical, ground_acceleration * delta)
-	elif climbing:
-		var climb_vertical := 0.0
-		if can_move:
-			if Input.is_action_pressed("jump"):
-				climb_vertical = climb_speed
-			elif Input.is_key_pressed(KEY_SHIFT):
-				climb_vertical = -climb_speed
-		velocity.y = climb_vertical
 	else:
 		if not is_on_floor():
 			velocity.y -= _gravity * delta
@@ -457,12 +465,8 @@ func _physics_process(delta: float) -> void:
 	var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_back") if can_move else Vector2.ZERO
 	var direction := Vector3(input_dir.x, 0.0, input_dir.y)
 	var target := direction * current_speed
-	if climbing:
-		var wall_normal := get_wall_normal()
-		var into_wall := -Vector3(wall_normal.x, 0.0, wall_normal.z).normalized()
-		target = into_wall * current_speed
 	var acceleration := ground_acceleration \
-		if (is_on_floor() or flying or swimming or water_walking or climbing) \
+		if (is_on_floor() or flying or swimming or water_walking) \
 		else air_acceleration
 
 	velocity.x = move_toward(velocity.x, target.x, acceleration * delta)
@@ -475,21 +479,36 @@ func _physics_process(delta: float) -> void:
 
 	var before_move := global_position
 	var landing_speed := 0.0
-	if not flying and not swimming and not climbing and not water_walking \
+	if not flying and not swimming and not water_walking \
 			and not was_on_floor and velocity.y < 0.0:
 		landing_speed = -velocity.y
 	move_and_slide()
 	if in_combat:
-		spend_movement(_flat_distance_to(before_move))
-	if not flying and not swimming and not climbing and not water_walking \
+		spend_movement(_swim_movement_cost(before_move) if swimming else _flat_distance_to(before_move))
+	if not flying and not swimming and not water_walking \
 			and not was_on_floor and is_on_floor() and landing_speed > 0.0:
 		_request_fall_damage(landing_speed)
 	_update_breath(delta, submerged)
+	_tick_state_sync(delta)
 
+
+func _tick_state_sync(delta: float) -> void:
 	_sync_timer += delta
 	if _sync_timer >= 1.0 / sync_rate:
 		_sync_timer = 0.0
 		_sync_state.rpc(global_position, rotation.y)
+
+
+## A hero knocked out on a cliff drops to the ground instead of hanging in the air.
+func _fall_when_downed(delta: float) -> void:
+	velocity.x = 0.0
+	velocity.z = 0.0
+	if not is_alive or is_on_floor() or is_flying() or body_water() != null:
+		velocity.y = 0.0
+		return
+	velocity.y -= _gravity * delta
+	move_and_slide()
+	_tick_state_sync(delta)
 
 
 func _process(delta: float) -> void:
@@ -615,6 +634,8 @@ func apply_session_state(record: Dictionary) -> bool:
 	var raw_equipment: Variant = record.get("equipment", {})
 	if raw_equipment is Dictionary:
 		equipment.apply_payload(raw_equipment, inventory)
+	ItemInstance.renumber(inventory, equipment)
+	_cancel_rest(&"action")
 
 	var point := global_position
 	var raw_position: Variant = record.get("position", null)
@@ -624,16 +645,15 @@ func apply_session_state(record: Dictionary) -> bool:
 		)
 	current_hp = clampi(int(record.get("hp", max_hp)), 1, max_hp)
 	food_days = clampi(int(record.get("food_days", food_days)), 0, MAX_FOOD_DAYS)
+	# Reviving also clears "dying", "dead" and every condition of the old state.
 	if multiplayer.has_multiplayer_peer() and not multiplayer.get_peers().is_empty():
 		respawn_at.rpc(point, current_hp)
 		_character_sync.rpc(character)
 		_inventory_sync.rpc(inventory.to_payload())
 		_equipment_sync.rpc(equipment.to_payload())
 	else:
-		global_position = point
+		revive_at(point, current_hp)
 		velocity = Vector3.ZERO
-		health_changed.emit(current_hp, max_hp)
-		_update_health_label()
 	return true
 
 
@@ -709,7 +729,7 @@ func _request_spell_cast(spell_id: StringName, target_name: String, slot_level: 
 func _server_cast_out_of_combat(
 	spell_id: StringName, target_name: String, slot_level: int
 ) -> void:
-	if not _is_server_context() or not is_alive:
+	if not _is_server_context() or not is_alive or in_combat:
 		return
 	var target: Creature = null
 	if not target_name.is_empty():
@@ -717,6 +737,18 @@ func _server_cast_out_of_combat(
 			if node is Creature and str(node.name) == target_name:
 				target = node as Creature
 				break
+	# CombatManager makes these checks in combat; nothing else does outside it.
+	var ability := abilities.find(spell_id)
+	if ability == null:
+		return
+	if ability.requires_target and target == null:
+		_notify_attacker("Нужно выбрать цель.", false)
+		return
+	if target != null and target != self and ability.range_ft > 0 \
+			and _flat_distance_to(target.global_position) > float(ability.range_ft) * 0.2:
+		_notify_attacker("Цель вне дистанции способности.", false)
+		return
+	_cancel_rest(&"action")
 	combat_use_ability(spell_id, target, slot_level)
 
 
@@ -759,6 +791,14 @@ func _request_area_spell_cast(spell_id: StringName, point: Vector3, slot_level: 
 func _server_cast_area_out_of_combat(
 	spell_id: StringName, point: Vector3, slot_level: int
 ) -> void:
+	if in_combat:
+		return
+	var ability := abilities.find(spell_id)
+	if ability != null and ability.range_ft > 0 \
+			and _flat_distance_to(point) > float(ability.range_ft) * 0.2 + 1.0:
+		_notify_attacker("Точка вне дистанции заклинания.", false)
+		return
+	_cancel_rest(&"action")
 	combat_cast_area_spell(spell_id, point, slot_level)
 
 
@@ -1055,7 +1095,7 @@ func cast_stored_spell(ring_uid: int, index: int, target: Creature = null) -> bo
 	if spell == null:
 		_notify_attacker("Сохранённое заклинание не найдено.", false)
 		return false
-	var ability := SpellAdapter.to_ability(spell, StringName(hero_class))
+	var ability := SpellAdapter.to_ability(spell, Learning.class_id_of(character))
 	if ability == null:
 		_notify_attacker("Это заклинание пока не исполняется.", false)
 		return false
@@ -1075,6 +1115,8 @@ func cast_stored_spell(ring_uid: int, index: int, target: Creature = null) -> bo
 	ring.charges = mini(maximum, maxi(0, ring.charges) + level)
 	_broadcast_inventory()
 
+	if ability.spell_concentration:
+		abilities.break_concentration()
 	_apply_ability_result(ability, {"slot_level": level}, target)
 	if ability.spell_concentration and ability.spell_duration_sec > 0.0:
 		abilities.begin_concentration(ability.id, ability.spell_duration_sec)
@@ -1286,10 +1328,13 @@ func _server_sending_message(uid: int, text: String) -> void:
 	_notify_attacker("Послание отправлено (%d)." % delivered, true)
 
 
-@rpc("authority", "call_local", "reliable")
+@rpc("any_peer", "call_local", "reliable")
 func _receive_sending_message(sender_name: String, text: String) -> void:
+	# Every hero's node gets this on every peer; only the owner shows it.
+	if not _rpc_from_server() or not is_multiplayer_authority():
+		return
 	sending_message_received.emit(sender_name, text)
-	notify_combat("Послание от %s: %s" % [sender_name, text], true)
+	combat_message.emit("Послание от %s: %s" % [sender_name, text], true)
 
 
 ## Bead of Nourishment / rations: adds days of food ahead. A long rest spends one.
@@ -1489,6 +1534,19 @@ func request_combat_ability(
 		manager.request_ability.rpc_id(1, str(name), ability_id, target_name, slot_level)
 
 
+## Dash: spend the action on a second movement budget.
+func request_dash() -> void:
+	if not _is_authority():
+		return
+	var manager = get_combat_manager()
+	if manager == null or not manager.active:
+		return
+	if multiplayer.is_server():
+		manager.request_dash(str(name))
+	else:
+		manager.request_dash.rpc_id(1, str(name))
+
+
 func request_end_turn() -> void:
 	if not _is_authority():
 		return
@@ -1548,6 +1606,9 @@ func combat_use_ability(
 	var ability := result.get("ability") as AbilityData
 	if ability == null:
 		return false
+	if ability.spell_concentration:
+		# The previous spell ends first, so it cannot clear the new effect.
+		abilities.break_concentration()
 	_apply_ability_result(ability, result, target)
 	if ability.spell_concentration and ability.spell_duration_sec > 0.0:
 		abilities.begin_concentration(ability.id, ability.spell_duration_sec)
@@ -1653,7 +1714,7 @@ func _absorb_if_possible(
 		return false
 	var level := slot_level if slot_level > 0 else ability.spell_slot_level
 	var is_area := ability.spell_area_shape != 0
-	if not bool(target.call("try_absorb_spell", maxi(1, level), is_area)):
+	if not bool(target.call("try_absorb_spell", level, is_area)):
 		return false
 	_notify_attacker(
 		"«%s» поглощено стержнем «%s»." % [
@@ -1672,7 +1733,7 @@ func _spell_attack_once(ability: AbilityData, target: Creature, slot_level: int)
 	var natural := _roll_attack_d20(target)
 	var total := natural + spell_attack_bonus(ability)
 	var target_ac := target.armor_class_against(false) \
-		+ VisibilityService.cover_bonus(global_position, target)
+		+ VisibilityService.cover_from(self, target)
 	if natural == 1 or (natural != 20 and total < target_ac):
 		_notify_attacker("«%s» промахивается по «%s»: %d против КД %d." % [
 			ability.display_name, target.get_display_name(), total, target_ac,
@@ -1743,7 +1804,7 @@ func _spell_save_damage(ability: AbilityData, target: Creature, slot_level: int 
 	var save_ability := ability.spell_save_ability
 	if save_ability == &"":
 		save_ability = &"dexterity"
-	var save := target.roll_saving_throw(save_ability, dc, _rng)
+	var save := target.roll_saving_throw(save_ability, dc, _rng, true)
 	var saved := bool(save.get("success", false))
 	var damage_type := _spell_damage_type(ability)
 	var damage := _roll_spell_damage(ability, false, slot_level)
@@ -1808,7 +1869,7 @@ func _resolve_spell_condition(ability: AbilityData, target: Creature, slot_level
 	var save_ability := ability.spell_save_ability
 	if save_ability == &"":
 		save_ability = &"wisdom"
-	var save := target.roll_saving_throw(save_ability, dc, _rng)
+	var save := target.roll_saving_throw(save_ability, dc, _rng, true)
 	if bool(save.get("success", false)):
 		_notify_attacker(
 			"«%s»: «%s» сопротивляется (спасбросок %d против КС %d)." % [
@@ -1819,6 +1880,9 @@ func _resolve_spell_condition(ability: AbilityData, target: Creature, slot_level
 		)
 		return
 	if _apply_condition_to(target, ability.spell_condition, ability.spell_condition_duration):
+		if ability.spell_concentration:
+			_concentration_target = target
+			_concentration_effect = ability.spell_condition
 		_notify_attacker(
 			"«%s»: «%s» под эффектом «%s»." % [
 				ability.display_name, target.get_display_name(), ability.spell_condition,
@@ -1836,7 +1900,37 @@ func _resolve_spell_utility(ability: AbilityData) -> void:
 			apply_flight(duration, ability.spell_utility_speed_ft)
 		_:
 			pass
+	if ability.spell_concentration:
+		_concentration_target = self
+		_concentration_effect = ability.spell_utility_kind
 	_notify_attacker("«%s»: эффект активен." % ability.display_name, true)
+
+
+## Server-only: a broken or replaced concentration spell takes its effect along.
+func _on_concentration_broken(_ability_id: StringName) -> void:
+	var effect := _concentration_effect
+	_concentration_effect = &""
+	if effect == &"" or not is_instance_valid(_concentration_target):
+		_concentration_target = null
+		return
+	var target := _concentration_target
+	_concentration_target = null
+	match effect:
+		&"invisible":
+			target.clear_invisibility()
+		&"flight":
+			target.clear_flight()
+		&"paralyzed":
+			target.clear_paralyzed()
+		&"restrained":
+			target.clear_restrained()
+		&"poisoned":
+			target.clear_poisoned()
+		&"stunned":
+			target.clear_stunned()
+		_:
+			return
+	target.broadcast_status()
 
 
 func _apply_condition_to(target: Creature, condition: StringName, duration: float) -> bool:
@@ -1919,8 +2013,10 @@ func _resolve_divine_spark(ability: AbilityData, amount: int, target: Creature =
 	var total := natural + save_bonus
 	var saved := natural == 20 or (natural != 1 and total >= dc)
 	var damage := amount if not saved else maxi(1, int(floor(float(amount) * 0.5)))
-	target.note_damage_type(ability.spell_damage_type)
-	target.receive_damage.rpc(damage)
+	damage = target.modify_incoming_damage(damage, &"radiant")
+	target.note_damage_type(&"radiant")
+	if damage > 0:
+		target.receive_damage.rpc(damage)
 	_notify_attacker("«%s» по «%s»: спасбросок Тел. %d (d20 %d %+d) против КС %d — %d урона." % [
 		ability.display_name,
 		target.nickname,
@@ -2159,6 +2255,31 @@ func water_volume_at(point: Vector3) -> Node:
 	return null
 
 
+## Water the body stands in. The second probe matters on the bed: the feet rest
+## on the lower face of the volume and rounding could put them just outside.
+func body_water() -> Node:
+	var water := water_volume_at(global_position)
+	return water if water != null else water_volume_at(global_position + Vector3.UP * 0.1)
+
+
+## True while the hero swims (floating or diving), false when wading. Derived
+## from the position, so it needs no extra sync and is valid on every peer.
+func is_swimming() -> bool:
+	if not is_alive or is_flying() or has_water_walking():
+		return false
+	var water := body_water()
+	return water != null \
+		and float(water.call("surface_y")) - global_position.y >= SWIM_MIN_DEPTH
+
+
+## A swimmer looks from the head: the chest is below the shore line, so the
+## ground around the pond would hide everything.
+func sight_point() -> Vector3:
+	if is_swimming():
+		return global_position + Vector3.UP * SWIM_HEAD_HEIGHT
+	return super.sight_point()
+
+
 func has_water_walking() -> bool:
 	return equipment.has_water_walking(inventory)
 
@@ -2282,8 +2403,37 @@ func _swim_speed_units() -> float:
 	return float(swim_speed_ft()) * 0.2
 
 
+## Shift dives, Space surfaces, otherwise the body drifts to the floating depth
+## and stays there. Works without control too: a waiting hero does not sink.
+func _swim_vertical_speed(surface: float, speed: float, can_move: bool) -> float:
+	var rise := SWIM_BUOYANCY
+	if can_move:
+		if Input.is_action_pressed("jump"):
+			rise = speed
+		elif Input.is_key_pressed(KEY_SHIFT):
+			return -speed
+	var to_float := surface - SWIM_FLOAT_DEPTH - global_position.y
+	return clampf(to_float * 6.0, -rise, rise)
+
+
+## Without a swim speed every foot costs an extra foot of movement. Vertical
+## distance counts only when the player asked for it, not while drifting up.
+func _swim_movement_cost(from: Vector3) -> float:
+	var distance := _flat_distance_to(from)
+	if Input.is_action_pressed("jump") or Input.is_key_pressed(KEY_SHIFT):
+		distance = global_position.distance_to(from)
+	return distance * maxf(1.0, float(speed_ft) / float(swim_speed_ft()))
+
+
+func _is_head_under(water: Node) -> bool:
+	return water != null \
+		and global_position.y + SWIM_HEAD_HEIGHT < float(water.call("surface_y"))
+
+
+## Without a climb speed anybody climbs at half speed (D&D 2024: every foot of
+## climbing costs one extra foot). Items and potions replace that limit.
 func _climb_speed_units() -> float:
-	return float(climb_speed_ft()) * 0.2
+	return maxf(float(climb_speed_ft()) * 0.2, _effective_move_speed() * 0.5)
 
 
 func _update_breath(delta: float, submerged: bool) -> void:
@@ -2320,8 +2470,7 @@ func _drowning_damage_request() -> void:
 func _apply_drowning_damage() -> void:
 	if not _is_server_context() or not is_alive:
 		return
-	var water := water_volume_at(global_position)
-	if water == null or global_position.y >= float(water.call("surface_y")) - 0.5:
+	if not _is_head_under(body_water()):
 		return
 	if has_water_breathing():
 		return
@@ -2754,7 +2903,7 @@ func _tick_rest() -> void:
 func _complete_rest(kind: int) -> void:
 	if kind == RestController.State.SHORT:
 		_apply_pending_attunements()
-		abilities.restore_short_rest()
+		abilities.restore_short_rest(Learning.class_id_of(character) == &"warlock")
 		_restore_item_charges(true)
 		_notify_attacker("Короткий отдых завершён.", true)
 	else:
@@ -2777,6 +2926,7 @@ func _complete_rest(kind: int) -> void:
 		TransformationService.remove(self)
 		abilities.reset_uses()
 		_restore_item_charges(false)
+		broadcast_status()
 		food_days = maxi(0, food_days - 1)
 		_notify_attacker("Длинный отдых завершён.", true)
 	rest.clear_pending()
@@ -2811,6 +2961,7 @@ func apply_shelter_rest() -> Dictionary:
 	TransformationService.remove(self)
 	abilities.reset_uses()
 	_restore_item_charges(false)
+	broadcast_status()
 	_broadcast_ability_state()
 	_broadcast_inventory()
 	return {"ok": true, "text": "отдых в демиплане восстановил силы"}
@@ -2920,7 +3071,11 @@ func _on_damaged(amount: int) -> void:
 		return
 	var broken := abilities.concentration_id()
 	abilities.break_concentration()
-	_notify_attacker("Концентрация «%s» нарушена уроном." % broken, false)
+	_broadcast_ability_state()
+	var spell := SpellCatalog.find(broken)
+	_notify_attacker("Концентрация «%s» нарушена уроном." % (
+		spell.display_name if spell != null else String(broken)
+	), false)
 
 
 # --- inventory sync ---------------------------------------------------------
@@ -3129,7 +3284,9 @@ func _tick_persistence(delta: float) -> void:
 
 
 func _save_inventory_state() -> void:
-	if not _is_server_context() or not InventoryPersistence.enabled:
+	# Checked against the role at spawn: a client that lost its connection looks
+	# like a server and would overwrite its own files with other players' gear.
+	if not _spawned_on_server or not InventoryPersistence.enabled:
 		return
 	if nickname.strip_edges().is_empty():
 		return
@@ -3151,8 +3308,7 @@ func _sync_persisted_state() -> void:
 
 
 func _exit_tree() -> void:
-	if _is_server_context():
-		_save_inventory_state()
+	_save_inventory_state()
 
 
 # --- combat -----------------------------------------------------------------
@@ -3175,9 +3331,11 @@ func request_attack() -> void:
 		return
 	var target := _find_target()
 	if target == null:
-		_notify_attacker("В радиусе атаки никого нет.", false)
+		_notify_attacker(_no_target_text(), false)
 		return
-	if manager != null:
+	if manager != null and is_ranged_mode(attack_mode_for(target)):
+		manager.request_attack(str(name), str(target.name))
+	elif manager != null:
 		if not manager.start_combat(self, target):
 			_notify_attacker("Не удалось начать бой.", false)
 	else:
@@ -3186,19 +3344,22 @@ func request_attack() -> void:
 
 ## Server-side attack resolution. CombatManager validates the turn and action;
 ## this method handles the roll, Action Surge, Smite, Rage and damage.
-func perform_attack(target: Creature) -> void:
+## Everything is rolled now; with `deferred` the damage and text of a ranged
+## attack land when the projectile arrives (see ShotResolver).
+func perform_attack(target: Creature, deferred: bool = false) -> void:
 	if not _is_server_context() or not is_alive or target == null or not target.is_alive:
 		return
 	if not can_attack_now():
 		_notify_attacker("В этой форме нельзя атаковать.", false)
 		return
+	var problem := attack_problem(target)
+	if not problem.is_empty():
+		_notify_attacker(problem, false)
+		return
 	var beast := polymorph_beast()
 	if is_invisible() and invisible_break_on_attack:
 		break_invisibility()
 	var mode := attack_mode_for(target)
-	if mode == &"out":
-		_notify_attacker("Цель вне дистанции атаки.", false)
-		return
 	var attack_ranged := mode != &"melee"
 	_prepare_oath_attack(target)
 	if not _spend_attack_ammunition(mode, target):
@@ -3207,9 +3368,6 @@ func perform_attack(target: Creature) -> void:
 	var free_attack := abilities.has_extra_attack() and beast == null
 	_last_attack_ms = Time.get_ticks_msec()
 	play_swing.rpc()
-	if attack_ranged:
-		var projectile_type := StringName(str(weapon.get("damage_type", "")))
-		play_projectile.rpc(global_position, target.global_position, projectile_type)
 
 	if free_attack:
 		abilities.consume_extra_attack()
@@ -3218,7 +3376,7 @@ func perform_attack(target: Creature) -> void:
 
 	var melee := not attack_ranged
 	var target_ac := target.armor_class_against(attack_ranged) \
-		+ (VisibilityService.cover_bonus(global_position, target) \
+		+ (VisibilityService.cover_from(self, target) \
 			if attack_ranged and not _is_oath_sworn(target) else 0)
 	var natural := _roll_attack_d20(target, mode == &"long")
 	if natural == 1 and beast == null:
@@ -3226,12 +3384,16 @@ func perform_attack(target: Creature) -> void:
 	var total := natural + attack_bonus()
 	var hit: bool = natural != 1 and (natural == 20 or total >= target_ac)
 
+	var flight := _launch_shot(target, hit) if attack_ranged else 0.0
+	if not deferred:
+		flight = 0.0
+
 	if not hit:
 		var range_note := " (дальняя дистанция)" if mode == &"long" else ""
-		_notify_attacker("%sПромах по «%s»: %d против КД %d%s." % [
-			prefix, target.get_display_name(), total, target_ac, range_note,
-		], false)
 		_consume_thrown_weapon(mode)
+		_resolve_impact(flight, target, {"text": "%sПромах по «%s»: %d против КД %d%s." % [
+			prefix, target.get_display_name(), total, target_ac, range_note,
+		]})
 		return
 
 	var critical := natural == 20
@@ -3282,11 +3444,6 @@ func perform_attack(target: Creature) -> void:
 		target, natural == 20 and not target.is_crit_immune(), critical, attack_ranged
 	)
 	damage += int(on_hit.get("damage", 0))
-	target.note_damage_type(damage_type)
-	target.receive_damage.rpc(damage)
-	if critical and target is PlayerCharacter:
-		(target as PlayerCharacter).server_wear_armor(1)
-	_on_oath_target_resolved(target)
 	var smite_note := " (кара +%d)" % smite_damage if smite_damage > 0 else ""
 	var extra_note := ""
 	if not extra_notes.is_empty():
@@ -3295,7 +3452,7 @@ func perform_attack(target: Creature) -> void:
 	if on_hit_note.is_empty():
 		on_hit_note = "."
 	_consume_thrown_weapon(mode)
-	_notify_attacker("%s%s «%s»: %d урона%s%s%s" % [
+	var text := "%s%s «%s»: %d урона%s%s%s" % [
 		prefix,
 		"Критическое попадание по" if critical else "Попадание по",
 		target.get_display_name(),
@@ -3303,7 +3460,170 @@ func perform_attack(target: Creature) -> void:
 		smite_note,
 		extra_note,
 		on_hit_note,
-	], true)
+	]
+	_resolve_impact(flight, target, {
+		"text": text,
+		"damage": damage,
+		"damage_type": damage_type,
+		"critical": critical,
+	})
+
+
+# --- ranged attacks ----------------------------------------------------------
+
+func is_ranged_mode(mode: StringName) -> bool:
+	return mode == &"ranged" or mode == &"long" or mode == &"thrown"
+
+
+## True while the held weapon can shoot or be thrown.
+func has_ranged_attack() -> bool:
+	return polymorph_beast() == null \
+		and (bool(weapon.get("ranged", false)) or bool(weapon.get("thrown", false)))
+
+
+func _ammunition_id() -> StringName:
+	if not bool(weapon.get("ranged", false)) or not bool(weapon.get("ammunition", false)):
+		return &""
+	return StringName(str(weapon.get("ammunition_id", "")))
+
+
+func _has_ammunition(target: Creature = null) -> bool:
+	var ammo_id := _ammunition_id()
+	return ammo_id == &"" or inventory.get_item_count(ammo_id) > 0 \
+		or _find_slaying_ammo(target) != null
+
+
+func _ammunition_name() -> String:
+	var definition := ItemDatabase.find(_ammunition_id())
+	return definition.display_name if definition != null else String(_ammunition_id())
+
+
+func _no_ammunition_text() -> String:
+	return "Нет боеприпасов: «%s»." % _ammunition_name()
+
+
+## Why the held weapon cannot attack this target, or "" when it can.
+func attack_problem(target: Creature) -> String:
+	var mode := attack_mode_for(target)
+	if mode == &"out":
+		if target == null:
+			return "Нужно выбрать цель."
+		return "Цель вне дистанции атаки: до неё %d фт, оружие достаёт на %d фт." % [
+			units_to_feet(shot_distance_to(target)),
+			units_to_feet(_attack_reach_units()),
+		]
+	if mode == &"melee":
+		return ""
+	if not _has_ammunition(target):
+		return _no_ammunition_text()
+	if not VisibilityService.has_clear_shot(self, target):
+		return "Нет линии выстрела: цель за укрытием."
+	return ""
+
+
+## A fight may be opened by walking up to a near enemy, so only a target beyond
+## `near_units` is refused for distance.
+func opening_attack_problem(target: Creature, near_units: float) -> String:
+	if attack_mode_for(target) == &"out" and target != null \
+			and _flat_distance_to(target.global_position) <= near_units:
+		return ""
+	return attack_problem(target)
+
+
+func max_attack_range_units() -> float:
+	if polymorph_beast() == null and not _has_ammunition():
+		return float(WeaponTable.UNARMED["range"])
+	return _attack_reach_units() + 0.2
+
+
+## Nearest enemy the hero sees and can hit; F must not pick one behind a wall.
+func _find_ranged_target() -> Creature:
+	var sight := get_tree().get_first_node_in_group("visibility_service") as VisibilityService
+	var best: Creature = null
+	var best_distance := INF
+	for creature in find_hostiles_in_range(_attack_reach_units()):
+		var distance := _flat_distance_to(creature.global_position)
+		if distance >= best_distance or not can_reach(creature) \
+				or not VisibilityService.has_clear_shot(self, creature):
+			continue
+		if sight != null and not sight.can_see(self, creature):
+			continue
+		best = creature
+		best_distance = distance
+	return best
+
+
+func _no_target_text() -> String:
+	if not has_ranged_attack():
+		return "В радиусе атаки никого нет."
+	if not _has_ammunition():
+		return _no_ammunition_text()
+	return "Не видно врагов в пределах %d фт." % units_to_feet(_attack_reach_units())
+
+
+## One line for the aiming label: ranges in feet and ammunition left.
+func ranged_weapon_text() -> String:
+	var text := "%s: до %d фт, с помехой до %d фт" % [
+		str(weapon.get("name", "")),
+		units_to_feet(float(weapon.get("range_normal", 0.0))),
+		units_to_feet(float(weapon.get("range_long", 0.0))),
+	]
+	if _ammunition_id() != &"":
+		text += "\n%s: %d" % [_ammunition_name(), inventory.get_item_count(_ammunition_id())]
+	return text
+
+
+## Shows the projectile on every peer; returns the seconds until it arrives.
+func _launch_shot(target: Creature, hit: bool) -> float:
+	var shot := ArrowProjectile.plan(self, target, hit)
+	var kind := ArrowProjectile.kind_for(
+		str(weapon.get("ammunition_id", "")), str(weapon.get("id", ""))
+	)
+	play_shot.rpc(
+		shot["from"], shot["to"], target.global_position, float(shot["seconds"]), kind, not hit
+	)
+	return float(shot["impact"])
+
+
+@rpc("any_peer", "call_local", "reliable")
+func play_shot(
+	from: Vector3, to: Vector3, aim: Vector3, seconds: float, kind: StringName, missed: bool
+) -> void:
+	if not _rpc_from_server():
+		return
+	var toward := aim - global_position
+	if Vector2(toward.x, toward.z).length_squared() > 0.0001:
+		rotation.y = atan2(-toward.x, -toward.z)
+		_remote_yaw = rotation.y
+	var scene := get_tree().current_scene
+	if scene == null:
+		return
+	ArrowProjectile.launch(scene, from, to, seconds, kind, missed)
+	get_tree().call_group(RangedAim.GROUP, "follow_shot", self, aim, seconds)
+
+
+func _resolve_impact(delay: float, target: Creature, impact: Dictionary) -> void:
+	var manager = get_combat_manager()
+	if delay > 0.0 and manager != null:
+		manager.shots.schedule(
+			delay, _land_attack.bind(target.get_instance_id(), impact)
+		)
+	else:
+		_land_attack(target.get_instance_id(), impact)
+
+
+## Applies an attack that was already rolled. The target is looked up by id: it
+## may have been removed while the projectile was flying.
+func _land_attack(target_id: int, impact: Dictionary) -> void:
+	var target := instance_from_id(target_id) as Creature
+	var hit := impact.has("damage")
+	if hit and target != null and target.is_alive:
+		target.note_damage_type(impact["damage_type"])
+		target.receive_damage.rpc(int(impact["damage"]))
+		if bool(impact["critical"]) and target is PlayerCharacter:
+			(target as PlayerCharacter).server_wear_armor(1)
+		_on_oath_target_resolved(target)
+	_notify_attacker(str(impact["text"]), hit)
 
 
 ## Advantage from a restrained target and disadvantage from poison cancel out.
@@ -3337,7 +3657,7 @@ func _spend_attack_ammunition(mode: StringName, target: Creature = null) -> bool
 		var ammo_id := StringName(str(weapon.get("ammunition_id", "")))
 		if ammo_id != &"":
 			if inventory.get_item_count(ammo_id) <= 0:
-				_notify_attacker("Нет боеприпасов: %s." % String(ammo_id), false)
+				_notify_attacker(_no_ammunition_text(), false)
 				return false
 			server_remove_item(ammo_id, 1)
 	return true
@@ -3724,7 +4044,7 @@ func play_swing() -> void:
 	tween.tween_property(body, "rotation:x", 0.0, 0.16)
 
 
-## Simple tracer for bows, crossbows, thrown weapons and ranged spells.
+## Simple tracer for ranged spells. Weapons use play_shot().
 @rpc("any_peer", "call_local", "unreliable")
 func play_projectile(from: Vector3, to: Vector3, damage_type: StringName) -> void:
 	if not _rpc_from_server():
@@ -3807,12 +4127,15 @@ func _forced_move_at(direction: Vector3, distance_units: float) -> void:
 
 func _respawn_after_delay() -> void:
 	await get_tree().create_timer(RESPAWN_DELAY).timeout
-	if not is_inside_tree():
+	# A loaded session may have brought the hero back already.
+	if not is_inside_tree() or is_alive:
 		return
 	respawn_at.rpc(_slot_position(slot), max_hp)
 
 
 func _find_target() -> Creature:
+	if has_ranged_attack():
+		return _find_ranged_target()
 	return find_nearest_hostile(_attack_reach_units())
 
 
@@ -3832,22 +4155,23 @@ func _melee_reach_units() -> float:
 func attack_mode_for(target: Creature) -> StringName:
 	if target == null:
 		return &"out"
-	var distance := _flat_distance_to(target.global_position)
+	var distance := shot_distance_to(target)
 	var beast := polymorph_beast()
 	if beast != null:
 		var beast_reach := float(beast.reach_ft) * 0.2
-		return &"melee" if distance <= beast_reach + 0.2 else &"out"
+		return &"melee" if in_melee_reach(target, beast_reach) else &"out"
 	var normal := float(weapon.get("range_normal", _melee_reach_units()))
 	var long := float(weapon.get("range_long", normal))
 	var thrown := bool(weapon.get("thrown", false))
 	var ranged := bool(weapon.get("ranged", false))
 	if not ranged and not thrown:
-		return &"melee" if distance <= _melee_reach_units() + 0.2 else &"out"
+		return &"melee" if in_melee_reach(target, _melee_reach_units()) else &"out"
 	# Thrown weapons remain usable as melee weapons in close quarters.
-	if thrown and distance <= _melee_reach_units() + 0.2:
+	# Darts are ranged weapons, so they are always thrown.
+	if thrown and not ranged and in_melee_reach(target, _melee_reach_units()):
 		return &"melee"
 	if distance <= normal + 0.2:
-		return &"ranged" if ranged else &"thrown"
+		return &"thrown" if thrown else &"ranged"
 	if distance <= long + 0.2:
 		return &"long"
 	return &"out"
@@ -4170,6 +4494,9 @@ func _enter_dying() -> void:
 	clear_strength_override()
 	clear_timed_buffs()
 	clear_transformation(false)
+	abilities.break_concentration()
+	broadcast_status()
+	_broadcast_ability_state()
 	health_changed.emit(current_hp, max_hp)
 	_on_vitals_changed()
 	_broadcast_death_state()
@@ -4220,7 +4547,7 @@ func _broadcast_death_state() -> void:
 	)
 
 
-@rpc("authority", "call_local", "reliable")
+@rpc("any_peer", "call_local", "reliable")
 func _death_state_sync(
 	is_dying: bool,
 	is_stable: bool,
@@ -4229,7 +4556,7 @@ func _death_state_sync(
 	stable_timer: float,
 	hp: int
 ) -> void:
-	if _is_server_context():
+	if _is_server_context() or not _rpc_from_server():
 		return
 	dying = is_dying
 	stable = is_stable
@@ -4473,3 +4800,288 @@ func _beast_visual_scale(size: StringName) -> float:
 			return 2.1
 		_:
 			return 1.0
+
+
+# --- climbing ---------------------------------------------------------------
+# Space while pushing into a tall wall grabs it. On the wall: towards the wall
+# or Space climbs up, away or Shift climbs down, sideways traverses, no input
+# hangs, away + Space lets go. Shift while walking over a tall edge climbs down.
+
+## A wall must reach this high above the feet to be grabbed, so 2 m crates and
+## low walls keep the ordinary jump.
+const CLIMB_MIN_WALL_HEIGHT: float = 2.4
+## Heights above the feet probed for the wall while climbing.
+const CLIMB_PROBES: Array[float] = [0.9, 0.05, 1.6]
+const CLIMB_TOE_PROBE: float = -0.2
+const CLIMB_REACH: float = 1.0
+const CLIMB_BODY_RADIUS: float = 0.4
+## Surfaces flatter than this (normal.y) are floors, not walls.
+const CLIMB_MAX_NORMAL_Y: float = 0.7
+## A faster fall already deals damage and cannot be stopped by grabbing a wall.
+const CLIMB_MAX_GRAB_FALL: float = 6.0
+const CLIMB_STUCK_SECONDS: float = 0.5
+const CLIMB_RESYNC_SECONDS: float = 2.0
+## World scenery only: creatures live on other collision layers.
+const CLIMB_MASK: int = 1
+
+var _climbing: bool = false
+var _climb_normal: Vector3 = Vector3.BACK
+## Scripted waypoints over an edge: onto the top, or from the top to the wall.
+var _climb_path: Array[Vector3] = []
+var _climb_path_ends_on_top: bool = false
+var _climb_stuck_time: float = 0.0
+var _climb_resync_time: float = 0.0
+var _climb_wall_near: bool = false
+
+
+## True while the character holds on to a wall. Correct on every peer.
+func is_climbing() -> bool:
+	return _climbing
+
+
+## HUD line for the local player; empty when there is nothing to climb.
+func climb_hint() -> String:
+	if _climbing:
+		return "К стене / Пробел — вверх, от стены / Shift — вниз, от стены + Пробел — отпустить"
+	return "Пробел — карабкаться" if _climb_wall_near else ""
+
+
+## Budget spent per world unit moved on a wall.
+func _climb_cost() -> float:
+	return 1.0 if climb_speed_ft() > 0 else 2.0
+
+
+func _set_climbing(value: bool) -> void:
+	if not value:
+		_climb_path.clear()
+		_climb_stuck_time = 0.0
+	if _climbing == value:
+		return
+	_climbing = value
+	_send_climbing()
+
+
+func _send_climbing() -> void:
+	_climb_resync_time = CLIMB_RESYNC_SECONDS
+	if multiplayer.has_multiplayer_peer() and not multiplayer.get_peers().is_empty():
+		_sync_climbing.rpc(_climbing)
+
+
+@rpc("authority", "reliable")
+func _sync_climbing(value: bool) -> void:
+	_climbing = value
+
+
+## Owner-side movement on walls. Returns true when it moved the body itself, so
+## the ordinary walking code must be skipped for this frame.
+func _process_climbing(can_move: bool, delta: float) -> bool:
+	var input := Input.get_vector("move_left", "move_right", "move_forward", "move_back") \
+		if can_move else Vector2.ZERO
+	var direction := Vector3(input.x, 0.0, input.y)
+	if is_flying() or water_volume_at(global_position) != null:
+		_climb_wall_near = false
+		_set_climbing(false)
+		return false
+	if not _climbing and not _try_start_climb(direction):
+		return false
+
+	# A late joiner missed the change event, so repeat it now and then.
+	_climb_resync_time -= delta
+	if _climb_resync_time <= 0.0:
+		_send_climbing()
+
+	var speed := _climb_speed_units()
+	var on_path := not _climb_path.is_empty()
+	if on_path:
+		velocity = _climb_path_velocity(speed, delta) if can_move else Vector3.ZERO
+	elif not _update_wall_velocity(direction, can_move, speed):
+		_set_climbing(false)
+		return false
+
+	var facing := atan2(_climb_normal.x, _climb_normal.z)
+	rotation.y = lerp_angle(rotation.y, facing, minf(1.0, turn_speed * delta))
+	var before := global_position
+	var wanted := velocity
+	move_and_slide()
+	var moved := global_position.distance_to(before)
+	if in_combat:
+		spend_movement(moved * _climb_cost())
+
+	if on_path:
+		_advance_climb_path(can_move, moved, delta)
+	elif is_on_floor() and wanted.y <= 0.0:
+		_set_climbing(false)
+	return true
+
+
+func _try_start_climb(direction: Vector3) -> bool:
+	_climb_wall_near = false
+	if direction.length_squared() < 0.01:
+		return false
+	var heading := direction.normalized()
+	if is_on_floor() and Input.is_key_pressed(KEY_SHIFT) and _try_climb_over_edge(heading):
+		return true
+	if velocity.y < -CLIMB_MAX_GRAB_FALL:
+		return false
+	# The whole body height has to face the wall, up to CLIMB_MIN_WALL_HEIGHT.
+	var hit := _climb_probe(heading, CLIMB_PROBES[0], CLIMB_BODY_RADIUS + 0.25)
+	if hit.is_empty() or heading.dot(-_flat_normal(hit)) < 0.5:
+		return false
+	if _climb_probe(heading, CLIMB_MIN_WALL_HEIGHT, 1.6).is_empty():
+		return false
+	_climb_wall_near = true
+	if not Input.is_action_pressed("jump"):
+		return false
+	_climb_normal = hit["normal"]
+	velocity = Vector3.ZERO
+	_set_climbing(true)
+	return true
+
+
+## Sets the velocity on the wall. False means the grip is gone or released.
+func _update_wall_velocity(direction: Vector3, can_move: bool, speed: float) -> bool:
+	var into := -_flat(_climb_normal)
+	var chest_or_feet := {}
+	var gap := INF
+	for height in CLIMB_PROBES:
+		var hit := _climb_probe(into, height, CLIMB_REACH)
+		if hit.is_empty():
+			continue
+		if chest_or_feet.is_empty():
+			chest_or_feet = hit
+		gap = minf(gap, _flat_distance_to(hit["position"]) - CLIMB_BODY_RADIUS)
+	var wall := chest_or_feet
+	if wall.is_empty():
+		wall = _climb_probe(into, CLIMB_TOE_PROBE, CLIMB_REACH)
+		if wall.is_empty():
+			return false
+		gap = _flat_distance_to(wall["position"]) - CLIMB_BODY_RADIUS
+	_climb_normal = wall["normal"]
+	into = -_flat(_climb_normal)
+
+	velocity = Vector3.ZERO
+	if not can_move:
+		return true
+	var towards := direction.dot(into)
+	if towards < -0.5 and Input.is_action_just_pressed("jump"):
+		velocity = -into * 2.0
+		return false
+	var vertical := 0.0
+	if towards > 0.5 or Input.is_action_pressed("jump"):
+		vertical += 1.0
+	if towards < -0.5 or Input.is_key_pressed(KEY_SHIFT):
+		vertical -= 1.0
+	var side := Vector3.UP.cross(_climb_normal).normalized()
+	var lateral := direction.dot(side)
+	if absf(lateral) < 0.5 or not _climb_wall_continues(into, side * signf(lateral)):
+		lateral = 0.0
+	if vertical > 0.0 and chest_or_feet.is_empty():
+		# Nothing in front of the body any more: this is the top edge.
+		if _plan_mantle(into):
+			return true
+		vertical = 0.0
+	var up := (Vector3.UP - _climb_normal * _climb_normal.y).normalized()
+	velocity = (up * vertical + side * lateral).limit_length(1.0) * speed
+	if not velocity.is_zero_approx() and gap > 0.02:
+		velocity += into * minf(gap * 10.0, 2.0)
+	return true
+
+
+## Stops sideways movement at the outer corner of a wall.
+func _climb_wall_continues(into: Vector3, side: Vector3) -> bool:
+	for height in [CLIMB_PROBES[0], CLIMB_PROBES[1], CLIMB_TOE_PROBE]:
+		if not _climb_probe(into, height, CLIMB_REACH, side * 0.3).is_empty():
+			return true
+	return false
+
+
+## Finds standing room behind the top edge and plans the way onto it.
+func _plan_mantle(into: Vector3) -> bool:
+	var ahead := global_position + into * (CLIMB_BODY_RADIUS + 0.4)
+	var floor_hit := _climb_ray(ahead + Vector3.UP, ahead + Vector3.DOWN * 0.6)
+	if floor_hit.is_empty() or (floor_hit["normal"] as Vector3).y < CLIMB_MAX_NORMAL_Y:
+		return false
+	var top: Vector3 = floor_hit["position"] + Vector3.UP * 0.03
+	var above := Vector3(global_position.x, maxf(top.y, global_position.y), global_position.z)
+	if test_move(global_transform, above - global_position) \
+			or test_move(Transform3D(global_basis, above), top - above):
+		return false
+	_climb_path = [above, top]
+	_climb_path_ends_on_top = true
+	_climb_stuck_time = 0.0
+	return true
+
+
+## Shift while walking off a tall edge turns around and holds the wall below.
+func _try_climb_over_edge(heading: Vector3) -> bool:
+	var ahead := global_position + heading * 0.5
+	if not _climb_ray(
+		ahead + Vector3.UP * 0.3, ahead + Vector3.DOWN * CLIMB_MIN_WALL_HEIGHT
+	).is_empty():
+		return false
+	var below := global_position + heading * 1.0 + Vector3.DOWN * 0.5
+	var hit := _climb_ray(below, below - heading * 1.8)
+	if not _is_climbable(hit) or heading.dot(_flat_normal(hit)) < 0.5:
+		return false
+	var normal := _flat_normal(hit)
+	var out: Vector3 = hit["position"] + normal * (CLIMB_BODY_RADIUS + 0.03)
+	out.y = global_position.y + 0.03
+	if test_move(Transform3D(global_basis, global_position + Vector3.UP * 0.03),
+			out - global_position - Vector3.UP * 0.03):
+		return false
+	_climb_normal = hit["normal"]
+	_climb_path = [out, out + Vector3.DOWN * 0.5]
+	_climb_path_ends_on_top = false
+	velocity = Vector3.ZERO
+	_set_climbing(true)
+	return true
+
+
+func _climb_path_velocity(speed: float, delta: float) -> Vector3:
+	var offset := _climb_path[0] - global_position
+	return offset.normalized() * minf(speed, offset.length() / delta)
+
+
+func _advance_climb_path(can_move: bool, moved: float, delta: float) -> void:
+	if global_position.distance_to(_climb_path[0]) < 0.04:
+		_climb_path.pop_front()
+		_climb_stuck_time = 0.0
+		if _climb_path.is_empty():
+			velocity = Vector3.ZERO
+			if _climb_path_ends_on_top:
+				_set_climbing(false)
+		return
+	if not can_move or moved > 0.001:
+		_climb_stuck_time = 0.0
+		return
+	# Something blocks the way: go back to hanging on the wall.
+	_climb_stuck_time += delta
+	if _climb_stuck_time >= CLIMB_STUCK_SECONDS:
+		_climb_stuck_time = 0.0
+		_climb_path.clear()
+
+
+func _climb_probe(
+	into: Vector3, height: float, reach: float, offset: Vector3 = Vector3.ZERO
+) -> Dictionary:
+	var from := global_position + offset + Vector3.UP * height
+	var hit := _climb_ray(from, from + into * reach)
+	return hit if _is_climbable(hit) else {}
+
+
+func _climb_ray(from: Vector3, to: Vector3) -> Dictionary:
+	var query := PhysicsRayQueryParameters3D.create(from, to, CLIMB_MASK, [get_rid()])
+	return get_world_3d().direct_space_state.intersect_ray(query)
+
+
+func _is_climbable(hit: Dictionary) -> bool:
+	return not hit.is_empty() and hit["collider"] is StaticBody3D \
+		and absf((hit["normal"] as Vector3).y) < CLIMB_MAX_NORMAL_Y
+
+
+func _flat_normal(hit: Dictionary) -> Vector3:
+	return _flat(hit["normal"])
+
+
+func _flat(vector: Vector3) -> Vector3:
+	return Vector3(vector.x, 0.0, vector.z).normalized()

@@ -81,6 +81,7 @@ func _turn_status_text() -> String:
 	var text := "Раунд %d · %d с" % [_manager.round_number, ceili(_display_time)]
 	if _player == null or not _player.in_combat:
 		return text
+	text += _escape_text()
 	if not _player.is_current_turn:
 		return text + "\nОжидание хода"
 	return text + "\nДвижение %.1f · Д %s · Б %s" % [
@@ -88,6 +89,19 @@ func _turn_status_text() -> String:
 		"✓" if _player.action_available else "—",
 		"✓" if _player.bonus_available else "—",
 	]
+
+
+## Tells the player how far they still have to run to leave the fight.
+func _escape_text() -> String:
+	var nearest := INF
+	for other in _player.find_hostiles_in_range(INF):
+		if other.in_combat:
+			nearest = minf(nearest, other._flat_distance_to(_player.global_position))
+	if nearest == INF:
+		return ""
+	if nearest > CombatManager.ESCAPE_RADIUS:
+		return "\nВраги далеко: отбегите и\nзавершите ход, чтобы уйти"
+	return "\nДо врага %.0f · побег дальше %.0f" % [nearest, CombatManager.ESCAPE_RADIUS]
 
 
 func _refresh() -> void:
