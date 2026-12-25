@@ -17,6 +17,8 @@ func _ready() -> void:
 	combat_target = false
 	max_hp = maxi(1, max_hp)
 	add_to_group("dialogue_npcs")
+	# Game.gd offers "E" only for this group.
+	add_to_group("interactables")
 	super._ready()
 	if display_name.is_empty():
 		display_name = "NPC"
@@ -25,7 +27,7 @@ func _ready() -> void:
 
 
 func is_available() -> bool:
-	return true
+	return is_alive and visible
 
 
 func prompt_text() -> String:

@@ -619,7 +619,7 @@ static func _magic_sources(observer: Creature, range_units: float) -> Array:
 
 	for node in tree.get_nodes_in_group("interactables"):
 		var item_value: Variant = node.get("item_id")
-		if item_value == null:
+		if item_value == null or node.get("taken") == true:
 			continue
 		var definition := ItemDatabase.find(StringName(str(item_value)))
 		var pickup := node as Node3D
