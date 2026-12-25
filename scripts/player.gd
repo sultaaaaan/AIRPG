@@ -620,6 +620,8 @@ func apply_session_state(record: Dictionary) -> bool:
 	var raw_equipment: Variant = record.get("equipment", {})
 	if raw_equipment is Dictionary:
 		equipment.apply_payload(raw_equipment, inventory)
+	ItemInstance.renumber(inventory, equipment)
+	_cancel_rest(&"action")
 
 	var point := global_position
 	var raw_position: Variant = record.get("position", null)
@@ -629,13 +631,14 @@ func apply_session_state(record: Dictionary) -> bool:
 		)
 	current_hp = clampi(int(record.get("hp", max_hp)), 1, max_hp)
 	food_days = clampi(int(record.get("food_days", food_days)), 0, MAX_FOOD_DAYS)
+	# Reviving also clears "dying", "dead" and every condition of the old state.
 	if multiplayer.has_multiplayer_peer() and not multiplayer.get_peers().is_empty():
 		respawn_at.rpc(point, current_hp)
 		_character_sync.rpc(character)
 		_inventory_sync.rpc(inventory.to_payload())
 		_equipment_sync.rpc(equipment.to_payload())
 	else:
-		global_position = point
+		revive_at(point, current_hp)
 		velocity = Vector3.ZERO
 		health_changed.emit(current_hp, max_hp)
 		_update_health_label()
@@ -3816,7 +3819,8 @@ func _forced_move_at(direction: Vector3, distance_units: float) -> void:
 
 func _respawn_after_delay() -> void:
 	await get_tree().create_timer(RESPAWN_DELAY).timeout
-	if not is_inside_tree():
+	# A loaded session may have brought the hero back already.
+	if not is_inside_tree() or is_alive:
 		return
 	respawn_at.rpc(_slot_position(slot), max_hp)
 

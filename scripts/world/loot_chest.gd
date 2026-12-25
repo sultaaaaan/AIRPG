@@ -127,6 +127,8 @@ func export_state() -> Dictionary:
 
 func restore_state(payload: Dictionary) -> void:
 	inventory.apply_payload(payload)
+	ItemInstance.renumber(inventory)
+	_broadcast()
 
 
 # --- client -> server -------------------------------------------------------

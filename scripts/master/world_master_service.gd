@@ -204,9 +204,26 @@ func despawn_creature(creature: Creature) -> Dictionary:
 	var combat := _combat_manager()
 	if combat != null and combat.active and combat.current_creature() == creature:
 		combat.end_turn(creature)
+	if combat != null and combat.active:
+		_drop_from_order(combat, creature)
 	creature_despawned.emit(creature)
 	creature.queue_free()
 	return _success("Существо «%s» убрано." % label)
+
+
+## The turn order must not keep a creature that is about to be freed.
+func _drop_from_order(combat: Node, creature: Creature) -> void:
+	var index: int = combat.order.find(creature)
+	if index < 0:
+		return
+	combat.order.remove_at(index)
+	if index <= combat.turn_index:
+		combat.turn_index -= 1
+	creature.leave_combat()
+	if combat._should_end_combat():
+		combat.end_combat()
+	else:
+		combat.refresh_state()
 
 
 ## Server-only. The creature's combat turn stops being played by AI.
@@ -382,7 +399,11 @@ func export_spawned() -> Array:
 		if not (child is MonsterCreature):
 			continue
 		var creature := child as MonsterCreature
+		# A dead body stays in the scene hidden; saving it would revive it.
+		if not creature.is_alive or creature.is_queued_for_deletion():
+			continue
 		out.append({
+			"name": str(creature.name),
 			"definition_id": String(creature.definition_id),
 			"display_name": creature.get_display_name(),
 			"position": [
@@ -406,7 +427,9 @@ func clear_spawned() -> void:
 	_next_spawn_id = 1
 
 
-func restore_spawned(records: Array) -> void:
+## Returns the saved node name -> restored creature.
+func restore_spawned(records: Array) -> Dictionary:
+	var restored := {}
 	for record in records:
 		if not (record is Dictionary):
 			continue
@@ -430,6 +453,8 @@ func restore_spawned(records: Array) -> void:
 		monster.master_controlled = bool(record.get("master_controlled", false))
 		monster.restore_hp(int(record.get("hp", monster.max_hp)))
 		set_note(monster, str(record.get("note", "")))
+		restored[str(record.get("name", ""))] = monster
+	return restored
 
 
 # --- lookup and listing -----------------------------------------------------
