@@ -380,6 +380,7 @@ static func apply_effects(
 					_:
 						notes.append("неизвестное состояние")
 						continue
+				subject.broadcast_status()
 				notes.append("снято состояние %s" % cleared)
 			&"telekinesis":
 				if subject == null:

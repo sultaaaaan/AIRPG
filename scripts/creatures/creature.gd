@@ -84,6 +84,7 @@ const FRIGHTENED_ATTACK_PENALTY: int = 2
 
 var current_hp: int = 1
 var is_alive: bool = true
+var _alive_collision_layer: int = 0
 
 ## Turn Undead status (only meaningful for undead creatures).
 var turned_time: float = 0.0
@@ -582,6 +583,7 @@ func _kill() -> void:
 	if not is_alive:
 		return
 	is_alive = false
+	_refresh_body_collision()
 	clear_statuses()
 	clear_invisibility()
 	clear_flight()
@@ -606,6 +608,7 @@ func revive_at(position: Vector3, hp: int) -> void:
 	global_position = position
 	current_hp = clampi(hp, 1, max_hp)
 	is_alive = true
+	_refresh_body_collision()
 	clear_statuses()
 	clear_invisibility()
 	clear_flight()
@@ -627,6 +630,17 @@ func revive_at(position: Vector3, hp: int) -> void:
 		_on_revived()
 
 
+## A dead body is hidden, so it must not block movement or mouse targeting. The
+## mask stays: the body still stands on the floor and can be revived there.
+func _refresh_body_collision() -> void:
+	if not is_alive:
+		if collision_layer != 0:
+			_alive_collision_layer = collision_layer
+		collision_layer = 0
+	elif _alive_collision_layer != 0:
+		collision_layer = _alive_collision_layer
+
+
 func _broadcast_alive() -> void:
 	if not _is_server_context():
 		return
@@ -643,6 +657,7 @@ func _alive_sync(alive: bool) -> void:
 	if _is_server_context() or not _rpc_from_server() or is_alive == alive:
 		return
 	is_alive = alive
+	_refresh_body_collision()
 	if is_alive and current_hp <= 0:
 		current_hp = 1
 	_on_alive_changed(alive)

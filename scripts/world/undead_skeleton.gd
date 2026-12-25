@@ -35,6 +35,7 @@ const LOOT_TABLE := [
 @export var attack_range: float = 1.9
 @export var attack_cooldown: float = 1.2
 @export var attack_bonus: int = 4
+## Faces of the single damage die (1d6 + 2).
 @export_range(1, 20, 1) var damage_dice: int = 6
 @export var damage_bonus: int = 2
 @export var sync_rate: float = 15.0
@@ -251,7 +252,7 @@ func _attack(target: Creature) -> void:
 		break_invisibility()
 	var natural := _rng.randi_range(1, 20)
 	var advantage := target.is_restrained()
-	var disadvantage := is_poisoned()
+	var disadvantage := is_poisoned() or target.has_attacker_disadvantage()
 	if advantage != disadvantage:
 		var second := _rng.randi_range(1, 20)
 		natural = maxi(natural, second) if advantage else mini(natural, second)
@@ -264,8 +265,7 @@ func _attack(target: Creature) -> void:
 	if critical and target.is_crit_immune():
 		critical = false
 	var damage := damage_bonus
-	var dice := damage_dice * (2 if critical else 1)
-	for _index in dice:
+	for _index in (2 if critical else 1):
 		damage += _rng.randi_range(1, damage_dice)
 	damage = target.modify_incoming_damage(damage, &"slashing")
 	target.note_damage_type(&"slashing")

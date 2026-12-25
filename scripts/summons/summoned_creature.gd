@@ -248,7 +248,7 @@ func _attack(target: Creature) -> void:
 
 	var natural := _rng.randi_range(1, 20)
 	var advantage := target.is_restrained()
-	var disadvantage := is_poisoned()
+	var disadvantage := is_poisoned() or target.has_attacker_disadvantage()
 	if advantage != disadvantage:
 		var second := _rng.randi_range(1, 20)
 		natural = maxi(natural, second) if advantage else mini(natural, second)
