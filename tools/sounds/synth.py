@@ -677,21 +677,22 @@ def surge(r):
     )
 
 
-def blow(r, weight, pitch):
-    """A fist or weapon on a body: thump, flesh, contact."""
+def blow(r, weight, wet=0.5):
+    """A fist or weapon on flesh. Only noise: any tone here sounds like a drum."""
+    squelch = sweep(r, 0.3, glide(0.3, (0, about(r, 1100, 0.2)), (0.07, 420), (0.3, 260)), 0.6)
+    lumps = np.clip(1 + 45 * band(r.standard_normal(len(squelch)), 25, 90), 0, 3)
     return warm(mix(
-        (weight, 0, thud(r, 0.35, pitch, 0.05)),
-        (0.65, 0, noise(r, 0.35, 160, 480) * env(0.35, 0.002, 0.045)),
-        (0.5, 0, smack(r, 0.3, 500, 2000, 0.028)),
-        (0.18, 0, smack(r, 0.12, 2200, 6000, 0.012)),
-    ), 1.3)
+        (weight, 0, noise(r, 0.3, 75, 300) * env(0.3, 0.003, 0.022)),
+        (0.8, 0, noise(r, 0.3, 280, 950) * env(0.3, 0.002, 0.02)),
+        (0.4, 0, smack(r, 0.12, 1100, 3800, 0.008)),
+        (wet, 0.012, squelch * lumps * env(0.3, 0.012, 0.045)),
+        (wet * 0.35, 0.02, grains(r, 0.12, 14, 500, 2200, 0.004, 1.5)),
+    ), 1.2)
 
 
-@sound(2, 0.95, 0.82, 1000, 0.3)
+@sound(2, 0.8, 0.85, 1900)
 def flurry(r):
-    return hall(r, mix(
-        (0.75, 0, blow(r, 0.9, 85)), (0.8, 0.14, blow(r, 0.9, 92)), (1.0, 0.31, blow(r, 1.3, 68)),
-    ), 0.4, 0.15, 2500)
+    return mix((0.75, 0, blow(r, 0.8)), (0.8, 0.14, blow(r, 0.8)), (1.0, 0.31, blow(r, 1.1, 0.7)))
 
 
 @sound(2, 1.2, 0.68, 1700, 0.35)
@@ -828,19 +829,19 @@ def stick(r):
     )
 
 
-@sound(6, 0.45, 0.82, 1000, 0.0)
+@sound(6, 0.35, 0.85, 1800)
 def hurt(r):
-    return hall(r, blow(r, about(r, 0.75, 0.2), about(r, 95, 0.15)), 0.25, 0.14, 2000)
+    return blow(r, about(r, 0.85, 0.2), about(r, 0.5, 0.3))
 
 
-@sound(3, 0.85, 0.82, 1100, 0.5)
+@sound(3, 0.5, 0.75, 2200)
 def critical(r):
-    crack = grains(r, 0.12, 16, 700, 3500, 0.005, 1.5)
-    return hall(r, warm(mix(
-        (1.1, 0, blow(r, 1.2, 66)),
-        (0.4, 0.02, blow(r, 0.8, 90)),
-        (0.35, 0, crack),
-    ), 1.4), 0.45, 0.18, 2500)
+    # Heavier, with a bone crack and more blood.
+    return mix(
+        (1.0, 0, blow(r, 1.2, 0.8)),
+        (0.35, 0.004, grains(r, 0.07, 18, 600, 3000, 0.005, 1.5)),
+        (0.45, 0.045, blow(r, 0.5, 1.0)),
+    )
 
 
 @sound(3, 0.42, 0.9, 700, 0.2)
