@@ -5,6 +5,9 @@
 Nothing is sampled or recorded: each sound is a mix of layers made from sine
 waves and random noise. The seed comes from the file name, so the same code
 always gives the same files. Balance between groups is FxSound.VOLUME.
+
+The fireball blast, explosion(), sets the tone of the game: dark and low, with
+a rumble under heavy sounds. deepen() brings the other recipes to it.
 """
 import sys
 import wave
@@ -20,10 +23,15 @@ PEAK = 0.89
 SOUNDS = {}
 
 
-def sound(variants, seconds):
-    """Registers a recipe; it gets a random generator and returns samples."""
+def sound(variants, seconds, lower=1.0, dark=0, rumble=0.0):
+    """Registers a recipe; it gets a random generator and returns samples.
+
+    lower: pitch factor; the recipe also gets slower by it.
+    dark: hertz above which the sound fades out, 0 leaves it as it is.
+    rumble: loudness of the low roll that follows the peak.
+    """
     def add(recipe):
-        SOUNDS[recipe.__name__] = (variants, seconds, recipe)
+        SOUNDS[recipe.__name__] = (variants, seconds, recipe, (lower, dark, rumble))
         return recipe
     return add
 
@@ -212,7 +220,7 @@ def blaze(r, seconds, attack, decay, hold=0.0):
     return noise(r, seconds, 90, 700, 1) * np.clip(flutter, 0.15, 2.2) * env(seconds, attack, decay, hold)
 
 
-@sound(3, 0.95)
+@sound(3, 1.1, 0.76, 1500, 0.35)
 def cast_fire(r):
     return mix(
         (0.75, 0, boom(0.9, 130, 55, 0.12, 0.28, 0.05)),
@@ -222,7 +230,7 @@ def cast_fire(r):
     )
 
 
-@sound(3, 1.2)
+@sound(3, 1.35, 0.8, 1200, 0.6)
 def hit_fire(r):
     return hall(r, warm(mix(
         (1.0, 0, thud(r, 0.9, 52, 0.17)),
@@ -243,7 +251,7 @@ def explosion(r):
     ), 1.8), 0.9, 0.3, 1500, 50)
 
 
-@sound(2, 1.4)
+@sound(2, 1.6, 0.72, 1100, 0.45)
 def flames(r):
     return mix(
         (0.95, 0, blaze(r, 1.4, 0.15, 0.3, 0.6)),
@@ -253,7 +261,7 @@ def flames(r):
     )
 
 
-@sound(2, 1.2)
+@sound(2, 1.4, 0.8, 1500, 0.6)
 def holy_fire(r):
     fifth = pad(r, 1.2, [147, 220, 294], 5, 1.4) * env(1.2, 0.1, 0.35)
     return hall(r, mix(
@@ -273,7 +281,7 @@ def splinters(r, seconds, count, spread=1.8):
     return grains(r, seconds, count, 2200, 9500, 0.006, spread)
 
 
-@sound(2, 0.8)
+@sound(2, 0.95, 0.7, 2200, 0.0)
 def cast_cold(r):
     return hall(r, mix(
         (0.5, 0, boom(0.7, 95, 62, 0.2, 0.2, 0.08)),
@@ -283,7 +291,7 @@ def cast_cold(r):
     ), 0.5, 0.25, 7000)
 
 
-@sound(3, 1.0)
+@sound(3, 1.15, 0.74, 2400, 0.4)
 def hit_cold(r):
     return hall(r, mix(
         (1.0, 0, thud(r, 0.6, 66, 0.12)),
@@ -293,7 +301,7 @@ def hit_cold(r):
     ), 0.6, 0.2, 7000)
 
 
-@sound(2, 1.5)
+@sound(2, 1.7, 0.72, 2000, 0.6)
 def frost_wave(r):
     return hall(r, mix(
         (0.9, 0, thud(r, 1.2, 60, 0.24)),
@@ -305,7 +313,7 @@ def frost_wave(r):
 
 # --- lightning and thunder ---------------------------------------------------
 
-@sound(2, 0.75)
+@sound(2, 0.85, 0.72, 2600, 0.25)
 def cast_lightning(r):
     build = arc(r, 0.75, 70, 900) * env(0.75, 0.1, 0.16, 0.05)
     return mix(
@@ -316,7 +324,7 @@ def cast_lightning(r):
     )
 
 
-@sound(3, 0.45)
+@sound(3, 0.6, 0.72, 3000, 0.35)
 def hit_lightning(r):
     zap = arc(r, 0.45, 90, 1800, 0.003) * env(0.45, 0.004, 0.08, 0.07)
     return mix(
@@ -327,7 +335,7 @@ def hit_lightning(r):
     )
 
 
-@sound(2, 1.6)
+@sound(2, 1.8, 0.74, 2600, 0.75)
 def lightning_bolt(r):
     zap = arc(r, 1.5, 60, 1500, 0.004) * env(1.5, 0.004, 0.35, 0.65)
     return hall(r, warm(mix(
@@ -339,7 +347,7 @@ def lightning_bolt(r):
     ), 1.2), 1.0, 0.25, 5000)
 
 
-@sound(3, 1.3)
+@sound(3, 1.6, 0.84, 1000, 0.85)
 def hit_thunder(r):
     roll = noise(r, 1.3, 45, 260, 1) * np.clip(1 + 30 * band(r.standard_normal(int(1.3 * RATE)), 3, 11), 0.2, 2)
     return hall(r, warm(mix(
@@ -349,7 +357,7 @@ def hit_thunder(r):
     ), 1.5), 1.0, 0.2, 3000, 60)
 
 
-@sound(2, 1.2)
+@sound(2, 1.4, 0.8, 1400, 0.7)
 def shatter(r):
     return hall(r, warm(mix(
         (1.2, 0, thud(r, 0.7, 62, 0.075)),
@@ -360,7 +368,7 @@ def shatter(r):
 
 # --- acid and poison ---------------------------------------------------------
 
-@sound(2, 1.0)
+@sound(2, 1.1, 0.7, 1300, 0.0)
 def cast_liquid(r):
     return mix(
         (0.55, 0, boom(0.9, 90, 130, 0.3, 0.25, 0.1)),
@@ -370,7 +378,7 @@ def cast_liquid(r):
     )
 
 
-@sound(3, 0.8)
+@sound(3, 0.95, 0.72, 1100, 0.3)
 def hit_liquid(r):
     return mix(
         (0.9, 0, thud(r, 0.6, 85, 0.11)),
@@ -380,7 +388,7 @@ def hit_liquid(r):
     )
 
 
-@sound(2, 1.05)
+@sound(2, 1.15, 0.7, 1300, 0.2)
 def spray(r):
     return mix(
         (0.4, 0, noise(r, 1.05, 50, 180) * env(1.05, 0.1, 0.3, 0.1)),
@@ -397,7 +405,7 @@ def dread(r, seconds, root):
     return pad(r, seconds, [root, root * 1.06, root * 1.414], 9, 1.3, 0.008)
 
 
-@sound(2, 1.0)
+@sound(2, 1.2, 0.74, 900, 0.45)
 def cast_dark(r):
     return hall(r, mix(
         (0.55, 0, boom(1.0, 45, 78, 0.3, 0.35, 0.1)),
@@ -406,7 +414,7 @@ def cast_dark(r):
     ), 0.6, 0.25, 2500)
 
 
-@sound(3, 1.1)
+@sound(3, 1.35, 0.8, 900, 0.65)
 def hit_dark(r):
     return hall(r, warm(mix(
         (0.85, 0, thud(r, 1.0, 46, 0.26)),
@@ -415,7 +423,7 @@ def hit_dark(r):
     ), 1.3), 0.7, 0.25, 2500)
 
 
-@sound(2, 2.4)
+@sound(2, 2.6, 0.84, 1300, 0.4)
 def toll(r):
     # A cracked bell: minor third partial and a slow beat between two bodies.
     root = about(r, 98, 0.03)
@@ -428,7 +436,7 @@ def toll(r):
     ), 1.4, 0.3, 2200, 120)
 
 
-@sound(2, 1.8)
+@sound(2, 2.1, 0.78, 1100, 0.5)
 def bind(r):
     seconds = 2.1
     pull = sine(glide(seconds, (0, 210), (0.3, 120), (seconds, 72))) * env(seconds, 0.15, 0.6, 0.6)
@@ -441,7 +449,7 @@ def bind(r):
     ), 0.9, 0.25, 2500)
 
 
-@sound(2, 1.3)
+@sound(2, 1.5, 0.75, 1100, 0.4)
 def mind(r):
     seconds = 1.3
     t = clock(seconds)
@@ -465,7 +473,7 @@ def low_hum(seconds, pitch, attack, decay, hold=0.0):
     return sine(np.full(int(seconds * RATE), float(pitch))) * env(seconds, attack, decay, hold)
 
 
-@sound(2, 0.85)
+@sound(2, 1.0, 0.72, 1900, 0.25)
 def cast_holy(r):
     voices = choir(pad(r, 0.85, [220, 330, 440], 14, 0.8)) * env(0.85, 0.13, 0.22, 0.08)
     return hall(r, mix(
@@ -475,7 +483,7 @@ def cast_holy(r):
     ), 0.6, 0.25, 6000)
 
 
-@sound(3, 1.35)
+@sound(3, 1.5, 0.72, 1900, 0.55)
 def hit_holy(r):
     root = about(r, 196, 0.04)
     return hall(r, mix(
@@ -486,7 +494,7 @@ def hit_holy(r):
     ), 0.9, 0.3, 6000)
 
 
-@sound(2, 1.7)
+@sound(2, 1.9, 0.76, 1500, 0.7)
 def holy_wave(r):
     return hall(r, warm(mix(
         (0.85, 0, thud(r, 1.4, 55, 0.35)),
@@ -495,7 +503,7 @@ def holy_wave(r):
     ), 1.1), 1.0, 0.25, 4000)
 
 
-@sound(2, 1.9)
+@sound(2, 2.1, 0.67, 2000, 0.25)
 def blessing(r):
     return hall(r, mix(
         (0.95, 0, low_hum(1.8, 73.4, 0.25, 0.4, 0.1)),
@@ -505,7 +513,7 @@ def blessing(r):
     ), 1.1, 0.3, 9000)
 
 
-@sound(2, 1.35)
+@sound(2, 1.5, 0.62, 1800, 0.0)
 def heal(r):
     root = about(r, 587, 0.02)
     climb = [
@@ -521,7 +529,7 @@ def heal(r):
     ), 0.8, 0.3, 8000)
 
 
-@sound(2, 1.8)
+@sound(2, 2.0, 0.6, 2000, 0.25)
 def great_heal(r):
     return hall(r, mix(
         (0.35, 0, low_hum(1.7, 110, 0.3, 0.4)),
@@ -531,7 +539,7 @@ def great_heal(r):
     ), 1.1, 0.35, 12000)
 
 
-@sound(2, 0.9)
+@sound(2, 0.95, 0.68, 1500, 0.0)
 def drink(r):
     out = [(0.55, 0, noise(r, 0.9, 2500, 6000) * env(0.9, 0.3, 0.16))]
     for index, at in enumerate((0.0, 0.17, 0.34)):
@@ -543,7 +551,7 @@ def drink(r):
     return mix(*out)
 
 
-@sound(2, 1.55)
+@sound(2, 1.7, 0.7, 1700, 0.0)
 def inspire(r):
     # Plucked open fifths, like a lute in a hall.
     out = []
@@ -557,7 +565,7 @@ def inspire(r):
 
 # --- force and arcane --------------------------------------------------------
 
-@sound(3, 0.9)
+@sound(3, 1.05, 0.78, 1300, 0.45)
 def cast_force(r):
     return hall(r, warm(mix(
         (0.8, 0, boom(0.9, 190, 52, 0.09, 0.27, 0.02)),
@@ -566,7 +574,7 @@ def cast_force(r):
     ), 1.2), 0.6, 0.2, 3500)
 
 
-@sound(3, 0.65)
+@sound(3, 0.85, 0.8, 1400, 0.55)
 def hit_force(r):
     return hall(r, warm(mix(
         (0.85, 0, thud(r, 0.6, 62, 0.13)),
@@ -576,7 +584,7 @@ def hit_force(r):
     ), 1.3), 0.4, 0.2, 5000)
 
 
-@sound(3, 0.5)
+@sound(3, 0.55, 0.72, 1500, 0.0)
 def missile(r):
     pitch = about(r, 520)
     dart = sine(glide(0.45, (0, pitch * 0.6), (0.07, pitch * 2.1), (0.45, pitch * 0.8)))
@@ -588,7 +596,7 @@ def missile(r):
     )
 
 
-@sound(3, 0.6)
+@sound(3, 0.7, 0.74, 1200, 0.25)
 def missile_hit(r):
     return hall(r, mix(
         (0.6, 0, thud(r, 0.4, 95, 0.07)),
@@ -597,7 +605,7 @@ def missile_hit(r):
     ), 0.4, 0.2, 3000)
 
 
-@sound(3, 0.85)
+@sound(3, 1.0, 0.74, 1500, 0.0)
 def cast_arcane(r):
     root = about(r, 185, 0.05)
     swell = pad(r, 0.85, [root, root * 1.5, root * 2.25], 8, 1.0, 0.01) * env(0.85, 0.18, 0.17, 0.05)
@@ -609,7 +617,7 @@ def cast_arcane(r):
     ), 0.6, 0.2, 5000)
 
 
-@sound(3, 0.95)
+@sound(3, 1.1, 0.8, 1300, 0.5)
 def hit_arcane(r):
     return hall(r, mix(
         (0.9, 0, thud(r, 0.9, 58, 0.15)),
@@ -620,7 +628,7 @@ def hit_arcane(r):
 
 # --- class abilities ---------------------------------------------------------
 
-@sound(2, 1.35)
+@sound(2, 1.5, 0.7, 1300, 0.25)
 def vanish(r):
     line = glide(1.35, (0, 260), (0.3, 1500), (1.35, 380))
     away = sine(glide(1.35, (0, 220), (0.3, 640), (1.35, 160))) * env(1.35, 0.28, 0.35)
@@ -631,7 +639,7 @@ def vanish(r):
     ), 1.0, 0.3, 4000)
 
 
-@sound(3, 1.15)
+@sound(3, 1.3, 0.74, 900, 0.25)
 def wind(r):
     return mix(
         (0.5, 0, noise(r, 1.15, 40, 160) * env(1.15, 0.22, 0.25, 0.05)),
@@ -640,7 +648,7 @@ def wind(r):
     )
 
 
-@sound(2, 0.38)
+@sound(2, 0.42, 0.85, 900, 0.0)
 def dash(r):
     return mix(
         (1.0, 0, boom(0.38, 150, 75, 0.06, 0.08, 0.025)),
@@ -648,7 +656,7 @@ def dash(r):
     )
 
 
-@sound(2, 1.35)
+@sound(2, 1.5, 0.85, 900, 0.2)
 def breath(r):
     lungs = choir(noise(r, 1.35, 150, 5000, 1)) * env(1.35, 0.32, 0.22)
     return mix(
@@ -659,7 +667,7 @@ def breath(r):
     )
 
 
-@sound(2, 0.5)
+@sound(2, 0.6, 0.72, 1200, 0.3)
 def surge(r):
     rise = pad(r, 0.5, [220, 330], 8, 0.9) * env(0.5, 0.2, 0.06)
     return mix(
@@ -679,14 +687,14 @@ def blow(r, weight, pitch):
     ), 1.3)
 
 
-@sound(2, 0.85)
+@sound(2, 0.95, 0.82, 1000, 0.3)
 def flurry(r):
     return hall(r, mix(
         (0.75, 0, blow(r, 0.9, 85)), (0.8, 0.14, blow(r, 0.9, 92)), (1.0, 0.31, blow(r, 1.3, 68)),
     ), 0.4, 0.15, 2500)
 
 
-@sound(2, 1.05)
+@sound(2, 1.2, 0.68, 1700, 0.35)
 def ward(r):
     root = about(r, 262, 0.05)
     plate = ring(r, 1.0, root * np.array([1, 1.51, 2.02, 3.35, 5.1, 8.3, 13.0, 19.0]), 0.24, 0.006, 0.78)
@@ -697,7 +705,7 @@ def ward(r):
     ), 0.7, 0.2, 8000)
 
 
-@sound(2, 1.1)
+@sound(2, 1.25, 0.78, 1200, 0.35)
 def mark(r):
     return hall(r, mix(
         (0.95, 0, boom(1.0, 105, 64, 0.12, 0.25, 0.08)),
@@ -707,7 +715,7 @@ def mark(r):
     ), 0.6, 0.15, 5000)
 
 
-@sound(2, 1.6)
+@sound(2, 1.8, 0.88, 700, 0.7)
 def rage(r):
     seconds = 1.6
     growl = pad(r, seconds, [46, 69], 12, 0.9, 0.02) * (1 + 0.6 * sine(np.full(int(seconds * RATE), 27.0)))
@@ -718,7 +726,7 @@ def rage(r):
     ), 1.2), 0.8, 0.15, 900, 40)
 
 
-@sound(2, 1.2)
+@sound(2, 1.4, 0.72, 1700, 0.5)
 def oath(r):
     return hall(r, mix(
         (0.8, 0, low_hum(1.2, 65.4, 0.28, 0.35, 0.25)),
@@ -728,7 +736,7 @@ def oath(r):
     ), 0.7, 0.2, 9000)
 
 
-@sound(2, 1.0)
+@sound(2, 1.3, 0.8, 1600, 0.8)
 def smite(r):
     return hall(r, warm(mix(
         (1.05, 0, thud(r, 1.0, 54, 0.2)),
@@ -738,7 +746,7 @@ def smite(r):
     ), 1.4), 0.6, 0.15, 6000)
 
 
-@sound(2, 1.65)
+@sound(2, 1.85, 0.74, 1200, 0.5)
 def transform(r):
     bones = grains(r, 0.9, 26, 300, 1500, 0.012, 1.2)
     beast = band(pad(r, 1.6, [73, 78], 14, 0.7, 0.03), 120, 1100) * env(1.6, 0.3, 0.35, 0.1)
@@ -751,7 +759,7 @@ def transform(r):
     ), 0.8, 0.2, 5000)
 
 
-@sound(2, 1.55)
+@sound(2, 1.8, 0.9, 700, 0.8)
 def summon(r):
     return hall(r, warm(mix(
         (1.1, 0, boom(1.5, 38, 66, 0.5, 0.42, 0.28)),
@@ -762,7 +770,7 @@ def summon(r):
 
 # --- weapons and bodies ------------------------------------------------------
 
-@sound(3, 0.6)
+@sound(3, 0.65, 0.72, 1100, 0.0)
 def fizzle(r):
     return mix(
         (0.35, 0, noise(r, 0.6, 50, 180) * env(0.6, 0.11, 0.1)),
@@ -772,7 +780,7 @@ def fizzle(r):
     )
 
 
-@sound(6, 0.5)
+@sound(6, 0.55, 0.7, 1300, 0.0)
 def swing(r):
     steel = ring(r, 0.45, about(r, 1900, 0.15) * np.array([1, 1.47, 2.09, 2.9]), 0.12, 0.05, 0.8)
     return mix(
@@ -783,7 +791,7 @@ def swing(r):
     )
 
 
-@sound(3, 0.34)
+@sound(3, 0.4, 0.82, 800, 0.0)
 def swing_heavy(r):
     return mix(
         (0.7, 0, boom(0.34, 70, 110, 0.1, 0.06, 0.08)),
@@ -791,7 +799,7 @@ def swing_heavy(r):
     )
 
 
-@sound(4, 0.18)
+@sound(4, 0.2, 0.78, 900, 0.0)
 def swing_quick(r):
     return mix(
         (0.5, 0, boom(0.18, 210, 110, 0.03, 0.03, 0.02)),
@@ -799,7 +807,7 @@ def swing_quick(r):
     )
 
 
-@sound(3, 0.38)
+@sound(3, 0.42, 0.74, 1400, 0.0)
 def shoot(r):
     note = about(r, 165)
     string = ring(r, 0.35, note * np.array([1, 2.01, 3.03, 4.08, 5.1, 6.2]), 0.07, 0.001, 0.85)
@@ -810,7 +818,7 @@ def shoot(r):
     )
 
 
-@sound(3, 0.4)
+@sound(3, 0.42, 0.76, 1300, 0.0)
 def stick(r):
     return mix(
         (1.0, 0, thud(r, 0.3, 95, 0.025)),
@@ -820,12 +828,12 @@ def stick(r):
     )
 
 
-@sound(6, 0.4)
+@sound(6, 0.45, 0.82, 1000, 0.0)
 def hurt(r):
     return hall(r, blow(r, about(r, 0.75, 0.2), about(r, 95, 0.15)), 0.25, 0.14, 2000)
 
 
-@sound(3, 0.65)
+@sound(3, 0.85, 0.82, 1100, 0.5)
 def critical(r):
     crack = grains(r, 0.12, 16, 700, 3500, 0.005, 1.5)
     return hall(r, warm(mix(
@@ -835,13 +843,34 @@ def critical(r):
     ), 1.4), 0.45, 0.18, 2500)
 
 
-@sound(3, 0.35)
+@sound(3, 0.42, 0.9, 700, 0.2)
 def fall(r):
     return mix(
         (1.0, 0, thud(r, 0.3, about(r, 62), 0.035)),
         (0.35, 0.07, thud(r, 0.25, 80, 0.03)),
         (0.15, 0, noise(r, 0.3, 120, 700) * env(0.3, 0.004, 0.05)),
     )
+
+
+# --- common tone --------------------------------------------------------------
+
+def deepen(r, x, seconds, lower, dark, rumble):
+    if lower != 1.0:
+        x = band(x, 20, 14000 * lower)
+        x = np.interp(np.arange(0, len(x) - 1, lower), np.arange(len(x)), x)
+    if dark:
+        x = band(x, 20, dark, 1)
+    if rumble:
+        window = int(RATE * 0.05)
+        peak = np.convolve(x**2, np.ones(window), "same").argmax() / RATE
+        start = max(peak - 0.03, 0.0)
+        length = max(seconds - start, 0.3)
+        roll = mix(
+            (0.7, 0, noise(r, length, 60, 420, 1) * env(length, 0.03, length * 0.25)),
+            (0.5, 0.04, thud(r, length, 42, length * 0.25)),
+        )
+        x = warm(mix((1.0, 0, x), (rumble, start, hall(r, roll, 0.6, 0.25, 1200, 50))), 1.2)
+    return x
 
 
 # --- files -------------------------------------------------------------------
@@ -863,10 +892,11 @@ def main():
     target = Path(sys.argv[1]) if len(sys.argv) > 1 else TARGET
     target.mkdir(parents=True, exist_ok=True)
     built = 0
-    for name, (variants, seconds, recipe) in SOUNDS.items():
+    for name, (variants, seconds, recipe, tone) in SOUNDS.items():
         for index in range(1, variants + 1):
             path = target / f"{name}_{index}.wav"
-            x = finish(recipe(np.random.default_rng(zlib.crc32(path.stem.encode()))), seconds)
+            r = np.random.default_rng(zlib.crc32(path.stem.encode()))
+            x = finish(deepen(r, recipe(r), seconds, *tone), seconds)
             with wave.open(str(path), "wb") as file:
                 file.setnchannels(1)
                 file.setsampwidth(2)
