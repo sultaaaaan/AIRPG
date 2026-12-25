@@ -1,0 +1,68 @@
+class_name NightLight
+extends Node3D
+## Torch, lantern or campfire: lights up at dusk and goes out in the morning.
+##
+## Purely visual and local to each client: it follows the DayNightCycle found in
+## the `day_night` group and has no collider, so it never blocks a path, a shot
+## or a line of sight. Without a cycle (tests, other scenes) it always burns.
+##
+## The model's `Flame` mesh is the part that glows and hides during the day.
+
+const FLAME_SHADER := preload("res://assets/materials/flame.gdshader")
+
+## Light energy at full night.
+@export var energy: float = 2.0
+## How much the light trembles, as a share of `energy`.
+@export_range(0.0, 0.5, 0.01) var flicker: float = 0.12
+## How much the flame bends; 0 for the glass of a lantern.
+@export_range(0.0, 0.5, 0.01) var flame_sway: float = 0.12
+
+@onready var _light: OmniLight3D = $Light
+
+var _flame: MeshInstance3D
+var _flame_material: ShaderMaterial
+var _cycle: DayNightCycle
+var _time: float = 0.0
+
+
+func _ready() -> void:
+	add_to_group(&"night_lights")
+	# A phase taken from the position keeps neighbours from flickering in step.
+	_time = fposmod(global_position.x * 3.7 + global_position.z * 5.3, 60.0)
+	_flame = find_child("Flame", true, false) as MeshInstance3D
+	if _flame != null:
+		var bounds := _flame.get_aabb()
+		_flame_material = ShaderMaterial.new()
+		_flame_material.shader = FLAME_SHADER
+		_flame_material.set_shader_parameter(&"base_height", bounds.position.y)
+		_flame_material.set_shader_parameter(&"flame_height", bounds.size.y)
+		_flame_material.set_shader_parameter(&"sway", flame_sway)
+		_flame_material.set_shader_parameter(&"phase", _time)
+		_flame.material_override = _flame_material
+		_flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_update()
+
+
+func _process(delta: float) -> void:
+	_time += delta
+	_update()
+
+
+func is_lit() -> bool:
+	return _light.visible
+
+
+func _update() -> void:
+	if _cycle == null:
+		_cycle = get_tree().get_first_node_in_group(&"day_night") as DayNightCycle
+	var amount := _cycle.night_amount() if _cycle != null else 1.0
+	var lit := amount > 0.01
+	_light.visible = lit
+	if _flame != null:
+		_flame.visible = lit
+	if not lit:
+		return
+	var tremble := sin(_time * 9.0) * 0.5 + sin(_time * 14.3 + 1.7) * 0.3 + sin(_time * 23.1) * 0.2
+	_light.light_energy = energy * amount * (1.0 + tremble * flicker)
+	if _flame_material != null:
+		_flame_material.set_shader_parameter(&"strength", amount)

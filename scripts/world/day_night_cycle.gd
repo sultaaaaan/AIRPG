@@ -11,11 +11,19 @@ extends Node
 @export_range(0.0, 24.0, 0.5) var start_hour: float = 9.0
 
 const DAY_BACKGROUND := Color(0.32, 0.42, 0.58, 1.0)
-const NIGHT_BACKGROUND := Color(0.015, 0.02, 0.05, 1.0)
+const NIGHT_BACKGROUND := Color(0.05, 0.075, 0.16, 1.0)
 const DAY_AMBIENT := Color(0.55, 0.62, 0.72, 1.0)
-const NIGHT_AMBIENT := Color(0.08, 0.1, 0.2, 1.0)
+const NIGHT_AMBIENT := Color(0.43, 0.5, 0.66, 1.0)
 const DAY_LIGHT := Color(1.0, 0.97, 0.9, 1.0)
-const NIGHT_LIGHT := Color(0.35, 0.45, 0.75, 1.0)
+const MOON_LIGHT := Color(0.68, 0.79, 1.0, 1.0)
+
+const DAY_AMBIENT_ENERGY: float = 1.3
+## Night must stay readable without darkvision or a torch nearby: raise these
+## two to make it brighter.
+const NIGHT_AMBIENT_ENERGY: float = 0.6
+const MOON_ENERGY: float = 0.35
+## The moon hangs still: a fixed angle keeps its shadows short and calm.
+const MOON_PITCH_DEGREES: float = -60.0
 
 var time_hours: float = 9.0
 var _sun: DirectionalLight3D
@@ -49,6 +57,11 @@ func is_dark() -> bool:
 	return daylight() < 0.18
 
 
+## 0 in daylight, 1 at night; lamps fade in and out with it at dusk and dawn.
+func night_amount() -> float:
+	return 1.0 - smoothstep(0.12, 0.42, daylight())
+
+
 func set_hour(hour: float) -> void:
 	time_hours = fmod(maxf(0.0, hour), 24.0)
 	_apply()
@@ -61,13 +74,28 @@ func advance_hours(hours: float) -> void:
 func _apply() -> void:
 	var light := daylight()
 	if _sun != null:
-		var angle := (time_hours - 6.0) / 12.0 * PI
-		_sun.rotation_degrees.x = -rad_to_deg(angle)
-		_sun.light_energy = lerpf(0.02, 1.25, light)
-		_sun.light_color = NIGHT_LIGHT.lerp(DAY_LIGHT, light)
+		if light > 0.0:
+			var angle := (time_hours - 6.0) / 12.0 * PI
+			_sun.rotation_degrees.x = -rad_to_deg(angle)
+			_sun.light_energy = 1.25 * light
+			_sun.light_color = DAY_LIGHT
+		else:
+			# The same lamp plays the moon. It takes over at zero energy, so
+			# the jump from the horizon is never seen.
+			_sun.rotation_degrees.x = MOON_PITCH_DEGREES
+			_sun.light_energy = MOON_ENERGY * _moonlight()
+			_sun.light_color = MOON_LIGHT
 	if _world_environment == null or _world_environment.environment == null:
 		return
 	var environment := _world_environment.environment
-	environment.ambient_light_energy = lerpf(0.08, 1.3, light)
+	environment.ambient_light_energy = lerpf(
+		NIGHT_AMBIENT_ENERGY, DAY_AMBIENT_ENERGY, light
+	)
 	environment.ambient_light_color = NIGHT_AMBIENT.lerp(DAY_AMBIENT, light)
 	environment.background_color = NIGHT_BACKGROUND.lerp(DAY_BACKGROUND, light)
+
+
+## Rises during the first hour after sunset and fades in the last one before dawn.
+func _moonlight() -> float:
+	var hours_of_night := fposmod(time_hours - 18.0, 24.0)
+	return smoothstep(0.0, 1.0, minf(hours_of_night, 12.0 - hours_of_night))

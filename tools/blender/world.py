@@ -204,6 +204,63 @@ def dummy(b):
 
 DUMMY_PAL = pal(skin='#c9a24e', skin2='#e0be6e', wood='#6d4727', leather='#7d5a34', leather2='#4a3220', cloth='#a8322c', white='#efe6d0', dark='#231811')
 
+def flame(b, c, r, h, seed=1):
+    """Tongues of fire; a separate `Flame` mesh, so NightLight can animate and hide it."""
+    b.use('Flame'); c = V(c)
+    rng = random.Random(seed)
+    b.tube([c, c + V((0, 0, h * .18)), c + V((.01, 0, h * .45)), c + V((-.015, .01, h * .75)), c + V((.01, 0, h))], [r * .55, r, r * .78, r * .36, r * .04], GLOW, I, n=8)
+    for i in range(5):
+        a = i * 1.257 + seed; d = V((math.cos(a), math.sin(a), 0)); k = rng.uniform(.45, .72)
+        b.tube([c + d * r * .45, c + d * r * .85 + V((0, 0, h * k * .4)), c + d * r * .72 + V((0, 0, h * k))], [r * .34, r * .36, r * .03], GLOW, I, n=6)
+    b.use('Body')
+
+
+def torch_post(b):
+    """Standing torch, 1.9 m to the bowl, held by a few stones."""
+    b.tube([(0, 0, 0), (.01, 0, .7), (0, .01, 1.62)], [.062, .052, .046], WOOD, I, n=8)
+    for z in (.62, 1.30):
+        b.torus((.005, 0, z), .056, .056, .014, LEATHER2, I, seg=10, n=4)
+    b.tube([(0, 0, 1.56), (0, 0, 1.66), (0, 0, 1.80)], [.055, .10, .15], METAL, I, n=10, caps=('flat', 'flat'))
+    b.torus((0, 0, 1.80), .15, .15, .016, METAL, I, seg=12, n=4)
+    for i in range(4):
+        a = i * math.pi / 2 + .4; d = V((math.cos(a), math.sin(a), 0))
+        b.tube([d * .14 + V((0, 0, 1.78)), d * .175 + V((0, 0, 1.92))], [.013, .007], METAL, I, n=5)
+    b.ball((0, 0, 1.80), (.12, .12, .05), DARK, I, 9, 5)
+    for i in range(5):
+        a = i * 1.257; boulder(b, (math.cos(a) * .13, math.sin(a) * .13, .05), (.11, .10, .09), i, SKIN if i % 2 else SKIN2)
+    flame(b, (0, 0, 1.80), .115, .46, 2)
+
+
+def lantern_post(b):
+    """Wooden post with an iron lantern hanging from its arm (towards +X)."""
+    b.box((0, 0, 1.10), (.13, .13, 2.20), WOOD, I, bevel=.14); b.box((0, 0, .09), (.30, .30, .18), SKIN, I, bevel=.18)
+    b.cone((0, 0, 2.18), (0, 0, 2.34), .11, METAL, I, n=4)
+    b.box((.26, 0, 2.02), (.66, .085, .085), WOOD, I, bevel=.14)
+    b.box((.17, 0, 1.84), (.055, .055, .40), LEATHER, I, rot=Matrix.Rotation(math.radians(45), 3, 'Y'), bevel=.12)
+    x = .50
+    b.tube([(x, 0, 1.99), (x, 0, 1.86)], [.010, .010], METAL, I, n=5)
+    b.cone((x, 0, 1.76), (x, 0, 1.89), .15, METAL, I, n=6); b.box((x, 0, 1.755), (.22, .22, .03), METAL, I, bevel=.2); b.box((x, 0, 1.45), (.22, .22, .04), METAL, I, bevel=.2)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            b.box((x + sx * .092, sy * .092, 1.60), (.020, .020, .30), METAL, I, bevel=.1)
+    b.use('Flame'); b.box((x, 0, 1.60), (.150, .150, .26), GLOW, I, bevel=.12); b.use('Body')
+
+
+def campfire(b):
+    """Ring of stones, about 1.2 m wide, with burning logs."""
+    for i in range(10):
+        a = i * .6283; r = .10 + .03 * _hash(i, 1, 2)
+        boulder(b, (math.cos(a) * .52, math.sin(a) * .52, .06), (r * 1.25, r * 1.1, r), i, SKIN if i % 3 else SKIN2)
+    b.tube([(0, 0, .0), (0, 0, .035)], [.42, .36], DARK, I, n=14, caps=('flat', 'flat'))
+    for i in range(6):
+        a = i * 1.047 + .25; d = V((math.cos(a), math.sin(a), 0))
+        b.tube([d * .40 + V((0, 0, .05)), d * .05 + V((0, 0, .40))], [.052, .036], WOOD if i % 2 else LEATHER2, I, n=7, caps=('flat', 'flat'))
+    flame(b, (0, 0, .10), .24, .85, 5)
+
+
+LIGHT_PAL = pal(skin='#8b867d', skin2='#6f6a62', wood='#7a5030', leather='#8a5c38', leather2='#3d2819', metal='#4a4d54', dark='#1d1512', glow='#ffb347')
+
 # name -> (builder, palette, ambient occlusion distance, sharp edge angle)
 WORLD = dict(mountain=(mountain, ROCK_PAL, 1.6, 25), peak=(peak, ROCK_PAL, 1.2, 25), crate=(crate, CRATE_PAL, .07, 42), chest=(chest, CHEST_PAL, .2, 42), pickup=(pickup, PICKUP_PAL, .12, 42),
-             challenge=(challenge, CHALLENGE_PAL, .3, 42), dummy=(dummy, DUMMY_PAL, .3, 42))
+             challenge=(challenge, CHALLENGE_PAL, .3, 42), dummy=(dummy, DUMMY_PAL, .3, 42),
+             torch_post=(torch_post, LIGHT_PAL, .2, 42), lantern_post=(lantern_post, LIGHT_PAL, .2, 42), campfire=(campfire, LIGHT_PAL, .3, 42))

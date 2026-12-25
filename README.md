@@ -535,6 +535,8 @@ godot --headless --path . res://tools/DialogueSmoke.tscn
   стены, без ввода герой висит, от стены + Space — отпустить. Shift при шаге
   через высокий край — спуск по стене. Без `climb_speed_ft` (slippers, gloves,
   potion) скорость половинная, а в бою каждый метр стоит два. `DayNightCycle` меняет день и ночь за 180 секунд;
+  ночью светит луна, а факелы, фонари и костры (`NightLight`) зажигаются сами;
+  яркость ночи — `NIGHT_AMBIENT_ENERGY` и `MOON_ENERGY` в этом скрипте;
   Goggles of Night и видовое тёмное зрение включают персональный свет.
 - Детекция: Wand of Enemy Detection находит ближайшего врага в 60 футах, включая
   невидимых; Wand of Magic Detection перечисляет магические предметы на
@@ -745,6 +747,8 @@ godot --headless --path . res://tools/DialogueSmoke.tscn
 | `scripts/ui/nearby_panel.gd` | Авто-панель «Рядом» с кнопками «Взять» |
 | `scripts/world/water_volume.gd` | Водоём: точка внутри и высота поверхности для плавания |
 | `scripts/world/day_night_cycle.gd` | Солнце, ambient и фон; `is_dark()` для тёмного зрения |
+| `scripts/world/night_light.gd` | Факел, фонарь, костёр: загораются в сумерках, гаснут утром |
+| `scenes/Torch.tscn`, `scenes/Lantern.tscn`, `scenes/Campfire.tscn` | Готовые источники света; на арене лежат в узле `NightLights` |
 | `scripts/world/skill_challenge.gd` | Интерактивная проверка навыка с Сл и наградой |
 | `scenes/SkillChallenge.tscn` | Визуал проверки: столб, коллайдер и подпись |
 | `scripts/world/item_pickup.gd` | Предмет на земле: подбор по E, серверная проверка |

@@ -152,8 +152,8 @@ def do_world(name):
     if not NOEXP:
         export(os.path.join(OUT, 'world', name + '.glb'), anims=False)
     if prev:
-        dist = dict(mountain=46, peak=26, crate=7, dummy=7).get(name, 3.4)
-        preview(os.path.join(prev, name + '.png'), [(None, 0, 30, 20), (None, 0, 160, 50)], cols=2, dist=dist, center=(0, 0, dict(mountain=5, peak=2.5, crate=1, dummy=1.1).get(name, .4)))
+        dist = dict(mountain=46, peak=26, crate=7, dummy=7, torch_post=7, lantern_post=7).get(name, 3.4)
+        preview(os.path.join(prev, name + '.png'), [(None, 0, 30, 20), (None, 0, 160, 50)], cols=2, dist=dist, center=(0, 0, dict(mountain=5, peak=2.5, crate=1, dummy=1.1, torch_post=1.1, lantern_post=1.1).get(name, .4)))
 
 
 t = time.time()

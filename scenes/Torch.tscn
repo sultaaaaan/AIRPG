@@ -1,0 +1,22 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/night_light.gd" id="1_light"]
+[ext_resource type="Script" path="res://scripts/visuals/prop_visual.gd" id="2_prop"]
+
+[node name="Torch" type="Node3D"]
+script = ExtResource("1_light")
+energy = 4.0
+flicker = 0.14
+flame_sway = 0.12
+
+[node name="Model" type="Node3D" parent="."]
+script = ExtResource("2_prop")
+model_file = "res://assets/models/world/torch_post.glb"
+
+[node name="Light" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.3, 0)
+light_color = Color(1, 0.62, 0.3, 1)
+light_energy = 4.0
+light_specular = 0.2
+omni_range = 8.0
+omni_attenuation = 0.9

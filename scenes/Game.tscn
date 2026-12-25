@@ -1,4 +1,4 @@
-[gd_scene load_steps=41 format=3 uid="uid://c1u0tejjkrari"]
+[gd_scene load_steps=44 format=3 uid="uid://c1u0tejjkrari"]
 
 [ext_resource type="Script" uid="uid://cqppray4js083" path="res://scripts/game.gd" id="1_game"]
 [ext_resource type="Script" path="res://scripts/pause_menu.gd" id="2_pause"]
@@ -30,6 +30,9 @@
 [ext_resource type="Script" path="res://scripts/ui/spell_storing_panel.gd" id="30_spellstoring"]
 [ext_resource type="Script" path="res://scripts/world/ground_with_basin.gd" id="31_ground"]
 [ext_resource type="Script" path="res://scripts/visuals/prop_visual.gd" id="40_prop"]
+[ext_resource type="PackedScene" path="res://scenes/Torch.tscn" id="41_torch"]
+[ext_resource type="PackedScene" path="res://scenes/Lantern.tscn" id="42_lantern"]
+[ext_resource type="PackedScene" path="res://scenes/Campfire.tscn" id="43_campfire"]
 
 [sub_resource type="Environment" id="Environment_main"]
 background_mode = 1
@@ -257,6 +260,56 @@ quantity = 20
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, 4)
 item_id = &"healers_kit"
 display_name = "Набор целителя"
+
+[node name="NightLights" type="Node3D" parent="."]
+
+[node name="CampFire" parent="NightLights" instance=ExtResource("43_campfire")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.6, 0, 3.2)
+
+[node name="MerchantLantern" parent="NightLights" instance=ExtResource("42_lantern")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -11, 0, -1.3)
+
+[node name="ElderLantern" parent="NightLights" instance=ExtResource("42_lantern")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18.3, 0, -1.2)
+
+[node name="WandererFire" parent="NightLights" instance=ExtResource("43_campfire")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.6, 0, 5.6)
+
+[node name="CenterTorchWest" parent="NightLights" instance=ExtResource("41_torch")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.6, 0, -1.6)
+
+[node name="CenterTorchEast" parent="NightLights" instance=ExtResource("41_torch")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.8, 0, 2.6)
+
+[node name="TrailTorch" parent="NightLights" instance=ExtResource("41_torch")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.8, 0, -8.6)
+
+[node name="ArmoryTorch" parent="NightLights" instance=ExtResource("41_torch")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.4, 0, -10.6)
+
+[node name="SuppliesTorch" parent="NightLights" instance=ExtResource("41_torch")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.3, 0, 9)
+
+[node name="CrateTorch" parent="NightLights" instance=ExtResource("41_torch")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.6, 0, 4.6)
+
+[node name="ShoreTorchWest" parent="NightLights" instance=ExtResource("41_torch")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.2, 0, -5.2)
+
+[node name="ShoreTorchEast" parent="NightLights" instance=ExtResource("41_torch")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20.8, 0, -5.2)
+
+[node name="ShoreTorchNorth" parent="NightLights" instance=ExtResource("41_torch")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20.8, 0, -18.8)
+
+[node name="DummyTorch" parent="NightLights" instance=ExtResource("41_torch")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.8, 0, -17.2)
+
+[node name="MountainLantern" parent="NightLights" instance=ExtResource("42_lantern")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -6.8, 0, 11)
+
+[node name="PlateauTorch" parent="NightLights" instance=ExtResource("41_torch")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.6, 12, 9.2)
 
 [node name="Players" type="Node3D" parent="." unique_id=683225094]
 

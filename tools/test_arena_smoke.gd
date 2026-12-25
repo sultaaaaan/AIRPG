@@ -91,8 +91,21 @@ func _ready() -> void:
 	else:
 		day_night.call("set_hour", 0.0)
 		_expect(day_night.call("is_dark"), true, "midnight is dark")
+		var environment: Environment = game.get_node("WorldEnvironment").environment
+		_expect(environment.ambient_light_energy > 0.4, true, "midnight is readable")
+		_expect(game.get_node("Sun").light_energy > 0.2, true, "the moon shines")
+		var lights := get_tree().get_nodes_in_group("night_lights")
+		_expect(lights.size() >= 10, true, "the map has lamps")
+		await get_tree().process_frame
+		await get_tree().process_frame
+		for light: NightLight in lights:
+			_expect(light.is_lit(), true, "%s burns at night" % light.name)
 		day_night.call("set_hour", 12.0)
 		_expect(day_night.call("is_dark"), false, "noon is bright")
+		await get_tree().process_frame
+		await get_tree().process_frame
+		for light: NightLight in lights:
+			_expect(light.is_lit(), false, "%s is out by day" % light.name)
 		day_night.call("set_hour", 9.0)
 
 	var water := game.get_node_or_null("WaterVolume")
