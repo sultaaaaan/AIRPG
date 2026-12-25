@@ -159,7 +159,10 @@ var transform_time: float = 0.0
 var _transform_snapshot: Dictionary = {}
 
 ## Turn-based combat state, driven by CombatManager.
-var in_combat: bool = false
+var in_combat: bool = false:
+	set(value):
+		in_combat = value
+		_refresh_health_label()
 var is_current_turn: bool = false
 var action_available: bool = true
 var bonus_available: bool = true
@@ -187,6 +190,7 @@ var combat_manager: Node = null
 
 func _ready() -> void:
 	current_hp = max_hp
+	_refresh_health_label()
 	add_to_group("creatures")
 	if combat_target:
 		add_to_group("combat_targets")
@@ -352,13 +356,21 @@ func get_save_bonus(ability: StringName) -> int:
 	return int(saves.get(String(ability), 0))
 
 
-## One standard overhead line for every creature:
-## HP current/max · AC · level.
+## Overhead hit points: the same short line for every creature.
 func vitals_line() -> String:
 	var bonus := " (+%d)" % temp_hp if temp_hp > 0 else ""
-	return "HP %d/%d%s · КД %d · %d ур." % [
-		current_hp, max_hp, bonus, armor_class, level,
-	]
+	return "HP %d/%d%s" % [current_hp, max_hp, bonus]
+
+
+## Hit points stay hidden until the creature is in a fight.
+func shows_vitals() -> bool:
+	return is_alive and in_combat and not is_invisible()
+
+
+func _refresh_health_label() -> void:
+	var label := get_node_or_null("HealthLabel") as Label3D
+	if label != null:
+		label.visible = shows_vitals()
 
 
 # --- turn-based combat state ------------------------------------------------

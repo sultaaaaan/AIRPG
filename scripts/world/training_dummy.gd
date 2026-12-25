@@ -42,8 +42,6 @@ func _on_alive_changed(alive: bool) -> void:
 		body.visible = alive
 	if is_instance_valid(head):
 		head.visible = alive
-	if is_instance_valid(health_label):
-		health_label.visible = alive
 	if is_instance_valid(state_label):
 		state_label.visible = not alive
 		state_label.text = "" if alive else "ПОВЕРЖЕН"
@@ -78,7 +76,13 @@ func _sync_hp(hp: int) -> void:
 	_refresh_labels()
 
 
+## The dummy never joins a fight, so its hit points show once it is damaged.
+func shows_vitals() -> bool:
+	return is_alive and current_hp < max_hp
+
+
 func _refresh_labels() -> void:
 	if not is_instance_valid(health_label):
 		return
-	health_label.text = "HP %d/%d · КД %d" % [current_hp, max_hp, armor_class]
+	health_label.text = vitals_line()
+	_refresh_health_label()

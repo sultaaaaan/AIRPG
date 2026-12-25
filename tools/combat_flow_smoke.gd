@@ -38,6 +38,8 @@ func _ready() -> void:
 	var skeleton: UndeadSkeleton = skeleton_scene.instantiate()
 	game.add_child(skeleton)
 	skeleton.global_position = local.global_position + Vector3(2.0, 0.0, 0.0)
+	if skeleton.health_label.visible or local.health_label.visible:
+		_fail("HP should stay hidden before the fight")
 	await get_tree().physics_frame
 
 	for _index in 180:
@@ -48,6 +50,8 @@ func _ready() -> void:
 		_fail("skeleton should start combat near the player")
 		_finish()
 		return
+	if not skeleton.health_label.visible or not local.health_label.visible:
+		_fail("HP should show during the fight")
 	if combat.queue_entries().is_empty():
 		_fail("combat queue is empty")
 	if combat.current_creature() == null:

@@ -4,6 +4,8 @@ extends Resource
 
 @export var id: StringName = &""
 @export var display_name: String = ""
+## Learned from a node with `reveals_name`; empty when the NPC has no name to tell.
+@export var personal_name: String = ""
 ## Spoken language id; empty means Common and is always understood.
 @export var language: StringName = &""
 @export var start_node: StringName = &"start"
@@ -32,6 +34,8 @@ func validate() -> PackedStringArray:
 			problems.append("dialogue '%s' has a null node" % id)
 			continue
 		problems.append_array(node.validate())
+		if node.reveals_name and personal_name.is_empty():
+			problems.append("dialogue '%s' reveals a name but has no personal_name" % id)
 		if seen.has(node.id):
 			problems.append("dialogue '%s' repeats node '%s'" % [id, node.id])
 		seen[node.id] = true

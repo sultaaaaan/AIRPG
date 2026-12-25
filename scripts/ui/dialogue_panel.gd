@@ -110,7 +110,7 @@ func _on_node(
 	_node_id = node_id
 	_options = options
 	_title.text = speaker
-	_portrait.texture = Art.tile(Art.PORTRAITS, {"Староста":12, "Странник":13}.get(speaker, 14))
+	_portrait.texture = Art.tile(Art.PORTRAITS, {"Староста":12, "Странник":13}.get(speaker.get_slice(" ", 0), 14))
 	_text.text = text
 	for child in _options_box.get_children():
 		_options_box.remove_child(child)

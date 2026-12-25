@@ -67,6 +67,7 @@ func _build(data: Dictionary) -> DialogueDefinition:
 	var out := DialogueDefinition.new()
 	out.id = StringName(dialogue_id)
 	out.display_name = str(data.get("display_name", ""))
+	out.personal_name = str(data.get("personal_name", "")).strip_edges()
 	out.language = StringName(str(data.get("language", "")))
 	out.start_node = StringName(str(data.get("start_node", "start")))
 	var nodes: Variant = data.get("nodes", [])
@@ -81,6 +82,7 @@ func _build_node(data: Dictionary) -> DialogueNode:
 	var node := DialogueNode.new()
 	node.id = StringName(str(data.get("id", "")))
 	node.text = str(data.get("text", ""))
+	node.reveals_name = bool(data.get("reveals_name", false))
 	var options: Variant = data.get("options", [])
 	if options is Array:
 		for option_data in options:

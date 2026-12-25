@@ -125,6 +125,9 @@ var _concentration_effect: StringName = &""
 ## Death saving throws. A dying character has 0 HP but is still alive and
 ## incapacitated until three successes (stable) or three failures (dead).
 var dying: bool = false
+## Dialogue ids of the NPCs who told this hero their name. The server decides,
+## the owner gets a copy for labels and prompts.
+var known_names: Array[StringName] = []
 var stable: bool = false
 var death_save_successes: int = 0
 var death_save_failures: int = 0
@@ -604,6 +607,7 @@ func export_session_state() -> Dictionary:
 		"position": [global_position.x, global_position.y, global_position.z],
 		"hp": current_hp,
 		"food_days": food_days,
+		"known_names": known_names.map(func(id: StringName) -> String: return String(id)),
 		"inventory": inventory.to_payload(),
 		"equipment": equipment.to_payload(),
 	}
@@ -645,6 +649,8 @@ func apply_session_state(record: Dictionary) -> bool:
 		)
 	current_hp = clampi(int(record.get("hp", max_hp)), 1, max_hp)
 	food_days = clampi(int(record.get("food_days", food_days)), 0, MAX_FOOD_DAYS)
+	var raw_names: Variant = record.get("known_names", [])
+	_set_known_names(raw_names if raw_names is Array else [])
 	# Reviving also clears "dying", "dead" and every condition of the old state.
 	if multiplayer.has_multiplayer_peer() and not multiplayer.get_peers().is_empty():
 		respawn_at.rpc(point, current_hp)
@@ -655,6 +661,37 @@ func apply_session_state(record: Dictionary) -> bool:
 		revive_at(point, current_hp)
 		velocity = Vector3.ZERO
 	return true
+
+
+# --- names learned in dialogue ----------------------------------------------
+
+func knows_name(dialogue_id: StringName) -> bool:
+	return dialogue_id in known_names
+
+
+## Server-only.
+func learn_name(dialogue_id: StringName) -> void:
+	if not _is_server_context() or dialogue_id == &"" or knows_name(dialogue_id):
+		return
+	_set_known_names(known_names + [dialogue_id])
+
+
+func _set_known_names(ids: Array) -> void:
+	if multiplayer.has_multiplayer_peer() and not multiplayer.get_peers().is_empty():
+		_known_names_sync.rpc(ids)
+	else:
+		_known_names_sync(ids)
+
+
+@rpc("any_peer", "call_local", "reliable")
+func _known_names_sync(ids: Array) -> void:
+	# The node belongs to its player, so the server's word is checked by sender.
+	if multiplayer.has_multiplayer_peer() and multiplayer.get_remote_sender_id() not in [0, 1]:
+		return
+	known_names.clear()
+	for id in ids:
+		known_names.append(StringName(str(id)))
+	get_tree().call_group("dialogue_npcs", "refresh_name")
 
 
 # --- turn-based combat intent ------------------------------------------------
@@ -4677,8 +4714,7 @@ func _refresh_body_visibility() -> void:
 	visor.visible = shown and not is_transformed()
 	if is_instance_valid(name_label):
 		name_label.visible = shown
-	if is_instance_valid(health_label):
-		health_label.visible = shown
+	_refresh_health_label()
 
 
 func _on_death() -> void:
@@ -4714,9 +4750,15 @@ func _on_revived() -> void:
 	_broadcast_ability_state()
 
 
+## A downed hero keeps the line outside a fight, so allies see who needs help.
+func shows_vitals() -> bool:
+	return super.shows_vitals() or (is_alive and (dying or stable) and not is_invisible())
+
+
 func _update_health_label() -> void:
 	if not is_instance_valid(health_label):
 		return
+	_refresh_health_label()
 	if dying:
 		health_label.text = "%s · при смерти (%d/%d, провалы %d/%d)" % [
 			vitals_line(), death_save_successes, 3, death_save_failures, 3,

@@ -32,12 +32,12 @@ shape = SubResource("CapsuleShape_undead")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.85, 0)
 
 [node name="NameLabel" type="Label3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.15, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.25, 0)
 billboard = 1
 no_depth_test = true
 outline_size = 12
 text = "Скелет-стражник"
-font_size = 34
+font_size = 46
 outline_modulate = Color(0, 0, 0, 0.85)
 pixel_size = 0.004
 
@@ -47,17 +47,17 @@ billboard = 1
 no_depth_test = true
 outline_size = 8
 text = "HP 13/13 · КД 13 · 1 ур."
-font_size = 26
+font_size = 42
 outline_modulate = Color(0, 0, 0, 0.85)
 pixel_size = 0.004
 
 [node name="StateLabel" type="Label3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.73, 0)
 billboard = 1
 no_depth_test = true
 outline_size = 8
 text = ""
-font_size = 24
+font_size = 34
 outline_modulate = Color(0, 0, 0, 0.85)
 pixel_size = 0.004
 

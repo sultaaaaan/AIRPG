@@ -22,8 +22,22 @@ func _ready() -> void:
 	super._ready()
 	if display_name.is_empty():
 		display_name = "NPC"
-	name_label.text = display_name
 	health_label.text = ""
+	refresh_name()
+
+
+## What this hero calls the NPC: "Староста", and "Староста Борен" once the NPC
+## has introduced himself.
+func name_for(player: PlayerCharacter) -> String:
+	var dialogue := DialogueCatalog.find(dialogue_id)
+	if player == null or dialogue == null or dialogue.personal_name.is_empty() \
+			or not player.knows_name(dialogue_id):
+		return get_display_name()
+	return "%s %s" % [get_display_name(), dialogue.personal_name]
+
+
+func refresh_name() -> void:
+	name_label.text = name_for(_local_player())
 
 
 func is_available() -> bool:
@@ -31,7 +45,7 @@ func is_available() -> bool:
 
 
 func prompt_text() -> String:
-	return "E — поговорить с «%s»" % get_display_name()
+	return "E — поговорить с «%s»" % name_for(_local_player())
 
 
 func request_dialogue() -> void:

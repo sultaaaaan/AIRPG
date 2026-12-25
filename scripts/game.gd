@@ -5,8 +5,8 @@ extends Node3D
 const PLAYER_SCENE: PackedScene = preload("res://scenes/Player.tscn")
 const PICKUP_SCENE: PackedScene = preload("res://scenes/ItemPickup.tscn")
 const MERCHANT_SCENE: PackedScene = preload("res://scenes/Merchant.tscn")
-## Height 14 and 9 units behind produce a ~58 degree downward view.
-const CAMERA_OFFSET := Vector3(0.0, 14.0, 9.0)
+## Height 11.5 and 7.4 units behind produce a ~58 degree downward view.
+const CAMERA_OFFSET := Vector3(0.0, 11.5, 7.4)
 const CAMERA_FOLLOW_SPEED := 8.0
 ## Long rest is only available inside this camp circle.
 const CAMP_POSITION := Vector3(-14.0, 0.0, 0.0)

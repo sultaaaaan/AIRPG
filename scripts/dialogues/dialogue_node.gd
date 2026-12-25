@@ -4,6 +4,8 @@ extends Resource
 
 @export var id: StringName = &""
 @export_multiline var text: String = ""
+## The NPC introduces himself here: the hero learns `personal_name`.
+@export var reveals_name: bool = false
 @export var options: Array[DialogueOption] = []
 
 

@@ -29,12 +29,14 @@ effect_value = "potion_of_invisibility"
 [sub_resource type="Resource" id="Resource_3wp0r"]
 script = ExtResource("1_hbdyv")
 id = &"about"
-text = "«Я слежу за тропой звёзд. Возьми этот пузырёк — он скроет тебя от лишних глаз.»"
+text = "«Имя мне Элион, я слежу за тропой звёзд. Возьми этот пузырёк — он скроет тебя от лишних глаз.»"
+reveals_name = true
 options = Array[ExtResource("2_cf7p1")]([SubResource("Resource_yjn0q")])
 
 [resource]
 script = ExtResource("3_ycody")
 id = &"elven_wanderer"
 display_name = "Странник"
+personal_name = "Элион"
 language = &"elvish"
 nodes = Array[ExtResource("1_hbdyv")]([SubResource("Resource_k1onr"), SubResource("Resource_3wp0r")])

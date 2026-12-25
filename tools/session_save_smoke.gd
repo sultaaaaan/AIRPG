@@ -61,10 +61,12 @@ func _run() -> void:
 	_expect(local.abilities.find(&"invisibility") != null, true, "a learned spell is known before saving")
 
 	# --- save, mutate, load ----------------------------------------------
+	local.learn_name(&"elder")
 	var saved: Dictionary = game.save_session("smoke")
 	_expect(bool(saved.get("ok", false)), true, "session saves: %s" % saved.get("text", ""))
 	_expect(session.has_session("smoke"), true, "the save file exists")
 
+	local._set_known_names([])
 	master.run("despawn Master1")
 	game.clear_dropped_items()
 	local.global_position = Vector3.ZERO
@@ -89,6 +91,7 @@ func _run() -> void:
 		_expect(master.note_for(restored), "Гоблин у моста", "the master note survives")
 	_expect(dropped.get_child_count(), 1, "the dropped item is restored")
 	_expect(local.current_hp, 7, "the player keeps its hit points")
+	_expect(local.knows_name(&"elder"), true, "the player remembers learned names")
 	_expect(local.food_days, 4, "the player keeps its food days")
 	_expect(
 		Vector2(local.global_position.x, local.global_position.z).distance_to(Vector2(5, 5)) < 0.5,

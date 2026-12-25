@@ -363,7 +363,7 @@ func _on_vitals_changed() -> void:
 func _on_alive_changed(alive: bool) -> void:
 	body.visible = alive
 	name_label.visible = alive
-	health_label.visible = alive
+	_refresh_health_label()
 	state_label.visible = alive
 	if alive:
 		_state = State.IDLE
@@ -484,7 +484,7 @@ func _apply_visuals() -> void:
 	var shown := is_alive and not is_invisible()
 	body.visible = shown
 	name_label.visible = shown
-	health_label.visible = shown
+	_refresh_health_label()
 	state_label.visible = shown
 	if is_turned():
 		body.material_override = _turned_material

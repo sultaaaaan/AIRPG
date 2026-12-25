@@ -47,6 +47,23 @@ func _run() -> void:
 	_expect(panel.current_text().contains("Гоблины"), true, "the first node is shown")
 	_expect(panel.option_count(), 4, "the first node has four options")
 
+	_expect(elder.name_label.text, "Староста", "a stranger shows only his role")
+	service.request_choice("Elder", &"start", 0)
+	_expect(elder.name_label.text, "Староста Борен", "the NPC introduces himself")
+	_expect(panel._title.text, "Староста Борен", "the panel uses the learned name")
+	_expect(elder.prompt_text().contains("Борен"), true, "the prompt uses the learned name")
+	var wanderer: DialogueNpc = null
+	for npc in get_tree().get_nodes_in_group("dialogue_npcs"):
+		if npc.dialogue_id == &"elven_wanderer":
+			wanderer = npc
+	_expect(local.understands_language(&"elvish"), false, "the test hero has no Elvish")
+	service.start_dialogue(local, wanderer)
+	local.global_position = wanderer.global_position + Vector3(1.5, 0.0, 0.0)
+	service.request_choice(str(wanderer.name), &"start", 0)
+	_expect(wanderer.name_label.text, "Странник", "an unknown language hides the name")
+	local.global_position = elder.global_position + Vector3(2.0, 0.0, 0.0)
+	service.start_dialogue(local, elder)
+
 	service.request_choice("Elder", &"start", 1)
 	_expect(panel.current_text().contains("Патруль"), true, "the second node is shown")
 

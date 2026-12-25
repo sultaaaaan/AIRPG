@@ -41,7 +41,8 @@ next_node = &"start"
 [sub_resource type="Resource" id="Resource_ucttt"]
 script = ExtResource("1_p0mfv")
 id = &"about"
-text = "«Я староста этой деревни. Мы живём тихо, пока гоблины не выходят на тропу.»"
+text = "«Меня зовут Борен, я староста этой деревни. Мы живём тихо, пока гоблины не выходят на тропу.»"
+reveals_name = true
 options = Array[ExtResource("2_07ovm")]([SubResource("Resource_r3rlb")])
 
 [sub_resource type="Resource" id="Resource_4p4vs"]
@@ -100,4 +101,5 @@ options = Array[ExtResource("2_07ovm")]([SubResource("Resource_xcvmf")])
 script = ExtResource("3_tsfxd")
 id = &"elder"
 display_name = "Староста"
+personal_name = "Борен"
 nodes = Array[ExtResource("1_p0mfv")]([SubResource("Resource_elrb8"), SubResource("Resource_ucttt"), SubResource("Resource_wmnha"), SubResource("Resource_5xbdo"), SubResource("Resource_yyad7"), SubResource("Resource_o076y")])

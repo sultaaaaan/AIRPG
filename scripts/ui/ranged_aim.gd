@@ -9,17 +9,17 @@ extends Node3D
 ## camera stays on the target until the projectile has landed.
 
 const GROUP := &"ranged_aim"
-const AIM_ZOOM: float = 1.5
-## Daggers and axes fly only a dozen units; the camera barely moves for them.
-const THROW_ZOOM: float = 1.15
+const AIM_ZOOM: float = 1.83
+## Daggers and axes fly only a dozen units; the camera rises less for them.
+const THROW_ZOOM: float = 1.4
 const THROW_RANGE: float = 13.0
 const EDGE_PIXELS: float = 28.0
 const SCROLL_SPEED: float = 24.0
 const PICK_PIXELS: float = 34.0
 ## Part of the ground the unzoomed camera shows comfortably around its hero.
-const VIEW_SIDE: float = 7.0
-const VIEW_AHEAD: float = 7.0
-const VIEW_BEHIND: float = 1.0
+const VIEW_SIDE: float = 5.7
+const VIEW_AHEAD: float = 5.7
+const VIEW_BEHIND: float = 0.8
 const FOLLOW_LINGER: float = 0.9
 const MAX_RING_RADIUS: float = 80.0
 const COLOR_GOOD := Color(0.55, 0.95, 0.55)

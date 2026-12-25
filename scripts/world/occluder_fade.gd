@@ -37,6 +37,8 @@ func _occluders(camera: Camera3D, target: Node3D) -> Array[Node]:
 		target.global_position + Vector3.UP * TARGET_HEIGHT,
 		SCENERY_MASK
 	)
+	# Beside a mountain the follow camera itself can end up inside the rock.
+	query.hit_from_inside = true
 	var excluded: Array[RID] = []
 	for _index in MAX_OCCLUDERS:
 		query.exclude = excluded

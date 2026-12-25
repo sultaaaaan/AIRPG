@@ -119,10 +119,12 @@ func _send_node(
 			"check": option.check_skill,
 			"dc": option.check_dc,
 		})
-	var speaker := npc.get_display_name()
 	var text := node.text
 	if dialogue.language != &"" and not player.understands_language(dialogue.language):
 		text = "«Незнакомая речь: %s». Понимание языков требует знания языка или шлема понимания языков." % CharacterText.language_name(dialogue.language)
+	elif node.reveals_name:
+		player.learn_name(dialogue.id)
+	var speaker: String = npc.name_for(player) if npc is DialogueNpc else npc.get_display_name()
 	var peer_id := player.get_multiplayer_authority()
 	_shown[peer_id] = "%s/%s" % [npc.name, node.id]
 	if multiplayer.has_multiplayer_peer() and not multiplayer.get_peers().is_empty():

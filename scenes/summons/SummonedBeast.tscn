@@ -27,12 +27,12 @@ shape = SubResource("CapsuleShape_summon")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0)
 
 [node name="NameLabel" type="Label3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.1, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.2, 0)
 billboard = 1
 no_depth_test = true
 outline_size = 12
 text = "Призванное существо"
-font_size = 32
+font_size = 46
 outline_modulate = Color(0, 0, 0, 0.85)
 pixel_size = 0.004
 
@@ -42,17 +42,17 @@ billboard = 1
 no_depth_test = true
 outline_size = 8
 text = "HP 10/10 · КД 10 · 1 ур."
-font_size = 24
+font_size = 42
 outline_modulate = Color(0, 0, 0, 0.85)
 pixel_size = 0.004
 
 [node name="StateLabel" type="Label3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.7, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.68, 0)
 billboard = 1
 no_depth_test = true
 outline_size = 8
 text = ""
-font_size = 22
+font_size = 34
 outline_modulate = Color(0, 0, 0, 0.85)
 pixel_size = 0.004
 

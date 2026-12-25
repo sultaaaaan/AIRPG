@@ -324,7 +324,7 @@ func _on_vitals_changed() -> void:
 func _on_alive_changed(alive: bool) -> void:
 	body.visible = alive
 	name_label.visible = alive
-	health_label.visible = alive
+	_refresh_health_label()
 	state_label.visible = alive
 	if not alive:
 		_stop_horizontal()
@@ -344,7 +344,7 @@ func _on_status_changed() -> void:
 	var shown := is_alive and not is_invisible()
 	body.visible = shown
 	name_label.visible = shown
-	health_label.visible = shown
+	_refresh_health_label()
 	state_label.visible = shown
 	_update_labels()
 
