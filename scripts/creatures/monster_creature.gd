@@ -698,7 +698,7 @@ func _ground_height() -> float:
 	if hit.is_empty():
 		return _spawn_position.y
 	var point: Vector3 = hit.get("position", global_position)
-	return point.y
+	return WaterVolume.ground_or_surface(self, point.y)
 
 
 func _flat_distance(point: Vector3) -> float:

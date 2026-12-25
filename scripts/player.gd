@@ -140,6 +140,14 @@ var _last_attack_ms: int = -ATTACK_COOLDOWN_MS
 var _rng := RandomNumberGenerator.new()
 const BREATH_SECONDS: float = 60.0
 const DROWN_INTERVAL: float = 6.0
+## Water depth above the feet at which walking turns into swimming (chest-high).
+const SWIM_MIN_DEPTH: float = 1.1
+## Depth of the feet when floating: head and shoulders stay above the surface.
+const SWIM_FLOAT_DEPTH: float = 1.35
+## Height of the mouth above the feet; breath only runs out below the surface.
+const SWIM_HEAD_HEIGHT: float = 1.6
+## Speed of drifting up to the surface without input, units per second.
+const SWIM_BUOYANCY: float = 1.2
 var _breath_left: float = BREATH_SECONDS
 var _drown_timer: float = 0.0
 ## Cached transformation visual so per-frame status ticks do not rebuild materials.
@@ -403,12 +411,12 @@ func _physics_process(delta: float) -> void:
 	var can_move := can_move_in_combat() and not control_locked
 	var flying := is_flying()
 	var was_on_floor := is_on_floor()
-	var water := water_volume_at(global_position)
+	var water := body_water()
 	var in_water := water != null
 	var water_surface := float(water.call("surface_y")) if water != null else global_position.y
 	var water_walking := in_water and not flying and has_water_walking()
-	var swimming := in_water and not flying and not water_walking
-	var submerged := in_water and not flying and global_position.y < water_surface - 0.5
+	var swimming := is_swimming()
+	var submerged := not flying and _is_head_under(water)
 	var climb_speed := _climb_speed_units()
 	var climbing := false
 	if not flying and not in_water and climb_speed > 0.0 and is_on_wall():
@@ -432,12 +440,7 @@ func _physics_process(delta: float) -> void:
 	elif water_walking:
 		velocity.y = 0.0
 	elif swimming:
-		var swim_vertical := 0.0
-		if can_move:
-			if Input.is_action_pressed("jump"):
-				swim_vertical = current_speed
-			elif Input.is_key_pressed(KEY_SHIFT):
-				swim_vertical = -current_speed
+		var swim_vertical := _swim_vertical_speed(water_surface, current_speed, can_move)
 		velocity.y = move_toward(velocity.y, swim_vertical, ground_acceleration * delta)
 	elif climbing:
 		var climb_vertical := 0.0
@@ -480,7 +483,7 @@ func _physics_process(delta: float) -> void:
 		landing_speed = -velocity.y
 	move_and_slide()
 	if in_combat:
-		spend_movement(_flat_distance_to(before_move))
+		spend_movement(_swim_movement_cost(before_move) if swimming else _flat_distance_to(before_move))
 	if not flying and not swimming and not climbing and not water_walking \
 			and not was_on_floor and is_on_floor() and landing_speed > 0.0:
 		_request_fall_damage(landing_speed)
@@ -2172,6 +2175,31 @@ func water_volume_at(point: Vector3) -> Node:
 	return null
 
 
+## Water the body stands in. The second probe matters on the bed: the feet rest
+## on the lower face of the volume and rounding could put them just outside.
+func body_water() -> Node:
+	var water := water_volume_at(global_position)
+	return water if water != null else water_volume_at(global_position + Vector3.UP * 0.1)
+
+
+## True while the hero swims (floating or diving), false when wading. Derived
+## from the position, so it needs no extra sync and is valid on every peer.
+func is_swimming() -> bool:
+	if not is_alive or is_flying() or has_water_walking():
+		return false
+	var water := body_water()
+	return water != null \
+		and float(water.call("surface_y")) - global_position.y >= SWIM_MIN_DEPTH
+
+
+## A swimmer looks from the head: the chest is below the shore line, so the
+## ground around the pond would hide everything.
+func sight_point() -> Vector3:
+	if is_swimming():
+		return global_position + Vector3.UP * SWIM_HEAD_HEIGHT
+	return super.sight_point()
+
+
 func has_water_walking() -> bool:
 	return equipment.has_water_walking(inventory)
 
@@ -2295,6 +2323,33 @@ func _swim_speed_units() -> float:
 	return float(swim_speed_ft()) * 0.2
 
 
+## Shift dives, Space surfaces, otherwise the body drifts to the floating depth
+## and stays there. Works without control too: a waiting hero does not sink.
+func _swim_vertical_speed(surface: float, speed: float, can_move: bool) -> float:
+	var rise := SWIM_BUOYANCY
+	if can_move:
+		if Input.is_action_pressed("jump"):
+			rise = speed
+		elif Input.is_key_pressed(KEY_SHIFT):
+			return -speed
+	var to_float := surface - SWIM_FLOAT_DEPTH - global_position.y
+	return clampf(to_float * 6.0, -rise, rise)
+
+
+## Without a swim speed every foot costs an extra foot of movement. Vertical
+## distance counts only when the player asked for it, not while drifting up.
+func _swim_movement_cost(from: Vector3) -> float:
+	var distance := _flat_distance_to(from)
+	if Input.is_action_pressed("jump") or Input.is_key_pressed(KEY_SHIFT):
+		distance = global_position.distance_to(from)
+	return distance * maxf(1.0, float(speed_ft) / float(swim_speed_ft()))
+
+
+func _is_head_under(water: Node) -> bool:
+	return water != null \
+		and global_position.y + SWIM_HEAD_HEIGHT < float(water.call("surface_y"))
+
+
 func _climb_speed_units() -> float:
 	return float(climb_speed_ft()) * 0.2
 
@@ -2333,8 +2388,7 @@ func _drowning_damage_request() -> void:
 func _apply_drowning_damage() -> void:
 	if not _is_server_context() or not is_alive:
 		return
-	var water := water_volume_at(global_position)
-	if water == null or global_position.y >= float(water.call("surface_y")) - 0.5:
+	if not _is_head_under(body_water()):
 		return
 	if has_water_breathing():
 		return

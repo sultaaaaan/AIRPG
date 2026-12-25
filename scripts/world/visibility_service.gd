@@ -136,8 +136,8 @@ func _view_range_units(observer: PlayerCharacter) -> float:
 
 
 func _has_line_of_sight(observer: Creature, target: Creature) -> bool:
-	var from := observer.global_position + Vector3(0.0, 1.0, 0.0)
-	var to := target.global_position + Vector3(0.0, 1.0, 0.0)
+	var from := observer.sight_point()
+	var to := target.sight_point()
 	var query := PhysicsRayQueryParameters3D.create(from, to, 1)
 	query.exclude = [observer.get_rid()]
 	var hit := observer.get_world_3d().direct_space_state.intersect_ray(query)
@@ -184,7 +184,7 @@ static func cover_bonus(attacker_position: Vector3, target: Creature) -> int:
 	var world := target.get_world_3d()
 	if world == null:
 		return 0
-	var to := target.global_position + Vector3(0.0, 1.0, 0.0)
+	var to := target.sight_point()
 	var from := attacker_position + Vector3(0.0, 1.0, 0.0)
 	var direction := to - from
 	direction.y = 0.0
