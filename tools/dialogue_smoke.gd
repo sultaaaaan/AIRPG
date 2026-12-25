@@ -47,6 +47,8 @@ func _run() -> void:
 	_wheel(game, MOUSE_BUTTON_WHEEL_UP, 30)
 	_expect(is_equal_approx(game._camera_zoom, 0.6), true, "the wheel zooms in to the limit")
 
+	await _check_camera_look(game, local)
+
 	var press := InputEventAction.new()
 	press.action = &"interact"
 	press.pressed = true
@@ -89,6 +91,39 @@ func _run() -> void:
 	_expect(game.try_close_top_ui(), true, "Esc closes the dialogue panel")
 	_expect(panel.visible, false, "the dialogue panel is hidden")
 	encounters.reset_encounter(&"goblin_patrol")
+
+
+## A small step leaves the camera alone, a long one is followed; the held middle
+## button moves the view and its release brings the camera back to the hero.
+func _check_camera_look(game: Node, hero: PlayerCharacter) -> void:
+	var focus: CameraFocus = game._camera_focus
+	var start := Vector3(hero.global_position.x, 0.0, hero.global_position.z)
+	focus.position = start
+	focus.update(start + Vector3(1.0, 0.0, 0.0), false, 1.0, 1.0)
+	_expect(focus.position.is_equal_approx(start), true, "a small step does not move the camera")
+	focus.update(start + Vector3(8.0, 0.0, 0.0), false, 1.0, 5.0)
+	_expect(focus.position.x > start.x + 6.0, true, "the camera follows a walking hero")
+	focus.position = start
+	_middle_button(true)
+	await get_tree().process_frame
+	_expect(focus.looking, true, "holding the middle button frees the camera")
+	var motion := InputEventMouseMotion.new()
+	motion.relative = Vector2(500.0, 0.0)
+	Input.parse_input_event(motion)
+	await get_tree().create_timer(0.3).timeout
+	_expect(focus.position.x > start.x + 2.0, true, "the view moves with the mouse and stays (%s)" % (focus.position - start))
+	_middle_button(false)
+	await get_tree().create_timer(1.5).timeout
+	_expect(focus.looking, false, "releasing the button ends looking around")
+	_expect(focus.position.distance_to(start) < 1.6, true, "the camera returns to the hero")
+
+
+func _middle_button(pressed: bool) -> void:
+	var event := InputEventMouseButton.new()
+	event.button_index = MOUSE_BUTTON_MIDDLE
+	event.pressed = pressed
+	event.position = get_viewport().get_visible_rect().size * 0.5
+	Input.parse_input_event(event)
 
 
 func _wheel(game: Node, button: MouseButton, notches: int) -> void:

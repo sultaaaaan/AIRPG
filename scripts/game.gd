@@ -24,6 +24,7 @@ var master_camera: Camera3D = null
 var _camera_zoom: float = 1.0
 ## Ground level the follow camera is measured from; see _camera_ground_level().
 var _camera_ground_y: float = 0.0
+var _camera_focus := CameraFocus.new()
 var _occluder_fade := OccluderFade.new()
 var spell_template: SpellTemplate = null
 var ranged_aim: RangedAim = null
@@ -129,12 +130,11 @@ func _process(delta: float) -> void:
 
 	# Height follows the ground under the player, so jumps do not bounce the camera.
 	var offset := CAMERA_OFFSET * _camera_zoom
-	var target := Vector3(
-		_local_player.global_position.x + offset.x,
-		_camera_ground_level() + offset.y,
-		_local_player.global_position.z + offset.z
+	offset.y += _camera_ground_level()
+	offset += ranged_aim.update_camera(_local_player, CAMERA_OFFSET, _camera_zoom, delta)
+	var target := offset + _camera_focus.update(
+		_local_player.global_position, ranged_aim.holds_camera(), _camera_zoom, delta
 	)
-	target += ranged_aim.update_camera(_local_player, CAMERA_OFFSET, _camera_zoom, delta)
 	arena_camera.global_position = arena_camera.global_position.lerp(
 		target, minf(1.0, CAMERA_FOLLOW_SPEED * delta)
 	)
@@ -155,6 +155,21 @@ func _try_camera_zoom(event: InputEvent) -> bool:
 		CAMERA_ZOOM_MIN, CAMERA_ZOOM_MAX
 	)
 	return true
+
+
+## Holding the middle button lets go of the hero: the mouse then moves the view.
+func _try_camera_look(event: InputEvent) -> bool:
+	var button := event as InputEventMouseButton
+	if button == null or not button.pressed or button.button_index != MOUSE_BUTTON_MIDDLE:
+		return false
+	_camera_focus.looking = true
+	return true
+
+
+## Not _unhandled_input: the cursor may cross HUD panels while looking around.
+func _input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion and _camera_focus.looking and not master_mode:
+		_camera_focus.look(event.relative, arena_camera, CAMERA_OFFSET.length() * _camera_zoom)
 
 
 ## Standing or climbing height of the local player. In the air the level stays
@@ -480,7 +495,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 		return
 
-	if _try_camera_zoom(event):
+	if _try_camera_zoom(event) or _try_camera_look(event):
 		get_viewport().set_input_as_handled()
 		return
 
