@@ -2,9 +2,8 @@ class_name FxSound
 extends RefCounted
 ## Sounds of effects, weapons and falling bodies.
 ##
-## Files are assets/sfx/magic/<name>_<n>.wav, built by tools/sounds/build.py.
-## They are licensed and stay out of git, so any of them may be missing: then
-## the game is silent there and reports nothing.
+## Files are assets/sfx/magic/<name>_<n>.wav, made by tools/sounds/synth.py.
+## A sound without a file is silent and reports nothing.
 
 const FOLDER := "res://assets/sfx/magic"
 const BUS := &"SFX"

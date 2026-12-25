@@ -84,10 +84,10 @@
 | `assets/models/` | 3D-модели GLB. В `assets/models/creatures/` — персонажи и существа, в `assets/models/weapons/` — оружие и снаряды, в `assets/models/world/` — окружение. |
 | `assets/models/custom/` | Приоритетные замены моделей по имени файла. [Требования к моделям и анимациям](assets/models/custom/README.md). |
 | `assets/vfx/` | Сцены и шейдеры боевых эффектов из наборов Binbun (CC0, см. `assets/vfx/LICENSE.txt`), взмах оружия `swing.tscn`. Цвета и размер задаёт `scripts/visuals/fx_catalog.gd`. |
-| `assets/sfx/magic/` | Звуки `<имя>_<номер>.wav` только на локальном компьютере: библиотека лицензионная, папка в `.gitignore`. Собирает `tools/sounds/build.py` из папки `WOW.Sound.RPG.Magic.SFX.2.WAV-DECiBEL/`. Без файлов игра работает молча. Шина `SFX` с лимитером — `default_bus_layout.tres`. |
+| `assets/sfx/magic/` | Собственные звуки `<имя>_<номер>.wav`. Их создаёт `tools/sounds/synth.py`, ручные изменения будут перезаписаны. Шина `SFX` с лимитером — `default_bus_layout.tres`. |
 | `assets/objects/` | Пустой каталог в локальном дереве. |
 | `tools/` | Генераторы `generate_*.gd`, проверки данных `validate_*.gd`, сценарии тестов `*_smoke.gd` и их сцены `*Smoke.tscn`. Тесты с автозагрузками запускай как сцены, например `godot --headless --path . res://tools/UiSmoke.tscn`. |
-| `tools/sounds/` | `build.py` — отбор, обрезка и выравнивание громкости звуков. Источник каждого звука указан в нём. |
+| `tools/sounds/` | `synth.py` — синтез всех звуков игры с нуля, по рецепту на звук. |
 | `tools/blender/` | Python-скрипты генерации моделей существ, оружия и мира в Blender. Точка входа — `build.py`. |
 | `docs/` | Проектная документация. `docs/art/` — заметки об иконках. `docs/decisions/` — принятые решения по системам. `docs/plans/` — планы и оставшиеся работы. Сверяй планы с текущим кодом. |
 | `.agents/skills/airpg-art-style/` | Навык и утверждённые референсы для портретов, иконок и интерфейса AIRPG. Точка входа — [SKILL.md](.agents/skills/airpg-art-style/SKILL.md), подключение — через `AGENTS.md`. |
