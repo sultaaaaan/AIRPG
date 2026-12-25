@@ -1,0 +1,6 @@
+Retro Battle FX, Retro Flame FX, Retro Magic FX and Retro Runic FX (free versions)
+by Binbun, https://binbun3d.itch.io/effects-collection-vol2
+License: Creative Commons Zero v1.0 Universal (CC0), no attribution required.
+
+Changed for AIRPG: scenes play through scripts/visuals/fx_effect.gd instead of the
+original controller scripts, and billboard shaders take an fx_scale uniform.

@@ -995,6 +995,9 @@ godot --headless --path . res://tools/MonsterSmoke.tscn
 godot --headless --path . --script res://tools/validate_spell_data.gd
 godot --headless --path . res://tools/SpellSmoke.tscn
 
+# Эффекты: рецепты заклинаний и способностей, урон в момент попадания снаряда
+godot --headless --path . res://tools/FxSmoke.tscn
+
 # Сессия: сохранение, загрузка, мир и версия формата
 godot --headless --path . res://tools/SessionSaveSmoke.tscn
 

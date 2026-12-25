@@ -1,0 +1,105 @@
+extends Node
+## Headless check of spell and ability effects (assets/vfx).
+##
+##   godot --headless --path . res://tools/FxSmoke.tscn
+
+var _failures := 0
+
+
+func _ready() -> void:
+	PlayerProfile.persistence_enabled = false
+	InventoryPersistence.enabled = false
+	var draft := CharacterDraft.new()
+	draft.character_name = "Волшебник"
+	draft.level = 1
+	draft.class_data = ClassRepository.find(&"wizard")
+	draft.background = BackgroundRepository.find(&"sage")
+	draft.species = SpeciesRepository.find(&"human")
+	draft.chosen_size = &"medium"
+	draft.chosen_languages = [&"common"]
+	draft.apply_standard_array({
+		&"strength": 8, &"dexterity": 14, &"constitution": 13,
+		&"intelligence": 15, &"wisdom": 12, &"charisma": 10,
+	})
+	PlayerProfile.draft = draft
+	NetworkManager.players = {1: "Тест"}
+	NetworkManager.characters = {1: draft.to_payload()}
+
+	var game: Node = (load("res://scenes/Game.tscn") as PackedScene).instantiate()
+	add_child(game)
+	await get_tree().process_frame
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var hero: PlayerCharacter = game._local_player
+	var dummy := game.get_node_or_null("TrainingDummy") as Creature
+	if hero == null or dummy == null:
+		_fail("Game.tscn is missing the hero or the dummy")
+	else:
+		await _check_recipes()
+		await _check_landing(game.combat_manager, hero, dummy)
+	if _failures == 0:
+		print("Fx smoke OK")
+	get_tree().quit(0 if _failures == 0 else 1)
+
+
+## Every spell and class ability shows something, and nothing stays behind.
+func _check_recipes() -> void:
+	var ids: Array[StringName] = []
+	for spell: SpellDefinition in SpellCatalog.load_all():
+		ids.append(spell.id)
+	for file in ResourceLoader.list_directory("res://data/abilities"):
+		if file.ends_with(".tres"):
+			ids.append(StringName(file.get_basename()))
+	for id in ids:
+		_expect(FxCatalog.recipe_id(id) != &"", true, "%s has an effect" % id)
+		var before := _live()
+		FxCatalog.play(
+			self, id, &"fire", Vector3(0, 1, 0), Vector3(5, 1, 0),
+			FxCatalog.shot_seconds(id, 5.0)
+		)
+		_expect(_live() > before, true, "%s puts an effect into the world" % id)
+	var until := Time.get_ticks_msec() + 15000
+	while _live() > 0 and Time.get_ticks_msec() < until:
+		await get_tree().process_frame
+	_expect(_live(), 0, "finished effects free themselves")
+
+
+## In the hero's own turn the damage waits for the projectile.
+func _check_landing(combat: CombatManager, hero: PlayerCharacter, dummy: Creature) -> void:
+	hero.global_position = dummy.global_position + Vector3(0.0, 0.0, 9.0)
+	await get_tree().physics_frame
+	dummy.practice_target = false
+	hero.initiative_bonus = 100
+	combat.start_combat(hero, dummy)
+	var until := Time.get_ticks_msec() + 10000
+	while combat.current_creature() != hero and Time.get_ticks_msec() < until:
+		combat.end_turn()
+		await get_tree().process_frame
+	_expect(hero.is_current_turn, true, "the hero gets a turn")
+	var missile := SpellAdapter.to_ability(SpellCatalog.find(&"magic_missile"), &"wizard")
+	var hp := dummy.current_hp
+	hero._resolve_auto_damage(missile, dummy, 1)
+	_expect(dummy.current_hp, hp, "no damage while Magic Missile flies")
+	_expect(combat.shots.is_busy(), true, "the turn waits for Magic Missile")
+	_expect(
+		get_tree().get_nodes_in_group(FxShot.GROUP).size(), missile.spell_dice_count,
+		"one projectile per missile"
+	)
+	await combat.shots.wait_until_settled()
+	_expect(dummy.current_hp < hp, true, "Magic Missile damages on arrival")
+	combat.end_combat()
+
+
+func _live() -> int:
+	return get_tree().get_node_count_in_group(FxEffect.GROUP) \
+		+ get_tree().get_node_count_in_group(FxShot.GROUP)
+
+
+func _expect(actual: Variant, expected: Variant, label: String) -> void:
+	if actual != expected:
+		_fail("%s (expected %s, got %s)" % [label, expected, actual])
+
+
+func _fail(message: String) -> void:
+	printerr("Fx smoke FAILED: %s" % message)
+	_failures += 1

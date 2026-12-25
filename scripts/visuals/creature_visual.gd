@@ -43,6 +43,11 @@ const CLIP_FALLBACKS := {
 ## Shots leave at once, so ranged clips start shortly before the release:
 ## clip -> [start position, playback speed].
 const QUICK_START := {&"shoot_bow": [0.16, 1.4], &"shoot_crossbow": [0.22, 1.2], &"throw": [0.14, 1.3]}
+## Clip -> size of the arc left by the swing; it starts just before the hit.
+const SWING_CLIPS := {
+	&"attack_slash": 1.0, &"attack_slash2": 1.0, &"attack_heavy": 1.25, &"attack_claw": 0.7,
+}
+const SWING_DELAY: float = 0.1
 const BOW_DRAW_START: float = 0.10
 const BOW_DRAWN: float = 0.29
 const BOW_RELEASE: float = 0.35
@@ -395,6 +400,10 @@ func _shot_just_landed() -> bool:
 		var shot := node as ArrowProjectile
 		if shot != null and shot.end_point.distance_to(_host.global_position) < 3.0:
 			return true
+	for node in get_tree().get_nodes_in_group(FxShot.GROUP):
+		var shot := node as FxShot
+		if shot != null and shot.end_point.distance_to(_host.global_position) < 3.0:
+			return true
 	return false
 
 
@@ -406,6 +415,10 @@ func _update_hit(delta: float) -> void:
 	if _hit_timer > 0.0:
 		return
 	_flash = 1.0
+	if _creature != null and is_visible_in_tree():
+		FxCatalog.hit_mark(
+			get_tree().current_scene, ArrowProjectile.chest_of(_creature), _bulk()
+		)
 	if player == null:
 		_tilt(-0.22, 0.07, true)
 	elif _action.is_empty() and _speed < 1.0 and not _is_down():
@@ -536,6 +549,8 @@ func _start(action: Dictionary) -> void:
 		clip = &"attack_slash" if _swing_flip else &"attack_slash2"
 	if _flies() and _clips.has(&"fly_attack") and String(clip).begins_with("attack"):
 		clip = &"fly_attack"
+	if SWING_CLIPS.has(clip) and _creature != null and is_visible_in_tree():
+		get_tree().create_timer(SWING_DELAY).timeout.connect(_show_swing.bind(action.get("aim"), clip))
 	_action = action
 	_action_time = 0.0
 	_action_length = 0.5
@@ -552,6 +567,29 @@ func _start(action: Dictionary) -> void:
 	if float(quick[0]) > 0.0 and current_clip == clip:
 		player.seek(float(quick[0]), true)
 	_action_length = (player.current_animation_length - player.current_animation_position) / rate
+
+
+## The arc a blade or claw leaves in the air, opening toward the target.
+func _show_swing(aim: Variant, clip: StringName) -> void:
+	if _dead or _creature == null or not is_inside_tree():
+		return
+	var forward := -_host.global_basis.z
+	if aim is Vector3:
+		forward = (aim as Vector3) - _host.global_position
+	forward.y = 0.0
+	if forward.length_squared() < 0.0001:
+		return
+	var tint: Color = look.get("weapon_color", FxCatalog.PALETTES[&"steel"][1])
+	FxCatalog.swing(
+		get_tree().current_scene,
+		ArrowProjectile.chest_of(_creature) + Vector3.DOWN * 0.3,
+		atan2(-forward.x, -forward.z), _bulk() * float(SWING_CLIPS[clip]), tint
+	)
+
+
+## Size of effects on this creature: big bodies get bigger marks.
+func _bulk() -> float:
+	return clampf(_host.scale.x, 0.7, 2.0)
 
 
 func _switch_weapon(weapon: String) -> void:

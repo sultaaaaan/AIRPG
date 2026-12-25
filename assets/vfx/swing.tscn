@@ -1,0 +1,68 @@
+[gd_scene format=3]
+
+[ext_resource type="Shader" path="res://assets/vfx/shaders/swing.gdshader" id="1_swing"]
+
+[sub_resource type="FastNoiseLite" id="Noise"]
+seed = 5
+frequency = 0.02
+fractal_type = 2
+fractal_octaves = 2
+
+[sub_resource type="NoiseTexture2D" id="NoiseTexture"]
+width = 128
+height = 128
+generate_mipmaps = false
+noise = SubResource("Noise")
+seamless = true
+
+[sub_resource type="ShaderMaterial" id="Material"]
+render_priority = 0
+shader = ExtResource("1_swing")
+shader_parameter/primary_color = Color(0.9754234, 0.9754234, 0.801869, 1)
+shader_parameter/secondary_color = Color(0.97633153, 0.6366402, 0.47196072, 1)
+shader_parameter/tertiary_color = Color(0.92806286, 0.14171728, 0, 1)
+shader_parameter/emission = 2.0
+shader_parameter/noise_texture = SubResource("NoiseTexture")
+shader_parameter/noise_scale = Vector2(1, 1)
+shader_parameter/noise_scroll = Vector2(0.8, 0.2)
+shader_parameter/noise_shape = 1.0
+shader_parameter/pixel_scale = 16
+shader_parameter/effect_scale = Vector2(3, 3)
+shader_parameter/effect_scale_mult = Vector2(1, 1)
+shader_parameter/center_offset = Vector2(0, 0)
+shader_parameter/decay = 0.0
+
+[sub_resource type="QuadMesh" id="Quad"]
+size = Vector2(3, 3)
+orientation = 1
+
+[sub_resource type="Animation" id="Main"]
+resource_name = "main"
+length = 0.35
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Arc:material_override:shader_parameter/decay")
+tracks/0/interp = 1
+tracks/0/loop_wrap = false
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.35),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [0.0, 1.0]
+}
+
+[sub_resource type="AnimationLibrary" id="Library"]
+_data = {
+&"main": SubResource("Main")
+}
+
+[node name="Swing" type="Node3D"]
+
+[node name="Arc" type="MeshInstance3D" parent="."]
+cast_shadow = 0
+material_override = SubResource("Material")
+mesh = SubResource("Quad")
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="."]
+libraries/ = SubResource("Library")

@@ -926,6 +926,38 @@ func combat_cast_area_spell(
 		_notify_attacker(_ability_failure_text(String(result.get("reason", ""))), false)
 		return false
 	var used_slot := int(result.get("slot_level", slot_level))
+	play_cast.rpc(point)
+	var flight := _spell_delay(_show_area_fx(ability, point))
+	if flight > 0.0:
+		get_combat_manager().shots.schedule(
+			flight, _land_area_spell.bind(ability, point, used_slot)
+		)
+	else:
+		_land_area_spell(ability, point, used_slot)
+	play_ability.rpc(ability.id)
+	_broadcast_ability_state()
+	return true
+
+
+## Aims the effect of an area spell; returns the flight time of its projectile.
+func _show_area_fx(ability: AbilityData, point: Vector3) -> float:
+	var damage_type := _spell_damage_type(ability)
+	var from := ArrowProjectile.chest_of(self)
+	var to := point + Vector3.UP
+	if ability.range_ft <= 0:
+		# Cones and lines start at the caster, a cube surrounds the caster.
+		to = from
+		var toward := Vector3(point.x - from.x, 0.0, point.z - from.z)
+		if toward.length_squared() < 0.0001:
+			toward = Vector3.FORWARD
+		if ability.spell_area_shape != SpellDefinition.AreaShape.CUBE:
+			to += toward.normalized() * float(ability.spell_area_size_ft) * 0.2
+	var seconds := FxCatalog.shot_seconds(ability.id, from.distance_to(to))
+	show_fx(ability.id, damage_type, from, to, seconds)
+	return seconds
+
+
+func _land_area_spell(ability: AbilityData, point: Vector3, used_slot: int) -> void:
 	var targets := SpellArea.creatures_in_area(
 		get_tree(),
 		global_position,
@@ -945,9 +977,6 @@ func combat_cast_area_spell(
 		],
 		true
 	)
-	play_ability.rpc(ability.id)
-	_broadcast_ability_state()
-	return true
 
 
 ## LMB on a target after an action was selected.
@@ -1122,10 +1151,25 @@ func use_item(uid: int, target: Creature) -> bool:
 		_recalculate_capacity()
 		_broadcast_inventory()
 
+	_show_item_fx(definition, resolved)
 	_notify_attacker(str(result.get("text", "Предмет использован.")), true)
 	if resolved != null and resolved != self:
 		resolved.notify_combat(str(result.get("text", "")), false)
 	return true
+
+
+func _show_item_fx(definition: ItemDefinition, target: Creature) -> void:
+	if definition.summon != null:
+		show_fx_here(&"summon")
+		return
+	var fx := FxCatalog.for_item(definition.id, definition.use.effects)
+	if fx.is_empty():
+		return
+	if target == null or target == self:
+		show_fx_here(fx["id"], fx["type"])
+		return
+	play_cast.rpc(target.global_position)
+	launch_spell_fx(fx["id"], fx["type"], target, true, 3 if fx["id"] == &"magic_missile" else 1)
 
 
 # --- ring of spell storing --------------------------------------------------
@@ -1726,6 +1770,8 @@ func combat_use_ability(
 
 
 func _apply_ability_result(ability: AbilityData, result: Dictionary, target: Creature = null) -> void:
+	if not ability.is_spell and ability.effect_kind != AbilityData.EffectKind.DIVINE_SPARK:
+		show_fx_here(ability.id)
 	match ability.effect_kind:
 		AbilityData.EffectKind.SELF_HEAL:
 			var amount := int(result.get("heal", 0))
@@ -1801,10 +1847,11 @@ func _resolve_spell_attack(ability: AbilityData, target: Creature, slot_level: i
 	var used_slot := slot_level if slot_level > 0 else base_slot
 	var attacks := ability.spell_attack_count \
 		+ maxi(0, used_slot - base_slot) * ability.spell_upcast_attacks
-	for _index in maxi(1, attacks):
+	play_cast.rpc(target.global_position)
+	for index in maxi(1, attacks):
 		if not target.is_alive:
 			break
-		_spell_attack_once(ability, target, slot_level)
+		_spell_attack_once(ability, target, slot_level, FxCatalog.VOLLEY_GAP * index)
 
 
 ## Rod of Absorption intercepts a single-target spell before any attack roll or
@@ -1827,35 +1874,50 @@ func _absorb_if_possible(
 	return true
 
 
-func _spell_attack_once(ability: AbilityData, target: Creature, slot_level: int) -> void:
+## Damage waits for the projectile only inside this hero's own combat turn;
+## CombatManager lands it before the turn can end.
+func _spell_delay(seconds: float) -> float:
+	var manager = get_combat_manager()
+	if in_combat and is_current_turn and manager != null and manager.active:
+		return seconds
+	return 0.0
+
+
+func _spell_attack_once(
+	ability: AbilityData, target: Creature, slot_level: int, delay: float = 0.0
+) -> void:
 	if is_invisible() and invisible_break_on_attack:
 		break_invisibility()
 	var damage_type := _spell_damage_type(ability)
-	play_projectile.rpc(global_position, target.global_position, damage_type)
 	var natural := _roll_attack_d20(target)
 	var total := natural + spell_attack_bonus(ability)
 	var target_ac := target.armor_class_against(false) \
 		+ VisibilityService.cover_from(self, target)
-	if natural == 1 or (natural != 20 and total < target_ac):
-		_notify_attacker("«%s» промахивается по «%s»: %d против КД %d." % [
+	var hit := natural != 1 and (natural == 20 or total >= target_ac)
+	var flight := _spell_delay(
+		launch_spell_fx(ability.id, damage_type, target, hit, 1, delay)
+	)
+	if not hit:
+		_resolve_impact(flight, target, {"text": "«%s» промахивается по «%s»: %d против КД %d." % [
 			ability.display_name, target.get_display_name(), total, target_ac,
-		], false)
+		]})
 		return
 	var critical := natural == 20
 	if critical and target.is_crit_immune():
 		critical = false
 	var damage := _roll_spell_damage(ability, critical, slot_level)
 	damage = target.modify_incoming_damage(damage, damage_type)
-	target.note_damage_type(damage_type)
-	target.receive_damage.rpc(damage)
-	_notify_attacker("%s«%s» по «%s»: %d урона (%d против КД %d)." % [
+	var text := "%s«%s» по «%s»: %d урона (%d против КД %d)." % [
 		"Критическое попадание " if critical else "",
 		ability.display_name,
 		target.get_display_name(),
 		damage,
 		total,
 		target_ac,
-	], true)
+	]
+	_resolve_impact(flight, target, {
+		"text": text, "damage": damage, "damage_type": damage_type, "critical": false,
+	})
 
 
 ## Auto-hit spells such as Magic Missile.
@@ -1868,14 +1930,20 @@ func _resolve_auto_damage(ability: AbilityData, target: Creature, slot_level: in
 	if is_invisible() and invisible_break_on_attack:
 		break_invisibility()
 	var damage_type := _spell_damage_type(ability)
-	play_projectile.rpc(global_position, target.global_position, damage_type)
+	play_cast.rpc(target.global_position)
+	var upcast := maxi(0, slot_level - maxi(1, ability.spell_slot_level))
+	var missiles := ability.spell_dice_count + upcast * ability.spell_upcast_dice
+	var flight := _spell_delay(
+		launch_spell_fx(ability.id, damage_type, target, true, missiles)
+	)
 	var damage := _roll_spell_damage(ability, false, slot_level)
 	damage = target.modify_incoming_damage(damage, damage_type)
-	target.note_damage_type(damage_type)
-	target.receive_damage.rpc(damage)
-	_notify_attacker("«%s» по «%s»: %d урона." % [
-		ability.display_name, target.get_display_name(), damage,
-	], true)
+	_resolve_impact(flight, target, {
+		"text": "«%s» по «%s»: %d урона." % [
+			ability.display_name, target.get_display_name(), damage,
+		],
+		"damage": damage, "damage_type": damage_type, "critical": false,
+	})
 
 
 func _roll_spell_damage(ability: AbilityData, critical: bool, slot_level: int = -1) -> int:
@@ -1893,6 +1961,9 @@ func _roll_spell_damage(ability: AbilityData, critical: bool, slot_level: int = 
 
 ## Saving-throw spell: the target rolls, then takes full, half or no damage.
 func _resolve_spell_save(ability: AbilityData, target: Creature, slot_level: int = -1) -> void:
+	if target != null:
+		play_cast.rpc(target.global_position)
+		launch_spell_fx(ability.id, _spell_damage_type(ability), target)
 	_spell_save_damage(ability, target, slot_level)
 
 
@@ -1932,6 +2003,7 @@ func _resolve_spell_heal(ability: AbilityData, target: Creature, slot_level: int
 	var recipient := target if target != null else self
 	if recipient == null or not recipient.is_alive:
 		return
+	recipient.show_fx_here(ability.id)
 	var amount := _roll_spell_heal(ability, slot_level)
 	var healed := mini(amount, maxi(0, recipient.max_hp - recipient.current_hp))
 	if healed > 0:
@@ -1972,6 +2044,10 @@ func _resolve_spell_condition(ability: AbilityData, target: Creature, slot_level
 	if save_ability == &"":
 		save_ability = &"wisdom"
 	var save := target.roll_saving_throw(save_ability, dc, _rng, true)
+	play_cast.rpc(target.global_position)
+	launch_spell_fx(
+		ability.id, _spell_damage_type(ability), target, not bool(save.get("success", false))
+	)
 	if bool(save.get("success", false)):
 		_notify_attacker(
 			"«%s»: «%s» сопротивляется (спасбросок %d против КС %d)." % [
@@ -1995,6 +2071,7 @@ func _resolve_spell_condition(ability: AbilityData, target: Creature, slot_level
 
 func _resolve_spell_utility(ability: AbilityData) -> void:
 	var duration := ability.spell_duration_sec
+	show_fx_here(ability.id)
 	match ability.spell_utility_kind:
 		&"invisible":
 			apply_invisible(duration, true, false)
@@ -2099,6 +2176,7 @@ func _resolve_divine_spark(ability: AbilityData, amount: int, target: Creature =
 		target = _find_nearest_combat_target(float(ability.range_ft) * 0.2)
 	if target == null or target == self or not is_hostile_to(target):
 		var heal_target: Creature = target if target != null else self
+		heal_target.show_fx_here(&"cure_wounds")
 		var healed := mini(amount, maxi(0, heal_target.max_hp - heal_target.current_hp))
 		if healed > 0:
 			if multiplayer.has_multiplayer_peer() and not multiplayer.get_peers().is_empty():
@@ -2116,10 +2194,9 @@ func _resolve_divine_spark(ability: AbilityData, amount: int, target: Creature =
 	var saved := natural == 20 or (natural != 1 and total >= dc)
 	var damage := amount if not saved else maxi(1, int(floor(float(amount) * 0.5)))
 	damage = target.modify_incoming_damage(damage, &"radiant")
-	target.note_damage_type(&"radiant")
-	if damage > 0:
-		target.receive_damage.rpc(damage)
-	_notify_attacker("«%s» по «%s»: спасбросок Тел. %d (d20 %d %+d) против КС %d — %d урона." % [
+	play_cast.rpc(target.global_position)
+	var flight := _spell_delay(launch_spell_fx(ability.id, &"radiant", target))
+	var text := "«%s» по «%s»: спасбросок Тел. %d (d20 %d %+d) против КС %d — %d урона." % [
 		ability.display_name,
 		target.nickname,
 		total,
@@ -2127,7 +2204,10 @@ func _resolve_divine_spark(ability: AbilityData, amount: int, target: Creature =
 		save_bonus,
 		dc,
 		damage,
-	], true)
+	]
+	_resolve_impact(flight, target, {
+		"text": text, "damage": damage, "damage_type": &"radiant", "critical": false,
+	})
 
 
 func spell_save_dc_for(ability: AbilityData) -> int:
@@ -2157,6 +2237,7 @@ func _resolve_turn_undead(ability: AbilityData) -> void:
 			continue
 		turned += 1
 		details.append("%s — обращён" % target_name)
+		target.show_fx_here(&"magic_hit", &"radiant")
 		if target.has_method("apply_turned"):
 			target.apply_turned(ability.turn_duration, global_position)
 	_notify_attacker("«%s»: обращено %d из %d. %s" % [
@@ -2187,6 +2268,7 @@ func _resolve_abjure_foes(ability: AbilityData) -> void:
 			continue
 		frightened += 1
 		details.append("%s — испуган" % target_name)
+		target.show_fx_here(&"magic_hit", &"necrotic")
 		if target.has_method("apply_frightened"):
 			target.apply_frightened(ability.fear_duration, global_position)
 	_notify_attacker("«%s»: испугано %d из %d. %s" % [
@@ -3546,6 +3628,12 @@ func perform_attack(target: Creature, deferred: bool = false) -> void:
 		else StringName(str(weapon.get("damage_type", "")))
 	damage = target.modify_incoming_damage(damage, damage_type, attack_ranged)
 	var extra_notes := PackedStringArray()
+	# Effects [id, damage type] shown when the blow lands.
+	var hit_fx: Array = []
+	if smite_damage > 0:
+		hit_fx.append([&"smite_hit", &"radiant"])
+	elif critical:
+		hit_fx.append([&"critical", &""])
 	if beast == null:
 		var oath_damage := _oathbow_bonus_damage(target)
 		if oath_damage > 0:
@@ -3564,6 +3652,7 @@ func perform_attack(target: Creature, deferred: bool = false) -> void:
 				bonus_damage, weapon_bonus_damage_type(), attack_ranged
 			)
 			damage += bonus_damage
+			hit_fx.append([&"magic_hit", weapon_bonus_damage_type()])
 	# Charged weapon properties (Staff of Striking/Withering, Sword of Life
 	# Stealing/Sharpness) add damage and may apply self-buffs such as temp HP.
 	var on_hit := _apply_weapon_on_hit(
@@ -3592,6 +3681,7 @@ func perform_attack(target: Creature, deferred: bool = false) -> void:
 		"damage": damage,
 		"damage_type": damage_type,
 		"critical": critical,
+		"fx": hit_fx,
 	})
 
 
@@ -3745,6 +3835,8 @@ func _land_attack(target_id: int, impact: Dictionary) -> void:
 	var target := instance_from_id(target_id) as Creature
 	var hit := impact.has("damage")
 	if hit and target != null and target.is_alive:
+		for shown: Array in impact.get("fx", []):
+			target.show_fx_here(shown[0], shown[1])
 		target.note_damage_type(impact["damage_type"])
 		target.receive_damage.rpc(int(impact["damage"]))
 		if bool(impact["critical"]) and target is PlayerCharacter:
@@ -4169,52 +4261,12 @@ func play_swing(aim: Vector3) -> void:
 	acted.emit(&"swing", aim)
 
 
-## Simple tracer for ranged spells. Weapons use play_shot().
+## Turns the caster toward the spell; the effects come through show_fx().
 @rpc("any_peer", "call_local", "unreliable")
-func play_projectile(from: Vector3, to: Vector3, damage_type: StringName) -> void:
+func play_cast(aim: Vector3) -> void:
 	if not _rpc_from_server():
 		return
-	acted.emit(&"cast", to)
-	var scene := get_tree().current_scene
-	if scene == null:
-		return
-	var projectile := MeshInstance3D.new()
-	var mesh := SphereMesh.new()
-	mesh.radius = 0.12
-	mesh.height = 0.24
-	projectile.mesh = mesh
-	var material := StandardMaterial3D.new()
-	material.albedo_color = _projectile_color(damage_type)
-	material.emission_enabled = true
-	material.emission = _projectile_color(damage_type)
-	material.emission_energy_multiplier = 2.0
-	projectile.material_override = material
-	scene.add_child(projectile)
-	projectile.global_position = from + Vector3(0.0, 1.1, 0.0)
-	var target_point := to + Vector3(0.0, 1.0, 0.0)
-	var tween := projectile.create_tween()
-	tween.tween_property(projectile, "global_position", target_point, 0.18)
-	tween.tween_callback(projectile.queue_free)
-
-
-func _projectile_color(damage_type: StringName) -> Color:
-	match damage_type:
-		&"fire":
-			return Color(1.0, 0.45, 0.1)
-		&"cold":
-			return Color(0.45, 0.8, 1.0)
-		&"lightning":
-			return Color(1.0, 0.95, 0.3)
-		&"necrotic":
-			return Color(0.45, 0.2, 0.6)
-		&"radiant":
-			return Color(1.0, 0.92, 0.55)
-		&"force":
-			return Color(0.6, 0.4, 1.0)
-		&"poison":
-			return Color(0.4, 0.9, 0.3)
-		_:
-			return Color(0.9, 0.9, 0.9)
+	acted.emit(&"cast", aim)
 
 
 @rpc("any_peer", "call_local", "reliable")

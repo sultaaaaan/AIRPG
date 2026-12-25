@@ -18,7 +18,6 @@ const REMOTE_SMOOTHING: float = 12.0
 const HOVER_HEIGHT: float = 1.6
 const HOVER_RESPONSE: float = 4.0
 const FLIGHT_ACCELERATION: float = 12.0
-const PROJECTILE_SECONDS: float = 0.18
 
 const KIND_COLORS := {
 	&"undead": Color(0.82, 0.8, 0.7),
@@ -191,6 +190,7 @@ func take_combat_turn(_combat: Node) -> void:
 
 	var behavior := int(profile.get("behavior", AIProfile.Behavior.MELEE))
 	if _try_cast_spell(target):
+		await _wait_for_shots()
 		return
 	if behavior == AIProfile.Behavior.RANGED:
 		await _ranged_turn(target, profile)
@@ -251,37 +251,30 @@ func _cast_monster_spell(spell: SpellDefinition, target: Creature) -> void:
 		return
 	var damage_type := spell.damage_type
 	show_action(&"cast", target.global_position)
-	_play_projectile(
-		global_position + Vector3(0.0, 1.1, 0.0),
-		target.global_position + Vector3(0.0, 1.0, 0.0),
-		_projectile_color(damage_type)
-	)
 	match spell.effect:
 		SpellDefinition.Effect.ATTACK:
 			var natural := _rng.randi_range(1, 20)
 			var total := natural + definition.spell_attack_bonus
 			var ac := target.armor_class_against(false) \
 				+ VisibilityService.cover_from(self, target)
-			if natural == 1 or (natural != 20 and total < ac):
-				target.notify_combat("%s: «%s» промахивается (%d против КД %d)." % [
+			var hit := natural != 1 and (natural == 20 or total >= ac)
+			var flight := launch_spell_fx(spell.id, damage_type, target, hit)
+			if not hit:
+				_resolve_impact(flight, target, {"text": "%s: «%s» промахивается (%d против КД %d)." % [
 					display_name, spell.display_name, total, ac,
-				], false)
+				]})
 				return
 			var critical := natural == 20 and not target.is_crit_immune()
 			var damage := _roll_monster_spell_damage(spell, critical)
 			damage = target.modify_incoming_damage(damage, damage_type)
-			_apply_damage(target, damage, damage_type)
-			target.notify_combat("%s: «%s» по «%s» — %d урона." % [
-				display_name, spell.display_name, target.get_display_name(), damage,
-			], false)
+			_resolve_impact(flight, target, _spell_impact(spell, target, damage))
 		SpellDefinition.Effect.AUTO_DAMAGE:
+			var flight := launch_spell_fx(spell.id, damage_type, target, true, spell.dice_count)
 			var damage := _roll_monster_spell_damage(spell, false)
 			damage = target.modify_incoming_damage(damage, damage_type)
-			_apply_damage(target, damage, damage_type)
-			target.notify_combat("%s: «%s» по «%s» — %d урона." % [
-				display_name, spell.display_name, target.get_display_name(), damage,
-			], false)
+			_resolve_impact(flight, target, _spell_impact(spell, target, damage))
 		SpellDefinition.Effect.SAVE_DAMAGE:
+			launch_spell_fx(spell.id, damage_type, target)
 			var save := target.roll_saving_throw(
 				spell.save_ability, definition.spell_save_dc, _rng, true
 			)
@@ -295,6 +288,16 @@ func _cast_monster_spell(spell: SpellDefinition, target: Creature) -> void:
 				display_name, spell.display_name, int(save.get("total", 0)),
 				definition.spell_save_dc, "успех" if saved else "провал", damage,
 			], false)
+
+
+func _spell_impact(spell: SpellDefinition, target: Creature, damage: int) -> Dictionary:
+	return {
+		"text": "%s: «%s» по «%s» — %d урона." % [
+			display_name, spell.display_name, target.get_display_name(), damage,
+		],
+		"damage": damage,
+		"damage_type": spell.damage_type,
+	}
 
 
 func _roll_monster_spell_damage(spell: SpellDefinition, critical: bool) -> int:
@@ -472,9 +475,13 @@ func _land_attack(target_id: int, impact: Dictionary) -> void:
 	if target == null:
 		return
 	if impact.has("damage") and target.is_alive:
-		var action := impact["action"] as MonsterAction
-		_apply_damage(target, int(impact["damage"]), action.damage_type)
-		if action.condition != &"":
+		var action := impact.get("action") as MonsterAction
+		var damage_type: StringName = action.damage_type if action != null \
+			else impact["damage_type"]
+		if action != null and FxCatalog.PALETTES.has(damage_type):
+			target.show_fx_here(&"magic_hit", damage_type)
+		_apply_damage(target, int(impact["damage"]), damage_type)
+		if action != null and action.condition != &"":
 			_apply_on_hit_condition(action, target)
 	target.notify_combat(str(impact["text"]), false)
 
@@ -792,56 +799,6 @@ func _spawn_shot(
 	var scene := get_tree().current_scene
 	if scene != null:
 		ArrowProjectile.launch(scene, from, to, seconds, kind, missed)
-
-
-func _play_projectile(from: Vector3, to: Vector3, color: Color) -> void:
-	if _has_peers(self):
-		_spawn_projectile.rpc(from, to, color)
-	else:
-		_spawn_projectile(from, to, color)
-
-
-@rpc("authority", "call_local", "unreliable")
-func _spawn_projectile(from: Vector3, to: Vector3, color: Color) -> void:
-	var scene := get_tree().current_scene
-	if scene == null:
-		return
-	var mesh := MeshInstance3D.new()
-	var sphere := SphereMesh.new()
-	sphere.radius = 0.1
-	sphere.height = 0.2
-	mesh.mesh = sphere
-	var material := StandardMaterial3D.new()
-	material.albedo_color = color
-	material.emission_enabled = true
-	material.emission = color
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mesh.material_override = material
-	scene.add_child(mesh)
-	mesh.global_position = from
-	var tween := mesh.create_tween()
-	tween.tween_property(mesh, "global_position", to, PROJECTILE_SECONDS)
-	tween.tween_callback(mesh.queue_free)
-
-
-func _projectile_color(damage_type: StringName) -> Color:
-	match damage_type:
-		&"fire":
-			return Color(1.0, 0.45, 0.1)
-		&"cold":
-			return Color(0.55, 0.85, 1.0)
-		&"lightning":
-			return Color(0.9, 0.9, 0.4)
-		&"acid":
-			return Color(0.5, 0.9, 0.3)
-		&"necrotic":
-			return Color(0.55, 0.25, 0.7)
-		&"poison":
-			return Color(0.4, 0.9, 0.3)
-		&"radiant":
-			return Color(1.0, 0.95, 0.7)
-		_:
-			return Color(0.85, 0.85, 0.85)
 
 
 # --- multiplayer sync -------------------------------------------------------

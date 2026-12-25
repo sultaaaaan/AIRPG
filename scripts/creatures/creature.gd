@@ -766,6 +766,74 @@ func _show_action(action_id: StringName, aim: Vector3) -> void:
 	acted.emit(action_id, aim)
 
 
+## Server: shows a spell aimed at a creature. Returns the seconds until its
+## projectile lands, or zero when the effect appears at once.
+func launch_spell_fx(
+	fx_id: StringName, damage_type: StringName, target: Creature,
+	hit: bool = true, count: int = 1, delay: float = 0.0
+) -> float:
+	if not FxCatalog.has_shot(fx_id):
+		show_fx(fx_id, damage_type, ArrowProjectile.chest_of(self),
+			ArrowProjectile.chest_of(target), 0.0, not hit)
+		return 0.0
+	var shot := ArrowProjectile.plan(self, target, hit)
+	var from: Vector3 = shot["from"]
+	var impact := FxCatalog.shot_seconds(
+		fx_id, from.distance_to(ArrowProjectile.chest_of(target))
+	)
+	# A miss flies on past the target, so its whole flight is longer.
+	var flight := impact * float(shot["seconds"]) / float(shot["impact"])
+	show_fx(fx_id, damage_type, from, shot["to"], flight, not hit, count, delay)
+	return delay + impact + FxCatalog.VOLLEY_GAP * maxi(0, count - 1)
+
+
+## Server -> everyone: an effect of assets/vfx between two points.
+func show_fx(
+	fx_id: StringName, damage_type: StringName, from: Vector3, to: Vector3,
+	seconds: float = 0.0, missed: bool = false, count: int = 1, delay: float = 0.0
+) -> void:
+	if FxCatalog.recipe_id(fx_id) == &"":
+		return
+	if multiplayer.has_multiplayer_peer() and not multiplayer.get_peers().is_empty():
+		_show_fx.rpc(fx_id, damage_type, from, to, seconds, missed, count, delay)
+	else:
+		_show_fx(fx_id, damage_type, from, to, seconds, missed, count, delay)
+
+
+@rpc("any_peer", "call_local", "reliable")
+func _show_fx(
+	fx_id: StringName, damage_type: StringName, from: Vector3, to: Vector3,
+	seconds: float, missed: bool, count: int, delay: float
+) -> void:
+	if not _rpc_from_server():
+		return
+	FxCatalog.play(
+		get_tree().current_scene, fx_id, damage_type, from, to,
+		seconds, missed, count, delay
+	)
+
+
+## Server -> everyone: an effect that stays with this creature.
+func show_fx_here(fx_id: StringName, damage_type: StringName = &"") -> void:
+	if FxCatalog.recipe_id(fx_id) == &"":
+		return
+	if multiplayer.has_multiplayer_peer() and not multiplayer.get_peers().is_empty():
+		_show_fx_here.rpc(fx_id, damage_type)
+	else:
+		_show_fx_here(fx_id, damage_type)
+
+
+@rpc("any_peer", "call_local", "reliable")
+func _show_fx_here(fx_id: StringName, damage_type: StringName) -> void:
+	if not _rpc_from_server():
+		return
+	var chest := ArrowProjectile.chest_of(self)
+	FxCatalog.play(
+		get_tree().current_scene, fx_id, damage_type, chest, chest,
+		0.0, false, 1, 0.0, self
+	)
+
+
 # --- statuses ---------------------------------------------------------------
 
 ## Turn Undead. Only undead creatures are affected.

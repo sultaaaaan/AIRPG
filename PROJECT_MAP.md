@@ -40,7 +40,7 @@
 | `scripts/session/` | `session_save_service.gd` сохраняет и восстанавливает игровую сессию. |
 | `scripts/summons/` | Профили, служба призыва и поведение призванных существ. |
 | `scripts/transformations/` | Профили и каталоги зверей и превращений, применение и завершение эффектов. |
-| `scripts/visuals/` | `visual_catalog.gd` сопоставляет модели, оружие и цвета. `creature_visual.gd` и `prop_visual.gd` отвечают за отображение. |
+| `scripts/visuals/` | `visual_catalog.gd` сопоставляет модели, оружие и цвета. `creature_visual.gd` и `prop_visual.gd` отвечают за отображение. `fx_catalog.gd` подбирает эффект и цвета заклинанию, способности и предмету, `fx_effect.gd` проигрывает его, `fx_shot.gd` ведёт снаряд. Запуск для всех игроков — `launch_spell_fx()` и `show_fx()` в `scripts/creatures/creature.gd`. |
 | `scripts/ui/` | Игровые панели и экраны. Часть узлов создаётся кодом при запуске. Подробности ниже. |
 
 ## Где менять интерфейс
@@ -83,6 +83,7 @@
 | `assets/materials/` | Материалы и шейдеры существ, исчезновения, огня и объектов. |
 | `assets/models/` | 3D-модели GLB. В `assets/models/creatures/` — персонажи и существа, в `assets/models/weapons/` — оружие и снаряды, в `assets/models/world/` — окружение. |
 | `assets/models/custom/` | Приоритетные замены моделей по имени файла. [Требования к моделям и анимациям](assets/models/custom/README.md). |
+| `assets/vfx/` | Сцены и шейдеры боевых эффектов из наборов Binbun (CC0, см. `assets/vfx/LICENSE.txt`), взмах оружия `swing.tscn`. Цвета и размер задаёт `scripts/visuals/fx_catalog.gd`. |
 | `assets/objects/` | Пустой каталог в локальном дереве. |
 | `tools/` | Генераторы `generate_*.gd`, проверки данных `validate_*.gd`, сценарии тестов `*_smoke.gd` и их сцены `*Smoke.tscn`. Тесты с автозагрузками запускай как сцены, например `godot --headless --path . res://tools/UiSmoke.tscn`. |
 | `tools/blender/` | Python-скрипты генерации моделей существ, оружия и мира в Blender. Точка входа — `build.py`. |
