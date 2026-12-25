@@ -21,6 +21,7 @@ var _timer: float = 0.0
 
 func _ready() -> void:
 	add_to_group(SERVICE_GROUP)
+	_connect_escapes.call_deferred()
 	_markers = Node3D.new()
 	_markers.name = "EncounterMarkers"
 	add_child(_markers)
@@ -167,6 +168,20 @@ func _party_inside(encounter: EncounterDefinition) -> bool:
 
 func _on_creature_died(_creature: Creature, encounter_id: StringName) -> void:
 	call_deferred("_check_completed", encounter_id)
+
+
+func _connect_escapes() -> void:
+	var combat := get_tree().get_first_node_in_group("combat_manager") as CombatManager
+	if combat != null and not combat.creature_escaped.is_connected(_on_creature_escaped):
+		combat.creature_escaped.connect(_on_creature_escaped)
+
+
+## A routed monster no longer guards anything: its encounter counts it as beaten.
+func _on_creature_escaped(creature: Creature) -> void:
+	for encounter_id in _active.keys():
+		if _active[encounter_id].has(str(creature.name)):
+			_active[encounter_id].erase(str(creature.name))
+			_check_completed(encounter_id)
 
 
 func _check_completed(encounter_id: StringName) -> void:

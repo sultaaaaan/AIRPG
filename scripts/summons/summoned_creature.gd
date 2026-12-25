@@ -202,7 +202,17 @@ func take_combat_turn(_combat: Node) -> void:
 		return
 	if is_incapacitated():
 		return
-	var target := find_nearest_hostile(30.0)
+	# When the summoner has got away, the summon breaks off as well.
+	var owner := get_owner_creature()
+	if owner != null and _combat != null and _combat.has_escaped(owner) and FleeBehavior.has_way_out(self):
+		fleeing = true
+		await FleeBehavior.run(self, move_speed, func(delta: float) -> void:
+			if has_flight():
+				_maintain_altitude(delta)
+			else:
+				_apply_gravity(delta))
+		return
+	var target := find_combat_target(30.0)
 	if target == null:
 		await get_tree().process_frame
 		return

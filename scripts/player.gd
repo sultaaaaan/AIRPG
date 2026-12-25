@@ -1489,6 +1489,19 @@ func request_combat_ability(
 		manager.request_ability.rpc_id(1, str(name), ability_id, target_name, slot_level)
 
 
+## Dash: spend the action on a second movement budget.
+func request_dash() -> void:
+	if not _is_authority():
+		return
+	var manager = get_combat_manager()
+	if manager == null or not manager.active:
+		return
+	if multiplayer.is_server():
+		manager.request_dash(str(name))
+	else:
+		manager.request_dash.rpc_id(1, str(name))
+
+
 func request_end_turn() -> void:
 	if not _is_authority():
 		return

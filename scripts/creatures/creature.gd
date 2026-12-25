@@ -157,6 +157,10 @@ var bonus_available: bool = true
 var reaction_available: bool = true
 var movement_left: float = 0.0
 var turn_start_position: Vector3 = Vector3.ZERO
+## Extra movement granted this turn by Dash; clients use it to top up their budget.
+var dash_movement: float = 0.0
+## The creature gave up and is running from the fight. Synced by CombatManager.
+var fleeing: bool = false
 var selected_action: StringName = &""
 ## When true, CombatManager does not run this creature's AI turn: the world
 ## master plays it manually. Server-only state; clients do not need it in M1.
@@ -359,9 +363,22 @@ func movement_budget_units() -> float:
 	return float(speed_ft) * 0.2
 
 
+func is_fleeing() -> bool:
+	return fleeing
+
+
+## Dash: one more movement budget for the rest of this turn.
+func grant_dash() -> float:
+	var extra := 0.0 if is_restrained() else movement_budget_units()
+	dash_movement += extra
+	movement_left += extra
+	return extra
+
+
 func begin_combat_turn() -> void:
 	in_combat = true
 	is_current_turn = true
+	dash_movement = 0.0
 	var incapacitated := is_incapacitated()
 	action_available = not incapacitated
 	bonus_available = not incapacitated
@@ -382,6 +399,8 @@ func enter_combat() -> void:
 	bonus_available = false
 	reaction_available = false
 	movement_left = 0.0
+	dash_movement = 0.0
+	fleeing = false
 
 
 ## Outside combat there is no turn to consume, so reactions are always allowed.
@@ -400,6 +419,8 @@ func leave_combat() -> void:
 	action_available = true
 	bonus_available = true
 	movement_left = 0.0
+	dash_movement = 0.0
+	fleeing = false
 	selected_action = &""
 
 
@@ -448,6 +469,17 @@ func find_nearest_hostile(
 		if distance <= max_distance and distance < best_distance:
 			best = other
 			best_distance = distance
+	return best
+
+
+## Like find_nearest_hostile, but only among creatures still in this fight, so
+## nobody keeps chasing someone who already got away.
+func find_combat_target(max_distance: float) -> Creature:
+	var best: Creature = null
+	for other in find_hostiles_in_range(max_distance):
+		if other.in_combat and (best == null
+				or _flat_distance_to(other.global_position) < _flat_distance_to(best.global_position)):
+			best = other
 	return best
 
 

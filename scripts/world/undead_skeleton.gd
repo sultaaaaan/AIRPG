@@ -136,7 +136,7 @@ func _physics_process(delta: float) -> void:
 	_sync_tick(delta)
 
 	var manager = get_combat_manager()
-	if manager == null or manager.active:
+	if manager == null or manager.active or manager.is_calm(self):
 		return
 	var target := _find_target()
 	if target != null:
@@ -160,7 +160,7 @@ func take_combat_turn(_combat: Node) -> void:
 		await _move_away(fright_source)
 		return
 
-	var target := find_nearest_hostile(30.0)
+	var target := find_combat_target(30.0)
 	if target == null:
 		return
 	_set_state(State.CHASE)

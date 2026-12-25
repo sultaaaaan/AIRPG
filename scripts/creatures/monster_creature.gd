@@ -147,7 +147,7 @@ func _physics_process(delta: float) -> void:
 	_sync_tick(delta)
 
 	var manager = get_combat_manager()
-	if manager == null or manager.active:
+	if manager == null or manager.active or manager.is_calm(self):
 		return
 	var target := find_nearest_hostile(_aggro_units)
 	if target != null:
@@ -181,7 +181,10 @@ func take_combat_turn(_combat: Node) -> void:
 		return
 
 	var profile := AIProfile.get_profile(definition.ai_profile)
-	var target := find_nearest_hostile(float(profile.get("aggro_range_ft", 30)) * 0.2)
+	if await _try_flee(_combat, profile):
+		return
+	# Inside a fight a monster pursues up to its leash, not just its aggro range.
+	var target := find_combat_target(float(definition.leash_range_ft) * 0.2)
 	if target == null:
 		await get_tree().process_frame
 		return
@@ -189,14 +192,29 @@ func take_combat_turn(_combat: Node) -> void:
 	var behavior := int(profile.get("behavior", AIProfile.Behavior.MELEE))
 	if _try_cast_spell(target):
 		return
-	if behavior == AIProfile.Behavior.COWARD \
-			and float(current_hp) / float(maxi(1, max_hp)) <= float(profile.get("flee_hp_ratio", 0.35)):
-		await _move_away_from(target.global_position)
-		return
 	if behavior == AIProfile.Behavior.RANGED:
 		await _ranged_turn(target, profile)
 		return
 	await _melee_turn(target)
+
+
+## Runs when scared by magic or when morale breaks. A cornered creature fights.
+func _try_flee(combat: Node, profile: Dictionary) -> bool:
+	var scared := is_frightened() or is_turned()
+	if not scared and not FleeBehavior.wants_to_flee(
+			self, combat, float(profile.get("flee_hp_ratio", 0.25)), _rng):
+		fleeing = false
+		return false
+	if not FleeBehavior.has_way_out(self):
+		fleeing = false
+		return false
+	if not fleeing:
+		fleeing = true
+		_update_labels()
+		if combat != null:
+			combat.announce("%s убегает!" % display_name)
+	await FleeBehavior.run(self, _move_speed, _vertical_step)
+	return true
 
 
 ## A caster monster uses the first spell that can reach the target; otherwise it
@@ -839,5 +857,7 @@ func _update_labels() -> void:
 		state_label.text = "ОТРАВЛЕН %.0f" % poisoned_time
 	elif is_frightened():
 		state_label.text = "ИСПУГАН %.0f" % frightened_time
+	elif is_fleeing():
+		state_label.text = "УБЕГАЕТ"
 	else:
 		state_label.text = ""

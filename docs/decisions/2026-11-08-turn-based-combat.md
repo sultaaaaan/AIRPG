@@ -16,7 +16,10 @@
 | Death | Dead creatures skip turns; players revive after combat; monsters leave the queue | Keeps the queue stable | in-combat revival is requested |
 | Initiative | d20 + initiative bonus; ties by bonus, then server order | Standard D&D ordering | a different tie-break is wanted |
 | AI pacing | Server plays an AI turn after ~0.7 s | Players can read the queue | AI should act instantly |
-| Combat end | One faction has no living participants | Simple win condition for the arena | objectives or fleeing are added |
+| Combat end | One faction has no participants left: dead or escaped | A fight can be won, lost or left | objectives are added |
+| Leaving combat | End your turn over 20 units from every enemy after moving away from them | A clear rule for players and monsters; archers standing far back stay in | maps get much larger |
+| Dash | Action (bonus action with Cunning Action) gives one more movement budget | Without it nobody outruns an equally fast enemy | — |
+| Monster morale | Low health, not winning, failed Wisdom save DC 10; fearless kinds never run | Enemies run when it makes sense for them | per-monster personalities are wanted |
 | Movement authority | Owner simulates movement within the turn; server gates turns/actions/ranges | Reuses the existing controller; prototype-level anti-cheat | competitive integrity becomes critical |
 
 ## Open / deferred
