@@ -3305,7 +3305,8 @@ func _exit_tree() -> void:
 # --- combat -----------------------------------------------------------------
 
 ## Out-of-combat F attack. It only starts the encounter; the actual strike
-## happens on the player's turn through CombatManager.
+## happens on the player's turn through CombatManager. A training dummy is hit
+## at once, without a fight.
 @rpc("any_peer", "reliable")
 func request_attack() -> void:
 	if not multiplayer.is_server() or not is_alive:
@@ -3317,10 +3318,15 @@ func request_attack() -> void:
 		_notify_attacker("В этой форме нельзя атаковать.", false)
 		return
 	_cancel_rest(&"action")
+	if in_combat:
+		return
+	var target := _find_target()
+	if target != null and target.practice_target:
+		practice_attack(target)
+		return
 	var manager = get_combat_manager()
 	if manager != null and manager.active:
 		return
-	var target := _find_target()
 	if target == null:
 		_notify_attacker(_no_target_text(), false)
 		return
@@ -3331,6 +3337,17 @@ func request_attack() -> void:
 			_notify_attacker("Не удалось начать бой.", false)
 	else:
 		perform_attack(target)
+
+
+## Server-only: one real-time attack on a training dummy, outside any fight.
+func practice_attack(target: Creature) -> void:
+	if not _is_server_context() or in_combat or is_incapacitated() \
+			or is_dying() or is_stable():
+		return
+	if Time.get_ticks_msec() - _last_attack_ms < ATTACK_COOLDOWN_MS:
+		return
+	_cancel_rest(&"action")
+	perform_attack(target, true)
 
 
 ## Server-side attack resolution. CombatManager validates the turn and action;

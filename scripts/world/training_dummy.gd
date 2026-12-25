@@ -2,9 +2,9 @@ class_name TrainingDummy
 extends Creature
 ## Stationary test-arena target.
 ##
-## It is a monster for targeting and initiative, but it never attacks: the base
-## Creature.take_combat_turn() is a no-op. When defeated it comes back after a
-## short delay so combat and damage can be tested repeatedly.
+## It is a monster for targeting only: hitting it never starts a turn-based
+## fight, and a fight nearby never pulls it in. When defeated it comes back after
+## a short delay so attacks and damage can be tested repeatedly.
 
 const RESPAWN_DELAY: float = 3.0
 
@@ -22,6 +22,7 @@ func _ready() -> void:
 	creature_kind = Creature.Kind.CONSTRUCT
 	faction = Creature.Faction.MONSTERS
 	combat_target = true
+	practice_target = true
 	if display_name.is_empty():
 		display_name = "Тренировочный манекен"
 	if nickname.is_empty():

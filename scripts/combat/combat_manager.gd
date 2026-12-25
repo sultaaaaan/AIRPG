@@ -81,6 +81,8 @@ func _process(delta: float) -> void:
 func start_combat(initiator: Creature, target: Creature = null) -> bool:
 	if not _is_server_context() or active or initiator == null or not initiator.is_alive:
 		return false
+	if initiator.practice_target or (target != null and target.practice_target):
+		return false
 	if target != null and target.is_alive:
 		initiator.add_combat_enemy(target)
 
@@ -381,9 +383,10 @@ func _continue_after_leaving(was_current: bool) -> void:
 		_publish_state()
 
 
-## Bystanders such as villagers do not roll initiative unless someone attacks them.
+## Bystanders such as villagers do not roll initiative unless someone attacks them;
+## a training dummy never does.
 func _takes_part(creature: Creature) -> bool:
-	return creature.is_alive and (creature.faction != Creature.Faction.NEUTRAL \
+	return creature.is_alive and not creature.practice_target and (creature.faction != Creature.Faction.NEUTRAL \
 		or not creature.combat_enemies.is_empty())
 
 
@@ -473,6 +476,11 @@ func request_attack(attacker_name: String, target_name: String) -> void:
 	if attacker == null or target == null or not _validate_sender(attacker):
 		return
 
+	if target.practice_target and not attacker.in_combat:
+		if attacker is PlayerCharacter:
+			(attacker as PlayerCharacter).practice_attack(target)
+		return
+
 	if not active:
 		var opener := attacker as PlayerCharacter
 		var refusal := opener.opening_attack_problem(target, START_RADIUS) \
@@ -515,7 +523,8 @@ func request_attack(attacker_name: String, target_name: String) -> void:
 		attacker.notify_combat(problem, false)
 		return
 
-	attacker.add_combat_enemy(target)
+	if not target.practice_target:
+		attacker.add_combat_enemy(target)
 	attacker.attacked_this_turn = true
 	player.perform_attack(target, true)
 	if not free_attack:

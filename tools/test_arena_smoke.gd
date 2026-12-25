@@ -63,15 +63,7 @@ func _ready() -> void:
 	)
 
 	var combat: CombatManager = game.combat_manager
-	if not combat.start_combat(local, dummy):
-		_fail("combat with the dummy should start")
-	else:
-		await get_tree().process_frame
-		_expect(combat.active, true, "combat is active")
-		_expect(dummy in combat.order, true, "dummy is in the combat order")
-		combat.end_combat()
-		await get_tree().process_frame
-		_expect(combat.active, false, "combat ends cleanly")
+	await _check_practice(local, dummy, combat)
 
 	# --- The HUD level-up shortcut opens the existing editor -------------
 	if game.get_node_or_null("HUD/TopRightMenu/LevelUpButton") == null:
@@ -335,6 +327,77 @@ func _ready() -> void:
 	_expect(dummy.current_hp, dummy.max_hp, "dummy respawns at full HP")
 
 	_finish()
+
+
+## Hitting the dummy never starts a fight, and a fight nearby leaves it out.
+func _check_practice(
+	local: PlayerCharacter, dummy: Creature, combat: CombatManager
+) -> void:
+	_expect(combat.start_combat(local, dummy), false, "the dummy cannot be fought")
+	_expect(combat.start_combat(local), false, "the dummy alone is no enemy")
+	var real_ac := dummy.armor_class
+	dummy.armor_class = -100
+	for by_click: bool in [false, true]:
+		var before := dummy.current_hp
+		for _attempt in 5:
+			local._last_attack_ms = -PlayerCharacter.ATTACK_COOLDOWN_MS
+			if by_click:
+				local.request_combat_attack(dummy)
+			else:
+				local.request_attack()
+			if dummy.current_hp < before:
+				break
+		_expect(dummy.current_hp < before, true, "a practice hit lands (click %s)" % by_click)
+		_expect(combat.active, false, "a practice hit starts no fight (click %s)" % by_click)
+	var after_hit := dummy.current_hp
+	local.request_attack()
+	_expect(dummy.current_hp, after_hit, "practice attacks have a cooldown")
+
+	# A bow shot lands when the arrow arrives, still without a fight.
+	local.server_add_item(&"longbow", "Длинный лук", 1)
+	local.server_add_item(&"arrow", "Стрела", 5)
+	var old_weapon := local.equipment.equipped_uid(ItemCatalog.Slot.MAIN_HAND)
+	local.request_equip_slot(_uid_for(local, &"longbow"), ItemCatalog.Slot.MAIN_HAND)
+	var home := local.global_position
+	local.global_position = dummy.global_position + Vector3(0.0, 0.0, 8.0)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var before_shot := dummy.current_hp
+	for _attempt in 5:
+		local._last_attack_ms = -PlayerCharacter.ATTACK_COOLDOWN_MS
+		local.request_attack()
+		await combat.shots.wait_until_settled()
+		if dummy.current_hp < before_shot:
+			break
+	_expect(dummy.current_hp < before_shot, true, "an arrow hits the dummy")
+	_expect(combat.active, false, "an arrow starts no fight")
+	local.global_position = home
+
+	# A real enemy fights the hero right next to the dummy.
+	var enemy := Creature.new()
+	enemy.name = "PracticeEnemy"
+	enemy.faction = Creature.Faction.MONSTERS
+	enemy.max_hp = 50
+	add_child(enemy)
+	enemy.global_position = local.global_position + Vector3(-1.5, 0.0, 0.0)
+	_expect(combat.start_combat(local, enemy), true, "a real fight starts")
+	await get_tree().create_timer(CombatManager.JOIN_SCAN_INTERVAL * 2.0 + 0.1).timeout
+	_expect(combat.active, true, "the real fight goes on")
+	_expect(dummy in combat.order or dummy.in_combat, false, "the dummy stays out of it")
+	enemy.receive_damage(500)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_expect(combat.active, false, "the fight ends although the dummy stands")
+	enemy.queue_free()
+
+	local.equipment.unequip(ItemCatalog.Slot.MAIN_HAND)
+	local.server_remove_item(&"longbow", 1)
+	local.server_remove_item(&"arrow", local.inventory.get_item_count(&"arrow"))
+	if old_weapon != 0:
+		local.request_equip_slot(old_weapon, ItemCatalog.Slot.MAIN_HAND)
+	dummy.armor_class = real_ac
+	dummy.current_hp = dummy.max_hp
+	await get_tree().process_frame
 
 
 func _fighter_draft() -> CharacterDraft:

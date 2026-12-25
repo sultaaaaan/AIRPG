@@ -40,6 +40,8 @@ func _run() -> void:
 	_hero.global_position = HERO_POINT
 	_hero.max_hp = 500
 	_hero.current_hp = 500
+	# Here the dummy stands in for a real enemy.
+	_dummy.practice_target = false
 	_dummy.max_hp = 500
 	_dummy.current_hp = 500
 	_dummy.armor_class = -100

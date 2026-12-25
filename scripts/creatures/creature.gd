@@ -86,6 +86,9 @@ const BODY_HEIGHT: float = 1.8
 @export var saves: Dictionary = {}
 ## Whether attacks and abilities may pick this creature as a target.
 @export var combat_target: bool = true
+## A training target: it can be hit at any time, but never starts, joins or
+## prolongs a turn-based fight.
+@export var practice_target: bool = false
 
 var current_hp: int = 1
 var is_alive: bool = true
