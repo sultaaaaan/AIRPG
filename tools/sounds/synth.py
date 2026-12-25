@@ -678,19 +678,23 @@ def surge(r):
 
 
 def blow(r, weight, wet=0.5):
-    """A fist or weapon on flesh. Only noise: any tone here sounds like a drum."""
-    squelch = sweep(r, 0.3, glide(0.3, (0, about(r, 1100, 0.2)), (0.07, 420), (0.3, 260)), 0.6)
-    lumps = np.clip(1 + 45 * band(r.standard_normal(len(squelch)), 25, 90), 0, 3)
-    return warm(mix(
-        (weight, 0, noise(r, 0.3, 75, 300) * env(0.3, 0.003, 0.04)),
-        (0.8, 0, noise(r, 0.3, 280, 950) * env(0.3, 0.002, 0.035)),
-        (0.55, 0, smack(r, 0.12, 1100, 3800, 0.012)),
-        (wet, 0.012, squelch * lumps * env(0.3, 0.012, 0.045)),
-        (wet * 0.35, 0.02, grains(r, 0.12, 14, 500, 2200, 0.004, 1.5)),
-    ), 1.2)
+    """A fist or weapon sinking into something soft.
+
+    Only noise, because a tone sounds like a drum. The attack is rounded and
+    there is nothing sharp in the middle, because a click sounds like wood.
+    """
+    seconds = 0.4
+    give = sweep(r, seconds, glide(seconds, (0, about(r, 420, 0.15)), (0.09, 210), (seconds, 130)), 0.8)
+    lumps = np.clip(1 + 40 * band(r.standard_normal(len(give)), 12, 45), 0.2, 2.2)
+    return mix(
+        (weight, 0, noise(r, seconds, 60, 260, 1) * env(seconds, 0.012, 0.05)),
+        (0.7, 0, give * env(seconds, 0.014, 0.06)),
+        (wet * 0.5, 0.02, give * lumps * env(seconds, 0.02, 0.08)),
+        (0.12, 0, noise(r, seconds, 500, 1400, 1) * env(seconds, 0.01, 0.03)),
+    )
 
 
-@sound(2, 0.8, 0.85, 1900)
+@sound(2, 0.85, 0.9, 750)
 def flurry(r):
     return mix((0.75, 0, blow(r, 0.8)), (0.8, 0.14, blow(r, 0.8)), (1.0, 0.31, blow(r, 1.1, 0.7)))
 
@@ -829,19 +833,15 @@ def stick(r):
     )
 
 
-@sound(6, 0.35, 0.85, 1800)
+@sound(6, 0.38, 0.9, 700)
 def hurt(r):
     return blow(r, about(r, 0.85, 0.2), about(r, 0.5, 0.3))
 
 
-@sound(3, 0.5, 0.75, 2200)
+@sound(3, 0.55, 0.78, 700)
 def critical(r):
-    # Heavier, with a bone crack and more blood.
-    return mix(
-        (1.0, 0, blow(r, 1.2, 0.8)),
-        (0.35, 0.004, grains(r, 0.07, 18, 600, 3000, 0.005, 1.5)),
-        (0.45, 0.045, blow(r, 0.5, 1.0)),
-    )
+    # Heavier and deeper, with a second push into the body.
+    return mix((1.0, 0, blow(r, 1.3, 0.9)), (0.55, 0.05, blow(r, 0.9, 1.0)))
 
 
 @sound(3, 0.42, 0.9, 700, 0.2)
