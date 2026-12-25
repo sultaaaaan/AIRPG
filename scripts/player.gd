@@ -118,6 +118,10 @@ var _persist_timer: float = 0.0
 var _regen_timer: float = 0.0
 var _animated_shield_uid: int = 0
 var _loaded_persisted_state: bool = false
+var _spawned_on_server: bool = false
+## Server-only: what the current concentration spell applied and to whom.
+var _concentration_target: Creature = null
+var _concentration_effect: StringName = &""
 ## Death saving throws. A dying character has 0 HP but is still alive and
 ## incapacitated until three successes (stable) or three failures (dead).
 var dying: bool = false
@@ -167,6 +171,7 @@ func _ready() -> void:
 	creature_kind = Creature.Kind.HUMANOID
 	faction = Creature.Faction.PLAYERS
 	super._ready()
+	_spawned_on_server = _is_server_context()
 	_rng.randomize()
 	abilities.state_changed.connect(_on_ability_state_changed)
 	abilities.buff_expired.connect(_on_ability_buff_expired)
@@ -1286,10 +1291,13 @@ func _server_sending_message(uid: int, text: String) -> void:
 	_notify_attacker("Послание отправлено (%d)." % delivered, true)
 
 
-@rpc("authority", "call_local", "reliable")
+@rpc("any_peer", "call_local", "reliable")
 func _receive_sending_message(sender_name: String, text: String) -> void:
+	# Every hero's node gets this on every peer; only the owner shows it.
+	if not _rpc_from_server() or not is_multiplayer_authority():
+		return
 	sending_message_received.emit(sender_name, text)
-	notify_combat("Послание от %s: %s" % [sender_name, text], true)
+	combat_message.emit("Послание от %s: %s" % [sender_name, text], true)
 
 
 ## Bead of Nourishment / rations: adds days of food ahead. A long rest spends one.
@@ -3129,7 +3137,9 @@ func _tick_persistence(delta: float) -> void:
 
 
 func _save_inventory_state() -> void:
-	if not _is_server_context() or not InventoryPersistence.enabled:
+	# Checked against the role at spawn: a client that lost its connection looks
+	# like a server and would overwrite its own files with other players' gear.
+	if not _spawned_on_server or not InventoryPersistence.enabled:
 		return
 	if nickname.strip_edges().is_empty():
 		return
@@ -3151,8 +3161,7 @@ func _sync_persisted_state() -> void:
 
 
 func _exit_tree() -> void:
-	if _is_server_context():
-		_save_inventory_state()
+	_save_inventory_state()
 
 
 # --- combat -----------------------------------------------------------------
@@ -4220,7 +4229,7 @@ func _broadcast_death_state() -> void:
 	)
 
 
-@rpc("authority", "call_local", "reliable")
+@rpc("any_peer", "call_local", "reliable")
 func _death_state_sync(
 	is_dying: bool,
 	is_stable: bool,
@@ -4229,7 +4238,7 @@ func _death_state_sync(
 	stable_timer: float,
 	hp: int
 ) -> void:
-	if _is_server_context():
+	if _is_server_context() or not _rpc_from_server():
 		return
 	dying = is_dying
 	stable = is_stable

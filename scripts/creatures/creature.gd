@@ -636,9 +636,11 @@ func _broadcast_alive() -> void:
 	_alive_sync.rpc(is_alive)
 
 
-@rpc("authority", "call_local", "reliable")
+## `any_peer` because a client owns its hero's node: an "authority" RPC sent by
+## the server on that node would be rejected. The sender is checked instead.
+@rpc("any_peer", "call_local", "reliable")
 func _alive_sync(alive: bool) -> void:
-	if _is_server_context() or is_alive == alive:
+	if _is_server_context() or not _rpc_from_server() or is_alive == alive:
 		return
 	is_alive = alive
 	if is_alive and current_hp <= 0:
@@ -1246,9 +1248,9 @@ func _broadcast_status() -> void:
 	})
 
 
-@rpc("authority", "call_local", "reliable")
+@rpc("any_peer", "call_local", "reliable")
 func _status_sync(state: Dictionary) -> void:
-	if _is_server_context():
+	if _is_server_context() or not _rpc_from_server():
 		return
 	turned_time = maxf(0.0, float(state.get("turned", 0.0)))
 	turn_source = state.get("turn_source", Vector3.ZERO)
