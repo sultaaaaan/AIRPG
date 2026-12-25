@@ -593,6 +593,12 @@ func _ready() -> void:
 	await get_tree().process_frame
 	if PlayerProfile.draft.level != 2 or local.level != 2:
 		_fail("Level-up should raise the hero to level 2")
+	await get_tree().create_timer(0.2).timeout
+	for index in local.abilities.granted().size():
+		var action: Button = game.ability_bar._buttons[game.ability_bar._slot_for_ability(index)]
+		if action.mouse_filter == Control.MOUSE_FILTER_IGNORE \
+				or action.pressed.get_connections().is_empty():
+			_fail("the button of a newly learned ability should work: %s" % action.text)
 	game.inventory_panel.close()
 
 	combat.end_combat()
