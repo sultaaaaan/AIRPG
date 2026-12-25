@@ -63,7 +63,7 @@ func is_aiming() -> bool:
 
 
 ## Called once per frame by the game camera; returns the extra camera offset.
-func update_camera(hero: PlayerCharacter, base_offset: Vector3, delta: float) -> Vector3:
+func update_camera(hero: PlayerCharacter, base_offset: Vector3, user_zoom: float, delta: float) -> Vector3:
 	_hero = hero
 	var aiming := _wants_aim()
 	if aiming and not _aiming:
@@ -81,7 +81,8 @@ func update_camera(hero: PlayerCharacter, base_offset: Vector3, delta: float) ->
 	_refresh_aid()
 	if not _aiming and _follow_left <= 0.0:
 		return Vector3.ZERO
-	return base_offset * (_zoom() - 1.0) + _pan
+	# A player who already zoomed out farther than the aiming view keeps that view.
+	return base_offset * (maxf(_zoom(), user_zoom) - user_zoom) + _pan
 
 
 ## Keeps the local hero's shot on screen until it lands.

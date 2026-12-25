@@ -7,6 +7,10 @@ const PICKUP_SCENE: PackedScene = preload("res://scenes/ItemPickup.tscn")
 const MERCHANT_SCENE: PackedScene = preload("res://scenes/Merchant.tscn")
 ## Height 11.5 and 7.4 units behind produce a ~58 degree downward view.
 const CAMERA_OFFSET := Vector3(0.0, 11.5, 7.4)
+## Mouse wheel zoom: a multiplier of CAMERA_OFFSET, larger is farther away.
+const CAMERA_ZOOM_MIN := 0.6
+const CAMERA_ZOOM_MAX := 2.0
+const CAMERA_ZOOM_STEP := 1.1
 const CAMERA_FOLLOW_SPEED := 8.0
 ## Long rest is only available inside this camp circle.
 const CAMP_POSITION := Vector3(-14.0, 0.0, 0.0)
@@ -17,6 +21,7 @@ const MASTER_CAMERA_MAX_HEIGHT := 70.0
 
 var master_mode: bool = false
 var master_camera: Camera3D = null
+var _camera_zoom: float = 1.0
 ## Ground level the follow camera is measured from; see _camera_ground_level().
 var _camera_ground_y: float = 0.0
 var _occluder_fade := OccluderFade.new()
@@ -123,16 +128,33 @@ func _process(delta: float) -> void:
 	_update_interaction_prompt()
 
 	# Height follows the ground under the player, so jumps do not bounce the camera.
+	var offset := CAMERA_OFFSET * _camera_zoom
 	var target := Vector3(
-		_local_player.global_position.x + CAMERA_OFFSET.x,
-		_camera_ground_level() + CAMERA_OFFSET.y,
-		_local_player.global_position.z + CAMERA_OFFSET.z
+		_local_player.global_position.x + offset.x,
+		_camera_ground_level() + offset.y,
+		_local_player.global_position.z + offset.z
 	)
-	target += ranged_aim.update_camera(_local_player, CAMERA_OFFSET, delta)
+	target += ranged_aim.update_camera(_local_player, CAMERA_OFFSET, _camera_zoom, delta)
 	arena_camera.global_position = arena_camera.global_position.lerp(
 		target, minf(1.0, CAMERA_FOLLOW_SPEED * delta)
 	)
 	_occluder_fade.update(arena_camera, _local_player)
+
+
+## Wheel up brings the camera closer, wheel down moves it away. Over a panel the
+## wheel belongs to that panel.
+func _try_camera_zoom(event: InputEvent) -> bool:
+	var button := event as InputEventMouseButton
+	if button == null or not button.pressed \
+			or button.button_index not in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] \
+			or get_viewport().gui_get_hovered_control() != null:
+		return false
+	var closer := button.button_index == MOUSE_BUTTON_WHEEL_UP
+	_camera_zoom = clampf(
+		_camera_zoom / CAMERA_ZOOM_STEP if closer else _camera_zoom * CAMERA_ZOOM_STEP,
+		CAMERA_ZOOM_MIN, CAMERA_ZOOM_MAX
+	)
+	return true
 
 
 ## Standing or climbing height of the local player. In the air the level stays
@@ -456,6 +478,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			if master_select_at(event.position) != null:
 				get_viewport().set_input_as_handled()
 			return
+		return
+
+	if _try_camera_zoom(event):
+		get_viewport().set_input_as_handled()
 		return
 
 	if is_instance_valid(_local_player) and _local_player.selected_spell_id != &"" \

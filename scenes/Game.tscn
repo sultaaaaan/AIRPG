@@ -536,7 +536,7 @@ script = ExtResource("12_hint")
 layout_mode = 2
 theme_override_colors/font_color = Color(0.937, 0.78, 0.533, 1)
 theme_override_font_sizes/font_size = 11
-text = "WASD — движение · Space — прыжок\nF — начать бой · ЛКМ — цель\nE — взаимодействие · I — инвентарь\nEsc — закрыть окно / меню"
+text = "WASD — движение · Space — прыжок\nF — начать бой · ЛКМ — цель\nE — взаимодействие · I — инвентарь\nКолёсико — зум · Esc — закрыть / меню"
 autowrap_mode = 2
 
 [node name="CombatHUD" type="Control" parent="HUD" unique_id=1700000080]

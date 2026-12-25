@@ -39,6 +39,14 @@ func _run() -> void:
 	await get_tree().physics_frame
 	game._update_interaction_prompt()
 	_expect(game.interact_hint.text, elder.prompt_text(), "standing next to the NPC offers to talk")
+	var height: float = game.arena_camera.global_position.y
+	_wheel(game, MOUSE_BUTTON_WHEEL_DOWN, 30)
+	_expect(is_equal_approx(game._camera_zoom, 2.0), true, "the wheel zooms out to the limit")
+	await get_tree().create_timer(0.3).timeout
+	_expect(game.arena_camera.global_position.y > height + 3.0, true, "zooming out raises the camera")
+	_wheel(game, MOUSE_BUTTON_WHEEL_UP, 30)
+	_expect(is_equal_approx(game._camera_zoom, 0.6), true, "the wheel zooms in to the limit")
+
 	var press := InputEventAction.new()
 	press.action = &"interact"
 	press.pressed = true
@@ -81,6 +89,14 @@ func _run() -> void:
 	_expect(game.try_close_top_ui(), true, "Esc closes the dialogue panel")
 	_expect(panel.visible, false, "the dialogue panel is hidden")
 	encounters.reset_encounter(&"goblin_patrol")
+
+
+func _wheel(game: Node, button: MouseButton, notches: int) -> void:
+	var event := InputEventMouseButton.new()
+	event.button_index = button
+	event.pressed = true
+	for _index in notches:
+		game._unhandled_input(event)
 
 
 func _fighter_draft() -> CharacterDraft:
