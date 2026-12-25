@@ -17,6 +17,9 @@ const MASTER_CAMERA_MAX_HEIGHT := 70.0
 
 var master_mode: bool = false
 var master_camera: Camera3D = null
+## Ground level the follow camera is measured from; see _camera_ground_level().
+var _camera_ground_y: float = 0.0
+var _occluder_fade := OccluderFade.new()
 var spell_template: SpellTemplate = null
 
 @onready var spawner: MultiplayerSpawner = $MultiplayerSpawner
@@ -115,15 +118,27 @@ func _process(delta: float) -> void:
 	_refresh_level_up_button()
 	_update_interaction_prompt()
 
-	# Follow only horizontally so jumps do not bounce the camera.
+	# Height follows the ground under the player, so jumps do not bounce the camera.
 	var target := Vector3(
 		_local_player.global_position.x + CAMERA_OFFSET.x,
-		CAMERA_OFFSET.y,
+		_camera_ground_level() + CAMERA_OFFSET.y,
 		_local_player.global_position.z + CAMERA_OFFSET.z
 	)
 	arena_camera.global_position = arena_camera.global_position.lerp(
 		target, minf(1.0, CAMERA_FOLLOW_SPEED * delta)
 	)
+	_occluder_fade.update(arena_camera, _local_player)
+
+
+## Standing or climbing height of the local player. In the air the level stays
+## put until the player is more than a jump away from it.
+func _camera_ground_level() -> float:
+	var height := _local_player.global_position.y
+	if _local_player.is_on_floor() or _local_player.is_climbing():
+		_camera_ground_y = height
+	else:
+		_camera_ground_y = clampf(_camera_ground_y, height - 2.0, height + 2.0)
+	return _camera_ground_y
 
 
 func _find_local_player() -> PlayerCharacter:
@@ -414,8 +429,10 @@ func _update_interaction_prompt() -> void:
 	nearby_panel.set_pickups([] if inventory_panel.visible else pickups)
 	_nearest_interactable = best
 
-	if inventory_panel.visible or best == null:
+	if inventory_panel.visible:
 		interact_hint.text = ""
+	elif best == null or _local_player.is_climbing():
+		interact_hint.text = _local_player.climb_hint()
 	elif best is LootChest or best is Merchant or best is SkillChallenge or best is DialogueNpc:
 		interact_hint.text = str(best.prompt_text())
 	else:

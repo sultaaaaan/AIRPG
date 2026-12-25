@@ -519,9 +519,12 @@ godot --headless --path . res://tools/DialogueSmoke.tscn
   Восприятию.
 - Окружение: на арене есть бассейн (`WaterVolume`) и гора (`Mountain`/`Peak`).
   В воде можно плавать (Space вверх, Shift вниз), Ring of Water Walking держит
-  на поверхности, Potion of Water Breathing снимает утопление. По стенам горы
-  можно лазать при наличии `climb_speed_ft` (slippers, gloves, potion),
-  удерживая прыжок/Shift. `DayNightCycle` меняет день и ночь за 180 секунд;
+  на поверхности, Potion of Water Breathing снимает утопление. На гору
+  может залезть любой герой: у стены выше 2,4 м идти в неё и нажать Space.
+  На стене: к стене или Space — вверх, от стены или Shift — вниз, вбок — вдоль
+  стены, без ввода герой висит, от стены + Space — отпустить. Shift при шаге
+  через высокий край — спуск по стене. Без `climb_speed_ft` (slippers, gloves,
+  potion) скорость половинная, а в бою каждый метр стоит два. `DayNightCycle` меняет день и ночь за 180 секунд;
   Goggles of Night и видовое тёмное зрение включают персональный свет.
 - Детекция: Wand of Enemy Detection находит ближайшего врага в 60 футах, включая
   невидимых; Wand of Magic Detection перечисляет магические предметы на
