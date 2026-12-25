@@ -6,7 +6,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from kit import *
 import json, time
-import weapons, heroes, folk as F, critters as C
+import weapons, heroes, folk as F, critters as C, world as WD
 
 ROOT = os.path.dirname(os.path.dirname(HERE))
 OUT = os.path.join(ROOT, 'assets', 'models')
@@ -77,9 +77,17 @@ HIDE = ('Hair', 'Beard', 'BeardLong', 'Ears', 'Horns', 'Tusks', 'Snout', 'Plate'
 
 
 def save_speeds(name, sp):
+    lock = SPEEDS + '.lock'     # several builds may run side by side
+    while True:
+        try:
+            os.close(os.open(lock, os.O_CREAT | os.O_EXCL)); break
+        except OSError:
+            time.sleep(.05)
     d = json.load(open(SPEEDS)) if os.path.exists(SPEEDS) else {}
     d[name] = sp
-    json.dump(d, open(SPEEDS, 'w'), indent=1, sort_keys=True)
+    with open(SPEEDS, 'w', newline='\n') as f:
+        json.dump(d, f, indent=1, sort_keys=True)
+    os.remove(lock)
 
 
 def do_biped(name):
@@ -136,6 +144,18 @@ def sheet_weapons():
     preview(os.path.join(prev, 'weapons.png'), [(None, 0, 0, 0)], size=(1800, 1800), cols=1, center=(0, 0, 2.2), dist=12)
 
 
+def do_world(name):
+    fn, palette, dist, sharp = WD.WORLD[name]
+    reset(); b = Builder(); fn(b)
+    ob = b.realize(palette, None, ao_dist=dist, sharp=sharp)[0]
+    ob.name = ob.data.name = name
+    if not NOEXP:
+        export(os.path.join(OUT, 'world', name + '.glb'), anims=False)
+    if prev:
+        dist = dict(mountain=46, peak=26, crate=7, dummy=7).get(name, 3.4)
+        preview(os.path.join(prev, name + '.png'), [(None, 0, 30, 20), (None, 0, 160, 50)], cols=2, dist=dist, center=(0, 0, dict(mountain=5, peak=2.5, crate=1, dummy=1.1).get(name, .4)))
+
+
 t = time.time()
 for n in list(BIPEDS):
     if not names or n in names:
@@ -143,6 +163,9 @@ for n in list(BIPEDS):
 for n in list(CRITTERS):
     if not names or n in names:
         do_critter(n)
+for n in WD.WORLD:
+    if not names or n in names or 'world' in names:
+        do_world(n)
 if not names or 'weapons' in names:
     if not NOEXP:
         for n in weapons.WEAPONS:

@@ -1,0 +1,250 @@
+{
+ "bandit": {
+  "run": 4.219,
+  "walk": 1.157
+ },
+ "bandit_captain": {
+  "run": 4.424,
+  "walk": 1.213
+ },
+ "bat": {
+  "run": 5.0,
+  "walk": 1.5
+ },
+ "bear": {
+  "run": 4.875,
+  "walk": 0.708
+ },
+ "berserker": {
+  "run": 4.634,
+  "walk": 1.27
+ },
+ "boar": {
+  "run": 3.871,
+  "walk": 0.506
+ },
+ "bugbear": {
+  "run": 4.724,
+  "walk": 1.295
+ },
+ "bulette": {
+  "run": 4.014,
+  "walk": 0.524
+ },
+ "cultist": {
+  "run": 4.232,
+  "walk": 1.16
+ },
+ "djinni": {
+  "run": 4.0,
+  "walk": 1.5
+ },
+ "dragon_black": {
+  "run": 4.014,
+  "walk": 0.699
+ },
+ "dragon_red": {
+  "run": 4.014,
+  "walk": 0.699
+ },
+ "elder": {
+  "run": 4.165,
+  "walk": 1.142
+ },
+ "elephant": {
+  "run": 4.022,
+  "walk": 0.796
+ },
+ "ettin": {
+  "run": 4.423,
+  "walk": 1.213
+ },
+ "fire_beetle": {
+  "run": 1.515,
+  "walk": 0.584
+ },
+ "flesh_golem": {
+  "run": 4.52,
+  "walk": 1.239
+ },
+ "fly": {
+  "run": 5.0,
+  "walk": 1.5
+ },
+ "ghost": {
+  "run": 4.0,
+  "walk": 1.5
+ },
+ "ghoul": {
+  "run": 4.087,
+  "walk": 1.12
+ },
+ "giant_ape": {
+  "run": 3.859,
+  "walk": 1.058
+ },
+ "goat": {
+  "run": 4.444,
+  "walk": 0.774
+ },
+ "goblin": {
+  "run": 3.334,
+  "walk": 0.914
+ },
+ "griffon": {
+  "run": 4.875,
+  "walk": 0.849
+ },
+ "harpy": {
+  "run": 4.123,
+  "walk": 1.13
+ },
+ "hero": {
+  "run": 4.328,
+  "walk": 1.186
+ },
+ "hill_giant": {
+  "run": 4.611,
+  "walk": 1.264
+ },
+ "hobgoblin": {
+  "run": 4.376,
+  "walk": 1.2
+ },
+ "horse": {
+  "run": 7.025,
+  "walk": 1.224
+ },
+ "hyena": {
+  "run": 4.301,
+  "walk": 0.749
+ },
+ "knight": {
+  "run": 4.499,
+  "walk": 1.233
+ },
+ "kobold": {
+  "run": 3.257,
+  "walk": 0.893
+ },
+ "lion": {
+  "run": 4.731,
+  "walk": 0.824
+ },
+ "manticore": {
+  "run": 4.731,
+  "walk": 0.824
+ },
+ "merchant": {
+  "run": 4.242,
+  "walk": 1.163
+ },
+ "mimic": {
+  "run": 2.0,
+  "walk": 1.1
+ },
+ "ogre": {
+  "run": 4.386,
+  "walk": 1.202
+ },
+ "orc": {
+  "run": 4.501,
+  "walk": 1.234
+ },
+ "owl": {
+  "run": 5.0,
+  "walk": 1.5
+ },
+ "owlbear": {
+  "run": 4.875,
+  "walk": 0.708
+ },
+ "priest": {
+  "run": 4.232,
+  "walk": 1.16
+ },
+ "python": {
+  "run": 2.6,
+  "walk": 1.0
+ },
+ "rat": {
+  "run": 2.867,
+  "walk": 0.375
+ },
+ "raven": {
+  "run": 5.0,
+  "walk": 1.5
+ },
+ "scorpion": {
+  "run": 1.616,
+  "walk": 0.623
+ },
+ "scout": {
+  "run": 4.232,
+  "walk": 1.16
+ },
+ "shambling_mound": {
+  "run": 4.09,
+  "walk": 1.121
+ },
+ "skeleton": {
+  "run": 4.171,
+  "walk": 1.143
+ },
+ "specter": {
+  "run": 4.0,
+  "walk": 1.5
+ },
+ "spider": {
+  "run": 2.121,
+  "walk": 0.818
+ },
+ "stirge": {
+  "run": 5.0,
+  "walk": 1.5
+ },
+ "trex": {
+  "run": 6.323,
+  "walk": 1.326
+ },
+ "troll": {
+  "run": 4.695,
+  "walk": 1.287
+ },
+ "vampire_spawn": {
+  "run": 4.328,
+  "walk": 1.186
+ },
+ "wanderer": {
+  "run": 4.341,
+  "walk": 1.19
+ },
+ "wereboar": {
+  "run": 4.572,
+  "walk": 1.253
+ },
+ "wererat": {
+  "run": 4.091,
+  "walk": 1.121
+ },
+ "werewolf": {
+  "run": 4.572,
+  "walk": 1.253
+ },
+ "wight": {
+  "run": 4.376,
+  "walk": 1.2
+ },
+ "wolf": {
+  "run": 4.731,
+  "walk": 0.824
+ },
+ "wraith": {
+  "run": 4.0,
+  "walk": 1.5
+ },
+ "zombie": {
+  "run": 4.184,
+  "walk": 1.147
+ }
+}

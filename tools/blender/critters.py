@@ -845,8 +845,8 @@ class Mimic:
             j = 0
             for n, x in SIDES:
                 for i in range(2):
-                    S.fk('Leg%d.%s' % (i, n), p['lg'][j], 0, 0); j += 1
-                S.fk('Arm.' + n, p['arm'][0], 0, x * p['arm'][1], off=S.R['Body'] @ V((-x * .62 * (1 - p['ar']), -.3 * (1 - p['ar']), 0))); S.fk('Arm2.' + n, 0, 0, x * p['arm'][1] * .6)
+                    S.fk('Leg%d.%s' % (i, n), p['lg'][j], 0, 0, off=S.R['Body'] @ V((-x * .12 * (1 - p['ar']), 0, .14 * (1 - p['ar'])))); j += 1
+                S.fk('Arm.' + n, p['arm'][0], 0, x * p['arm'][1], off=S.R['Body'] @ V((-x * .62 * (1 - p['ar']), -.42 * (1 - p['ar']), 0))); S.fk('Arm2.' + n, 0, 0, x * p['arm'][1] * .6)
             return S.finish()
 
         def add(n, L, fn, loop=False):
