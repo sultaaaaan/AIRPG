@@ -93,17 +93,14 @@ func _run() -> void:
 	encounters.reset_encounter(&"goblin_patrol")
 
 
-## A small step leaves the camera alone, a long one is followed; the held middle
+## The camera is locked to the hero without lag; the held middle
 ## button moves the view and its release brings the camera back to the hero.
 func _check_camera_look(game: Node, hero: PlayerCharacter) -> void:
 	var focus: CameraFocus = game._camera_focus
 	var start := Vector3(hero.global_position.x, 0.0, hero.global_position.z)
-	focus.position = start
-	focus.update(start + Vector3(1.0, 0.0, 0.0), false, 1.0, 1.0)
-	_expect(focus.position.is_equal_approx(start), true, "a small step does not move the camera")
-	focus.update(start + Vector3(8.0, 0.0, 0.0), false, 1.0, 5.0)
-	_expect(focus.position.x > start.x + 6.0, true, "the camera follows a walking hero")
-	focus.position = start
+	var step := start + Vector3(1.0, 0.0, 0.0)
+	_expect(focus.update(step, 0.01).is_equal_approx(step), true, "the camera follows without lag")
+	focus.update(start, 0.01)
 	_middle_button(true)
 	await get_tree().process_frame
 	_expect(focus.looking, true, "holding the middle button frees the camera")
@@ -115,7 +112,7 @@ func _check_camera_look(game: Node, hero: PlayerCharacter) -> void:
 	_middle_button(false)
 	await get_tree().create_timer(1.5).timeout
 	_expect(focus.looking, false, "releasing the button ends looking around")
-	_expect(focus.position.distance_to(start) < 1.6, true, "the camera returns to the hero")
+	_expect(focus.position.distance_to(start) < 0.1, true, "the camera returns to the hero")
 
 
 func _middle_button(pressed: bool) -> void:

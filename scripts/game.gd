@@ -22,6 +22,7 @@ const MASTER_CAMERA_MAX_HEIGHT := 70.0
 var master_mode: bool = false
 var master_camera: Camera3D = null
 var _camera_zoom: float = 1.0
+var _camera_offset: Vector3 = CAMERA_OFFSET
 ## Ground level the follow camera is measured from; see _camera_ground_level().
 var _camera_ground_y: float = 0.0
 var _camera_focus := CameraFocus.new()
@@ -77,6 +78,8 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	get_tree().paused = false
+	# PlayerCharacter.view_position() smooths physics steps and needs exact ticks.
+	Engine.physics_jitter_fix = 0.0
 	spawner.spawn_function = _spawn_player_node
 	# Fixed Hades-style angle: ~58 degrees down, no yaw.
 	arena_camera.rotation_degrees = Vector3(-58.0, 0.0, 0.0)
@@ -128,16 +131,13 @@ func _process(delta: float) -> void:
 	_refresh_level_up_button()
 	_update_interaction_prompt()
 
-	# Height follows the ground under the player, so jumps do not bounce the camera.
+	# Locked to the hero horizontally; only height, zoom and aim are eased.
 	var offset := CAMERA_OFFSET * _camera_zoom
 	offset.y += _camera_ground_level()
 	offset += ranged_aim.update_camera(_local_player, CAMERA_OFFSET, _camera_zoom, delta)
-	var target := offset + _camera_focus.update(
-		_local_player.global_position, ranged_aim.holds_camera(), _camera_zoom, delta
-	)
-	arena_camera.global_position = arena_camera.global_position.lerp(
-		target, minf(1.0, CAMERA_FOLLOW_SPEED * delta)
-	)
+	_camera_offset = _camera_offset.lerp(offset, 1.0 - exp(-CAMERA_FOLLOW_SPEED * delta))
+	arena_camera.global_position = _camera_offset \
+		+ _camera_focus.update(_local_player.view_position(), delta)
 	_occluder_fade.update(arena_camera, _local_player)
 
 

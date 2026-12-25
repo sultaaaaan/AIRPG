@@ -62,11 +62,6 @@ func is_aiming() -> bool:
 	return _aiming
 
 
-## True while the view is framed around the hero for a shot.
-func holds_camera() -> bool:
-	return _aiming or _follow_left > 0.0
-
-
 ## Called once per frame by the game camera; returns the extra camera offset.
 func update_camera(hero: PlayerCharacter, base_offset: Vector3, user_zoom: float, delta: float) -> Vector3:
 	_hero = hero

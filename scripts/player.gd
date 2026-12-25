@@ -171,6 +171,9 @@ var _visual_alpha: float = 1.0
 @onready var visor: MeshInstance3D = $Visor
 @onready var abilities: AbilityComponent = $AbilityComponent
 @onready var darkvision_light: OmniLight3D = $DarkvisionLight
+## Local hero's position before the last physics tick; see view_position().
+@onready var _tick_start: Vector3 = global_position
+@onready var _label_places := {$NameLabel: $NameLabel.position, $HealthLabel: $HealthLabel.position}
 
 var _gravity: float = float(ProjectSettings.get_setting("physics/3d/default_gravity", 9.8))
 var _sync_timer: float = 0.0
@@ -423,6 +426,7 @@ func _request_drop(uid: int, quantity: int) -> void:
 func _physics_process(delta: float) -> void:
 	if not _is_authority():
 		return
+	_tick_start = global_position
 	if not is_alive or is_dying() or is_stable():
 		_set_climbing(false)
 		_fall_when_downed(delta)
@@ -522,8 +526,26 @@ func _fall_when_downed(delta: float) -> void:
 	_tick_state_sync(delta)
 
 
+## Where to draw the hero this frame. The body moves only on physics ticks, 60 a
+## second; on a faster screen drawing it there makes it, or the world under a
+## locked camera, shake and look blurred. Remote copies already move every frame.
+func view_position() -> Vector3:
+	# A longer step is a teleport, not walking.
+	if not _is_authority() or _tick_start.distance_to(global_position) > 1.5:
+		return global_position
+	return _tick_start.lerp(global_position, Engine.get_physics_interpolation_fraction())
+
+
+## The same shift for child nodes, in local coordinates.
+func view_shift() -> Vector3:
+	return global_basis.inverse() * (view_position() - global_position)
+
+
 func _process(delta: float) -> void:
 	super._process(delta)
+	var shift := view_shift()
+	for label: Node3D in _label_places:
+		label.position = _label_places[label] + shift
 	_update_darkvision_light()
 	if is_instance_valid(name_label) and name_label.text != get_display_name():
 		name_label.text = get_display_name()

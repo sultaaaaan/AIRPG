@@ -320,8 +320,10 @@ func _update_hands() -> void:
 func _measure(delta: float) -> void:
 	if delta <= 0.0:
 		return
-	var step := (_host.global_position - _last_position) / delta
-	_last_position = _host.global_position
+	var hero := _host as PlayerCharacter
+	var place := hero.view_position() if hero != null else _host.global_position
+	var step := (place - _last_position) / delta
+	_last_position = place
 	if step.length() > TELEPORT_SPEED:
 		step = Vector3.ZERO
 	var weight := minf(1.0, delta * 14.0)
@@ -442,7 +444,8 @@ func _copy_proxy() -> void:
 	var size: Variant = look.get("scale", 1.0)
 	var own: Vector3 = size if size is Vector3 else Vector3.ONE * float(size)
 	scale = own * (_proxy.scale if _proxy != null else Vector3.ONE)
-	position.y = float(look.get("lift", 0.0)) * (0.1 if _dead else 1.0)
+	position = (_host as PlayerCharacter).view_shift() if _host is PlayerCharacter else Vector3.ZERO
+	position.y += float(look.get("lift", 0.0)) * (0.1 if _dead else 1.0)
 	if look.has("lift") and not _dead:
 		position.y += sin(_clock * 2.4) * 0.08
 	if _dead and _creature != null and not _creature.is_alive:
