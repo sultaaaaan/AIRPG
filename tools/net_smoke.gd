@@ -69,6 +69,7 @@ func _run_host() -> void:
 	await _check_statuses(hero)
 	await _check_dying(hero)
 	await _check_messages(game)
+	await _check_session(game)
 
 
 func _check_statuses(hero: PlayerCharacter) -> void:
@@ -119,6 +120,21 @@ func _check_messages(game: Node) -> void:
 	_expect(state.get("messages"), ["Хост: Привет"], "the client receives the sending once")
 
 
+## Loading on the host has to rebuild the ground items on the client too.
+func _check_session(game: Node) -> void:
+	game.save_session("net")
+	var potion := ItemInstance.create(ItemDatabase.find(&"potion_of_healing"), 1)
+	game.spawn_dropped_item(potion, Vector3(3.0, 0.1, 3.0))
+	(game.get_node("PickupArmor") as ItemPickup)._set_taken.rpc(true)
+	var state := await _ask()
+	_expect(state.get("drops"), 1, "the client sees the dropped item")
+	_expect(state.get("armor"), false, "the client sees the armor taken")
+	game.load_session("net")
+	state = await _ask()
+	_expect(state.get("drops"), 0, "loading removes the later drop on the client")
+	_expect(state.get("armor"), true, "loading brings the armor back on the client")
+
+
 # --- shared -----------------------------------------------------------------
 
 @rpc("authority", "reliable")
@@ -136,6 +152,8 @@ func _ask_state() -> void:
 		"poisoned": hero.is_poisoned(),
 		"temp_hp": hero.temp_hp,
 		"messages": _messages,
+		"drops": game.get_node("DroppedItems").get_child_count(),
+		"armor": (game.get_node("PickupArmor") as ItemPickup).visible,
 	})
 
 
