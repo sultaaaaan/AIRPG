@@ -787,7 +787,7 @@ godot --headless --path . res://tools/DialogueSmoke.tscn
 | `scripts/creatures/monster_creature.gd` | Generic-монстр: статблок, AI, атаки, сопротивления, синхронизация |
 | `scripts/creatures/ai_profile.gd` | Профили поведения: melee, pack, ranged, coward |
 | `scripts/session/session_save_service.gd` | Снимок сессии: персонажи, мир, предметы, сундуки, заметки |
-| `scripts/world/visibility_service.gd` | Туман войны: дистанция, линия взгляда, невидимость, укрытие, рентген и аура проявления |
+| `scripts/world/visibility_service.gd` | Туман войны: дистанция, линия взгляда, невидимость, укрытие, рентген, аура проявления; ночью у огня видно как днём |
 | `scripts/encounters/*.gd`, `data/encounters/*.tres` | Энкаунтеры: данные, каталог, триггеры, старт/сброс |
 | `scripts/dialogues/*.gd`, `data/dialogues/*.tres` | Диалоги: узлы, варианты, проверки, эффекты |
 | `scripts/ui/dialogue_panel.gd`, `scenes/DialogueNpc.tscn` | Панель диалога и NPC с `dialogue_id` |

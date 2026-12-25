@@ -70,6 +70,30 @@ func _run() -> void:
 	visibility.refresh_now()
 	_expect(dummy.visible, true, "removing the wall restores visibility")
 
+	# --- night and lamps --------------------------------------------------
+	var cycle := game.get_node("DayNight") as DayNightCycle
+	cycle.cycle_seconds = 0.0
+	cycle.set_hour(0.0)
+	local.base_darkvision_ft = 0
+	local.global_position = Vector3(0.0, 0.0, 30.0)
+	dummy.global_position = Vector3(9.0, 0.0, 30.0)
+	await get_tree().process_frame
+	await get_tree().physics_frame
+	_expect(local.darkvision_ft(), 0, "the hero has no darkvision")
+	visibility.refresh_now()
+	_expect(dummy.visible, false, "at night an unlit creature 9 m away is hidden")
+	var torch := (load("res://scenes/Torch.tscn") as PackedScene).instantiate() as NightLight
+	torch.position = dummy.global_position + Vector3(1.5, 0.0, 0.0)
+	game.add_child(torch)
+	visibility.refresh_now()
+	_expect(dummy.visible, true, "a torch shows the creature from afar")
+	dummy.global_position.x = 13.0
+	await get_tree().physics_frame
+	visibility.refresh_now()
+	_expect(dummy.visible, false, "torch light does not reach past the day range")
+	torch.free()
+	cycle.set_hour(12.0)
+
 	# --- master overrides -------------------------------------------------
 	dummy.global_position = local.global_position + Vector3(30.0, 0.0, 0.0)
 	visibility.refresh_now()

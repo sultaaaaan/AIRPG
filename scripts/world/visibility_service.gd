@@ -8,7 +8,9 @@ extends Node
 ## True per-peer replication is a later concern.
 ##
 ## Visibility rules: distance, line of sight (raycast against static geometry),
-## invisibility, darkness and darkvision. The master mode override shows all.
+## invisibility, darkness, darkvision and lamps (a creature standing in the
+## light of a torch or campfire is seen as by day). The master mode override
+## shows all.
 
 const REFRESH_INTERVAL: float = 0.35
 
@@ -114,7 +116,7 @@ func _is_visible(observer: PlayerCharacter, target: Creature) -> bool:
 			and bool(observer.call("reveals_invisible", distance))
 		if not reveals:
 			return false
-	if distance > _view_range_units(observer) and not _sees_afar(observer, target, distance):
+	if distance > _view_range_units(observer, target) and not _sees_afar(observer, target, distance):
 		return false
 	# Ring of X-Ray Vision: walls stop mattering inside its 30 ft radius.
 	if observer.has_method("applies_x_ray") and bool(observer.call("applies_x_ray", distance)):
@@ -133,23 +135,33 @@ func can_see(observer: PlayerCharacter, target: Creature) -> bool:
 func _sees_afar(observer: PlayerCharacter, target: Creature, distance: float) -> bool:
 	if observer.in_combat and target.in_combat:
 		return true
-	var cycle := get_tree().get_first_node_in_group("day_night")
-	if cycle != null and cycle.has_method("is_dark") and bool(cycle.is_dark()):
+	if _is_in_darkness(target):
 		return false
 	return observer.has_ranged_attack() and distance <= observer._attack_reach_units()
 
 
-func _view_range_units(observer: PlayerCharacter) -> float:
+func _view_range_units(observer: PlayerCharacter, target: Creature) -> float:
 	var range_ft := view_range_ft
 	if observer.has_method("vision_range_bonus_ft"):
 		range_ft += int(observer.call("vision_range_bonus_ft"))
-	var cycle := get_tree().get_first_node_in_group("day_night")
-	if cycle != null and cycle.has_method("is_dark") and bool(cycle.is_dark()):
+	if _is_in_darkness(target):
 		var darkvision := 0
 		if observer.has_method("darkvision_ft"):
 			darkvision = int(observer.darkvision_ft())
 		range_ft = maxi(dark_range_ft, darkvision) if darkvision > 0 else dark_range_ft
 	return float(range_ft) * 0.2
+
+
+## Night, and no burning torch, lantern or campfire near the creature.
+func _is_in_darkness(target: Creature) -> bool:
+	var cycle := get_tree().get_first_node_in_group("day_night")
+	if cycle == null or not cycle.has_method("is_dark") or not bool(cycle.is_dark()):
+		return false
+	var point := target.sight_point()
+	for node in get_tree().get_nodes_in_group("night_lights"):
+		if node is NightLight and (node as NightLight).illuminates(point):
+			return false
+	return true
 
 
 func _has_line_of_sight(observer: Creature, target: Creature) -> bool:

@@ -2,11 +2,15 @@ class_name NightLight
 extends Node3D
 ## Torch, lantern or campfire: lights up at dusk and goes out in the morning.
 ##
-## Purely visual and local to each client: it follows the DayNightCycle found in
-## the `day_night` group and has no collider, so it never blocks a path, a shot
-## or a line of sight. Without a cycle (tests, other scenes) it always burns.
+## It follows the DayNightCycle found in the `day_night` group and has no
+## collider, so it never blocks a path, a shot or a line of sight. Without a
+## cycle (tests, other scenes) it always burns. VisibilityService asks
+## `illuminates()`: a creature in the light is seen at night as far as by day.
 ##
 ## The model's `Flame` mesh is the part that glows and hides during the day.
+
+## The glow is too faint to count near the very edge of the light's range.
+const REVEAL_SHARE: float = 0.8
 
 const FLAME_SHADER := preload("res://assets/materials/flame.gdshader")
 
@@ -50,6 +54,12 @@ func _process(delta: float) -> void:
 
 func is_lit() -> bool:
 	return _light.visible
+
+
+## Is this world position inside the bright part of a burning light?
+func illuminates(point: Vector3) -> bool:
+	return is_lit() \
+		and _light.global_position.distance_to(point) <= _light.omni_range * REVEAL_SHARE
 
 
 func _update() -> void:
