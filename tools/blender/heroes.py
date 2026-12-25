@@ -69,7 +69,7 @@ def hero_base(H=1.80, **kw):
     s.cowl(ACCENT, 1.14, .046, -.010)
     s.scarf_tails(ACCENT, .82)
     b.use('Hood')
-    s.hood(ACCENT, size=1.0, fwd=.012, point=.09)
+    s.hood(CLOTH, size=1.0, fwd=.012, point=.09)
     # --- optional pieces, toggled from Godot
     b.use('Hair')
     h = k * s.hs

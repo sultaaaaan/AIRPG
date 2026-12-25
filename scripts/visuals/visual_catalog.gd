@@ -261,9 +261,9 @@ static func _player_look(player: PlayerCharacter) -> Dictionary:
 	var look := HERO.duplicate()
 	look["scale"] = species.get("scale", Vector3.ONE)
 	var colors: Dictionary = (species.get("colors", {}) as Dictionary).duplicate()
-	# Every player keeps an own colour: the scarf and the hood.
+	# Every player keeps an own colour: the scarf. The hood stays dark.
 	var hue := fposmod(float(player.get_multiplayer_authority()) * PlayerCharacter.HUE_STEP, 1.0)
-	colors[Slot.ACCENT] = Color.from_hsv(hue, 0.6, 0.8)
+	colors[Slot.ACCENT] = Color.from_hsv(hue, 0.55, 0.55)
 	look["colors"] = colors
 	var shown: Array = (species.get("show", []) as Array).duplicate()
 	shown.append("Body")
