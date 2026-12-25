@@ -46,6 +46,7 @@ const QUICK_START := {&"shoot_bow": [0.16, 1.4], &"shoot_crossbow": [0.22, 1.2],
 const BOW_DRAW_START: float = 0.10
 const BOW_DRAWN: float = 0.29
 const BOW_RELEASE: float = 0.35
+const THROW_RELEASE: float = 0.31
 
 static var _scenes: Dictionary = {}
 static var _gait_speeds: Dictionary = {}
@@ -133,6 +134,7 @@ func _process(delta: float) -> void:
 		_update_action(delta)
 		_update_locomotion(delta)
 	_update_bow()
+	_update_hands()
 	_update_facing(delta)
 	_copy_proxy()
 
@@ -302,6 +304,15 @@ func _update_bow() -> void:
 	for mesh: MeshInstance3D in bow.find_children("*", "MeshInstance3D", true, false):
 		if mesh.get_blend_shape_count() > 0:
 			mesh.set_blend_shape_value(0, draw)
+
+
+## Both hands are busy in the water and on a wall, and a thrown weapon is gone
+## until the hand comes back.
+func _update_hands() -> void:
+	var free := current_clip in [&"swim", &"swim_idle", &"climb"]
+	var thrown := current_clip == &"throw" and player.current_animation_position > THROW_RELEASE
+	for bone: String in _attachments:
+		_attachments[bone].visible = not free and not (thrown and bone == "Prop.R")
 
 
 # --- observing the host -----------------------------------------------------

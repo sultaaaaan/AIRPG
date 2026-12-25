@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode depth_prepass_alpha;
+render_mode depth_prepass_alpha, cull_disabled;
 // Same look as creature.gdshader with transparency (ghosts, gas, corpses).
 #include "creature_body.gdshaderinc"
 

@@ -90,7 +90,7 @@ def peak(b):
         boulder(b, (p[0], p[1], r * .3), (r, r, r * .8), i, SKIN if i % 2 else WHITE)
 
 
-ROCK_PAL = pal(skin='#6f6a64', skin2='#5b5752', cloth='#847c70', accent='#5d7a3c', cloth2='#7f9a4c', white='#e4e9ee')
+ROCK_PAL = pal(skin='#948d84', skin2='#7c766f', cloth='#aaa08f', accent='#6b8a47', cloth2='#7f9a4c', white='#e4e9ee')
 
 
 def crate(b):

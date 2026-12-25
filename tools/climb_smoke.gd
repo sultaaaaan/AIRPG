@@ -171,7 +171,9 @@ func _check_every_face() -> void:
 	# Behind the mountain the camera must still show the hero.
 	await _place(Vector3(-15.0, 0.05, 6.4))
 	await _frames(50)
-	var mesh := _game.get_node("Mountain/MeshInstance3D") as MeshInstance3D
+	var mesh := _game.get_node("Mountain").find_children(
+		"*", "MeshInstance3D", true, false
+	)[0] as MeshInstance3D
 	var material := mesh.get_active_material(0) as BaseMaterial3D
 	_expect(material.albedo_color.a < 0.6, true, "the mountain fades when it hides the hero")
 	await _place(Vector3(0.0, 0.05, 12.0))
