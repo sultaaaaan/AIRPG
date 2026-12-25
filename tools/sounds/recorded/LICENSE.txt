@@ -1,0 +1,7 @@
+162370__lewisisminted__punch-1.mp3
+"Punch #1" by lewisisminted, https://freesound.org/s/162370/
+License: Creative Commons 0 (public domain),
+https://creativecommons.org/publicdomain/zero/1.0/
+
+punch.wav is the same recording, mono and without the silence around it.
+synth.py makes the hit, the critical hit and the flurry of blows from it.

@@ -23,7 +23,7 @@ const BASE_DB: float = 0.0
 ## Balance between groups; the files themselves are equally loud.
 const VOLUME := {
 	"swing": -9.0, "swing_heavy": -7.0, "swing_quick": -10.0, "shoot": -7.0,
-	"stick": -7.0, "fizzle": -10.0, "hurt": 6.0, "critical": 8.0, "flurry": 4.0, "fall": -6.0,
+	"stick": -7.0, "fizzle": -10.0, "hurt": 5.0, "critical": 8.0, "flurry": 5.0, "fall": -6.0,
 	"missile": -5.0, "missile_hit": -4.0, "explosion": 4.0, "lightning_bolt": 1.0,
 	"hit_thunder": 1.0, "shatter": 1.0, "smite": 1.0, "dash": -5.0,
 	"cast_fire": -4.0, "cast_cold": -4.0, "cast_lightning": -4.0, "cast_liquid": -4.0,

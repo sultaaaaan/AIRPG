@@ -2,9 +2,9 @@
 
     python tools/sounds/synth.py [target folder]
 
-Nothing is sampled or recorded: each sound is a mix of layers made from sine
-waves and random noise. The seed comes from the file name, so the same code
-always gives the same files. Balance between groups is FxSound.VOLUME.
+Each sound is a mix of layers made from sine waves and random noise. Only the
+hits use a recording, recorded/punch.wav. The seed comes from the file name, so
+the same code always gives the same files. Balance is in FxSound.VOLUME.
 
 The fireball blast, explosion(), sets the tone of the game: dark and low, with
 a rumble under heavy sounds. deepen() brings the other recipes to it.
@@ -17,6 +17,7 @@ from pathlib import Path
 import numpy as np
 
 TARGET = Path(__file__).resolve().parents[2] / "assets" / "sfx" / "magic"
+RECORDED = Path(__file__).resolve().parent / "recorded"
 RATE = 32000  # nothing above 16 kHz matters here
 LOUDNESS_DB = -14.0  # loudest 50 ms
 PEAK = 0.89
@@ -677,26 +678,18 @@ def surge(r):
     )
 
 
-def blow(r, weight, wet=0.5):
-    """A fist or weapon sinking into something soft.
-
-    Only noise, because a tone sounds like a drum. The attack is rounded and
-    there is nothing sharp in the middle, because a click sounds like wood.
-    """
-    seconds = 0.4
-    give = sweep(r, seconds, glide(seconds, (0, about(r, 420, 0.15)), (0.09, 210), (seconds, 130)), 0.8)
-    lumps = np.clip(1 + 40 * band(r.standard_normal(len(give)), 12, 45), 0.2, 2.2)
-    return mix(
-        (weight, 0, noise(r, seconds, 60, 260, 1) * env(seconds, 0.012, 0.05)),
-        (0.7, 0, give * env(seconds, 0.014, 0.06)),
-        (wet * 0.5, 0.02, give * lumps * env(seconds, 0.02, 0.08)),
-        (0.12, 0, noise(r, seconds, 500, 1400, 1) * env(seconds, 0.01, 0.03)),
-    )
+def punch(pitch=1.0):
+    """The one recording in the game: a real punch, see recorded/LICENSE.txt."""
+    with wave.open(str(RECORDED / "punch.wav"), "rb") as file:
+        step = file.getframerate() / RATE * pitch
+        x = np.frombuffer(file.readframes(file.getnframes()), "<i2") / 32768.0
+    x = band(x, 5, 14000 / max(step, 1.0))
+    return np.interp(np.arange(0, len(x) - 1, step), np.arange(len(x)), x)
 
 
-@sound(2, 0.85, 0.9, 750)
+@sound(1, 0.65)
 def flurry(r):
-    return mix((0.75, 0, blow(r, 0.8)), (0.8, 0.14, blow(r, 0.8)), (1.0, 0.31, blow(r, 1.1, 0.7)))
+    return mix((0.75, 0, punch(1.08)), (0.8, 0.14, punch(1.0)), (1.0, 0.31, punch(0.88)))
 
 
 @sound(2, 1.2, 0.68, 1700, 0.35)
@@ -833,15 +826,16 @@ def stick(r):
     )
 
 
-@sound(6, 0.38, 0.9, 700)
+@sound(1, 0.29)
 def hurt(r):
-    return blow(r, about(r, 0.85, 0.2), about(r, 0.5, 0.3))
+    # FxSound changes the pitch a little on every hit.
+    return punch()
 
 
-@sound(3, 0.55, 0.78, 700)
+@sound(1, 0.45)
 def critical(r):
-    # Heavier and deeper, with a second push into the body.
-    return mix((1.0, 0, blow(r, 1.3, 0.9)), (0.55, 0.05, blow(r, 0.9, 1.0)))
+    # The same punch, heavier, with a second push into the body.
+    return mix((1.0, 0, punch(0.88)), (0.5, 0.06, punch(0.8)))
 
 
 @sound(3, 0.42, 0.9, 700, 0.2)
