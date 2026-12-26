@@ -29,20 +29,23 @@ const PLACE_UNIT_SIZE: float = 10.0
 const PLACE_DISTANCE: float = 34.0
 
 const BASE_DB: float = 0.0
-## Balance between groups; the files themselves are equally loud.
+## Gain after matching the takes within each family. Leave room for overlapping
+## attacks: damage, death and the next swing can all sound on the same frame.
 const VOLUME := {
 	"swing": -9.0, "swing_heavy": -7.0, "swing_quick": -10.0, "shoot": -7.0,
-	"stick": -7.0, "fizzle": -10.0, "hurt": 5.0, "critical": 8.0, "flurry": 5.0, "fall": -2.0,
-	"blood": 1.0, "bones": -2.0,
-	"step": -27.0, "step_water": -24.0, "stroke": -12.0, "splash": -6.0,
-	"wing": -7.0, "air": -10.0,
-	"moan": -7.0, "growl": -5.0, "rattle": -8.0, "wail": -8.0,
-	"water": -25.0,
-	"missile": -5.0, "missile_hit": -4.0, "explosion": 4.0, "lightning_bolt": 1.0,
-	"hit_thunder": 1.0, "shatter": 1.0, "smite": 1.0, "dash": -5.0,
-	"cast_fire": -4.0, "cast_cold": -4.0, "cast_lightning": -4.0, "cast_liquid": -4.0,
-	"cast_dark": -4.0, "cast_holy": -4.0, "cast_force": -4.0, "cast_arcane": -4.0,
-	"heal": -3.0, "great_heal": -2.0, "blessing": -3.0, "inspire": -3.0, "bind": -3.0,
+	"stick": -7.0, "fizzle": -10.0, "hurt": 0.0, "critical": 3.0, "flurry": 0.0,
+	"fall": -4.0, "blood": -3.0, "bones": -4.0,
+	"step": -31.0, "step_water": -24.0, "stroke": -19.0, "splash": -13.0,
+	"wing": -12.0, "air": -14.0, "water": -17.0,
+	"moan": -10.0, "growl": -8.0, "rattle": -11.0, "wail": -11.0,
+	"missile": -7.0, "missile_hit": -5.0, "explosion": 2.0, "lightning_bolt": 0.0,
+	"hit_thunder": 1.0, "shatter": 0.0, "smite": 2.0, "dash": -6.0,
+	"cast_fire": -5.0, "cast_cold": -5.0, "cast_lightning": -6.0, "cast_liquid": -6.0,
+	"cast_dark": -5.0, "cast_holy": -5.0, "cast_force": -5.0, "cast_arcane": -5.0,
+	"heal": -6.0, "great_heal": -6.0, "blessing": -5.0, "inspire": -6.0, "bind": -5.0,
+	"drink": -11.0, "breath": -8.0, "vanish": -7.0, "mind": -6.0, "mark": -5.0,
+	"ward": -5.0, "oath": -5.0, "wind": -6.0, "surge": -5.0, "toll": -3.0,
+	"hit_lightning": -4.0, "hit_holy": -2.0, "flames": -4.0, "spray": -6.0,
 }
 
 ## Damage type or palette of the effect -> [cast, impact].
@@ -138,7 +141,14 @@ static func play(
 	player.stream = stream
 	player.bus = BUS
 	player.volume_db = BASE_DB + float(VOLUME.get(sound, 0.0)) + gain
-	player.pitch_scale = randf_range(0.94, 1.06) * pitch
+	# The animation sets the cadence. Paddles retain their recorded speed.
+	match sound:
+		"stroke", "splash":
+			player.pitch_scale = 1.0
+		"step", "step_water":
+			player.pitch_scale = pitch * randf_range(0.98, 1.02)
+		_:
+			player.pitch_scale = pitch * randf_range(0.94, 1.06)
 	player.unit_size = UNIT_SIZE
 	player.max_db = 9.0
 	player.max_distance = MAX_DISTANCE

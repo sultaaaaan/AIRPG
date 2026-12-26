@@ -32,8 +32,6 @@ const VOICE_EVERY := Vector2(9.0, 22.0)
 const VOICE_REST: float = 3.0
 const MIN_GAP: float = 0.16
 const WING_GAP: float = 0.4
-## One stroke has its bubbles heard out before the next.
-const SWIM_GAP: float = 0.75
 const AIR_EVERY: float = 1.5
 const MOVING: float = 0.25
 const SPLASH_REST: float = 1.0
@@ -92,27 +90,37 @@ func _update_beat(speed: float) -> void:
 		return
 	var length := maxf(0.01, player.current_animation_length)
 	var beats := int(BEATS.get(clip, 1)) if not winged else 1
-	var phase := fposmod(player.current_animation_position / length * beats, 1.0)
+	var cycle := player.current_animation_position / length
+	var phase := fposmod(cycle * beats, 1.0)
 	var beat := _clip == clip and phase < _phase - 0.5
 	_clip = clip
 	_phase = phase
 	var flies := winged or clip in [&"fly", &"fly_idle"]
-	var gap := WING_GAP if flies else (SWIM_GAP if clip in [&"swim", &"swim_idle"] else MIN_GAP)
+	var gap := WING_GAP if flies else MIN_GAP
 	if not beat or _since < gap:
 		return
 	if flies:
 		_play("wing", 0.0 if speed > MOVING else -6.0)
 	elif clip in [&"swim", &"swim_idle"]:
-		_play("stroke", 0.0 if clip == &"swim" else -6.0)
+		# The right hand enters at phase 0, the left at 0.5 (biped.py).
+		var point := _visual.stroke_position(cycle < 0.5)
+		var water := _water_at(_host.global_position)
+		if water != null and water.surface_y() - _host.global_position.y < 1.7:
+			point.y = water.surface_y()
+			_since = 0.0
+			var gain := -10.0 if clip == &"swim_idle" else randf_range(-0.8, 0.8)
+			FxSound.play(_scene(), "stroke", point, 0.0, gain)
 	elif speed > MOVING and not FLOATING.has(_model()):
-		_play("step_water" if _wades() else "step", (1.5 if clip == &"run" else 0.0) - randf() * 3.0)
+		var water := _water_at(_host.global_position + Vector3.UP * 0.1)
+		var gain := (1.0 if clip == &"run" else 0.0) - randf() * 2.0
+		_play("step_water" if water != null else "step", gain, water)
 
 
 func _update_splash(rise: float) -> void:
 	var swims := _swims()
 	if swims and not _swam and _since_splash >= SPLASH_REST:
 		_since_splash = 0.0
-		_play("splash", 0.0 if rise < -FALL_SPEED else -6.0)
+		_play("splash", 0.0 if rise < -FALL_SPEED else -6.0, _water_at(_host.global_position))
 	_swam = swims
 
 
@@ -122,7 +130,7 @@ func _speak(kind: int) -> void:
 		FxSound.play(_scene(), VOICES[_model()][kind], _host.global_position)
 
 
-func _play(sound: String, gain: float = 0.0) -> void:
+func _play(sound: String, gain: float = 0.0, water: WaterVolume = null) -> void:
 	_since = 0.0
 	var pitch := 1.0
 	if HEAVY.has(_model()):
@@ -131,7 +139,10 @@ func _play(sound: String, gain: float = 0.0) -> void:
 	elif LIGHT.has(_model()):
 		pitch = 1.2
 		gain -= 5.0
-	FxSound.play(_scene(), sound, _host.global_position, 0.0, gain, pitch)
+	var point := _host.global_position
+	if water != null:
+		point.y = water.surface_y()
+	FxSound.play(_scene(), sound, point, 0.0, gain, pitch)
 
 
 ## Fog of war hides a creature together with its sounds.
@@ -147,9 +158,9 @@ func _swims() -> bool:
 	return _host.has_method(&"is_swimming") and bool(_host.call(&"is_swimming"))
 
 
-func _wades() -> bool:
+func _water_at(point: Vector3) -> WaterVolume:
 	for node in _host.get_tree().get_nodes_in_group(&"water"):
 		var water := node as WaterVolume
-		if water != null and water.contains_point(_host.global_position + Vector3.UP * 0.1):
-			return true
-	return false
+		if water != null and water.contains_point(point):
+			return water
+	return null

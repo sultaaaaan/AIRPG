@@ -296,6 +296,15 @@ func _hold(bone: String, weapon: String) -> void:
 		attachment.add_child(_nocked)
 
 
+## Position of a hand at the start of its pull in the crawl animation.
+func stroke_position(right: bool) -> Vector3:
+	if _skeleton != null:
+		var bone := _skeleton.find_bone("Hand.R" if right else "Hand.L")
+		if bone >= 0:
+			return _skeleton.to_global(_skeleton.get_bone_global_pose(bone).origin)
+	return _host.global_position + global_basis * Vector3(0.3 if right else -0.3, 1.35, -0.5)
+
+
 func _attachment(bone: String) -> Node3D:
 	if _attachments.has(bone):
 		return _attachments[bone]

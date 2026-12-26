@@ -87,7 +87,7 @@
 | `assets/sfx/magic/` | 194 монофайла WAV для 70 видов звуков из `docs/sounds.md`. Варианты выбирает `scripts/visuals/fx_sound.gd`. Шина `SFX` с лимитером задана в `default_bus_layout.tres`. |
 | `assets/objects/` | Пустой каталог в локальном дереве. |
 | `tools/` | Генераторы `generate_*.gd`, проверки данных `validate_*.gd`, сценарии тестов `*_smoke.gd` и их сцены `*Smoke.tscn`. Тесты с автозагрузками запускай как сцены, например `godot --headless --path . res://tools/UiSmoke.tscn`. |
-| `tools/sounds/` | `synth.py` пересобирает звуки из процедурных слоёв и сэмплов в `tools/sounds/recorded/` (Sound и запись удара CC0, см. `LICENSE.txt` там же). `mixer.gd` завершает воспроизведение перед выходом из тестов. |
+| `tools/sounds/` | `synth.py` собирает банк. Шаги и воду берёт только из полевых записей `tools/sounds/recorded/field/` (CC0). Для остальных эффектов использует синтез и сэмплы из `tools/sounds/recorded/`. Источники в `tools/sounds/recorded/LICENSE.txt`. `mixer.gd` завершает воспроизведение перед выходом из тестов. |
 | `tools/blender/` | Python-скрипты генерации моделей существ, оружия и мира в Blender. Точка входа — `build.py`. |
 | `docs/` | Проектная документация. `docs/art/` — заметки об иконках. `docs/decisions/` — принятые решения по системам. `docs/plans/` — планы и оставшиеся работы. `docs/sounds.md` — имена звуков, которые знает игра. Сверяй планы с текущим кодом. |
 | `.agents/skills/airpg-art-style/` | Навык и утверждённые референсы для портретов, иконок и интерфейса AIRPG. Точка входа — [SKILL.md](.agents/skills/airpg-art-style/SKILL.md), подключение — через `AGENTS.md`. |

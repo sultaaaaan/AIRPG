@@ -6,6 +6,33 @@ https://creativecommons.org/publicdomain/zero/1.0/
 punch.wav is the same recording, mono and without the silence around it.
 synth.py makes the hit, the critical hit and the flurry of blows from it.
 
-Other WAV files in this folder are original sound effects generated with
+Other WAV files directly in this folder (excluding field/) are original sound effects generated with
 OpenAI Sound for AIRPG, edited and converted to 32 kHz mono. The CC0
 notice above applies to the punch recording only.
+
+field/ contains excerpts from the following Freesound field recordings,
+all licensed CC0 1.0 https://creativecommons.org/publicdomain/zero/1.0/
+Source previews were trimmed, filtered and converted to 32 kHz mono PCM.
+These files are not generated. Keep them separate from the Sound effects.
+
+grass.wav   conleec, FOLEY_Footsteps_Grass_001.wav
+https://freesound.org/people/conleec/sounds/149233/
+boot.wav    Fission9, Hiking Boot Footsteps on Grass
+https://freesound.org/people/Fission9/sounds/521587/
+wade.wav    aglinder, Footsteps Water 01
+https://freesound.org/people/aglinder/sounds/265582/
+shore.wav   kvgarlic, LakeWavesOct25th2015.WAV
+https://freesound.org/people/kvgarlic/sounds/326097/
+entry.wav, dive.wav   lurpsis, Jumping to a Lake
+https://freesound.org/people/lurpsis/sounds/444015/
+jump.wav    yurkobb, jump-into-water.flac
+https://freesound.org/people/yurkobb/sounds/280219/
+
+EpicWizard, Water - Paddle Strokes, recorded in Okanagan, BC.
+File names match the sound IDs:
+https://freesound.org/people/EpicWizard/sounds/316587/
+https://freesound.org/people/EpicWizard/sounds/316590/
+https://freesound.org/people/EpicWizard/sounds/316592/
+https://freesound.org/people/EpicWizard/sounds/316594/
+https://freesound.org/people/EpicWizard/sounds/316595/
+https://freesound.org/people/EpicWizard/sounds/316596/

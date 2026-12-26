@@ -50,7 +50,7 @@ func _check_walk_in_and_float() -> void:
 	Input.action_press("move_forward")
 	var entered := await _wait_until(func() -> bool: return _hero.is_swimming(), 3.0)
 	_expect(entered, true, "walking into the pond starts swimming")
-	await _seconds(1.0)
+	await _check_strokes()
 	Input.action_release("move_forward")
 	await _seconds(1.0)
 	_expect_floating("without input the hero floats")
@@ -65,6 +65,25 @@ func _check_walk_in_and_float() -> void:
 	await _seconds(1.0)
 	_expect_floating("Space does not throw the hero out of the water")
 	Input.action_release("jump")
+
+
+## Each moving hand leaves its sound at the contact point on the surface.
+func _check_strokes() -> void:
+	var heard := {}
+	var sides := []
+	for frame in 60:
+		await get_tree().physics_frame
+		for voice in get_tree().get_nodes_in_group(FxSound.GROUP):
+			if voice.get_meta(&"sound") != "stroke" or heard.has(voice.get_instance_id()):
+				continue
+			heard[voice.get_instance_id()] = true
+			_expect(is_equal_approx(voice.pitch_scale, 1.0), true, "strokes keep their speed")
+			_expect(is_equal_approx(voice.global_position.y, _water.surface_y()), true,
+				"stroke at the water surface")
+			sides.append(signf(voice.global_position.x - _hero.global_position.x))
+	_expect(sides.size() >= 2, true, "both arms make a stroke")
+	for index in range(1, sides.size()):
+		_expect(sides[index] * sides[index - 1] < 0, true, "left and right alternate")
 
 
 func _check_dive_and_surface() -> void:

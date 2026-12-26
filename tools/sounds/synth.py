@@ -1,8 +1,9 @@
-"""Synthesizes every game sound into assets/sfx/magic/. Needs only numpy.
+"""Exports every game sound into assets/sfx/magic/. Needs only numpy.
 
     python tools/sounds/synth.py [target folder]
 
-Layers combine procedural sound and foley from recorded/ (see LICENSE.txt). The seed comes from the file name, so
+Steps and water use only field recordings. Other effects combine procedural
+sound and foley from recorded/ (see LICENSE.txt). The seed comes from the file name, so
 the same code always gives the same files. Balance is in FxSound.VOLUME.
 
 The fireball blast, explosion(), sets the tone of the game: dark and low, with
@@ -20,20 +21,18 @@ RECORDED = Path(__file__).resolve().parent / "recorded"
 RATE = 32000  # nothing above 16 kHz matters here
 LOUDNESS_DB = -14.0  # loudest 50 ms
 PEAK = 0.89
-LOOP_BLEND = 1.0
 SOUNDS = {}
 
 
-def sound(variants, seconds, lower=1.0, dark=0, rumble=0.0, loop=False):
+def sound(variants, seconds, lower=1.0, dark=0, rumble=0.0):
     """Registers a recipe; it gets a random generator and returns samples.
 
     lower: pitch factor; the recipe also gets slower by it.
     dark: hertz above which the sound fades out, 0 leaves it as it is.
     rumble: loudness of the low roll that follows the peak.
-    loop: the end blends into the start; the recipe gives LOOP_BLEND s more.
     """
     def add(recipe):
-        SOUNDS[recipe.__name__] = (variants, seconds, recipe, (lower, dark, rumble), loop)
+        SOUNDS[recipe.__name__] = (variants, seconds, recipe, (lower, dark, rumble))
         return recipe
     return add
 
@@ -890,94 +889,6 @@ def fall(r):
 
 # --- moving about -------------------------------------------------------------
 
-def rustle(r, seconds, count, low, high, shape):
-    """Blades of grass brush past: hundreds of soft, overlapping breaths of
-    noise. Each one swells and fades, so none is heard as a click."""
-    n = int(seconds * RATE)
-    out = np.zeros(n)
-    chance = np.maximum(shape, 0) / np.sum(np.maximum(shape, 0))
-    for middle in r.choice(n, count, p=chance):
-        size = int(r.uniform(0.006, 0.022) * RATE)
-        centre = np.exp(r.uniform(np.log(low), np.log(high)))
-        blade = band(r.standard_normal(size + 256), centre * 0.6, centre * 1.6, 2)[:size]
-        blade *= np.hanning(size) * r.uniform(0.2, 1.0) / loud(blade)
-        first = max(0, middle - size // 2)
-        part = blade[: n - first]
-        out[first : first + len(part)] += part
-    return out
-
-
-@sound(12, 0.24, 1.0, 1700)
-def step(r):
-    # A foot sinks into grass: the heel presses, the sole rolls over it.
-    seconds = 0.24
-    t = clock(seconds)
-    roll = about(r, 0.085, 0.2)
-    shape = np.exp(-(((t - 0.04) / 0.02) ** 2)) + r.uniform(0.45, 0.8) * np.exp(-(((t - roll) / 0.032) ** 2))
-    return mix(
-        (1.0, 0, rustle(r, seconds, 260, 450, 1700, shape)),
-        (0.35, 0, noise(r, seconds, 350, 1500, 1) * shape),
-    )
-
-
-@sound(4, 0.4, 1.0, 1800)
-def step_water(r):
-    return mix(
-        (0.8, 0, whoosh(r, 0.4, 0.05, 500, 1100, 500, 0.9, 0.07)),
-        (0.5, 0, noise(r, 0.3, 120, 500, 1) * env(0.3, 0.01, 0.04)),
-        (0.45, 0.04, spatter(r, 0.34, 16, 500, 2800)),
-    )
-
-
-def gurgle(r, seconds, groups, low, high):
-    """Air escapes under water: bubbles in short runs, each run climbing."""
-    out = np.zeros(int(seconds * RATE))
-    for at in np.sort(r.random(groups)) * (seconds - 0.3):
-        pitch = np.exp(r.uniform(np.log(low), np.log(high)))
-        for _ in range(r.integers(3, 7)):
-            fade = r.uniform(0.018, 0.04) * (low / pitch) ** 0.3
-            t = clock(min(fade * 5, 0.2))
-            wobble = 2 * np.pi * pitch * (t + r.uniform(2, 5) * t**2)
-            blip = np.sin(wobble) * np.minimum(t / 0.005, 1) * np.exp(-t / fade) * r.uniform(0.4, 1)
-            first = int(at * RATE)
-            n = min(len(blip), len(out) - first)
-            if n <= 0:
-                break
-            out[first : first + n] += blip[:n]
-            at += r.uniform(0.025, 0.07)
-            pitch *= r.uniform(0.95, 1.22)
-    return out
-
-
-@sound(6, 1.2, 1.0, 1900)
-def stroke(r):
-    # A hand slaps in, water folds over it, bubbles rise, drops fall back.
-    seconds = 1.2
-    n = int(seconds * RATE)
-    fold = whoosh(r, seconds, about(r, 0.2, 0.2), 350, about(r, 950, 0.2), 380, 1.0, 0.13)
-    lumps = np.clip(1 + 60 * band(r.standard_normal(n), 9, 28), 0.05, 2.6)
-    return mix(
-        (0.45, 0, noise(r, 0.4, 250, 1500, 1) * env(0.4, 0.012, 0.045)),
-        (0.7, 0.03, fold * lumps),
-        (0.75, 0.12, gurgle(r, 1.0, 4, 230, 620)),
-        (0.4, 0.15, drops(r, 0.95, 12, 500, 1300, 1.3)),
-        (0.35, 0.2, spatter(r, 0.95, 26, 500, 2800)),
-    )
-
-
-@sound(3, 1.45, 1.0, 1700)
-def splash(r):
-    # A body falls into water.
-    seconds = 1.1
-    burst = sweep(r, seconds, glide(seconds, (0, 1700), (0.2, 800), (seconds, 400)), 1.0)
-    return mix(
-        (1.0, 0, burst * env(seconds, 0.01, 0.14)),
-        (0.7, 0.02, noise(r, 1.0, 70, 320, 1) * env(1.0, 0.02, 0.13)),
-        (0.45, 0.12, spatter(r, 0.95, 60, 500, 3000)),
-        (0.55, 0.2, gurgle(r, 0.9, 5, 180, 560)),
-    )
-
-
 @sound(4, 0.4, 1.0, 900)
 def wing(r):
     flap = whoosh(r, 0.4, 0.09, 140, about(r, 380, 0.15), 160, 0.8, 0.07)
@@ -991,22 +902,6 @@ def air(r):
     gust = glide(2.2, (0, 230), (about(r, 1.0, 0.15), about(r, 460, 0.15)), (2.2, 240))
     shape = np.sin(np.linspace(0, np.pi, int(2.2 * RATE)))
     return mix((1.0, 0, sweep(r, 2.2, gust, 0.7) * shape), (0.35, 0, noise(r, 2.2, 50, 170) * shape))
-
-
-# --- places ------------------------------------------------------------------
-
-@sound(1, 10.0, 1.0, 1300, 0.0, True)
-def water(r):
-    # Small waves lap at the shore.
-    seconds = 11.0
-    n = int(seconds * RATE)
-    swell = np.clip(0.9 + 120 * band(r.standard_normal(n), 0.15, 0.6), 0.2, 2.0)
-    ripple = np.clip(1 + 40 * band(r.standard_normal(n), 2, 7), 0.3, 1.9)
-    return mix(
-        (0.7, 0, noise(r, seconds, 140, 620, 1) * swell),
-        (0.45, 0, noise(r, seconds, 600, 1900, 1) * swell * ripple),
-        (0.3, 0, drops(r, seconds, 34, 220, 620)),
-    )
 
 
 # --- the undead --------------------------------------------------------------
@@ -1104,10 +999,6 @@ FOLEY = {
     "stick": [("wood", .96, 0, 1.13)],
     "critical": [("rock", .38, .015, 1.7), ("snap", .3, 0, .8)],
     "flurry": [("cloth", .27, .03, 1.7), ("snap", .24, .31, 1.15)],
-    "step": [("boot", .45, .012, 1.3), ("brush", .25, .022, 2.2)],
-    "step_water": [("slop", 1.45, 0, 1.3)],
-    "stroke": [("swish", 1.1, 0, 1), ("paddle", .48, .12, 1.4)],
-    "splash": [("plunge", 1.5, 0, 1), ("lap", .5, .08, 1.65)],
     "wing": [("cloth", 1, 0, 1.3)],
     "air": [("brush", .12, .75, .56)],
     "blood": [("squelch", 1.35, 0, .87)],
@@ -1197,10 +1088,6 @@ def design(r, name, x, seconds):
     if name == "hurt":
         return x
     layers = [(1, 0, x)]
-    if name == "water":
-        # The final crossfade spans a second. Leave room for it on both sides.
-        for at in (1.1, 3.45, 5.9, 8.1):
-            layers.append((r.uniform(.36, .58), at, sample("lap", r.uniform(1.1, 1.45))))
     for source, gain, start, pitch in FOLEY.get(name, ()):
         layers.append((about(r, gain, .12), start, sample(source, about(r, pitch, .1))))
     if name in POWER:
@@ -1209,18 +1096,68 @@ def design(r, name, x, seconds):
     return mix(*layers)
 
 
+# --- field recordings only (no procedural layers) -----------------------------
+
+# Start times in the trimmed recordings. Pair each grass contact with a boot
+# of a similar weight. Each stroke is a different performance at original speed.
+GRASS = (.085, .65, 1.15, 1.80, 2.37, 3.40, 5.13, 5.72, 6.24, 6.79, 7.36, 7.86)
+BOOT = (.061, .75, 1.46, 2.21, 3.0, 3.74)
+WADE = (.086, 1.36, 2.873, 4.274)
+PADDLES = ("316587", "316590", "316592", "316594", "316595", "316596")
+SPLASHES = ("entry", "jump", "dive")
+FIELD = {"step": len(GRASS), "step_water": len(WADE), "stroke": len(PADDLES),
+         "splash": len(SPLASHES), "water": 1}
+
+
+def field_take(source, start, seconds):
+    with wave.open(str(RECORDED / "field" / (source + ".wav")), "rb") as f:
+        assert (f.getframerate(), f.getnchannels(), f.getsampwidth()) == (RATE, 1, 2)
+        f.setpos(round(start * RATE))
+        return np.frombuffer(f.readframes(round(seconds * RATE)), "<i2") / 32768.0
+
+
+def field_clip(r, name, i):
+    if name == "water":
+        # Equal-power splice, preserving the original wave rhythm.
+        x = field_take("shore", 0, 17)
+        n = 2 * RATE
+        a = np.linspace(0, np.pi / 2, n)
+        x[:n] = x[-n:] * np.cos(a) + x[:n] * np.sin(a)
+        x = x[:-n]
+    else:
+        if name == "step":
+            grass = field_take("grass", GRASS[i], .33)
+            boot = field_take("boot", BOOT[i % len(BOOT)], .30)
+            x = mix((1, 0, grass), (r.uniform(.49, .70), r.uniform(.022, .05), boot))
+            attack, tail = r.uniform(.017, .034), r.uniform(.115, .165)
+        elif name == "step_water":
+            x = field_take("wade", WADE[i], .49)
+            attack, tail = r.uniform(.018, .032), .14
+        elif name == "stroke":
+            x = field_take(PADDLES[i], .095 if i == 3 else 0, .72)
+            attack, tail = r.uniform(.085, .11), r.uniform(.29, .36)
+        else:
+            x = field_take(SPLASHES[i], .18 if i == 0 else 0, 1.42)
+            attack, tail = .022, .38
+        for view, fade in ((x, attack), (x[::-1], tail)):
+            n = round(fade * RATE)
+            view[:n] *= np.sin(np.linspace(0, np.pi / 2, n)) ** 2
+    # Trim the louder takes rather than compressing transients. dB offsets
+    # measured against other performances of the same action.
+    trims = {
+        "step": (-2.5, -5, -3, -5.5, -1, 0, -5, -3, -3.5, -5.5, 0, -3.5),
+        "step_water": (0, 0, 0, -3),
+        "stroke": (-1, 0, -2, 0, -1, -2),
+        "splash": (0, -3, -5),
+        "water": (0,),
+    }
+    return x * 10 ** (trims[name][i] / 20) * min(PEAK / max(abs(x)), 10 ** (LOUDNESS_DB / 20) / loud(x))
+
+
 # --- files -------------------------------------------------------------------
 
-def finish(x, seconds, loop):
-    x = band(x, 32, 14000)
-    if loop:
-        blend = int(LOOP_BLEND * RATE)
-        n = int(seconds * RATE)
-        part = np.linspace(0, np.pi / 2, blend)
-        x[:blend] = x[:blend] * np.sin(part) + x[n : n + blend] * np.cos(part)
-        x = x[:n]
-    else:
-        x = faded(x[: int(seconds * RATE)], seconds)
+def finish(x, seconds):
+    x = faded(band(x, 32, 14000)[: int(seconds * RATE)], seconds)
     # Soft peaks first, or a sharp attack would keep the rest quiet.
     level = 10 ** (LOUDNESS_DB / 20)
     for _ in range(4):
@@ -1240,19 +1177,24 @@ def main():
     target = Path(sys.argv[1]) if len(sys.argv) > 1 else TARGET
     target.mkdir(parents=True, exist_ok=True)
     built = 0
-    for name, (variants, seconds, recipe, tone, loop) in SOUNDS.items():
+    counts = {name: spec[0] for name, spec in SOUNDS.items()}
+    for name, variants in (counts | FIELD).items():
         for index in range(1, variants + 1):
             path = target / f"{name}_{index}.wav"
             r = np.random.default_rng(zlib.crc32(path.stem.encode()))
-            x = deepen(r, recipe(r), seconds, *tone)
-            x = finish(design(r, name, x, seconds), seconds, loop)
+            if name in FIELD:
+                x = field_clip(r, name, index - 1)
+            else:
+                _, seconds, recipe, tone = SOUNDS[name]
+                x = deepen(r, recipe(r), seconds, *tone)
+                x = finish(design(r, name, x, seconds), seconds)
             with wave.open(str(path), "wb") as file:
                 file.setnchannels(1)
                 file.setsampwidth(2)
                 file.setframerate(RATE)
                 file.writeframes((x * 32767).astype("<i2").tobytes())
             built += 1
-    print(f"{built} files, {len(SOUNDS)} sounds -> {target}")
+    print(f"{built} files, {len(SOUNDS) + len(FIELD)} sounds -> {target}")
 
 
 if __name__ == "__main__":
