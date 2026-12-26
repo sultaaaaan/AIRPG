@@ -8,7 +8,6 @@ script = ExtResource("1_light")
 energy = 5.5
 flicker = 0.18
 flame_sway = 0.14
-sound = "campfire"
 
 [node name="Model" type="Node3D" parent="."]
 script = ExtResource("2_prop")

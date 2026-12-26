@@ -21,9 +21,6 @@ const FLAME_SHADER := preload("res://assets/materials/flame.gdshader")
 ## How much the flame bends; 0 for the glass of a lantern.
 @export_range(0.0, 0.5, 0.01) var flame_sway: float = 0.12
 
-## Sound of the flame while it burns, see FxSound. Empty for a lantern.
-@export var sound: String = ""
-
 @onready var _light: OmniLight3D = $Light
 
 var _flame: MeshInstance3D
@@ -33,8 +30,6 @@ var _posts: Array[MeshInstance3D] = []
 var _flame_material: ShaderMaterial
 var _cycle: DayNightCycle
 var _time: float = 0.0
-var _voice: AudioStreamPlayer3D
-var _voice_db: float = 0.0
 
 
 func _ready() -> void:
@@ -52,10 +47,6 @@ func _ready() -> void:
 		_flame_material.set_shader_parameter(&"phase", _time)
 		_flame.material_override = _flame_material
 		_flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_voice = FxSound.place(self, sound)
-	if _voice != null:
-		_voice.position = _light.position
-		_voice_db = _voice.volume_db
 	for node in find_children("*", "MeshInstance3D", true, false):
 		if node != _flame:
 			_posts.append(node as MeshInstance3D)
@@ -89,22 +80,9 @@ func _update() -> void:
 		else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	for post in _posts:
 		post.cast_shadow = post_shadow
-	_update_voice(amount if lit else 0.0)
 	if not lit:
 		return
 	var tremble := sin(_time * 9.0) * 0.5 + sin(_time * 14.3 + 1.7) * 0.3 + sin(_time * 23.1) * 0.2
 	_light.light_energy = energy * amount * (1.0 + tremble * flicker)
 	if _flame_material != null:
 		_flame_material.set_shader_parameter(&"strength", amount)
-
-
-func _update_voice(amount: float) -> void:
-	if _voice == null:
-		return
-	if amount <= 0.0:
-		_voice.stop()
-		return
-	_voice.volume_db = _voice_db + linear_to_db(amount)
-	if not _voice.playing:
-		# Neighbours start at different places, or they would crackle together.
-		_voice.play(fposmod(_time, _voice.stream.get_length()))

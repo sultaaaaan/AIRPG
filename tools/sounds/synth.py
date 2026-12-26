@@ -997,29 +997,6 @@ def air(r):
 
 # --- places ------------------------------------------------------------------
 
-def burning(r, seconds, low, high, crackles, pops):
-    """Steady fire: a breathing roar, crackle that comes in clusters, pops."""
-    n = int(seconds * RATE)
-    slow = np.clip(1 + 60 * band(r.standard_normal(n), 0.5, 3), 0.35, 1.8)
-    quick = np.clip(1 + 25 * band(r.standard_normal(n), 5, 16), 0.4, 1.7)
-    clusters = np.clip(1 + 70 * band(r.standard_normal(n), 0.4, 2), 0.1, 2.5)
-    return mix(
-        (0.75, 0, noise(r, seconds, low, high, 1) * slow * quick),
-        (0.55, 0, grains(r, seconds, int(crackles * seconds), 900, 4500, 0.0015) * clusters),
-        (0.6, 0, spatter(r, seconds, int(pops * seconds), 350, 2400) if pops else np.zeros(n)),
-    )
-
-
-@sound(1, 8.0, 1.0, 1500, 0.0, True)
-def campfire(r):
-    return burning(r, 9.0, 70, 480, 22, 1.6)
-
-
-@sound(1, 6.0, 1.0, 1300, 0.0, True)
-def torch(r):
-    return burning(r, 7.0, 110, 620, 8, 0.0)
-
-
 @sound(1, 10.0, 1.0, 1300, 0.0, True)
 def water(r):
     # Small waves lap at the shore.

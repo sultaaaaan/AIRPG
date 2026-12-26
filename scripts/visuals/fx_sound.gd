@@ -24,7 +24,7 @@ const QUIET := [
 	"step", "step_water", "stroke", "wing", "air", "moan", "growl", "rattle", "wail",
 ]
 const MAX_QUIET_VOICES: int = 10
-## Fires and water fade sooner than blows, or all of them would be heard at once.
+## Water fades sooner than blows, or it would be heard all over the map.
 const PLACE_UNIT_SIZE: float = 10.0
 const PLACE_DISTANCE: float = 34.0
 
@@ -37,7 +37,7 @@ const VOLUME := {
 	"step": -27.0, "step_water": -24.0, "stroke": -12.0, "splash": -6.0,
 	"wing": -7.0, "air": -10.0,
 	"moan": -7.0, "growl": -5.0, "rattle": -8.0, "wail": -8.0,
-	"campfire": -9.0, "torch": -14.0, "water": -25.0,
+	"water": -25.0,
 	"missile": -5.0, "missile_hit": -4.0, "explosion": 4.0, "lightning_bolt": 1.0,
 	"hit_thunder": 1.0, "shatter": 1.0, "smite": 1.0, "dash": -5.0,
 	"cast_fire": -4.0, "cast_cold": -4.0, "cast_lightning": -4.0, "cast_liquid": -4.0,

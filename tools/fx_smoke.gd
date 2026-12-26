@@ -118,12 +118,6 @@ func _check_moves(hero: PlayerCharacter) -> void:
 	(zombie.get_node("Visual") as CreatureVisual)._moves._next_voice = 0.0
 	_expect(await _hears(zombie, "moan", 0.0), true, "a zombie moans")
 	zombie.free()
-	for path: String in ["res://scenes/Campfire.tscn", "res://scenes/Torch.tscn"]:
-		var light: NightLight = (load(path) as PackedScene).instantiate()
-		light.position = Vector3(200, 0, 200)
-		add_child(light)
-		_expect(light._voice != null and light._voice.playing == light.is_lit(), true, "%s sounds while lit" % path)
-		light.free()
 	for water: WaterVolume in get_tree().get_nodes_in_group(&"water"):
 		_expect(water._voice != null and water._voice.playing, true, "water sounds")
 
