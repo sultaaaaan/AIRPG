@@ -40,7 +40,7 @@
 | `scripts/session/` | `session_save_service.gd` сохраняет и восстанавливает игровую сессию. |
 | `scripts/summons/` | Профили, служба призыва и поведение призванных существ. |
 | `scripts/transformations/` | Профили и каталоги зверей и превращений, применение и завершение эффектов. |
-| `scripts/visuals/` | `visual_catalog.gd` сопоставляет модели, оружие и цвета. `creature_visual.gd` и `prop_visual.gd` отвечают за отображение. `fx_catalog.gd` подбирает эффект и цвета заклинанию, способности и предмету, `fx_effect.gd` проигрывает его, `fx_shot.gd` ведёт снаряд. `fx_sound.gd` подбирает им звук, держит громкость групп и не даёт копиям звука накладываться. `move_sound.gd` озвучивает шаги, плавание, полёт, карабканье и голоса нежити. Огонь звучит из `scripts/world/night_light.gd`, вода — из `scripts/world/water_volume.gd`. Запуск для всех игроков — `launch_spell_fx()` и `show_fx()` в `scripts/creatures/creature.gd`. |
+| `scripts/visuals/` | `visual_catalog.gd` сопоставляет модели, оружие и цвета. `creature_visual.gd` и `prop_visual.gd` отвечают за отображение. `fx_catalog.gd` подбирает эффект и цвета заклинанию, способности и предмету, `fx_effect.gd` проигрывает его, `fx_shot.gd` ведёт снаряд. `fx_sound.gd` подбирает им звук, держит громкость групп и не даёт копиям звука накладываться. `move_sound.gd` озвучивает шаги, плавание, полёт и голоса нежити. Огонь звучит из `scripts/world/night_light.gd`, вода — из `scripts/world/water_volume.gd`. Запуск для всех игроков — `launch_spell_fx()` и `show_fx()` в `scripts/creatures/creature.gd`. |
 | `scripts/ui/` | Игровые панели и экраны. Часть узлов создаётся кодом при запуске. Подробности ниже. |
 
 ## Где менять интерфейс

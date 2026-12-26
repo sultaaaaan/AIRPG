@@ -2,13 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
-uid="uid://b58vo1g8lnnn4"
-path="res://.godot/imported/climb_4.wav-b2e57ee1b3fbb953b93a4e0736dff123.sample"
+uid="uid://dd816j5341g7g"
+path="res://.godot/imported/stroke_5.wav-bc7ac83bf6759d6104e12a41395032d0.sample"
 
 [deps]
 
-source_file="res://assets/sfx/magic/climb_4.wav"
-dest_files=["res://.godot/imported/climb_4.wav-b2e57ee1b3fbb953b93a4e0736dff123.sample"]
+source_file="res://assets/sfx/magic/stroke_5.wav"
+dest_files=["res://.godot/imported/stroke_5.wav-bc7ac83bf6759d6104e12a41395032d0.sample"]
 
 [params]
 

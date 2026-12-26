@@ -21,7 +21,7 @@ const IMPACT_COVER_RADIUS: float = 3.0
 
 ## Everyday sounds leave the last voices to the fight.
 const QUIET := [
-	"step", "step_water", "stroke", "climb", "wing", "air", "moan", "growl", "rattle", "wail",
+	"step", "step_water", "stroke", "wing", "air", "moan", "growl", "rattle", "wail",
 ]
 const MAX_QUIET_VOICES: int = 10
 ## Fires and water fade sooner than blows, or all of them would be heard at once.
@@ -34,7 +34,7 @@ const VOLUME := {
 	"swing": -9.0, "swing_heavy": -7.0, "swing_quick": -10.0, "shoot": -7.0,
 	"stick": -7.0, "fizzle": -10.0, "hurt": 5.0, "critical": 8.0, "flurry": 5.0, "fall": -2.0,
 	"blood": 1.0, "bones": -2.0,
-	"step": -4.0, "step_water": -4.0, "stroke": -5.0, "splash": -1.0, "climb": -5.0,
+	"step": -11.0, "step_water": -11.0, "stroke": -12.0, "splash": -6.0,
 	"wing": -7.0, "air": -10.0,
 	"moan": -7.0, "growl": -5.0, "rattle": -8.0, "wail": -8.0,
 	"campfire": -9.0, "torch": -14.0, "water": -15.0,

@@ -911,17 +911,39 @@ def step_water(r):
     )
 
 
-@sound(4, 0.95, 1.0, 1400)
+def gurgle(r, seconds, groups, low, high):
+    """Air escapes under water: bubbles in short runs, each run climbing."""
+    out = np.zeros(int(seconds * RATE))
+    for at in np.sort(r.random(groups)) * (seconds - 0.3):
+        pitch = np.exp(r.uniform(np.log(low), np.log(high)))
+        for _ in range(r.integers(3, 7)):
+            fade = r.uniform(0.018, 0.04) * (low / pitch) ** 0.3
+            t = clock(min(fade * 5, 0.2))
+            wobble = 2 * np.pi * pitch * (t + r.uniform(2, 5) * t**2)
+            blip = np.sin(wobble) * np.minimum(t / 0.005, 1) * np.exp(-t / fade) * r.uniform(0.4, 1)
+            first = int(at * RATE)
+            n = min(len(blip), len(out) - first)
+            if n <= 0:
+                break
+            out[first : first + n] += blip[:n]
+            at += r.uniform(0.025, 0.07)
+            pitch *= r.uniform(0.95, 1.22)
+    return out
+
+
+@sound(6, 1.2, 1.0, 1900)
 def stroke(r):
-    # An arm pulls through water.
-    seconds = 0.95
-    pull = whoosh(r, seconds, 0.3, 260, about(r, 850, 0.15), 320, 0.9, 0.2)
-    lumps = np.clip(1 + 40 * band(r.standard_normal(len(pull)), 8, 30), 0.2, 2.2)
+    # A hand slaps in, water folds over it, bubbles rise, drops fall back.
+    seconds = 1.2
+    n = int(seconds * RATE)
+    fold = whoosh(r, seconds, about(r, 0.2, 0.2), 350, about(r, 950, 0.2), 380, 1.0, 0.13)
+    lumps = np.clip(1 + 60 * band(r.standard_normal(n), 9, 28), 0.05, 2.6)
     return mix(
-        (0.9, 0, pull * lumps),
-        (0.4, 0.05, noise(r, 0.8, 90, 350, 1) * env(0.8, 0.2, 0.15)),
-        (0.3, 0.3, spatter(r, 0.6, 20, 500, 2600)),
-        (0.18, 0.2, drops(r, 0.6, 8, 250, 700)),
+        (0.45, 0, noise(r, 0.4, 250, 1500, 1) * env(0.4, 0.012, 0.045)),
+        (0.7, 0.03, fold * lumps),
+        (0.75, 0.12, gurgle(r, 1.0, 4, 230, 620)),
+        (0.4, 0.15, drops(r, 0.95, 12, 500, 1300, 1.3)),
+        (0.35, 0.2, spatter(r, 0.95, 26, 500, 2800)),
     )
 
 
@@ -934,18 +956,7 @@ def splash(r):
         (1.0, 0, burst * env(seconds, 0.01, 0.14)),
         (0.7, 0.02, noise(r, 1.0, 70, 320, 1) * env(1.0, 0.02, 0.13)),
         (0.45, 0.12, spatter(r, 0.95, 60, 500, 3000)),
-        (0.2, 0.15, drops(r, 0.8, 14, 200, 800)),
-    )
-
-
-@sound(4, 0.45, 1.0, 1700)
-def climb(r):
-    # A hand grips the rock, a boot scrapes, grit falls.
-    scrape = noise(r, 0.35, 500, 2200, 1) * np.clip(1 + 45 * band(r.standard_normal(int(0.35 * RATE)), 20, 70), 0, 2.5)
-    return mix(
-        (0.6, 0, noise(r, 0.2, 110, 480, 1) * env(0.2, 0.006, 0.025)),
-        (0.7, 0.05, scrape * env(0.35, 0.05, 0.07)),
-        (0.35, 0.12, grains(r, 0.3, 26, 700, 3200, 0.004, 1.3)),
+        (0.55, 0.2, gurgle(r, 0.9, 5, 180, 560)),
     )
 
 

@@ -7,7 +7,7 @@ extends RefCounted
 
 ## Clip -> how many times it sounds in one cycle.
 const BEATS := {
-	&"walk": 2, &"run": 2, &"climb": 2, &"swim": 2, &"swim_idle": 1, &"fly": 1, &"fly_idle": 1,
+	&"walk": 2, &"run": 2, &"swim": 2, &"swim_idle": 1, &"fly": 1, &"fly_idle": 1,
 }
 ## Models that never touch the ground.
 const FLOATING := ["ghost", "specter", "wraith", "djinni", "weapon:sword"]
@@ -32,7 +32,8 @@ const VOICE_EVERY := Vector2(9.0, 22.0)
 const VOICE_REST: float = 3.0
 const MIN_GAP: float = 0.16
 const WING_GAP: float = 0.4
-const CLIMB_GAP: float = 0.32
+## One stroke has its bubbles heard out before the next.
+const SWIM_GAP: float = 0.75
 const AIR_EVERY: float = 1.5
 const MOVING: float = 0.25
 const SPLASH_REST: float = 1.0
@@ -71,6 +72,9 @@ func update(delta: float, speed: float, rise: float) -> void:
 		if speed > MOVING and _since >= AIR_EVERY:
 			_play("air")
 		return
+	# Climbing is silent, also for a model that shows it with its walk.
+	if _host.has_method(&"is_climbing") and bool(_host.call(&"is_climbing")):
+		return
 	_update_beat(speed)
 
 
@@ -93,13 +97,11 @@ func _update_beat(speed: float) -> void:
 	_clip = clip
 	_phase = phase
 	var flies := winged or clip in [&"fly", &"fly_idle"]
-	var gap := WING_GAP if flies else (CLIMB_GAP if clip == &"climb" else MIN_GAP)
+	var gap := WING_GAP if flies else (SWIM_GAP if clip in [&"swim", &"swim_idle"] else MIN_GAP)
 	if not beat or _since < gap:
 		return
 	if flies:
 		_play("wing", 0.0 if speed > MOVING else -6.0)
-	elif clip == &"climb":
-		_play("climb")
 	elif clip in [&"swim", &"swim_idle"]:
 		_play("stroke", 0.0 if clip == &"swim" else -6.0)
 	elif speed > MOVING and not FLOATING.has(_model()):
