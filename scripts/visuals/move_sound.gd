@@ -105,7 +105,7 @@ func _update_beat(speed: float) -> void:
 	elif clip in [&"swim", &"swim_idle"]:
 		_play("stroke", 0.0 if clip == &"swim" else -6.0)
 	elif speed > MOVING and not FLOATING.has(_model()):
-		_play("step_water" if _wades() else "step", 2.5 if clip == &"run" else 0.0)
+		_play("step_water" if _wades() else "step", (1.5 if clip == &"run" else 0.0) - randf() * 3.0)
 
 
 func _update_splash(rise: float) -> void:
@@ -126,7 +126,7 @@ func _play(sound: String, gain: float = 0.0) -> void:
 	_since = 0.0
 	var pitch := 1.0
 	if HEAVY.has(_model()):
-		pitch = 0.78
+		pitch = 0.86
 		gain += 3.0
 	elif LIGHT.has(_model()):
 		pitch = 1.2

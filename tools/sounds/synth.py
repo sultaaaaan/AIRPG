@@ -892,13 +892,33 @@ def fall(r):
 
 # --- moving about -------------------------------------------------------------
 
-@sound(8, 0.2, 1.0, 1100)
+def rustle(r, seconds, count, low, high, shape):
+    """Blades of grass brush past: hundreds of soft, overlapping breaths of
+    noise. Each one swells and fades, so none is heard as a click."""
+    n = int(seconds * RATE)
+    out = np.zeros(n)
+    chance = np.maximum(shape, 0) / np.sum(np.maximum(shape, 0))
+    for middle in r.choice(n, count, p=chance):
+        size = int(r.uniform(0.006, 0.022) * RATE)
+        centre = np.exp(r.uniform(np.log(low), np.log(high)))
+        blade = band(r.standard_normal(size + 256), centre * 0.6, centre * 1.6, 2)[:size]
+        blade *= np.hanning(size) * r.uniform(0.2, 1.0) / loud(blade)
+        first = max(0, middle - size // 2)
+        part = blade[: n - first]
+        out[first : first + len(part)] += part
+    return out
+
+
+@sound(12, 0.24, 1.0, 1700)
 def step(r):
-    # Earth under a boot: a soft press and some grit. No tone, no click.
+    # A foot sinks into grass: the heel presses, the sole rolls over it.
+    seconds = 0.24
+    t = clock(seconds)
+    roll = about(r, 0.085, 0.2)
+    shape = np.exp(-(((t - 0.04) / 0.02) ** 2)) + r.uniform(0.45, 0.8) * np.exp(-(((t - roll) / 0.032) ** 2))
     return mix(
-        (0.9, 0, noise(r, 0.2, 80, about(r, 330, 0.2), 1) * env(0.2, 0.01, 0.025)),
-        (0.35, 0.005, noise(r, 0.19, 500, 1800, 1) * env(0.19, 0.012, 0.03)),
-        (0.35, 0.01, grains(r, 0.13, 22, 700, 3000, 0.0025, 1.3)),
+        (1.0, 0, rustle(r, seconds, 260, 450, 1700, shape)),
+        (0.35, 0, noise(r, seconds, 350, 1500, 1) * shape),
     )
 
 
