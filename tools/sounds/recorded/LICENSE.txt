@@ -5,3 +5,7 @@ https://creativecommons.org/publicdomain/zero/1.0/
 
 punch.wav is the same recording, mono and without the silence around it.
 synth.py makes the hit, the critical hit and the flurry of blows from it.
+
+Other WAV files in this folder are original sound effects generated with
+OpenAI Sound for AIRPG, edited and converted to 32 kHz mono. The CC0
+notice above applies to the punch recording only.

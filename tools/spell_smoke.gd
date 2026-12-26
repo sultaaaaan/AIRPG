@@ -243,4 +243,5 @@ func _fail(message: String) -> void:
 func _finish() -> void:
 	if _failures == 0:
 		print("Spell smoke OK")
+	await preload("res://tools/sounds/mixer.gd").drain(get_tree())
 	get_tree().quit(0 if _failures == 0 else 1)

@@ -42,16 +42,14 @@ func _ready() -> void:
 		await _check_landing(game.combat_manager, hero, dummy)
 	if _failures == 0:
 		print("Fx smoke OK")
+	await preload("res://tools/sounds/mixer.gd").drain(get_tree())
 	get_tree().quit(0 if _failures == 0 else 1)
 
 
-## Sound files are optional, but every file that is there must be in use.
+## Check both directions: game events have sounds and all variants load.
 func _check_sounds() -> void:
 	FxSound.play(self, "no_such_sound", Vector3.ZERO)
 	_expect(get_tree().get_node_count_in_group(FxSound.GROUP), 0, "a missing sound is silent")
-	if not FxSound.has("hurt"):
-		print("Fx smoke: no sound files, skipping the sound check")
-		return
 	var names := ["fizzle", "hurt", "shoot", "stick", "blood"]
 	names.append_array(CreatureVisual.DEATH_SOUNDS.values())
 	names.append_array(CreatureVisual.SWING_SOUNDS.values())
@@ -62,10 +60,18 @@ func _check_sounds() -> void:
 	for pairs: Dictionary in [FxSound.BY_ID, FxSound.BY_TYPE]:
 		for pair: Array in pairs.values():
 			names.append_array(pair)
+	for name in names:
+		if not name.is_empty():
+			_expect(FxSound.has(name), true, "missing sound %s" % name)
 	for sound: String in FxSound._variants:
+		for path: String in FxSound._variants[sound]:
+			var clip := load(path) as AudioStreamWAV
+			_expect(clip != null and clip.get_length() > 0 and not clip.stereo, true, path)
 		_expect(names.has(sound), true, "sound %s is in use" % sound)
 	for type: StringName in FxCatalog.PALETTES:
 		_expect(FxSound.BY_TYPE.has(type), true, "%s effects have a sound" % type)
+	if not FxSound.has("hurt"):
+		return
 	# Reading the file first keeps a slow disk from stretching the volley.
 	var warm := FxSound._pick("hurt")
 	_expect(warm != null, true, "the hurt sound loads")

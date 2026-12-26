@@ -517,6 +517,7 @@ func _ready() -> void:
 		cleric.abilities.granted()[0].display_name,
 		cleric.abilities.granted()[1].display_name,
 	])
+	await preload("res://tools/sounds/mixer.gd").drain(get_tree())
 	get_tree().quit(0 if _failures == 0 else 1)
 
 

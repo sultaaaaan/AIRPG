@@ -2,8 +2,7 @@
 
     python tools/sounds/synth.py [target folder]
 
-Each sound is a mix of layers made from sine waves and random noise. Only the
-hits use a recording, recorded/punch.wav. The seed comes from the file name, so
+Layers combine procedural sound and foley from recorded/ (see LICENSE.txt). The seed comes from the file name, so
 the same code always gives the same files. Balance is in FxSound.VOLUME.
 
 The fireball blast, explosion(), sets the tone of the game: dark and low, with
@@ -243,7 +242,7 @@ def hit_fire(r):
     ), 1.2), 0.5, 0.2, 2500)
 
 
-@sound(3, 1.4)
+@sound(3, 2.95)
 def explosion(r):
     return hall(r, warm(mix(
         (1.1, 0, thud(r, 1.3, 44, 0.3)),
@@ -338,7 +337,7 @@ def hit_lightning(r):
     )
 
 
-@sound(2, 1.8, 0.74, 2600, 0.75)
+@sound(2, 2.75, 0.74, 2600, 0.75)
 def lightning_bolt(r):
     zap = arc(r, 1.5, 60, 1500, 0.004) * env(1.5, 0.004, 0.35, 0.65)
     return hall(r, warm(mix(
@@ -350,7 +349,7 @@ def lightning_bolt(r):
     ), 1.2), 1.0, 0.25, 5000)
 
 
-@sound(3, 1.6, 0.84, 1000, 0.85)
+@sound(3, 2.65, 0.84, 1000, 0.85)
 def hit_thunder(r):
     roll = noise(r, 1.3, 45, 260, 1) * np.clip(1 + 30 * band(r.standard_normal(int(1.3 * RATE)), 3, 11), 0.2, 2)
     return hall(r, warm(mix(
@@ -360,7 +359,7 @@ def hit_thunder(r):
     ), 1.5), 1.0, 0.2, 3000, 60)
 
 
-@sound(2, 1.4, 0.8, 1400, 0.7)
+@sound(2, 2.05, 0.8, 1400, 0.7)
 def shatter(r):
     return hall(r, warm(mix(
         (1.2, 0, thud(r, 0.7, 62, 0.075)),
@@ -680,9 +679,8 @@ def surge(r):
     )
 
 
-def punch(pitch=1.0):
-    """The one recording in the game: a real punch, see recorded/LICENSE.txt."""
-    with wave.open(str(RECORDED / "punch.wav"), "rb") as file:
+def sample(name, pitch=1.0):
+    with wave.open(str(RECORDED / (name + ".wav")), "rb") as file:
         step = file.getframerate() / RATE * pitch
         x = np.frombuffer(file.readframes(file.getnframes()), "<i2") / 32768.0
     x = band(x, 5, 14000 / max(step, 1.0))
@@ -691,7 +689,7 @@ def punch(pitch=1.0):
 
 @sound(1, 0.65)
 def flurry(r):
-    return mix((0.75, 0, punch(1.08)), (0.8, 0.14, punch(1.0)), (1.0, 0.31, punch(0.88)))
+    return mix((0.75, 0, sample("punch", 1.08)), (0.8, 0.14, sample("punch", 1.0)), (1.0, 0.31, sample("punch", 0.88)))
 
 
 @sound(2, 1.2, 0.68, 1700, 0.35)
@@ -715,7 +713,7 @@ def mark(r):
     ), 0.6, 0.15, 5000)
 
 
-@sound(2, 1.8, 0.88, 700, 0.7)
+@sound(2, 2.35, 0.88, 700, 0.7)
 def rage(r):
     seconds = 1.6
     growl = pad(r, seconds, [46, 69], 12, 0.9, 0.02) * (1 + 0.6 * sine(np.full(int(seconds * RATE), 27.0)))
@@ -736,7 +734,7 @@ def oath(r):
     ), 0.7, 0.2, 9000)
 
 
-@sound(2, 1.3, 0.8, 1600, 0.8)
+@sound(2, 1.95, 0.8, 1600, 0.8)
 def smite(r):
     return hall(r, warm(mix(
         (1.05, 0, thud(r, 1.0, 54, 0.2)),
@@ -809,10 +807,10 @@ def swing_quick(r):
 
 @sound(3, 0.42, 0.74, 1400, 0.0)
 def shoot(r):
-    note = about(r, 165)
-    string = ring(r, 0.35, note * np.array([1, 2.01, 3.03, 4.08, 5.1, 6.2]), 0.07, 0.001, 0.85)
+    note = about(r, 205)
+    string = ring(r, 0.35, note * np.array([1, 2.01, 3.03, 4.08, 5.1, 6.2]), 0.095, 0.001, 0.85)
     return mix(
-        (0.6, 0, string),
+        (1.05, 0, string),
         (0.5, 0, smack(r, 0.1, 900, 4500, 0.012)),
         (0.7, 0.01, whoosh(r, 0.36, 0.04, 700, 1500, 600, 0.7, 0.07)),
     )
@@ -831,13 +829,13 @@ def stick(r):
 @sound(1, 0.29)
 def hurt(r):
     # FxSound changes the pitch a little on every hit.
-    return punch()
+    return sample("punch")
 
 
-@sound(1, 0.45)
+@sound(1, 0.56)
 def critical(r):
     # The same punch, heavier, with a second push into the body.
-    return mix((1.0, 0, punch(0.88)), (0.5, 0.06, punch(0.8)))
+    return mix((1.0, 0, sample("punch", 0.88)), (0.5, 0.06, sample("punch", 0.8)))
 
 
 def spatter(r, seconds, count, low, high, first=0.0):
@@ -868,7 +866,7 @@ def blood(r):
     )
 
 
-@sound(3, 0.75, 1.0, 2400)
+@sound(3, 1.13, 1.0, 2400)
 def bones(r):
     # A skeleton comes apart: dry pieces knock together and roll away.
     out = [(0.5, 0, noise(r, 0.3, 400, 3500, 1) * env(0.3, 0.001, 0.015))]
@@ -880,7 +878,7 @@ def bones(r):
     return mix(*out)
 
 
-@sound(3, 0.5, 1.0, 900)
+@sound(3, 0.91, 1.0, 900)
 def fall(r):
     # Straw, leaves or stone settle; no knock, it would sound like a drum.
     return mix(
@@ -967,7 +965,7 @@ def stroke(r):
     )
 
 
-@sound(3, 1.1, 1.0, 1700)
+@sound(3, 1.45, 1.0, 1700)
 def splash(r):
     # A body falls into water.
     seconds = 1.1
@@ -1094,6 +1092,123 @@ def deepen(r, x, seconds, lower, dark, rumble):
     return x
 
 
+# --- close detail and outdoor reflections -------------------------------------
+
+# Layers are (source, gain relative to the recipe, time in seconds, playback rate).
+# Keep the transient of a projectile separate from the heavier impact.
+FOLEY = {
+    "swing": [("brush", .28, .035, 1.65), ("steel", .12, .09, 1.3)],
+    "swing_heavy": [("axe", .95, 0, 1.3), ("cloth", .23, .03, 1.6)],
+    "swing_quick": [("cloth", .35, 0, 2.4)],
+    "shoot": [("snap", .2, 0, 1.22), ("brush", .21, .015, 1.9)],
+    "stick": [("wood", .96, 0, 1.13)],
+    "critical": [("rock", .38, .015, 1.7), ("snap", .3, 0, .8)],
+    "flurry": [("cloth", .27, .03, 1.7), ("snap", .24, .31, 1.15)],
+    "step": [("boot", .45, .012, 1.3), ("brush", .25, .022, 2.2)],
+    "step_water": [("slop", 1.45, 0, 1.3)],
+    "stroke": [("swish", 1.1, 0, 1), ("paddle", .48, .12, 1.4)],
+    "splash": [("plunge", 1.5, 0, 1), ("lap", .5, .08, 1.65)],
+    "wing": [("cloth", 1, 0, 1.3)],
+    "air": [("brush", .12, .75, .56)],
+    "blood": [("squelch", 1.35, 0, .87)],
+    "bones": [("clatter", 1.4, 0, 1.45)],
+    "fall": [("rock", 1, 0, 1.54), ("wood", .42, .045, .8)],
+    "vanish": [("exhale", .41, .035, 1.2)],
+    "moan": [("groan", 1.7, 0, 1)],
+    "growl": [("snarl", 1.8, 0, 1.23)],
+    "rattle": [("teeth", 1.3, 0, 1.35)],
+    "wail": [("howl", 1.5, 0, 1.16)],
+    "cast_fire": [("axe", .48, .005, 1.23), ("sizzle", .15, .06, 1.6)],
+    "cast_cold": [("shards", .44, .06, 1.54)],
+    "cast_lightning": [("voltage", .65, 0, 1.88)],
+    "cast_liquid": [("bubbles", .59, .04, 1.8)],
+    "cast_dark": [("groan", .3, 0, .72)],
+    "cast_holy": [("steel", .18, .12, 1.36)],
+    "cast_force": [("axe", .44, 0, 1.42)],
+    "cast_arcane": [("exhale", .2, .05, 1.83)],
+    "missile": [("brush", .28, .02, 2.1)],
+    "missile_hit": [("snap", .37, 0, 1.7)],
+    "hit_fire": [("blast", .5, 0, 1.63), ("crackle", .24, .075, 1.22)],
+    "hit_cold": [("shards", 1.05, 0, 1.14)],
+    "hit_lightning": [("voltage", .95, 0, 1.57)],
+    "hit_liquid": [("squelch", .85, 0, 1.2), ("sizzle", .5, .03, 1.55)],
+    "hit_dark": [("snarl", .52, .03, .78)],
+    "hit_holy": [("steel", .36, .024, .88)],
+    "hit_force": [("rock", .48, 0, 1.8)],
+    "hit_arcane": [("shards", .42, .03, 1.43)],
+    "mind": [("howl", .32, 0, 1.9)],
+    "fizzle": [("sizzle", .32, .05, 1.84)],
+    "explosion": [("blast", 1.5, 0, 1), ("crackle", .3, .19, .93)],
+    "hit_thunder": [("thunder", 1.6, 0, 1.12)],
+    "lightning_bolt": [("voltage", 1, 0, 1.45), ("thunder", 1.32, .085, 1.08)],
+    "shatter": [("rock", .85, 0, 1.13), ("shards", 1.2, .024, .86)],
+    "flames": [("burst", .78, .012, .95), ("crackle", .45, .29, 1.23)],
+    "frost_wave": [("shards", .59, .03, .78), ("brush", .32, .14, .65)],
+    "spray": [("paddle", .5, 0, 1.61), ("sizzle", .65, .085, 1.4)],
+    "holy_fire": [("burst", .42, .01, 1.46)],
+    "toll": [("steel", .65, 0, .49)],
+    "bind": [("clatter", .45, .13, .92)],
+    "blessing": [("steel", .12, .24, 1.24)],
+    "wind": [("cloth", .32, .04, .75)],
+    "heal": [("bubbles", .18, .04, 1.8)],
+    "great_heal": [("exhale", .22, .06, .78)],
+    "drink": [("gulp", .78, .11, .84), ("bubbles", .41, 0, 1.64)],
+    "summon": [("rock", .68, .18, .84)],
+    "breath": [("exhale", 1.12, .145, .92)],
+    "surge": [("axe", .65, 0, 1.38)],
+    "inspire": [("steel", .12, .04, 1.62)],
+    "dash": [("cloth", .82, 0, 1.68)],
+    "ward": [("steel", .52, 0, 1.08)],
+    "mark": [("snap", .35, .056, 1.53)],
+    "rage": [("roar", 1.1, 0, .94)],
+    "oath": [("steel", .44, .08, .78)],
+    "smite": [("steel", .48, .01, .93), ("thunder", 1.08, .025, 1.5)],
+    "holy_wave": [("blast", .6, .095, 1.29)],
+    "transform": [("clatter", .42, .11, 1.15), ("snarl", .7, .25, .88)],
+}
+
+# Fundamental in Hz, pressure wave onset, strength. Leave healing and movement light.
+POWER = {
+    "explosion": (43, 0, 1.08), "hit_thunder": (48, 0, .95),
+    "lightning_bolt": (52, .065, .85), "shatter": (56, 0, .78),
+    "smite": (51, 0, .98), "holy_wave": (58, .14, .76),
+    "rage": (46, .1, .74), "summon": (43, .25, .75),
+    "transform": (54, .21, .66), "frost_wave": (61, .11, .56),
+    "flames": (58, .065, .58), "holy_fire": (59, .04, .63),
+}
+
+
+def pressure(r, seconds, fundamental):
+    # A short compression front followed by turbulent air and a detuned low
+    # resonance. Its upper harmonics keep the impact audible on small speakers.
+    t = clock(seconds)
+    f = about(r, fundamental, .06)
+    phase = 2 * np.pi * f * (t + .032 * (1 - np.exp(-t / .021)))
+    body = np.sin(phase) + .38 * np.sin(phase * 2.015) + .19 * np.sin(phase * 3.02)
+    body *= env(seconds, .008, .36)
+    roll = noise(r, seconds, 38, 136, 3) * env(seconds, .05, .61)
+    roll *= 1 + .32 * np.sin(t * about(r, 28, .3)) + .2 * np.sin(t * 17)
+    wavefront = smack(r, .18, 180, 4900, .017)
+    return mix((1, 0, body), (.72, .01, roll), (.46, 0, wavefront),
+               (.22, r.uniform(.072, .131), band(wavefront, 130, 900)))
+
+
+def design(r, name, x, seconds):
+    if name == "hurt":
+        return x
+    layers = [(1, 0, x)]
+    if name == "water":
+        # The final crossfade spans a second. Leave room for it on both sides.
+        for at in (1.1, 3.45, 5.9, 8.1):
+            layers.append((r.uniform(.36, .58), at, sample("lap", r.uniform(1.1, 1.45))))
+    for source, gain, start, pitch in FOLEY.get(name, ()):
+        layers.append((about(r, gain, .12), start, sample(source, about(r, pitch, .1))))
+    if name in POWER:
+        hz, start, weight = POWER[name]
+        layers.append((weight, start, pressure(r, seconds, hz)))
+    return mix(*layers)
+
+
 # --- files -------------------------------------------------------------------
 
 def finish(x, seconds, loop):
@@ -1129,7 +1244,8 @@ def main():
         for index in range(1, variants + 1):
             path = target / f"{name}_{index}.wav"
             r = np.random.default_rng(zlib.crc32(path.stem.encode()))
-            x = finish(deepen(r, recipe(r), seconds, *tone), seconds, loop)
+            x = deepen(r, recipe(r), seconds, *tone)
+            x = finish(design(r, name, x, seconds), seconds, loop)
             with wave.open(str(path), "wb") as file:
                 file.setnchannels(1)
                 file.setsampwidth(2)

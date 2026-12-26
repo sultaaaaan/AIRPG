@@ -84,10 +84,10 @@
 | `assets/models/` | 3D-модели GLB. В `assets/models/creatures/` — персонажи и существа, в `assets/models/weapons/` — оружие и снаряды, в `assets/models/world/` — окружение. |
 | `assets/models/custom/` | Приоритетные замены моделей по имени файла. [Требования к моделям и анимациям](assets/models/custom/README.md). |
 | `assets/vfx/` | Сцены и шейдеры боевых эффектов из наборов Binbun (CC0, см. `assets/vfx/LICENSE.txt`), взмах оружия `swing.tscn`. Цвета и размер задаёт `scripts/visuals/fx_catalog.gd`. |
-| `assets/sfx/magic/` | Звуки `<имя>_<номер>.wav`. Сейчас есть только `hurt_1.wav`, для остальных имён из `docs/sounds.md` игра молчит. `tools/sounds/synth.py` записывает сюда все свои звуки заново. Шина `SFX` с лимитером — `default_bus_layout.tres`. |
+| `assets/sfx/magic/` | 194 монофайла WAV для 70 видов звуков из `docs/sounds.md`. Варианты выбирает `scripts/visuals/fx_sound.gd`. Шина `SFX` с лимитером задана в `default_bus_layout.tres`. |
 | `assets/objects/` | Пустой каталог в локальном дереве. |
 | `tools/` | Генераторы `generate_*.gd`, проверки данных `validate_*.gd`, сценарии тестов `*_smoke.gd` и их сцены `*Smoke.tscn`. Тесты с автозагрузками запускай как сцены, например `godot --headless --path . res://tools/UiSmoke.tscn`. |
-| `tools/sounds/` | `synth.py` — синтез звуков игры, по рецепту на звук. Удары он делает из записи в `tools/sounds/recorded/` (CC0, см. `LICENSE.txt` там же). |
+| `tools/sounds/` | `synth.py` пересобирает звуки из процедурных слоёв и сэмплов в `tools/sounds/recorded/` (Sound и запись удара CC0, см. `LICENSE.txt` там же). `mixer.gd` завершает воспроизведение перед выходом из тестов. |
 | `tools/blender/` | Python-скрипты генерации моделей существ, оружия и мира в Blender. Точка входа — `build.py`. |
 | `docs/` | Проектная документация. `docs/art/` — заметки об иконках. `docs/decisions/` — принятые решения по системам. `docs/plans/` — планы и оставшиеся работы. `docs/sounds.md` — имена звуков, которые знает игра. Сверяй планы с текущим кодом. |
 | `.agents/skills/airpg-art-style/` | Навык и утверждённые референсы для портретов, иконок и интерфейса AIRPG. Точка входа — [SKILL.md](.agents/skills/airpg-art-style/SKILL.md), подключение — через `AGENTS.md`. |
