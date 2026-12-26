@@ -54,7 +54,14 @@ const SWING_SOUNDS := {
 	&"attack": "swing_quick", &"fly_attack": "swing_quick", &"throw": "swing_quick",
 	&"attack_slash": "swing", &"attack_slash2": "swing", &"attack_stab": "swing",
 }
-const FALL_SOUND_DELAY: float = 0.4
+## Model -> sound of its death. Everyone else bleeds.
+const DEATH_SOUNDS := {
+	"skeleton": "bones", "ghost": "vanish", "specter": "vanish", "wraith": "vanish",
+	"djinni": "vanish", "shambling_mound": "fall", "weapon:sword": "stick",
+	"res://assets/models/world/dummy.glb": "fall",
+}
+## The killing blow sounds first, the death right behind it.
+const DEATH_SOUND_DELAY: float = 0.05
 const BOW_DRAW_START: float = 0.10
 const BOW_DRAWN: float = 0.29
 const BOW_RELEASE: float = 0.35
@@ -377,9 +384,13 @@ func _update_life(delta: float) -> void:
 
 func _fall_down() -> void:
 	if _creature != null and is_visible_in_tree():
-		FxSound.play(get_tree().current_scene, "fall", _host.global_position, FALL_SOUND_DELAY)
+		FxSound.play(get_tree().current_scene, death_sound(), _host.global_position, DEATH_SOUND_DELAY)
 	if not _play(&"death", 0.12):
 		_tilt(-1.45, 0.45)
+
+
+func death_sound() -> String:
+	return DEATH_SOUNDS.get(str(look.get("model", "")), "blood")
 
 
 func _stand_up() -> void:
@@ -481,7 +492,8 @@ func _copy_proxy() -> void:
 			_fade_corpse()
 			return
 	else:
-		visible = _dead or _proxy == null or _proxy.visible
+		# The stand-in is hidden at once, but the killing blow is still on its way.
+		visible = _dead or _is_down() or _proxy == null or _proxy.visible
 	var material := _proxy.material_override as StandardMaterial3D if _proxy != null else null
 	var tint := Color(1, 1, 1, 0)
 	if material != null:

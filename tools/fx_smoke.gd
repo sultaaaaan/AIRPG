@@ -51,7 +51,8 @@ func _check_sounds() -> void:
 	if not FxSound.has("hurt"):
 		print("Fx smoke: no sound files, skipping the sound check")
 		return
-	var names := ["fizzle", "hurt", "shoot", "stick", "fall"]
+	var names := ["fizzle", "hurt", "shoot", "stick", "blood"]
+	names.append_array(CreatureVisual.DEATH_SOUNDS.values())
 	names.append_array(CreatureVisual.SWING_SOUNDS.values())
 	names.append_array(FxSound.VOLUME.keys())
 	for pairs: Dictionary in [FxSound.BY_ID, FxSound.BY_TYPE]:
@@ -83,6 +84,15 @@ func _check_blow(hero: PlayerCharacter, dummy: Creature) -> void:
 		for sound in get_tree().get_nodes_in_group(FxSound.GROUP):
 			heard = heard or sound.get_meta(&"sound") == "hurt"
 	_expect(heard, true, "the first blow on a creature is heard")
+	dummy.receive_damage(dummy.current_hp)
+	heard = false
+	until = Time.get_ticks_msec() + 1000
+	while not heard and Time.get_ticks_msec() < until:
+		await get_tree().process_frame
+		for sound in get_tree().get_nodes_in_group(FxSound.GROUP):
+			heard = heard or sound.get_meta(&"sound") == dummy.get_node("Visual").death_sound()
+	_expect(heard, true, "a death is heard")
+	dummy.revive_at(dummy.global_position, dummy.max_hp)
 
 
 ## Every spell and class ability shows something, and nothing stays behind.

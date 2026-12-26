@@ -838,12 +838,53 @@ def critical(r):
     return mix((1.0, 0, punch(0.88)), (0.5, 0.06, punch(0.8)))
 
 
-@sound(3, 0.42, 0.9, 700, 0.2)
-def fall(r):
+def spatter(r, seconds, count, low, high, first=0.0):
+    """Wet drops hitting the ground: tiny bursts of noise, never a tone."""
+    out = np.zeros(int(seconds * RATE))
+    for at in first + r.random(count) ** 1.7 * (seconds - first - 0.05):
+        size = r.uniform(0.003, 0.011)
+        n = int(size * 5 * RATE)
+        drop = band(r.standard_normal(n + 64), low, about(r, high, 0.4))[:n]
+        drop *= np.minimum(np.arange(n) / (0.001 * RATE), 1) * np.exp(-np.arange(n) / RATE / size)
+        start = int(at * RATE)
+        n = min(n, len(out) - start)
+        out[start : start + n] += drop[:n] * r.uniform(0.2, 1.0) ** 2
+    return out
+
+
+@sound(4, 0.5, 1.0, 1700)
+def blood(r):
+    # A quick wet burst, then drops rain down.
+    seconds = 0.5
+    jet = sweep(r, seconds, glide(seconds, (0, about(r, 2600, 0.15)), (0.1, 1300), (seconds, 700)), 0.9)
+    lumps = np.clip(1 + 35 * band(r.standard_normal(len(jet)), 25, 110), 0.05, 3)
     return mix(
-        (1.0, 0, thud(r, 0.3, about(r, 62), 0.035)),
-        (0.35, 0.07, thud(r, 0.25, 80, 0.03)),
-        (0.15, 0, noise(r, 0.3, 120, 700) * env(0.3, 0.004, 0.05)),
+        (0.8, 0, noise(r, seconds, 600, 5000, 1) * env(seconds, 0.001, 0.018)),
+        (0.9, 0.004, jet * lumps * env(seconds, 0.004, 0.055)),
+        (0.8, 0, noise(r, seconds, 130, 520, 1) * env(seconds, 0.003, 0.035)),
+        (0.5, 0, spatter(r, seconds, 34, 500, 3500, 0.05)),
+    )
+
+
+@sound(3, 0.75, 1.0, 2400)
+def bones(r):
+    # A skeleton comes apart: dry pieces knock together and roll away.
+    out = [(0.5, 0, noise(r, 0.3, 400, 3500, 1) * env(0.3, 0.001, 0.015))]
+    for at in np.sort(r.random(15) ** 1.6 * 0.6):
+        pitch = np.exp(r.uniform(np.log(750), np.log(2100)))
+        piece = ring(r, 0.09, pitch * np.array([1, 1.63, 2.71]), 0.009, 0.001, 0.7)
+        out.append((r.uniform(0.35, 0.8) * (1 - at), at, piece))
+    out.append((0.25, 0.02, grains(r, 0.6, 50, 1200, 5000, 0.002, 1.5)))
+    return mix(*out)
+
+
+@sound(3, 0.5, 1.0, 900)
+def fall(r):
+    # Straw, leaves or stone settle; no knock, it would sound like a drum.
+    return mix(
+        (0.8, 0, noise(r, 0.5, 90, 420, 1) * env(0.5, 0.015, 0.06)),
+        (0.5, 0.02, noise(r, 0.45, 600, 2600, 1) * env(0.45, 0.03, 0.09)),
+        (0.3, 0.03, grains(r, 0.4, 60, 700, 3000, 0.003, 1.4)),
     )
 
 
