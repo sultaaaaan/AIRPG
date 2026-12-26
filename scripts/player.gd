@@ -1163,6 +1163,8 @@ func _show_item_fx(definition: ItemDefinition, target: Creature) -> void:
 		show_fx_here(&"summon")
 		return
 	var fx := FxCatalog.for_item(definition.id, definition.use.effects)
+	if FxCatalog.is_drink(definition.id) and fx.get("id", &"") != &"potion":
+		show_fx_here(&"sip")
 	if fx.is_empty():
 		return
 	if target == null or target == self:

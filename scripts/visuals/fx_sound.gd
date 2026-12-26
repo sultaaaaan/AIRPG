@@ -32,20 +32,20 @@ const BASE_DB: float = 0.0
 ## Gain after matching the takes within each family. Leave room for overlapping
 ## attacks: damage, death and the next swing can all sound on the same frame.
 const VOLUME := {
-	"swing": -9.0, "swing_heavy": -7.0, "swing_quick": -10.0, "shoot": -7.0,
-	"stick": -7.0, "fizzle": -10.0, "hurt": 0.0, "critical": 3.0, "flurry": 0.0,
-	"fall": -4.0, "blood": -3.0, "bones": -4.0,
+	"swing": -7.0, "swing_heavy": -7.0, "swing_quick": -9.0, "shoot": -4.0,
+	"stick": -5.0, "fizzle": -10.0, "hurt": 1.0, "critical": 3.0, "flurry": 1.0,
+	"fall": -4.0, "blood": -8.0, "bones": -4.0,
 	"step": -31.0, "step_water": -24.0, "stroke": -19.0, "splash": -13.0,
-	"wing": -12.0, "air": -14.0, "water": -17.0,
-	"moan": -10.0, "growl": -8.0, "rattle": -11.0, "wail": -11.0,
+	"wing": -14.0, "air": -14.0, "water": -17.0,
+	"moan": -10.0, "growl": -8.0, "rattle": -9.0, "wail": -11.0,
 	"missile": -7.0, "missile_hit": -5.0, "explosion": 2.0, "lightning_bolt": 0.0,
-	"hit_thunder": 1.0, "shatter": 0.0, "smite": 2.0, "dash": -6.0,
+	"hit_thunder": 1.0, "shatter": 0.0, "smite": 2.0, "dash": -7.0, "rage": -4.0,
 	"cast_fire": -5.0, "cast_cold": -5.0, "cast_lightning": -6.0, "cast_liquid": -6.0,
-	"cast_dark": -5.0, "cast_holy": -5.0, "cast_force": -5.0, "cast_arcane": -5.0,
-	"heal": -6.0, "great_heal": -6.0, "blessing": -5.0, "inspire": -6.0, "bind": -5.0,
-	"drink": -11.0, "breath": -8.0, "vanish": -7.0, "mind": -6.0, "mark": -5.0,
+	"cast_dark": -5.0, "cast_holy": -6.0, "cast_force": -5.0, "cast_arcane": -5.0,
+	"heal": -7.0, "great_heal": -8.0, "blessing": -5.0, "inspire": -6.0, "bind": -5.0,
+	"drink": -7.0, "breath": -9.0, "vanish": -7.0, "mind": -6.0, "mark": -5.0,
 	"ward": -5.0, "oath": -5.0, "wind": -6.0, "surge": -5.0, "toll": -3.0,
-	"hit_lightning": -4.0, "hit_holy": -2.0, "flames": -4.0, "spray": -6.0,
+	"hit_lightning": -4.0, "hit_holy": -2.0, "flames": -4.0, "spray": -6.0, "frost_wave": -2.0, "holy_wave": -2.0,
 }
 
 ## Damage type or palette of the effect -> [cast, impact].
@@ -145,7 +145,7 @@ static func play(
 	match sound:
 		"stroke", "splash":
 			player.pitch_scale = 1.0
-		"step", "step_water":
+		"step", "step_water", "wing", "breath", "drink", "shoot", "stick":
 			player.pitch_scale = pitch * randf_range(0.98, 1.02)
 		_:
 			player.pitch_scale = pitch * randf_range(0.94, 1.06)

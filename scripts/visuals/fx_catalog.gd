@@ -135,6 +135,7 @@ const RECIPES := {
 		"colors": &"radiant",
 		"hits": [[&"explosion", 0.7, 0.0, "body"], [&"pillar", 0.6, 0.3, "ground"]],
 	},
+	&"sip": {"hits": []},  # Audio only, separate from the potion’s magical effect.
 	&"critical": {"colors": &"steel", "hits": [[&"blast", 0.7, 0.0, "body"], [&"hit_bits", 0.9, 0.0, "body"]]},
 	&"magic_hit": {"hits": [[&"blast", 0.6, 0.0, "body"]]},
 	&"flask": {
@@ -172,6 +173,10 @@ static func shot_seconds(id: StringName, distance: float) -> float:
 	return clampf(distance / SPEED, MIN_SECONDS, MAX_SECONDS) if has_shot(id) else 0.0
 
 
+static func is_drink(item_id: StringName) -> bool:
+	return String(item_id).begins_with("potion_") or String(item_id).begins_with("elixir_")
+
+
 ## Recipe and palette of a used item: {"id": ..., "type": ...}, or empty.
 static func for_item(item_id: StringName, effects: Array) -> Dictionary:
 	var named := recipe_id(StringName(String(item_id).trim_prefix("spell_scroll_")))
@@ -187,7 +192,7 @@ static func for_item(item_id: StringName, effects: Array) -> Dictionary:
 				var fallback: StringName = &"flask" if thrown else &"bolt"
 				return {"id": named if named != &"" else fallback, "type": type}
 			"heal":
-				var drunk := String(item_id).begins_with("potion")
+				var drunk := is_drink(item_id)
 				var healing: StringName = &"potion" if drunk else &"cure_wounds"
 				out = {"id": named if named != &"" else healing, "type": &"heal"}
 			_:
@@ -215,6 +220,9 @@ static func play(
 	seconds: float = 0.0, missed: bool = false, count: int = 1, delay: float = 0.0,
 	follow: Node3D = null
 ) -> void:
+	if id == &"sip":
+		FxSound.play(parent, "drink", to)
+		return
 	var recipe: Dictionary = RECIPES.get(recipe_id(id), {})
 	if recipe.is_empty() or parent == null:
 		return

@@ -36,3 +36,136 @@ https://freesound.org/people/EpicWizard/sounds/316592/
 https://freesound.org/people/EpicWizard/sounds/316594/
 https://freesound.org/people/EpicWizard/sounds/316595/
 https://freesound.org/people/EpicWizard/sounds/316596/
+
+Additional field recordings (field/<sound ID>.wav), CC0 1.0
+https://creativecommons.org/publicdomain/zero/1.0/
+Freesound recordings accessed via FSD50K (Atotti/fsd50k-cc0-Qwen3-Omni-captioned,
+metadata from Fhrozen/FSD50k) and the CC0 subset of
+benjamin-paine/freesound-laion-640k-commercial-16khz-full on Hugging Face.
+Edited excerpts: mono, filtered and resampled. Original authors and URLs:
+
+59992.wav  Swing / Swosh Sword Swing by qubodup
+https://freesound.org/people/qubodup/sounds/59992/
+
+59995.wav  Swing / swosh-08.flac - "stick cutting air" by qubodup
+https://freesound.org/people/qubodup/sounds/59995/
+
+59990.wav  Swing / swosh-03.flac by qubodup
+https://freesound.org/people/qubodup/sounds/59990/
+
+60002.wav  Swing / Swoosh 15 Windy by qubodup
+https://freesound.org/people/qubodup/sounds/60002/
+
+60005.wav  Swing / Sharp Swosh 18 by qubodup
+https://freesound.org/people/qubodup/sounds/60005/
+
+60013.wav  Swing / Clean Whoosh Sound by qubodup
+https://freesound.org/people/qubodup/sounds/60013/
+
+60009.wav  Swing / swosh-22.flac by qubodup
+https://freesound.org/people/qubodup/sounds/60009/
+
+60024.wav  Swing / swosh swinging sword 37.flac by qubodup
+https://freesound.org/people/qubodup/sounds/60024/
+
+326800.wav  Swing / Sword_Clash (50).wav by JohnBuhr
+https://freesound.org/people/JohnBuhr/sounds/326800/
+
+326848.wav  Swing / Sword_Clash (40).wav by JohnBuhr
+https://freesound.org/people/JohnBuhr/sounds/326848/
+
+495390.wav  Swing / Foley clothes jacket whoosh sequence by Nox_Sound
+https://freesound.org/people/Nox_Sound/sounds/495390/
+
+394180.wav  Archery / Arrow Loose and Flyby by saturdaysoundguy
+https://freesound.org/people/saturdaysoundguy/sounds/394180/
+
+394185.wav  Archery / Arrow  Loose.wav by saturdaysoundguy
+https://freesound.org/people/saturdaysoundguy/sounds/394185/
+
+394181.wav  Archery / ARCHERY flyby 2.wav by saturdaysoundguy
+https://freesound.org/people/saturdaysoundguy/sounds/394181/
+
+249160.wav  Archery / CompoundBow_CloseTarget.wav by MHockett
+https://freesound.org/people/MHockett/sounds/249160/
+
+534945.wav  Archery / Arrow target impact, 02 by JoeDinesSound
+https://freesound.org/people/JoeDinesSound/sounds/534945/
+
+79391.wav  Archery / wood_hit.wav by j1987
+https://freesound.org/people/j1987/sounds/79391/
+
+346692.wav  Impacts / Body fall_04.wav by Adam_N
+https://freesound.org/people/Adam_N/sounds/346692/
+
+346694.wav  Impacts / Body fall_02.wav by Adam_N
+https://freesound.org/people/Adam_N/sounds/346694/
+
+346695.wav  Impacts / Body fall_01.wav by Adam_N
+https://freesound.org/people/Adam_N/sounds/346695/
+
+148972.wav  Impacts / Squelch_4.wav by Adam_N
+https://freesound.org/people/Adam_N/sounds/148972/
+
+249811.wav  Impacts / Crunching Bones.wav by spookymodem
+https://freesound.org/people/spookymodem/sounds/249811/
+
+257926.wav  Impacts / Bones Crack.wav by Kane53126
+https://freesound.org/people/Kane53126/sounds/257926/
+
+478238.wav  Impacts / Planks clattering by Fission9
+https://freesound.org/people/Fission9/sounds/478238/
+
+120107.wav  Wings / Bird Wings.aif by TOC1
+https://freesound.org/people/TOC1/sounds/120107/
+
+414671.wav  Wings / short pigeon wing flap by zouzmusic
+https://freesound.org/people/zouzmusic/sounds/414671/
+
+240469.wav  Wings / wings2.wav by Godowan
+https://freesound.org/people/Godowan/sounds/240469/
+
+153277.wav  Wings / Beating wings of a pigeon by gerardcatala
+https://freesound.org/people/gerardcatala/sounds/153277/
+
+337692.wav  Wind / Soft Wind Blowing.wav by Aeonemi
+https://freesound.org/people/Aeonemi/sounds/337692/
+
+434143.wav  Bottle / Cork pop.wav by mfearnley
+https://freesound.org/people/mfearnley/sounds/434143/
+
+416288.wav  Bottle / Empty Beer Bottles Clinking, Clanking.wav by Fugeni
+https://freesound.org/people/Fugeni/sounds/416288/
+
+320139.wav  Bottle / Drink Sip and Swallow by OwlStorm
+https://freesound.org/people/OwlStorm/sounds/320139/
+
+271456.wav  Bottle / Drinking.wav by bdunis4
+https://freesound.org/people/bdunis4/sounds/271456/
+
+398944.wav  Breathing / 151920_carroll27_exhale_mono.aif by carroll27
+https://freesound.org/people/carroll27/sounds/398944/
+
+430627.wav  Breathing / breath by Juandamb
+https://freesound.org/people/Juandamb/sounds/430627/
+
+202271.wav  Breathing / breathing by dragdark
+https://freesound.org/people/dragdark/sounds/202271/
+
+337167.wav  Creature / my dog growling.wav by akiuee
+https://freesound.org/people/akiuee/sounds/337167/
+
+166124.wav  Creature / Groan_male.wav by Adam_N
+https://freesound.org/people/Adam_N/sounds/166124/
+
+396048.wav  Creature / hard breath.wav by rezidentevil
+https://freesound.org/people/rezidentevil/sounds/396048/
+
+377337.wav  Creature / Zombie Breathing Groan by xSylviaMoonx
+https://freesound.org/people/xSylviaMoonx/sounds/377337/
+
+155315.wav  Creature / Dog Extended Howl.wav by Jace
+https://freesound.org/people/Jace/sounds/155315/
+
+394732.wav  Creature / inhale by inseedee
+https://freesound.org/people/inseedee/sounds/394732/

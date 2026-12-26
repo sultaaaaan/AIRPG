@@ -50,6 +50,9 @@ func _ready() -> void:
 func _check_sounds() -> void:
 	FxSound.play(self, "no_such_sound", Vector3.ZERO)
 	_expect(get_tree().get_node_count_in_group(FxSound.GROUP), 0, "a missing sound is silent")
+	_expect(FxCatalog.is_drink(&"potion_of_speed"), true, "non-healing potion")
+	_expect(FxCatalog.is_drink(&"elixir_of_health"), true, "drinkable elixir")
+	_expect(FxCatalog.is_drink(&"holy_water"), false, "thrown flask")
 	var names := ["fizzle", "hurt", "shoot", "stick", "blood"]
 	names.append_array(CreatureVisual.DEATH_SOUNDS.values())
 	names.append_array(CreatureVisual.SWING_SOUNDS.values())
@@ -64,6 +67,8 @@ func _check_sounds() -> void:
 		if not name.is_empty():
 			_expect(FxSound.has(name), true, "missing sound %s" % name)
 	for sound: String in FxSound._variants:
+		if sound != "water":
+			_expect(FxSound._variants[sound].size() >= 2, true, "%s has variants" % sound)
 		for path: String in FxSound._variants[sound]:
 			var clip := load(path) as AudioStreamWAV
 			_expect(clip != null and clip.get_length() > 0 and not clip.stereo, true, path)

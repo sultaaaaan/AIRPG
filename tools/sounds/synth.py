@@ -2,7 +2,7 @@
 
     python tools/sounds/synth.py [target folder]
 
-Steps and water use only field recordings. Other effects combine procedural
+Physical cues use only field recordings. Magic combines procedural
 sound and foley from recorded/ (see LICENSE.txt). The seed comes from the file name, so
 the same code always gives the same files. Balance is in FxSound.VOLUME.
 
@@ -15,6 +15,8 @@ import zlib
 from pathlib import Path
 
 import numpy as np
+
+import recordings
 
 TARGET = Path(__file__).resolve().parents[2] / "assets" / "sfx" / "magic"
 RECORDED = Path(__file__).resolve().parent / "recorded"
@@ -540,18 +542,6 @@ def great_heal(r):
     ), 1.1, 0.35, 12000)
 
 
-@sound(2, 0.95, 0.68, 1500, 0.0)
-def drink(r):
-    out = [(0.55, 0, noise(r, 0.9, 2500, 6000) * env(0.9, 0.3, 0.16))]
-    for index, at in enumerate((0.0, 0.17, 0.34)):
-        pitch = about(r, 330 + 70 * index)
-        gulp = sine(glide(0.14, (0, pitch), (0.05, pitch * 0.7), (0.14, pitch * 2.0))) * env(0.14, 0.015, 0.035)
-        out.append((0.4 + 0.1 * index, at, gulp))
-    out.append((0.65, 0.0, drops(r, 0.6, 30, 1200, 3600)))
-    out.append((0.35, 0.33, ring(r, 0.5, [2350.0, 3525.0], 0.12, 0.02)))
-    return mix(*out)
-
-
 @sound(2, 1.7, 0.7, 1700, 0.0)
 def inspire(r):
     # Plucked open fifths, like a lute in a hall.
@@ -649,57 +639,12 @@ def wind(r):
     )
 
 
-@sound(2, 0.42, 0.85, 900, 0.0)
-def dash(r):
-    return mix(
-        (1.0, 0, boom(0.38, 150, 75, 0.06, 0.08, 0.025)),
-        (0.6, 0, whoosh(r, 0.38, 0.04, 200, 420, 150, 0.7, 0.07)),
-    )
-
-
-@sound(2, 1.5, 0.85, 900, 0.2)
-def breath(r):
-    lungs = choir(noise(r, 1.35, 150, 5000, 1)) * env(1.35, 0.32, 0.22)
-    return mix(
-        (1.0, 0, boom(1.3, 62, 88, 0.4, 0.28, 0.25)),
-        (0.3, 0, pad(r, 1.35, [131, 196], 5, 1.4) * env(1.35, 0.3, 0.3)),
-        (0.22, 0, lungs),
-        (0.1, 0, noise(r, 1.35, 3000, 9000) * env(1.35, 0.3, 0.2)),
-    )
-
-
-@sound(2, 0.6, 0.72, 1200, 0.3)
-def surge(r):
-    rise = pad(r, 0.5, [220, 330], 8, 0.9) * env(0.5, 0.2, 0.06)
-    return mix(
-        (0.3, 0, thud(r, 0.4, 95, 0.09)),
-        (0.8, 0, whoosh(r, 0.5, 0.22, 350, 1350, 700, 0.6, 0.07)),
-        (0.6, 0, rise),
-    )
-
-
 def sample(name, pitch=1.0):
     with wave.open(str(RECORDED / (name + ".wav")), "rb") as file:
         step = file.getframerate() / RATE * pitch
         x = np.frombuffer(file.readframes(file.getnframes()), "<i2") / 32768.0
     x = band(x, 5, 14000 / max(step, 1.0))
     return np.interp(np.arange(0, len(x) - 1, step), np.arange(len(x)), x)
-
-
-@sound(1, 0.65)
-def flurry(r):
-    return mix((0.75, 0, sample("punch", 1.08)), (0.8, 0.14, sample("punch", 1.0)), (1.0, 0.31, sample("punch", 0.88)))
-
-
-@sound(2, 1.2, 0.68, 1700, 0.35)
-def ward(r):
-    root = about(r, 262, 0.05)
-    plate = ring(r, 1.0, root * np.array([1, 1.51, 2.02, 3.35, 5.1, 8.3, 13.0, 19.0]), 0.24, 0.006, 0.78)
-    return hall(r, mix(
-        (0.45, 0, thud(r, 0.6, 72, 0.13)),
-        (0.95, 0.05, plate),
-        (0.35, 0, whoosh(r, 0.9, 0.12, 1500, 5000, 2500, 0.8, 0.14)),
-    ), 0.7, 0.2, 8000)
 
 
 @sound(2, 1.25, 0.78, 1200, 0.35)
@@ -710,17 +655,6 @@ def mark(r):
         (0.35, 0, whoosh(r, 1.1, 0.18, 300, 800, 300, 0.7, 0.25)),
         (0.3, 0, whoosh(r, 1.0, 0.18, 3000, 6000, 3500, 0.8, 0.2)),
     ), 0.6, 0.15, 5000)
-
-
-@sound(2, 2.35, 0.88, 700, 0.7)
-def rage(r):
-    seconds = 1.6
-    growl = pad(r, seconds, [46, 69], 12, 0.9, 0.02) * (1 + 0.6 * sine(np.full(int(seconds * RATE), 27.0)))
-    return hall(r, warm(mix(
-        (1.1, 0, boom(seconds, 95, 47, 0.3, 0.5, 0.18)),
-        (0.5, 0, band(growl, 60, 420) * env(seconds, 0.25, 0.35, 0.25)),
-        (0.3, 0, noise(r, seconds, 70, 260, 1) * env(seconds, 0.25, 0.4)),
-    ), 1.2), 0.8, 0.15, 900, 40)
 
 
 @sound(2, 1.4, 0.72, 1700, 0.5)
@@ -765,7 +699,7 @@ def summon(r):
     ), 1.1), 0.9, 0.15, 1500, 40)
 
 
-# --- weapons and bodies ------------------------------------------------------
+# --- spell miss        ------------------------------------------------------
 
 @sound(3, 0.65, 0.72, 1100, 0.0)
 def fizzle(r):
@@ -776,197 +710,6 @@ def fizzle(r):
         (0.2, 0.05, grains(r, 0.4, 24, 1500, 6000, 0.002)),
     )
 
-
-@sound(6, 0.55, 0.7, 1300, 0.0)
-def swing(r):
-    steel = ring(r, 0.45, about(r, 1900, 0.15) * np.array([1, 1.47, 2.09, 2.9]), 0.12, 0.05, 0.8)
-    return mix(
-        (0.6, 0, noise(r, 0.5, 50, 190) * env(0.5, 0.07, 0.06)),
-        (0.9, 0, whoosh(r, 0.5, about(r, 0.09, 0.2), 350, about(r, 1100, 0.25), 350, 0.85, 0.14)),
-        (0.4, 0, whoosh(r, 0.5, 0.1, 2500, about(r, 6000, 0.2), 2500, 0.6, 0.08)),
-        (0.1, 0.02, steel),
-    )
-
-
-@sound(3, 0.4, 0.82, 800, 0.0)
-def swing_heavy(r):
-    return mix(
-        (0.7, 0, boom(0.34, 70, 110, 0.1, 0.06, 0.08)),
-        (0.9, 0, whoosh(r, 0.34, 0.09, 130, 360, 140, 0.7, 0.06)),
-    )
-
-
-@sound(4, 0.2, 0.78, 900, 0.0)
-def swing_quick(r):
-    return mix(
-        (0.5, 0, boom(0.18, 210, 110, 0.03, 0.03, 0.02)),
-        (0.9, 0, whoosh(r, 0.18, 0.03, 350, about(r, 720, 0.2), 300, 0.6, 0.035)),
-    )
-
-
-@sound(3, 0.42, 0.74, 1400, 0.0)
-def shoot(r):
-    note = about(r, 205)
-    string = ring(r, 0.35, note * np.array([1, 2.01, 3.03, 4.08, 5.1, 6.2]), 0.095, 0.001, 0.85)
-    return mix(
-        (1.05, 0, string),
-        (0.5, 0, smack(r, 0.1, 900, 4500, 0.012)),
-        (0.7, 0.01, whoosh(r, 0.36, 0.04, 700, 1500, 600, 0.7, 0.07)),
-    )
-
-
-@sound(3, 0.42, 0.76, 1300, 0.0)
-def stick(r):
-    return mix(
-        (1.0, 0, thud(r, 0.3, 95, 0.025)),
-        (0.4, 0, ring(r, 0.35, about(r, 420) * np.array([1, 1.7, 2.9, 4.4]), 0.03, 0.001, 0.8)),
-        (0.45, 0, smack(r, 0.2, 1200, 7000, 0.012)),
-        (0.2, 0.02, grains(r, 0.3, 35, 1200, 7000, 0.003, 1.8)),
-    )
-
-
-@sound(1, 0.29)
-def hurt(r):
-    # FxSound changes the pitch a little on every hit.
-    return sample("punch")
-
-
-@sound(1, 0.56)
-def critical(r):
-    # The same punch, heavier, with a second push into the body.
-    return mix((1.0, 0, sample("punch", 0.88)), (0.5, 0.06, sample("punch", 0.8)))
-
-
-def spatter(r, seconds, count, low, high, first=0.0):
-    """Wet drops hitting the ground: tiny bursts of noise, never a tone."""
-    out = np.zeros(int(seconds * RATE))
-    for at in first + r.random(count) ** 1.7 * (seconds - first - 0.05):
-        size = r.uniform(0.003, 0.011)
-        n = int(size * 5 * RATE)
-        drop = band(r.standard_normal(n + 64), low, about(r, high, 0.4))[:n]
-        drop *= np.minimum(np.arange(n) / (0.001 * RATE), 1) * np.exp(-np.arange(n) / RATE / size)
-        start = int(at * RATE)
-        n = min(n, len(out) - start)
-        out[start : start + n] += drop[:n] * r.uniform(0.2, 1.0) ** 2
-    return out
-
-
-@sound(4, 0.5, 1.0, 1700)
-def blood(r):
-    # A quick wet burst, then drops rain down.
-    seconds = 0.5
-    jet = sweep(r, seconds, glide(seconds, (0, about(r, 2600, 0.15)), (0.1, 1300), (seconds, 700)), 0.9)
-    lumps = np.clip(1 + 35 * band(r.standard_normal(len(jet)), 25, 110), 0.05, 3)
-    return mix(
-        (0.8, 0, noise(r, seconds, 600, 5000, 1) * env(seconds, 0.001, 0.018)),
-        (0.9, 0.004, jet * lumps * env(seconds, 0.004, 0.055)),
-        (0.8, 0, noise(r, seconds, 130, 520, 1) * env(seconds, 0.003, 0.035)),
-        (0.5, 0, spatter(r, seconds, 34, 500, 3500, 0.05)),
-    )
-
-
-@sound(3, 1.13, 1.0, 2400)
-def bones(r):
-    # A skeleton comes apart: dry pieces knock together and roll away.
-    out = [(0.5, 0, noise(r, 0.3, 400, 3500, 1) * env(0.3, 0.001, 0.015))]
-    for at in np.sort(r.random(15) ** 1.6 * 0.6):
-        pitch = np.exp(r.uniform(np.log(750), np.log(2100)))
-        piece = ring(r, 0.09, pitch * np.array([1, 1.63, 2.71]), 0.009, 0.001, 0.7)
-        out.append((r.uniform(0.35, 0.8) * (1 - at), at, piece))
-    out.append((0.25, 0.02, grains(r, 0.6, 50, 1200, 5000, 0.002, 1.5)))
-    return mix(*out)
-
-
-@sound(3, 0.91, 1.0, 900)
-def fall(r):
-    # Straw, leaves or stone settle; no knock, it would sound like a drum.
-    return mix(
-        (0.8, 0, noise(r, 0.5, 90, 420, 1) * env(0.5, 0.015, 0.06)),
-        (0.5, 0.02, noise(r, 0.45, 600, 2600, 1) * env(0.45, 0.03, 0.09)),
-        (0.3, 0.03, grains(r, 0.4, 60, 700, 3000, 0.003, 1.4)),
-    )
-
-
-# --- moving about -------------------------------------------------------------
-
-@sound(4, 0.4, 1.0, 900)
-def wing(r):
-    flap = whoosh(r, 0.4, 0.09, 140, about(r, 380, 0.15), 160, 0.8, 0.07)
-    cloth = np.clip(1 + 40 * band(r.standard_normal(len(flap)), 20, 60), 0.3, 2)
-    return mix((1.0, 0, flap * cloth), (0.3, 0.02, whoosh(r, 0.36, 0.08, 700, 1500, 700, 0.7, 0.05)))
-
-
-@sound(3, 2.2, 1.0, 900)
-def air(r):
-    # Wind around a hero who flies by magic; the next copy overlaps this one.
-    gust = glide(2.2, (0, 230), (about(r, 1.0, 0.15), about(r, 460, 0.15)), (2.2, 240))
-    shape = np.sin(np.linspace(0, np.pi, int(2.2 * RATE)))
-    return mix((1.0, 0, sweep(r, 2.2, gust, 0.7) * shape), (0.35, 0, noise(r, 2.2, 50, 170) * shape))
-
-
-# --- the undead --------------------------------------------------------------
-
-def throat(r, seconds, pitch, rough, vowels):
-    """A dead voice: an unsteady, creaking tone and breath through a mouth.
-
-    vowels: (first resonance, second resonance) at the start and at the end.
-    """
-    n = int(seconds * RATE)
-    shake = 1 + 1.6 * band(r.standard_normal(n), 2, 9) * 2 + rough * band(r.standard_normal(n), 25, 70)
-    phase = np.cumsum(pitch * np.clip(shake, 0.6, 1.5)) / RATE
-    creak = 2 * (phase % 1.0) - 1 + 0.6 * (2 * (phase / 2 % 1.0) - 1)
-    source = creak + 0.5 * r.standard_normal(n)
-    (a1, a2), (b1, b2) = vowels
-    turn = np.linspace(0, 1, n)
-    first = band(source, a1 * 0.8, a1 * 1.25, 3) + 0.5 * band(source, a2 * 0.85, a2 * 1.2, 3)
-    last = band(source, b1 * 0.8, b1 * 1.25, 3) + 0.5 * band(source, b2 * 0.85, b2 * 1.2, 3)
-    return first * (1 - turn) + last * turn
-
-
-@sound(4, 1.9, 1.0, 1100)
-def moan(r):
-    base = about(r, 82, 0.12)
-    line = glide(1.7, (0, base * 0.9), (0.5, base * 1.15), (1.7, base * 0.72))
-    voice = throat(r, 1.7, line, 3.0, ((430, 980), (310, 720))) * env(1.7, 0.3, 0.35, 0.45)
-    return hall(r, mix((1.0, 0, voice), (0.2, 0, noise(r, 1.7, 300, 1600, 1) * env(1.7, 0.4, 0.4, 0.3))), 0.8, 0.2, 1500)
-
-
-@sound(4, 0.9, 1.0, 1300)
-def growl(r):
-    base = about(r, 68, 0.12)
-    line = glide(0.8, (0, base), (0.15, base * 1.5), (0.8, base * 0.8))
-    voice = throat(r, 0.8, line, 9.0, ((520, 1150), (380, 820))) * env(0.8, 0.05, 0.16, 0.2)
-    return hall(r, warm(mix((1.0, 0, voice), (0.3, 0, noise(r, 0.8, 90, 500, 1) * env(0.8, 0.05, 0.2))), 1.3), 0.5, 0.15, 1500)
-
-
-@sound(4, 0.9, 1.0, 1700)
-def rattle(r):
-    # Dry joints and a breath through an empty jaw.
-    out = [(0.4, 0.1, noise(r, 0.75, 500, 1700, 1) * env(0.75, 0.2, 0.14))]
-    at = 0.0
-    while at < 0.55:
-        pitch = np.exp(r.uniform(np.log(600), np.log(1500)))
-        piece = ring(r, 0.07, pitch * np.array([1, 1.63, 2.71]), 0.006, 0.001, 0.6)
-        out.append((r.uniform(0.3, 0.75), at, piece))
-        at += r.uniform(0.03, 0.095)
-    return mix(*out)
-
-
-@sound(4, 2.2, 1.0, 1500)
-def wail(r):
-    base = about(r, 250, 0.1)
-    line = glide(1.9, (0, base * 0.85), (0.6, base * 1.2), (1.9, base * 0.7))
-    tremor = 1 + 0.02 * np.sin(2 * np.pi * 5.2 * clock(1.9))
-    shape = env(1.9, 0.5, 0.4, 0.3)
-    voice = sine(line * tremor) + 0.4 * sine(line * 1.505)
-    return hall(r, mix(
-        (0.45, 0, voice * shape),
-        (0.9, 0, sweep(r, 1.9, line * 2.4, 0.35) * shape),
-        (0.35, 0, noise(r, 1.9, 60, 220) * shape),
-    ), 1.3, 0.45, 2000)
-
-
-# --- common tone --------------------------------------------------------------
 
 def deepen(r, x, seconds, lower, dark, rumble):
     if lower != 1.0:
@@ -992,23 +735,7 @@ def deepen(r, x, seconds, lower, dark, rumble):
 # Layers are (source, gain relative to the recipe, time in seconds, playback rate).
 # Keep the transient of a projectile separate from the heavier impact.
 FOLEY = {
-    "swing": [("brush", .28, .035, 1.65), ("steel", .12, .09, 1.3)],
-    "swing_heavy": [("axe", .95, 0, 1.3), ("cloth", .23, .03, 1.6)],
-    "swing_quick": [("cloth", .35, 0, 2.4)],
-    "shoot": [("snap", .2, 0, 1.22), ("brush", .21, .015, 1.9)],
-    "stick": [("wood", .96, 0, 1.13)],
-    "critical": [("rock", .38, .015, 1.7), ("snap", .3, 0, .8)],
-    "flurry": [("cloth", .27, .03, 1.7), ("snap", .24, .31, 1.15)],
-    "wing": [("cloth", 1, 0, 1.3)],
-    "air": [("brush", .12, .75, .56)],
-    "blood": [("squelch", 1.35, 0, .87)],
-    "bones": [("clatter", 1.4, 0, 1.45)],
-    "fall": [("rock", 1, 0, 1.54), ("wood", .42, .045, .8)],
     "vanish": [("exhale", .41, .035, 1.2)],
-    "moan": [("groan", 1.7, 0, 1)],
-    "growl": [("snarl", 1.8, 0, 1.23)],
-    "rattle": [("teeth", 1.3, 0, 1.35)],
-    "wail": [("howl", 1.5, 0, 1.16)],
     "cast_fire": [("axe", .48, .005, 1.23), ("sizzle", .15, .06, 1.6)],
     "cast_cold": [("shards", .44, .06, 1.54)],
     "cast_lightning": [("voltage", .65, 0, 1.88)],
@@ -1043,15 +770,9 @@ FOLEY = {
     "wind": [("cloth", .32, .04, .75)],
     "heal": [("bubbles", .18, .04, 1.8)],
     "great_heal": [("exhale", .22, .06, .78)],
-    "drink": [("gulp", .78, .11, .84), ("bubbles", .41, 0, 1.64)],
     "summon": [("rock", .68, .18, .84)],
-    "breath": [("exhale", 1.12, .145, .92)],
-    "surge": [("axe", .65, 0, 1.38)],
     "inspire": [("steel", .12, .04, 1.62)],
-    "dash": [("cloth", .82, 0, 1.68)],
-    "ward": [("steel", .52, 0, 1.08)],
     "mark": [("snap", .35, .056, 1.53)],
-    "rage": [("roar", 1.1, 0, .94)],
     "oath": [("steel", .44, .08, .78)],
     "smite": [("steel", .48, .01, .93), ("thunder", 1.08, .025, 1.5)],
     "holy_wave": [("blast", .6, .095, 1.29)],
@@ -1063,7 +784,7 @@ POWER = {
     "explosion": (43, 0, 1.08), "hit_thunder": (48, 0, .95),
     "lightning_bolt": (52, .065, .85), "shatter": (56, 0, .78),
     "smite": (51, 0, .98), "holy_wave": (58, .14, .76),
-    "rage": (46, .1, .74), "summon": (43, .25, .75),
+    "summon": (43, .25, .75),
     "transform": (54, .21, .66), "frost_wave": (61, .11, .56),
     "flames": (58, .065, .58), "holy_fire": (59, .04, .63),
 }
@@ -1084,15 +805,68 @@ def pressure(r, seconds, fundamental):
                (.22, r.uniform(.072, .131), band(wavefront, 130, 900)))
 
 
+# Magic signatures. The focus starts immediately so the release can still
+# precede the fastest projectile's arrival (250 ms). The tail belongs to the hit.
+RADIANT = {"cast_holy", "hit_holy", "blessing", "heal", "great_heal", "holy_wave",
+           "inspire", "holy_fire", "oath", "smite"}
+SHADOW = {"cast_dark", "hit_dark", "vanish", "bind", "mind", "toll", "summon"}
+FROZEN = {"cast_cold", "hit_cold", "shatter", "frost_wave"}
+KINETIC = {"cast_force", "hit_force", "cast_arcane", "hit_arcane", "missile", "missile_hit"}
+
+
+def signature(r, name, seconds):
+    # Inharmonic, struck partials with staggered reflections, no melodic sequence.
+    if name in RADIANT:
+        root, ratios, decay = 810, [1, 2.005, 3.008, 4.17], .25
+    elif name in SHADOW:
+        root, ratios, decay = 214, [1, 1.044, 2.33, 3.82], .34
+    elif name in FROZEN:
+        root, ratios, decay = 1510, [1, 1.48, 2.09, 3.15], .13
+    elif name in KINETIC:
+        root, ratios, decay = 685, [1, 1.99, 2.55, 4.03], .12
+    else:
+        root, ratios, decay = 385, [1, 1.89, 2.68, 4.13], .09
+    base = about(r, root, .05)
+    focus = name.startswith("cast_") or name in {"missile", "oath", "wind", "mark"}
+    parts = []
+    if focus:
+        # The energy gathers, opens up and drops away under the projectile.
+        dur = min(.47, seconds)
+        freq = glide(dur, (0, base * .32), (.105, base * 1.45), (.21, base * .87),
+                     (dur, base * .27))
+        rush = (sine(freq) + .32 * sine(freq * 2.02)) * env(dur, .071, .067)
+        parts.append((.51, 0, rush))
+        parts.append((.47, .04, whoosh(r, dur, .066, 870, 5100, 620, .52, .083)))
+    delay = .092 if focus else .006
+    span = min(seconds, decay * 5)
+    chime = ring(r, span, base * np.array(ratios), decay, .003, .63)
+    parts.append((.78, delay, chime))
+    if name in RADIANT | FROZEN | KINETIC:
+        for i in range(5 if name in RADIANT else 3):
+            hz = r.uniform(1800, 4000)
+            star = ring(r, .32, np.array([hz, hz * 1.99]), .057, .006, .33)
+            parts.append((.29 / (1 + .22 * i), delay + .085 + i * r.uniform(.06, .105), star))
+    elif name in SHADOW:
+        parts.append((.42, .01, chime[::-1] * env(span, .08, .41)))
+    return hall(r, mix(*parts), min(seconds, .74), .24, 6200)
+
+
 def design(r, name, x, seconds):
-    if name == "hurt":
-        return x
-    layers = [(1, 0, x)]
+    # Keep elemental material and the low pressure wave under the brighter cues.
+    clarity = band(x, 1700, 9600)
+    layers = [(.87, 0, x), (.17, 0, clarity)]
     for source, gain, start, pitch in FOLEY.get(name, ()):
         layers.append((about(r, gain, .12), start, sample(source, about(r, pitch, .1))))
     if name in POWER:
         hz, start, weight = POWER[name]
         layers.append((weight, start, pressure(r, seconds, hz)))
+    if name in RADIANT | SHADOW | FROZEN | KINETIC or name.startswith("cast_"):
+        strength = .45 if name in RADIANT | KINETIC else .32
+    elif name in POWER:
+        strength = .13
+    else:
+        strength = .21
+    layers.append((strength, 0, signature(r, name, seconds)))
     return mix(*layers)
 
 
@@ -1178,11 +952,15 @@ def main():
     target.mkdir(parents=True, exist_ok=True)
     built = 0
     counts = {name: spec[0] for name, spec in SOUNDS.items()}
-    for name, variants in (counts | FIELD).items():
+    takes = {name: len(items) for name, items in recordings.TAKES.items()}
+    assert len(counts | FIELD | takes) == len(counts) + len(FIELD) + len(takes)
+    for name, variants in (counts | FIELD | takes).items():
         for index in range(1, variants + 1):
             path = target / f"{name}_{index}.wav"
             r = np.random.default_rng(zlib.crc32(path.stem.encode()))
-            if name in FIELD:
+            if name in takes:
+                x = recordings.render(name, index - 1, r)
+            elif name in FIELD:
                 x = field_clip(r, name, index - 1)
             else:
                 _, seconds, recipe, tone = SOUNDS[name]
@@ -1194,7 +972,7 @@ def main():
                 file.setframerate(RATE)
                 file.writeframes((x * 32767).astype("<i2").tobytes())
             built += 1
-    print(f"{built} files, {len(SOUNDS) + len(FIELD)} sounds -> {target}")
+    print(f"{built} files, {len(SOUNDS) + len(FIELD) + len(takes)} sounds -> {target}")
 
 
 if __name__ == "__main__":

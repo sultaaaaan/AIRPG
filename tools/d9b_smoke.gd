@@ -212,4 +212,5 @@ func _fail(message: String) -> void:
 func _finish() -> void:
 	if _failures == 0:
 		print("D9b smoke OK — rope, decanter, immovable rod and wand of secrets")
+	await preload("res://tools/sounds/mixer.gd").drain(get_tree())
 	get_tree().quit(0 if _failures == 0 else 1)
