@@ -37,6 +37,7 @@ func _ready() -> void:
 	else:
 		_check_sounds()
 		await _check_blow(hero, dummy)
+		await _check_moves(hero)
 		await _check_recipes()
 		await _check_landing(game.combat_manager, hero, dummy)
 	if _failures == 0:
@@ -54,6 +55,9 @@ func _check_sounds() -> void:
 	var names := ["fizzle", "hurt", "shoot", "stick", "blood"]
 	names.append_array(CreatureVisual.DEATH_SOUNDS.values())
 	names.append_array(CreatureVisual.SWING_SOUNDS.values())
+	names.append_array(FxSound.QUIET)
+	for pair: Array in MoveSound.VOICES.values():
+		names.append_array(pair)
 	names.append_array(FxSound.VOLUME.keys())
 	for pairs: Dictionary in [FxSound.BY_ID, FxSound.BY_TYPE]:
 		for pair: Array in pairs.values():
@@ -93,6 +97,47 @@ func _check_blow(hero: PlayerCharacter, dummy: Creature) -> void:
 			heard = heard or sound.get_meta(&"sound") == dummy.get_node("Visual").death_sound()
 	_expect(heard, true, "a death is heard")
 	dummy.revive_at(dummy.global_position, dummy.max_hp)
+
+
+## Steps, flight, the undead and places have a sound of their own.
+func _check_moves(hero: PlayerCharacter) -> void:
+	if not FxSound.has("step"):
+		return
+	var start := hero.global_position
+	hero.set_physics_process(false)
+	_expect(await _hears(hero, "step", 0.02), true, "a walking hero makes steps")
+	hero.flying_time = 30.0
+	_expect(await _hears(hero, "air", 0.02), true, "a flying hero stirs the air")
+	hero.flying_time = 0.0
+	hero.set_physics_process(true)
+	hero.global_position = start
+	var zombie: MonsterCreature = (load("res://scenes/monsters/Monster.tscn") as PackedScene).instantiate()
+	zombie.setup_from_payload({"definition_id": "zombie", "position": start})
+	add_child(zombie)
+	zombie.set_physics_process(false)
+	(zombie.get_node("Visual") as CreatureVisual)._moves._next_voice = 0.0
+	_expect(await _hears(zombie, "moan", 0.0), true, "a zombie moans")
+	zombie.free()
+	for path: String in ["res://scenes/Campfire.tscn", "res://scenes/Torch.tscn"]:
+		var light: NightLight = (load(path) as PackedScene).instantiate()
+		light.position = Vector3(200, 0, 200)
+		add_child(light)
+		_expect(light._voice != null and light._voice.playing == light.is_lit(), true, "%s sounds while lit" % path)
+		light.free()
+	for water: WaterVolume in get_tree().get_nodes_in_group(&"water"):
+		_expect(water._voice != null and water._voice.playing, true, "water sounds")
+
+
+## Moves the creature by `step` a frame until the sound is heard or 4 s pass.
+func _hears(who: Creature, sound: String, step: float) -> bool:
+	var until := Time.get_ticks_msec() + 4000
+	while Time.get_ticks_msec() < until:
+		who.global_position.x += step
+		await get_tree().process_frame
+		for node in get_tree().get_nodes_in_group(FxSound.GROUP):
+			if node.get_meta(&"sound") == sound:
+				return true
+	return false
 
 
 ## Every spell and class ability shows something, and nothing stays behind.

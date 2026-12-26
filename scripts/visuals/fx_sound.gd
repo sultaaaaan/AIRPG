@@ -1,6 +1,6 @@
 class_name FxSound
 extends RefCounted
-## Sounds of effects, weapons and falling bodies.
+## Sounds of effects, weapons, creatures and places.
 ##
 ## Files are assets/sfx/magic/<name>_<n>.wav, made by tools/sounds/synth.py.
 ## A sound without a file is silent and reports nothing.
@@ -19,12 +19,25 @@ const SAME_GAP_MS: int = 60
 const IMPACT_COVER_MS: int = 450
 const IMPACT_COVER_RADIUS: float = 3.0
 
+## Everyday sounds leave the last voices to the fight.
+const QUIET := [
+	"step", "step_water", "stroke", "climb", "wing", "air", "moan", "growl", "rattle", "wail",
+]
+const MAX_QUIET_VOICES: int = 10
+## Fires and water fade sooner than blows, or all of them would be heard at once.
+const PLACE_UNIT_SIZE: float = 10.0
+const PLACE_DISTANCE: float = 34.0
+
 const BASE_DB: float = 0.0
 ## Balance between groups; the files themselves are equally loud.
 const VOLUME := {
 	"swing": -9.0, "swing_heavy": -7.0, "swing_quick": -10.0, "shoot": -7.0,
 	"stick": -7.0, "fizzle": -10.0, "hurt": 5.0, "critical": 8.0, "flurry": 5.0, "fall": -2.0,
 	"blood": 1.0, "bones": -2.0,
+	"step": -4.0, "step_water": -4.0, "stroke": -5.0, "splash": -1.0, "climb": -5.0,
+	"wing": -7.0, "air": -10.0,
+	"moan": -7.0, "growl": -5.0, "rattle": -8.0, "wail": -8.0,
+	"campfire": -9.0, "torch": -14.0, "water": -15.0,
 	"missile": -5.0, "missile_hit": -4.0, "explosion": 4.0, "lightning_bolt": 1.0,
 	"hit_thunder": 1.0, "shatter": 1.0, "smite": 1.0, "dash": -5.0,
 	"cast_fire": -4.0, "cast_cold": -4.0, "cast_lightning": -4.0, "cast_liquid": -4.0,
@@ -104,11 +117,17 @@ static func has(sound: String) -> bool:
 	return _variants.has(sound)
 
 
-static func play(parent: Node, sound: String, at: Vector3, delay: float = 0.0) -> void:
+## gain is added to the volume of the sound, pitch multiplies its random pitch.
+static func play(
+	parent: Node, sound: String, at: Vector3, delay: float = 0.0, gain: float = 0.0,
+	pitch: float = 1.0
+) -> void:
 	if sound.is_empty() or not has(sound) or parent == null or not parent.is_inside_tree():
 		return
 	if delay > 0.0:
-		parent.get_tree().create_timer(delay).timeout.connect(_play_late.bind(parent.get_instance_id(), sound, at))
+		parent.get_tree().create_timer(delay).timeout.connect(
+			_play_late.bind(parent.get_instance_id(), sound, at, gain, pitch)
+		)
 		return
 	if not _has_room(parent.get_tree(), sound):
 		return
@@ -118,8 +137,8 @@ static func play(parent: Node, sound: String, at: Vector3, delay: float = 0.0) -
 	var player := AudioStreamPlayer3D.new()
 	player.stream = stream
 	player.bus = BUS
-	player.volume_db = BASE_DB + float(VOLUME.get(sound, 0.0))
-	player.pitch_scale = randf_range(0.94, 1.06)
+	player.volume_db = BASE_DB + float(VOLUME.get(sound, 0.0)) + gain
+	player.pitch_scale = randf_range(0.94, 1.06) * pitch
 	player.unit_size = UNIT_SIZE
 	player.max_db = 9.0
 	player.max_distance = MAX_DISTANCE
@@ -131,6 +150,28 @@ static func play(parent: Node, sound: String, at: Vector3, delay: float = 0.0) -
 	parent.add_child(player)
 	player.global_position = at
 	player.play()
+
+
+## Endless sound of a place, as a child of `parent`; it is silent until played.
+## Null when there is no file for it.
+static func place(parent: Node3D, sound: String) -> AudioStreamPlayer3D:
+	if sound.is_empty() or not has(sound):
+		return null
+	var stream := _pick(sound).duplicate() as AudioStreamWAV
+	stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	stream.loop_begin = 0
+	stream.loop_end = roundi(stream.get_length() * stream.mix_rate)
+	var player := AudioStreamPlayer3D.new()
+	player.stream = stream
+	player.bus = BUS
+	player.volume_db = BASE_DB + float(VOLUME.get(sound, 0.0))
+	player.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_SQUARE_DISTANCE
+	player.unit_size = PLACE_UNIT_SIZE
+	player.max_distance = PLACE_DISTANCE
+	player.panning_strength = 0.6
+	player.attenuation_filter_db = 0.0
+	parent.add_child(player)
+	return player
 
 
 ## Impact of a spell or ability; it covers the plain blow that follows.
@@ -150,8 +191,8 @@ static func play_blow(parent: Node, at: Vector3) -> void:
 	play(parent, "hurt", at)
 
 
-static func _play_late(parent_id: int, sound: String, at: Vector3) -> void:
-	play(instance_from_id(parent_id) as Node, sound, at)
+static func _play_late(parent_id: int, sound: String, at: Vector3, gain: float, pitch: float) -> void:
+	play(instance_from_id(parent_id) as Node, sound, at, 0.0, gain, pitch)
 
 
 static func _has_room(tree: SceneTree, sound: String) -> bool:
@@ -163,7 +204,7 @@ static func _has_room(tree: SceneTree, sound: String) -> bool:
 	for node in playing:
 		if node.get_meta(&"sound") == sound:
 			copies += 1
-	if playing.size() >= MAX_VOICES or copies >= MAX_COPIES:
+	if playing.size() >= (MAX_QUIET_VOICES if QUIET.has(sound) else MAX_VOICES) or copies >= MAX_COPIES:
 		return false
 	_last_played[sound] = now
 	return true

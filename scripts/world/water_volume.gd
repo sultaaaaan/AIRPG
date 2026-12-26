@@ -7,9 +7,25 @@ extends Node3D
 
 @export var size: Vector3 = Vector3(10.0, 3.0, 10.0)
 
+var _voice: AudioStreamPlayer3D
+
 
 func _ready() -> void:
 	add_to_group(&"water")
+	_voice = FxSound.place(self, "water")
+	if _voice != null:
+		_voice.position.y = size.y * 0.5
+		_voice.play()
+
+
+## The sound comes from the surface nearest to the view, not from the middle.
+func _process(_delta: float) -> void:
+	var camera := get_viewport().get_camera_3d()
+	if _voice == null or camera == null:
+		return
+	var near := to_local(camera.global_position)
+	_voice.position.x = clampf(near.x, -size.x * 0.5, size.x * 0.5)
+	_voice.position.z = clampf(near.z, -size.z * 0.5, size.z * 0.5)
 
 
 func contains_point(point: Vector3) -> bool:

@@ -107,6 +107,7 @@ var _dead_time: float = 0.0
 var _pose_tween: Tween = null
 var _orphan: bool = false
 var _clock: float = 0.0
+var _moves: MoveSound = null
 
 
 func _ready() -> void:
@@ -120,6 +121,7 @@ func _ready() -> void:
 	_apply_look(VisualCatalog.look_for(_host))
 	if _creature != null:
 		_last_hp = _creature.current_hp
+		_moves = MoveSound.new(self, _host)
 		_creature.acted.connect(play_action)
 		_creature.health_changed.connect(_on_health_changed)
 		_creature.died.connect(_on_died)
@@ -155,6 +157,8 @@ func _process(delta: float) -> void:
 		_update_hit(delta)
 		_update_action(delta)
 		_update_locomotion(delta)
+		if _moves != null:
+			_moves.update(delta, _speed, _rise)
 	_update_bow()
 	_update_hands()
 	_update_facing(delta)
@@ -521,6 +525,11 @@ func has_clip(clip: StringName) -> bool:
 	return not _resolve(clip).is_empty()
 
 
+## Without the fallbacks: does the model itself have this clip?
+func has_own_clip(clip: StringName) -> bool:
+	return _clips.has(clip)
+
+
 func _resolve(clip: StringName) -> StringName:
 	if _clips.has(clip):
 		return clip
@@ -581,6 +590,8 @@ func _start(action: Dictionary) -> void:
 			get_tree().current_scene, SWING_SOUNDS[clip], _host.global_position,
 			0.0 if clip == &"throw" else SWING_DELAY
 		)
+		if _moves != null:
+			_moves.attack()
 	_action = action
 	_action_time = 0.0
 	_action_length = 0.5

@@ -21,18 +21,20 @@ RECORDED = Path(__file__).resolve().parent / "recorded"
 RATE = 32000  # nothing above 16 kHz matters here
 LOUDNESS_DB = -14.0  # loudest 50 ms
 PEAK = 0.89
+LOOP_BLEND = 1.0
 SOUNDS = {}
 
 
-def sound(variants, seconds, lower=1.0, dark=0, rumble=0.0):
+def sound(variants, seconds, lower=1.0, dark=0, rumble=0.0, loop=False):
     """Registers a recipe; it gets a random generator and returns samples.
 
     lower: pitch factor; the recipe also gets slower by it.
     dark: hertz above which the sound fades out, 0 leaves it as it is.
     rumble: loudness of the low roll that follows the peak.
+    loop: the end blends into the start; the recipe gives LOOP_BLEND s more.
     """
     def add(recipe):
-        SOUNDS[recipe.__name__] = (variants, seconds, recipe, (lower, dark, rumble))
+        SOUNDS[recipe.__name__] = (variants, seconds, recipe, (lower, dark, rumble), loop)
         return recipe
     return add
 
@@ -888,6 +890,181 @@ def fall(r):
     )
 
 
+# --- moving about -------------------------------------------------------------
+
+@sound(8, 0.2, 1.0, 1100)
+def step(r):
+    # Earth under a boot: a soft press and some grit. No tone, no click.
+    return mix(
+        (0.9, 0, noise(r, 0.2, 80, about(r, 330, 0.2), 1) * env(0.2, 0.01, 0.025)),
+        (0.35, 0.005, noise(r, 0.19, 500, 1800, 1) * env(0.19, 0.012, 0.03)),
+        (0.35, 0.01, grains(r, 0.13, 22, 700, 3000, 0.0025, 1.3)),
+    )
+
+
+@sound(4, 0.4, 1.0, 1800)
+def step_water(r):
+    return mix(
+        (0.8, 0, whoosh(r, 0.4, 0.05, 500, 1100, 500, 0.9, 0.07)),
+        (0.5, 0, noise(r, 0.3, 120, 500, 1) * env(0.3, 0.01, 0.04)),
+        (0.45, 0.04, spatter(r, 0.34, 16, 500, 2800)),
+    )
+
+
+@sound(4, 0.95, 1.0, 1400)
+def stroke(r):
+    # An arm pulls through water.
+    seconds = 0.95
+    pull = whoosh(r, seconds, 0.3, 260, about(r, 850, 0.15), 320, 0.9, 0.2)
+    lumps = np.clip(1 + 40 * band(r.standard_normal(len(pull)), 8, 30), 0.2, 2.2)
+    return mix(
+        (0.9, 0, pull * lumps),
+        (0.4, 0.05, noise(r, 0.8, 90, 350, 1) * env(0.8, 0.2, 0.15)),
+        (0.3, 0.3, spatter(r, 0.6, 20, 500, 2600)),
+        (0.18, 0.2, drops(r, 0.6, 8, 250, 700)),
+    )
+
+
+@sound(3, 1.1, 1.0, 1700)
+def splash(r):
+    # A body falls into water.
+    seconds = 1.1
+    burst = sweep(r, seconds, glide(seconds, (0, 1700), (0.2, 800), (seconds, 400)), 1.0)
+    return mix(
+        (1.0, 0, burst * env(seconds, 0.01, 0.14)),
+        (0.7, 0.02, noise(r, 1.0, 70, 320, 1) * env(1.0, 0.02, 0.13)),
+        (0.45, 0.12, spatter(r, 0.95, 60, 500, 3000)),
+        (0.2, 0.15, drops(r, 0.8, 14, 200, 800)),
+    )
+
+
+@sound(4, 0.45, 1.0, 1700)
+def climb(r):
+    # A hand grips the rock, a boot scrapes, grit falls.
+    scrape = noise(r, 0.35, 500, 2200, 1) * np.clip(1 + 45 * band(r.standard_normal(int(0.35 * RATE)), 20, 70), 0, 2.5)
+    return mix(
+        (0.6, 0, noise(r, 0.2, 110, 480, 1) * env(0.2, 0.006, 0.025)),
+        (0.7, 0.05, scrape * env(0.35, 0.05, 0.07)),
+        (0.35, 0.12, grains(r, 0.3, 26, 700, 3200, 0.004, 1.3)),
+    )
+
+
+@sound(4, 0.4, 1.0, 900)
+def wing(r):
+    flap = whoosh(r, 0.4, 0.09, 140, about(r, 380, 0.15), 160, 0.8, 0.07)
+    cloth = np.clip(1 + 40 * band(r.standard_normal(len(flap)), 20, 60), 0.3, 2)
+    return mix((1.0, 0, flap * cloth), (0.3, 0.02, whoosh(r, 0.36, 0.08, 700, 1500, 700, 0.7, 0.05)))
+
+
+@sound(3, 2.2, 1.0, 900)
+def air(r):
+    # Wind around a hero who flies by magic; the next copy overlaps this one.
+    gust = glide(2.2, (0, 230), (about(r, 1.0, 0.15), about(r, 460, 0.15)), (2.2, 240))
+    shape = np.sin(np.linspace(0, np.pi, int(2.2 * RATE)))
+    return mix((1.0, 0, sweep(r, 2.2, gust, 0.7) * shape), (0.35, 0, noise(r, 2.2, 50, 170) * shape))
+
+
+# --- places ------------------------------------------------------------------
+
+def burning(r, seconds, low, high, crackles, pops):
+    """Steady fire: a breathing roar, crackle that comes in clusters, pops."""
+    n = int(seconds * RATE)
+    slow = np.clip(1 + 60 * band(r.standard_normal(n), 0.5, 3), 0.35, 1.8)
+    quick = np.clip(1 + 25 * band(r.standard_normal(n), 5, 16), 0.4, 1.7)
+    clusters = np.clip(1 + 70 * band(r.standard_normal(n), 0.4, 2), 0.1, 2.5)
+    return mix(
+        (0.75, 0, noise(r, seconds, low, high, 1) * slow * quick),
+        (0.55, 0, grains(r, seconds, int(crackles * seconds), 900, 4500, 0.0015) * clusters),
+        (0.6, 0, spatter(r, seconds, int(pops * seconds), 350, 2400) if pops else np.zeros(n)),
+    )
+
+
+@sound(1, 8.0, 1.0, 1500, 0.0, True)
+def campfire(r):
+    return burning(r, 9.0, 70, 480, 22, 1.6)
+
+
+@sound(1, 6.0, 1.0, 1300, 0.0, True)
+def torch(r):
+    return burning(r, 7.0, 110, 620, 8, 0.0)
+
+
+@sound(1, 10.0, 1.0, 1300, 0.0, True)
+def water(r):
+    # Small waves lap at the shore.
+    seconds = 11.0
+    n = int(seconds * RATE)
+    swell = np.clip(0.9 + 120 * band(r.standard_normal(n), 0.15, 0.6), 0.2, 2.0)
+    ripple = np.clip(1 + 40 * band(r.standard_normal(n), 2, 7), 0.3, 1.9)
+    return mix(
+        (0.7, 0, noise(r, seconds, 140, 620, 1) * swell),
+        (0.45, 0, noise(r, seconds, 600, 1900, 1) * swell * ripple),
+        (0.3, 0, drops(r, seconds, 34, 220, 620)),
+    )
+
+
+# --- the undead --------------------------------------------------------------
+
+def throat(r, seconds, pitch, rough, vowels):
+    """A dead voice: an unsteady, creaking tone and breath through a mouth.
+
+    vowels: (first resonance, second resonance) at the start and at the end.
+    """
+    n = int(seconds * RATE)
+    shake = 1 + 1.6 * band(r.standard_normal(n), 2, 9) * 2 + rough * band(r.standard_normal(n), 25, 70)
+    phase = np.cumsum(pitch * np.clip(shake, 0.6, 1.5)) / RATE
+    creak = 2 * (phase % 1.0) - 1 + 0.6 * (2 * (phase / 2 % 1.0) - 1)
+    source = creak + 0.5 * r.standard_normal(n)
+    (a1, a2), (b1, b2) = vowels
+    turn = np.linspace(0, 1, n)
+    first = band(source, a1 * 0.8, a1 * 1.25, 3) + 0.5 * band(source, a2 * 0.85, a2 * 1.2, 3)
+    last = band(source, b1 * 0.8, b1 * 1.25, 3) + 0.5 * band(source, b2 * 0.85, b2 * 1.2, 3)
+    return first * (1 - turn) + last * turn
+
+
+@sound(4, 1.9, 1.0, 1100)
+def moan(r):
+    base = about(r, 82, 0.12)
+    line = glide(1.7, (0, base * 0.9), (0.5, base * 1.15), (1.7, base * 0.72))
+    voice = throat(r, 1.7, line, 3.0, ((430, 980), (310, 720))) * env(1.7, 0.3, 0.35, 0.45)
+    return hall(r, mix((1.0, 0, voice), (0.2, 0, noise(r, 1.7, 300, 1600, 1) * env(1.7, 0.4, 0.4, 0.3))), 0.8, 0.2, 1500)
+
+
+@sound(4, 0.9, 1.0, 1300)
+def growl(r):
+    base = about(r, 68, 0.12)
+    line = glide(0.8, (0, base), (0.15, base * 1.5), (0.8, base * 0.8))
+    voice = throat(r, 0.8, line, 9.0, ((520, 1150), (380, 820))) * env(0.8, 0.05, 0.16, 0.2)
+    return hall(r, warm(mix((1.0, 0, voice), (0.3, 0, noise(r, 0.8, 90, 500, 1) * env(0.8, 0.05, 0.2))), 1.3), 0.5, 0.15, 1500)
+
+
+@sound(4, 0.9, 1.0, 1700)
+def rattle(r):
+    # Dry joints and a breath through an empty jaw.
+    out = [(0.4, 0.1, noise(r, 0.75, 500, 1700, 1) * env(0.75, 0.2, 0.14))]
+    at = 0.0
+    while at < 0.55:
+        pitch = np.exp(r.uniform(np.log(600), np.log(1500)))
+        piece = ring(r, 0.07, pitch * np.array([1, 1.63, 2.71]), 0.006, 0.001, 0.6)
+        out.append((r.uniform(0.3, 0.75), at, piece))
+        at += r.uniform(0.03, 0.095)
+    return mix(*out)
+
+
+@sound(4, 2.2, 1.0, 1500)
+def wail(r):
+    base = about(r, 250, 0.1)
+    line = glide(1.9, (0, base * 0.85), (0.6, base * 1.2), (1.9, base * 0.7))
+    tremor = 1 + 0.02 * np.sin(2 * np.pi * 5.2 * clock(1.9))
+    shape = env(1.9, 0.5, 0.4, 0.3)
+    voice = sine(line * tremor) + 0.4 * sine(line * 1.505)
+    return hall(r, mix(
+        (0.45, 0, voice * shape),
+        (0.9, 0, sweep(r, 1.9, line * 2.4, 0.35) * shape),
+        (0.35, 0, noise(r, 1.9, 60, 220) * shape),
+    ), 1.3, 0.45, 2000)
+
+
 # --- common tone --------------------------------------------------------------
 
 def deepen(r, x, seconds, lower, dark, rumble):
@@ -911,11 +1088,16 @@ def deepen(r, x, seconds, lower, dark, rumble):
 
 # --- files -------------------------------------------------------------------
 
-def finish(x, seconds):
-    x = band(x, 32, 14000)[: int(seconds * RATE)]
-    fade_in, fade_out = int(0.002 * RATE), int(min(0.35, seconds / 3) * RATE)
-    x[:fade_in] *= np.linspace(0, 1, fade_in)
-    x[-fade_out:] *= np.linspace(1, 0, fade_out) ** 1.5
+def finish(x, seconds, loop):
+    x = band(x, 32, 14000)
+    if loop:
+        blend = int(LOOP_BLEND * RATE)
+        n = int(seconds * RATE)
+        part = np.linspace(0, np.pi / 2, blend)
+        x[:blend] = x[:blend] * np.sin(part) + x[n : n + blend] * np.cos(part)
+        x = x[:n]
+    else:
+        x = faded(x[: int(seconds * RATE)], seconds)
     # Soft peaks first, or a sharp attack would keep the rest quiet.
     level = 10 ** (LOUDNESS_DB / 20)
     for _ in range(4):
@@ -924,15 +1106,22 @@ def finish(x, seconds):
     return x
 
 
+def faded(x, seconds):
+    fade_in, fade_out = int(0.002 * RATE), int(min(0.35, seconds / 3) * RATE)
+    x[:fade_in] *= np.linspace(0, 1, fade_in)
+    x[-fade_out:] *= np.linspace(1, 0, fade_out) ** 1.5
+    return x
+
+
 def main():
     target = Path(sys.argv[1]) if len(sys.argv) > 1 else TARGET
     target.mkdir(parents=True, exist_ok=True)
     built = 0
-    for name, (variants, seconds, recipe, tone) in SOUNDS.items():
+    for name, (variants, seconds, recipe, tone, loop) in SOUNDS.items():
         for index in range(1, variants + 1):
             path = target / f"{name}_{index}.wav"
             r = np.random.default_rng(zlib.crc32(path.stem.encode()))
-            x = finish(deepen(r, recipe(r), seconds, *tone), seconds)
+            x = finish(deepen(r, recipe(r), seconds, *tone), seconds, loop)
             with wave.open(str(path), "wb") as file:
                 file.setnchannels(1)
                 file.setsampwidth(2)
