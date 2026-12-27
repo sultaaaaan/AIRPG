@@ -90,6 +90,7 @@
 | `tools/sounds/` | `synth.py` собирает банк, монтирует шаги и воду, синтезирует магию. `recordings.py` монтирует остальные естественные эффекты из записей CC0. Исходники в `tools/sounds/recorded/` и `tools/sounds/recorded/field/`, авторы и лицензии в `tools/sounds/recorded/LICENSE.txt`. `mixer.gd` завершает воспроизведение перед выходом из тестов. |
 | `tools/blender/` | Python-скрипты генерации моделей существ, оружия и мира в Blender. Точка входа — `build.py`. |
 | `docs/` | Проектная документация. `docs/art/` — заметки об иконках. `docs/decisions/` — принятые решения по системам. `docs/plans/` — планы и оставшиеся работы. `docs/sounds.md` — имена звуков, которые знает игра. Сверяй планы с текущим кодом. |
+| [Склад полотна 0021](tools/blender/cloth_warehouse.py) | Генератор склада для квартала ткачей создаёт [сцену Blender](docs/art/city/cloth-warehouse.blend) и [GLB](assets/models/world/cloth_warehouse.glb). Общие детали берёт из [building_parts.py](tools/blender/building_parts.py). Кадры `docs/art/city/cloth-warehouse-*.png` перечислены в плане города. |
 | `.agents/skills/airpg-art-style/` | Навык и утверждённые референсы для портретов, иконок и интерфейса AIRPG. Точка входа — [SKILL.md](.agents/skills/airpg-art-style/SKILL.md), подключение — через `AGENTS.md`. |
 
 ## Сохранения и локальные файлы
