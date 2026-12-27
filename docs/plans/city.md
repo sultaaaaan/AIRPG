@@ -16,7 +16,7 @@
 
 **Ждут просмотра пользователем ещё четыре дома и дворы.** Ctrl + 1 дом с квартирами 0004, Ctrl + 2 оружейная кузница 0014, Ctrl + 3 гончарная 0024, Ctrl + 4 тележники 0009. Переулки и дворы между домами проходятся пешком. [Запад](../art/city/quarter-courts-west.png) · [Центр](../art/city/quarter-courts-centre.png) · [Восток](../art/city/quarter-courts-east.png).
 
-**Порядок работы.** Пользователь разрешил строить дома квартала один за другим без приёмки каждого. Готовы 0012, 0647, 0661, 0663, 0664, 0662, 0660, 0659, 0680 и 0679, Ctrl + Shift + 1–9 и 0. Действия внутри домов отложены, см. «Действия внутри домов». Дальше соседи 0673, 0025, 0678. Ремёсла одинаковых по ведомости домов делать разными.
+**Порядок работы.** Пользователь разрешил строить дома квартала один за другим без приёмки каждого. Готовы 0012, 0647, 0661, 0663, 0664, 0662, 0660, 0659, 0680 и 0679, Ctrl + Shift + 1–9 и 0, затем 0673, Ctrl + Alt + 1. Вывески по навыку [airpg-house-signs](../../.agents/skills/airpg-house-signs/SKILL.md). Действия внутри домов отложены, см. «Действия внутри домов». Дальше 0025 и 0678, их пользователь пока не заказывал. Черновики генераторов готовы: [whale_house.py](../../tools/blender/whale_house.py), [owl_house.py](../../tools/blender/owl_house.py), общий этаж в [tenement.py](../../tools/blender/tenement.py). Осталось развести мебель по сообщениям `BLOCKED`, подключить и проверить в игре. Ремёсла одинаковых по ведомости домов делать разными.
 
 **Принят дом 0011.** Ctrl + 9 колокольный и часовой мастер. [День](../art/city/bell-foundry-day.png) · [Литейная](../art/city/bell-foundry-furnace.png).
 
@@ -620,7 +620,7 @@ $godot = 'H:/Godot/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_win64_conso
 
 **Границы проверки.** Станки, горны, печи, качели, вода и животные декоративные. Задние двери домов 0004 и 0024 закрыты, на балконы выйти нельзя. Арки из роз, навес колодца и крона липы ненадолго закрывают героя. Трава и мостовая кончаются по краям квартала. Сетевая проверка не проводилась.
 
-#### Этап 10 · Дома 0005, 0010, 0022, 0026, 0011, 0012, 0647, 0661, 0663, 0664, 0662, 0660, 0659, 0680, 0679 из библиотеки
+#### Этап 10 · Дома 0005, 0010, 0022, 0026, 0011, 0012, 0647, 0661, 0663, 0664, 0662, 0660, 0659, 0680, 0679, 0673 из библиотеки
 
 | Дом | По ведомости | Исходники | Кадры | Свои треугольники |
 |---|---|---|---|---|
@@ -635,10 +635,11 @@ $godot = 'H:/Godot/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_win64_conso
 | Мастер луков 0663, Ctrl + Shift + 4 | 2 этажа, семья из 4 жителей, 13,2 × 10,8 м, вход с востока | [Blender](../art/city/bowyer.blend) · [генератор](../../tools/blender/bowyer.py) · [GLB](../../assets/models/world/bowyer.glb) | [Вход](../art/city/bowyer-entry.png) · [Ночь](../art/city/bowyer-night.png) · [Сзади](../art/city/bowyer-rear.png) · [Лавка](../art/city/bowyer-shop.png) · [Мастерская](../art/city/bowyer-workshop.png) · [Стрельбище](../art/city/bowyer-range.png) · [Квартира](../art/city/bowyer-living.png) | 66 244 |
 | Алхимик 0664, Ctrl + Shift + 5 | 2 этажа, семья из 4 жителей, 13,2 × 10,8 м, вход с запада | [Blender](../art/city/alchemist.blend) · [генератор](../../tools/blender/alchemist.py) · [GLB](../../assets/models/world/alchemist.glb) | [Ночь](../art/city/alchemist-night.png) · [Вход](../art/city/alchemist-entry.png) · [Сзади](../art/city/alchemist-rear.png) · [Лаборатория](../art/city/alchemist-laboratory.png) · [Квартира](../art/city/alchemist-living.png) | 65 728 |
 | Шляпник 0662, Ctrl + Shift + 6 | 1 этаж, без жильцов, 16,8 × 12,9 м, вход с северо-запада | [Blender](../art/city/hatter.blend) · [генератор](../../tools/blender/hatter.py) · [GLB](../../assets/models/world/hatter.glb) | [День](../art/city/hatter-day.png) · [Ночь](../art/city/hatter-night.png) · [Вход](../art/city/hatter-entry.png) · [Лавка](../art/city/hatter-shop.png) · [Мастерская](../art/city/hatter-workshop.png) | 64 492 |
-| Портные 0660, Ctrl + Shift + 7 | 2 этажа, три семьи, 12 жителей, 25,5 × 17,4 м, вход с запада | [Blender](../art/city/tailors.blend) · [генератор](../../tools/blender/tailors.py) · [GLB](../../assets/models/world/tailors.glb) | [День](../art/city/tailors-day.png) · [Ночь](../art/city/tailors-night.png) · [Вход](../art/city/tailors-entry.png) · [Двор](../art/city/tailors-rear.png) · [Лавка](../art/city/tailors-shop.png) · [Швейный зал](../art/city/tailors-sewing.png) · [Квартира](../art/city/tailors-flat.png) · [Склад платья](../art/city/tailors-linen.png) | 154 728 |
+| Портные 0660, Ctrl + Shift + 7 | 2 этажа, три семьи, 12 жителей, 25,5 × 17,4 м, вход с запада | [Blender](../art/city/tailors.blend) · [генератор](../../tools/blender/tailors.py) · [GLB](../../assets/models/world/tailors.glb) | [День](../art/city/tailors-day.png) · [Ночь](../art/city/tailors-night.png) · [Вход](../art/city/tailors-entry.png) · [Двор](../art/city/tailors-rear.png) · [Лавка](../art/city/tailors-shop.png) · [Швейный зал](../art/city/tailors-sewing.png) · [Квартира](../art/city/tailors-flat.png) · [Склад платья](../art/city/tailors-linen.png) | 154 856 |
 | Пекарня 0659, Ctrl + Shift + 8 | 3 этажа, девять квартир, 37 жителей, 21 × 15 м, вход с северо-востока | [Blender](../art/city/bakery.blend) · [генератор](../../tools/blender/bakery.py) · [GLB](../../assets/models/world/bakery.glb) | [День](../art/city/bakery-day.png) · [Ночь](../art/city/bakery-night.png) · [Вход](../art/city/bakery-entry.png) · [Лавка](../art/city/bakery-shop.png) · [Пекарня](../art/city/bakery-bakehouse.png) · [Квартира](../art/city/bakery-flat.png) | 154 192 |
 | Книжная лавка 0680, Ctrl + Shift + 9 | 2 этажа, шесть квартир, 25 жителей, 21 × 15 м, вход с востока | [Blender](../art/city/bookshop.blend) · [генератор](../../tools/blender/bookshop.py) · [GLB](../../assets/models/world/bookshop.glb) | [Сзади](../art/city/bookshop-rear.png) · [Ночь](../art/city/bookshop-night.png) · [Вход](../art/city/bookshop-entry.png) · [Лавка](../art/city/bookshop-shop.png) · [Читальня](../art/city/bookshop-reading.png) · [Квартира](../art/city/bookshop-flat.png) | 117 288 |
 | Чайный склад 0679, Ctrl + Shift + 0 | 1 этаж, без жильцов, 16,8 × 12,9 м, вход с севера | [Blender](../art/city/tea-store.blend) · [генератор](../../tools/blender/tea_store.py) · [GLB](../../assets/models/world/tea_store.glb) | [Сзади](../art/city/tea-store-rear.png) · [Ночь](../art/city/tea-store-night.png) · [Вход](../art/city/tea-store-entry.png) · [Лавка](../art/city/tea-store-shop.png) · [Склад](../art/city/tea-store-store.png) | 64 028 |
+| Ювелир 0673, Ctrl + Alt + 1 | 2 этажа, две семьи, 6 жителей, 16,8 × 12,9 м, вход с севера | [Blender](../art/city/jeweller.blend) · [генератор](../../tools/blender/jeweller.py) · [GLB](../../assets/models/world/jeweller.glb) | [День](../art/city/jeweller-day.png) · [Ночь](../art/city/jeweller-night.png) · [Вход](../art/city/jeweller-entry.png) · [Лавка](../art/city/jeweller-shop.png) · [Мастерская](../art/city/jeweller-workshop.png) · [Квартира](../art/city/jeweller-flat.png) | 83 556 |
 
 **Каркас домов.** [house_kit.py](../../tools/blender/house_kit.py) строит стены, проёмы, крышу, лестницу, перегородки и мостовую. Он же записывает в GLB тела предметов, свет, проверочные маршруты и точки съёмки, поэтому в `house_NNNN.gd` остаются только номер и путь к модели. Сборка печатает `BLOCKED`, если маршрут упирается в мебель.
 
@@ -650,9 +651,11 @@ $godot = 'H:/Godot/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_win64_conso
 
 **Решение по 0664, 0662 и 0660.** Ремёсла: алхимик, шляпник, портные. Западная часть квартала лежит на склоне, до 0,26 м от середины дома до угла. Под такими домами [weavers_map.gd](../../scripts/world/weavers_map.gd) делает ровную площадку и сводит её к склону за 9,5 м от стен. house-check проверяет, что земля нигде не выше пола.
 
-**Вывески без огромных предметов на крыше.** Пользователь попросил убрать гигантский цилиндр с крыши шляпника и оставить вывеску со шляпой. У одноэтажных домов вывеску над входом ставит `House.board` в `house_kit.py`. Чайный склад 0679 сделан так же.
+**Вывески без огромных предметов на крыше.** Пользователь попросил убрать гигантский цилиндр с крыши шляпника и оставить вывеску со шляпой. У одноэтажных домов вывеску над входом ставит `House.board` в `house_kit.py`. Чайный склад 0679 сделан так же. Затем он попросил оформить это правило навыком airpg-house-signs.
 
 **Решение по 0659, 0680 и 0679.** Внизу доходных домов работают пекарня и книжная лавка, склад хранит чай и пряности.
+
+**Замер нагрузки с двадцатью восемью домами.** RTX 4060, 1080p. Худшая дверь днём 2,75 мс у 0020, ночью 3,71 мс у 0019. У 0673 до 2,04 мс. Видеопамять 655–708 МБ. Слабые видеокарты не проверялись.
 
 **Замер нагрузки с двадцатью семью домами.** RTX 4060, 1080p. Худшая дверь днём 3,02 мс у 0664, ночью 3,23 мс у 0019. У новых домов до 2,72 мс. Видеопамять 643–695 МБ. Слабые видеокарты не проверялись.
 
@@ -882,4 +885,12 @@ $godot = 'H:/Godot/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_win64_conso
 - [x] С крыши шляпника 0662 убран огромный цилиндр, над входом стоит вывеска со шляпой.
 - [x] Собраны пекарня, книжная лавка и чайный склад. 14 новых предметов сохранены в библиотеку, теперь их 158. В `flats.py` добавлены квартира и этаж из четырёх квартир для домов 21 × 15 м.
 - [x] Godot 4.7.2, weavers-test, house-check всех домов и city-check завершились с failures=0. Замер повторён.
-- [ ] Следующие дома: 0673, 0025, 0678.
+- [x] Следующий дом: 0673.
+
+### 2026-12-27 · Навык о вывесках и дом 0673
+
+- [x] Создан навык airpg-house-signs, ссылки добавлены в AGENTS.md и навык зданий.
+- [x] По нему собран ювелир 0673: на вывеске кольцо с камнем. Пять новых предметов сохранены в библиотеку, теперь их 163.
+- [x] На вывеске портных 0660 у ножниц были половинки колец, теперь кольца целые.
+- [x] Godot 4.7.2, weavers-test, house-check всех домов и city-check завершились с failures=0. Замер повторён.
+- [ ] Дома 0025 и 0678 по запросу пользователя.

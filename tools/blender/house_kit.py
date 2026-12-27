@@ -12,6 +12,10 @@ import building_parts as kit
 from building_parts import *
 
 H=3.2
+def hoop(x,y,z,rx,rz,c,t=.05,n=20):
+    """Whole ring in the X-Z plane, arc draws only its upper half."""
+    line([(x+rx*cos(k*2*pi/n),y,z+rz*sin(k*2*pi/n)) for k in range(n+1)],t,c,7)
+
 def ring(t,z,n=12,x=0,y=0):
     return [(x+t*cos(2*pi*i/n),y+t*sin(2*pi*i/n),z) for i in range(n)]
 

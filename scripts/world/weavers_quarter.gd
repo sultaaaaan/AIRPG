@@ -88,7 +88,7 @@ func _process(delta: float) -> void:
 	var place := "Ткацкий квартал"
 	if quarter.current_house:
 		place = "%s  ·  этаж %d"%[quarter.houses[quarter.current_house].title,quarter.current_floor+1]
-	status.text = place+"   •   Alt + 1 Лавка   2 Дом   3 Склад   4 Мастерская   5 Посуда   6 Столярная   7 Красильня   8 Кузница\nCtrl + 1 Дом с квартирами   2 Оружейная кузница   3 Гончарная   4 Тележники   5 Скрипичный мастер   6 Ковровщики   7 Резчик   8 Конюшня   9 Колокольный мастер\nCtrl + Shift + 1 Кукольный театр   2 Таверна   3 Стеклодув   4 Лучник   5 Алхимик   6 Шляпник   7 Портные\nCtrl + Shift + 8 Пекарня   9 Книжная лавка   0 Чайный склад\nF2 День / ночь    F4 Осмотр    F6 Дверь лавки    F9 План    F10 Подсказки"
+	status.text = place+"   •   Alt + 1 Лавка   2 Дом   3 Склад   4 Мастерская   5 Посуда   6 Столярная   7 Красильня   8 Кузница\nCtrl + 1 Дом с квартирами   2 Оружейная кузница   3 Гончарная   4 Тележники   5 Скрипичный мастер   6 Ковровщики   7 Резчик   8 Конюшня   9 Колокольный мастер\nCtrl + Shift + 1 Кукольный театр   2 Таверна   3 Стеклодув   4 Лучник   5 Алхимик   6 Шляпник   7 Портные\nCtrl + Shift + 8 Пекарня   9 Книжная лавка   0 Чайный склад\nCtrl + Alt + 1 Ювелир\nF2 День / ночь    F4 Осмотр    F6 Дверь лавки    F9 План    F10 Подсказки"
 
 func focus() -> void:
 	var h: Dictionary = quarter.houses[selected]
@@ -132,9 +132,9 @@ func _input(event: InputEvent) -> void:
 				focus()
 			get_viewport().set_input_as_handled()
 			return
-		# Ctrl + 1 to Ctrl + 9 lead to the houses that have no place among the Alt keys, with Shift to the next ten.
+		# Ctrl + 1 to Ctrl + 9 lead to the houses that have no place among the Alt keys, with Shift to the next ten, with Alt to those after.
 		if event.ctrl_pressed and ((event.physical_keycode>=KEY_1 and event.physical_keycode<=KEY_9) or (event.shift_pressed and event.physical_keycode==KEY_0)):
-			var place: int = 4+(9 if event.physical_keycode==KEY_0 else event.physical_keycode-KEY_1)+(9 if event.shift_pressed else 0)
+			var place: int = 4+(9 if event.physical_keycode==KEY_0 else event.physical_keycode-KEY_1)+(19 if event.alt_pressed else 9 if event.shift_pressed else 0)
 			var id: int = Quarter.LATER[place] if place<Quarter.LATER.size() else 0
 			if quarter.later.has(id):
 				var h: Dictionary = quarter.houses[id]

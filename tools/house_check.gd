@@ -129,15 +129,16 @@ func run(game: Node) -> void:
 		for i in map.LATER.size()-4:
 			var key := InputEventKey.new()
 			key.ctrl_pressed = true
-			key.shift_pressed = i>=9
-			key.keycode = KEY_0 if i==18 else KEY_1+i%9
-			key.physical_keycode = KEY_0 if i==18 else KEY_1+i%9
+			key.shift_pressed = i>=9 and i<19
+			key.alt_pressed = i>=19
+			key.keycode = KEY_0 if i==18 else KEY_1+(i-19 if i>18 else i%9)
+			key.physical_keycode = key.keycode
 			key.pressed = true
 			Input.parse_input_event(key)
 			await ticks(12)
 			var house: Dictionary = map.houses[map.LATER[4+i]]
 			var gap := hero.global_position.distance_to(house.root.to_global(Vector3(0,.12,house.d+2.16)))
-			check("Ctrl + %s%d, %.2f m off"%["Shift + " if i>=9 else "",0 if i==18 else i%9+1,gap],gap<.5)
+			check("Ctrl + %s%d, %.2f m off"%["Alt + " if i>18 else "Shift + " if i>=9 else "",key.keycode-KEY_0,gap],gap<.5)
 	if map.courts:
 		var land: Node3D = map.get_node("Courts")
 		for title in ["West","Centre","East"]:
