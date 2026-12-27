@@ -22,6 +22,9 @@ sand, ashlar = 'c4a173', ['cdb08a','bd9d78','d6bd97','b3946f']
 leather, coal = '7a4128', '26242b'
 fire = ['f0500c','ff8a1c','d92f08','ffb52e','f56a10']
 
+def stump(x,y,t=.36,h=.55):
+    asset('stump',x,y,size=(2*t,2*t,h+.03))
+
 @contextmanager
 def glow():
     saved=kit.section
@@ -601,12 +604,6 @@ def hammer(x,y,z,k,c=steel,handle=honey):
     rod((x,y,z-.6*k),(x,y,z),.026*k,handle,6)
     box(x,y,z,.34*k,.12*k,.14*k,c,.02)
     rod((x+.17*k,y,z),(x+.27*k,y,z),.055*k,pale,7,.02*k)
-
-def stump(x,y,t=.36,h=.55):
-    rod((x,y,.05),(x,y,h),t*1.1,wood,12,t)
-    rod((x,y,h),(x,y,h+.025),t*.95,honey,12)
-    for z in (.17,h-.12):
-        rod((x,y,z),(x,y,z+.055),t*1.1,iron,12,t*1.09)
 
 def anvil(x,y,z,k=.6,angle=0):
     asset('anvil',x,y,z,angle,k=k)

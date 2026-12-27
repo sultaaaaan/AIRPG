@@ -19,6 +19,12 @@ FAMILY, FISHER, MUSIC, HERBS = sun, navy, plum, moss
 FLATS = [FAMILY,FISHER,MUSIC,HERBS]
 quilts = {FAMILY:[sun,coral,milk],FISHER:[navy,milk,sky],MUSIC:[plum,rosy,straw],HERBS:[moss,milk,'a5b65c']}
 
+def round_table(x,y,t,c):
+    asset('table_round',x,y,size=(2*t,2*t,None),tints=[c])
+def seat(x,y,c,angle,w=.72):
+    # Armchair or sofa facing local +Y.
+    asset('sofa' if w>1 else 'armchair',x,y,0,angle,size=(w+.18,None,None),tints=[c,sun])
+
 def slope(y):
     return 12.84-3.24*abs(y)/D
 
@@ -614,30 +620,9 @@ def crib(x,y,cs,angle=0):
 def chest(x,y,c,angle=0,w=1.0):
     asset('chest',x,y,0,angle,size=(w,None,None),tints=[c])
 
-def round_table(x,y,t,c):
-    rod((x,y,.1),(x,y,.78),.11,oak,8)
-    for a in range(3):
-        beam(x,y,.3,x+t*.6*cos(a*2.1),y+t*.6*sin(a*2.1),.09,.1)
-    rod((x,y,.78),(x,y,.86),t,honey,20)
-    rod((x,y,.855),(x,y,.872),t*.84,c,20)
-    rod((x,y,.87),(x,y,.878),t*.66,milk,20)
-
 def round_rug(x,y,t,cs):
     for k,c in enumerate(cs):
         rod((x,y,.068),(x,y,.08+k*.006),t*(1-k/(len(cs)+.4)),c,24)
-
-def seat(x,y,c,angle,w=.72):
-    # Armchair or sofa facing local +Y.
-    with place((x,y,0),angle):
-        box(0,0,.36,w,.7,.24,c,.05)
-        box(0,-.33,.72,w+.04,.17,.86,c,.05)
-        for s in [-1,1]:
-            box(s*(w/2+.02),.02,.5,.14,.72,.42,tint(c,.8),.04)
-            for t in [-1,1]:
-                box(s*(w/2-.03),t*.28,.15,.07,.07,.2,wood)
-        n=round(w/.7)
-        for k in range(n):
-            box((k-(n-1)/2)*w/n,.04,.52,w/n-.16,.46,.1,[sun,milk,rosy][k%3],.04)
 
 def fire(y=.42,z=.2):
     for k in range(3):

@@ -2,7 +2,7 @@
 
 Run headless in Blender 4.2 LTS after changing or adding an asset:
     blender -b --factory-startup --python-exit-code 1 --python tools/blender/city_assets.py
-It writes assets/models/city/<name>.glb, catalog.json next to them and docs/art/city/city-assets.blend.
+It writes assets/models/city/<name>.glb, catalog.json and README.md next to them, docs/art/city/city-assets.blend.
 Houses then place an asset by name: kit.asset('barrel_open',x,y,z,tints=['3f7886']).
 
 Floor centre is the pivot, +Y looks at the street or the room, as in building_parts.
@@ -12,6 +12,7 @@ import sys
 sys.path.insert(0,str(Path(__file__).parent))
 import building_parts as kit
 from building_parts import *
+import prop_shapes as props
 
 ONE,TWO='@1','@2'
 iron='34313a'
@@ -22,10 +23,12 @@ pine='c08f5a'
 straw='d8b765'
 milk='f7ebcd'
 LIBRARY={}
-def thing(note,size,*tints):
+SHELF=''
+def thing(note,size,*tints,solid=True):
     # size: nominal width, depth and height. tints: colours used when a house names none.
+    # solid: a house built with house_kit.py gives it a collision box.
     def keep(f):
-        LIBRARY[f.__name__]=(f,note,size,tints)
+        LIBRARY[f.__name__]=(f,note,size,tints,SHELF,solid)
         return f
     return keep
 
@@ -33,11 +36,12 @@ def ring(t,z,n=12,x=0,y=0):
     return [(x+t*cos(2*pi*i/n),y+t*sin(2*pi*i/n),z) for i in range(n)]
 
 # ---------------------------------------------------------------- openings and light
+SHELF='Окна и свет'
 def frames(name,note,w,h,shutters):
     def build():
         window_shape(0,0,0,w,h,shutters)
     build.__name__=name
-    thing(note,(w,1,h),*(('23515a','347775') if shutters else ()))(build)
+    thing(note,(w,1,h),*(('23515a','347775') if shutters else ()),solid=False)(build)
 frames('window_narrow','Арочное окно со ставнями, узкое',1.06,1.76,True)
 frames('window_tall','Арочное окно со ставнями',1.27,1.79,True)
 frames('window_wide','Арочное окно со ставнями, широкое',1.46,1.88,True)
@@ -47,7 +51,7 @@ frames('window_wide_plain','Арочное окно без ставней, ши�
 frames('window_broad_plain','Большое окно мастерской без ставней',1.55,1.72,False)
 frames('window_square_plain','Низкое окно без ставней',1.38,1.33,False)
 
-@thing('Цветочный ящик под окно, ставится в точку окна',(1.24,.41,.35))
+@thing('Цветочный ящик под окно, ставится в точку окна',(1.24,.41,.35),solid=False)
 def planter():
     box(0,.32,-.155,1.47,.41,.35,oak,.025)
     for s in (-1,1):
@@ -55,7 +59,7 @@ def planter():
     for j in range(5):
         bouquet_shape((j-2)*.25,.34,.01,.22,10)
 
-@thing('Подвесной фонарь, точка в центре стекла. Свет добавляет код дома',(.51,.51,.97))
+@thing('Подвесной фонарь, точка в центре стекла. Свет добавляет код дома',(.51,.51,.97),solid=False)
 def lantern():
     lantern_shape(0,0,0)
 
@@ -77,13 +81,14 @@ def street_lamp():
     lantern_shape(.56,0,2.05,.8)
 
 # ---------------------------------------------------------------- greenery
-@thing('Букет, 8 кустиков',(.56,.56,.45))
+SHELF='Зелень'
+@thing('Букет, 8 кустиков',(.56,.56,.45),solid=False)
 def bouquet_small():
     bouquet_shape(0,0,0,.28,9)
-@thing('Букет, 14 кустиков',(.56,.56,.45))
+@thing('Букет, 14 кустиков',(.56,.56,.45),solid=False)
 def bouquet():
     bouquet_shape(0,0,0,.28,15)
-@thing('Пышный букет, 26 кустиков',(.56,.56,.45))
+@thing('Пышный букет, 26 кустиков',(.56,.56,.45),solid=False)
 def bouquet_large():
     bouquet_shape(0,0,0,.28,25)
 
@@ -168,6 +173,7 @@ def haystack():
     rod((0,0,1.7),(0,0,2.15),.035,wood,5)
 
 # ---------------------------------------------------------------- vessels and stores
+SHELF='Бочки, корзины, запасы'
 def cask():
     # Bulging staves, four hoops.
     loft([ring(.4*f,.92*v,14) for v,f in ((0,.84),(.25,.96),(.5,1),(.75,.96),(1,.86))],oak)
@@ -286,6 +292,7 @@ def lumber():
             box(r.uniform(-.06,.06),(i-2)*.24,.1+j*.14,2.88,.22,.075,tint(r.choice(['d0a36c','c08f5a','dfb884','b7834f']),r.uniform(.9,1.08)))
 
 # ---------------------------------------------------------------- furniture
+SHELF='Мебель'
 def board(w,d):
     table_shape(0,0,w,d)
 @thing('Стол малый',(1.5,.95,.92))
@@ -417,6 +424,7 @@ def shelf():
         box(0,0,.12+k*(h-.12)/3,w,.42,.06,honey)
 
 # ---------------------------------------------------------------- hearths and tools
+SHELF='Печи и инвентарь'
 @thing('Изразцовая печь, топка у +Y, цвет изразцов',(1.24,.94,1.95),'5d8f96')
 def stove_tiled():
     h=1.95
@@ -489,7 +497,7 @@ def anvil():
     rod((-.39,0,.77),(-1.06,0,.86),.2,steel,10,.03)
     box(.6,0,.915,.09,.09,.012,ink)
 
-@thing('Меч остриём вниз в плоскости XZ: клинок, рукоять',(.09,.06,1.08),'c3ccd0','912736')
+@thing('Меч остриём вниз в плоскости XZ: клинок, рукоять',(.09,.06,1.08),'c3ccd0','912736',solid=False)
 def sword():
     w,l=.045,1.08
     poly_xz([(-w*.25,0),(w*.25,0),(w,.14),(w,l),(-w,l),(-w,.14)],0,.026,ONE)
@@ -531,7 +539,433 @@ def cart():
     for i in range(5):
         box(0,(i-2)*.22,.78,2.4,.2,.06,oak)
 
+# ---------------------------------------------------------------- second shelf
+SHELF='Мебель'
+@thing('Круглый стол, цвет салфетки',(1.5,1.5,.88),'d9705a')
+def table_round():
+    t=.75
+    rod((0,0,.1),(0,0,.78),.11,oak,8)
+    for a in range(3):
+        beam(0,0,.3,t*.6*cos(a*2.1),t*.6*sin(a*2.1),.09,.1)
+    rod((0,0,.78),(0,0,.86),t,honey,20)
+    rod((0,0,.855),(0,0,.872),t*.84,ONE,20)
+    rod((0,0,.87),(0,0,.878),t*.66,milk,20)
+
+def padded(w):
+    box(0,0,.36,w,.7,.24,ONE,.05)
+    box(0,-.33,.72,w+.04,.17,.86,ONE,.05)
+    for s in (-1,1):
+        box(s*(w/2+.02),.02,.5,.14,.72,.42,tint(ONE,.8),.04)
+        for t in (-1,1):
+            box(s*(w/2-.03),t*.28,.15,.07,.07,.2,wood)
+    n=round(w/.7)
+    for k in range(n):
+        box((k-(n-1)/2)*w/n,.04,.52,w/n-.16,.46,.1,TWO if k%2==0 else milk,.04)
+@thing('Кресло, спинка у −Y: обивка, подушка',(.9,.75,1.15),'8f4a5c','d9a03c')
+def armchair():
+    padded(.72)
+@thing('Диван, спинка у −Y: обивка, подушка',(1.68,.75,1.15),'5d8f96','d9a03c')
+def sofa():
+    padded(1.5)
+
+@thing('Тумба у кровати',(.52,.46,.62))
+def nightstand():
+    box(0,0,.33,.48,.42,.5,oak,.02)
+    box(0,0,.6,.54,.48,.05,honey,.01)
+    for z in (.22,.44):
+        box(0,.215,z,.38,.025,.18,honey)
+        bead(0,.24,z,.022,brass,1,5)
+@thing('Кухонный стол с дверцами, фасад у +Y: корпус, дверцы',(1.9,.68,.92),'35583f','8c9a4c')
+def cupboard():
+    box(0,0,.45,1.84,.58,.76,ONE,.02)
+    box(0,0,.87,1.94,.68,.09,honey,.02)
+    for k in range(3):
+        u=(k-1)*.6
+        box(u,.3,.45,.52,.03,.6,TWO)
+        bead(u+.18,.34,.5,.028,brass,1,5)
+@thing('Посудный буфет, фасад у +Y: корпус, дверцы',(1.6,.6,2.1),'b0402c','f4d59a')
+def dresser():
+    box(0,0,.5,1.5,.55,.84,ONE,.02)
+    box(0,0,.95,1.62,.62,.07,honey,.015)
+    for s in (-1,1):
+        box(s*.37,.285,.5,.64,.03,.66,TWO)
+        rod((s*.37,.29,.5),(s*.37,.32,.5),.15,ONE,10)
+        box(s*.72,-.1,1.5,.07,.32,1.05,ONE)
+    box(0,-.25,1.5,1.5,.04,1.05,wood)
+    for k in range(2):
+        z=1.0+k*.5
+        if k:
+            box(0,-.1,z-.03,1.44,.32,.05,honey)
+        for q in range(5):
+            u=(q-2)*.27
+            rod((u,-.2,z+.17),(u,-.17,z+.17),.12,[milk,'5d8f96','d9a03c'][(q+k)%3],12)
+            rod((u,-.02,z),(u,-.02,z+.13),.05,['b0402c',milk,'35583f'][(q+k)%3],7,.06)
+    box(0,-.08,2.05,1.66,.42,.1,honey,.02)
+@thing('Полка с посудой и банками, полки те же, что у shelf',(1.7,.42,1.75))
+def shelf_jars():
+    shelf()
+    for k in range(3):
+        for q in range(6):
+            u=(q-2.5)*.25
+            h=r.uniform(.17,.3)
+            c=['b0402c','d9a03c','5d8f96','8c9a4c',cream,'8f4a5c'][(q*2+k)%6]
+            z=.15+k*.545
+            rod((u,.02,z),(u,.02,z+h),.085,c,8,.07)
+            rod((u,.02,z+h),(u,.02,z+h+.035),.06,wood,7)
+@thing('Книжный стеллаж, полки те же, что у shelf',(1.7,.42,1.75))
+def shelf_books():
+    shelf()
+    for k in range(3):
+        u=-.74
+        while u<.66:
+            t,h=r.uniform(.06,.11),r.uniform(.26,.4)
+            box(u+t/2,0,.15+k*.545+h/2,t-.007,.27,h,r.choice(['b0402c','23515a','8c9a4c','d9a03c','8f4a5c',cream]))
+            u+=t if r.random()<.88 else .2
+@thing('Вешалка на стену с одеждой, стена у −Y, крючки на 1.6 м: две одежды',(1.7,.35,1.2),'35583f','8f4a5c',solid=False)
+def coat_rack():
+    box(0,.03,1.62,1.7,.06,.12,honey)
+    for k in range(4):
+        u=(k-1.5)*.42
+        rod((u,.05,1.6),(u,.17,1.62),.02,brass,5)
+        if k==3:
+            loft([[(u+q*cos(a*pi/5),.13+q*sin(a*pi/5)*.5,z) for a in range(10)] for z,q in ((1.42,.23),(1.45,.22),(1.47,.12),(1.6,.09))],straw)
+            continue
+        loft([[(u+q*cos(a*pi/4),.15+.09*sin(a*pi/4),z) for a in range(8)] for z,q in ((.62+.12*(k%2),.2),(1.15,.17),(1.54,.09))],[ONE,TWO,'7a4128'][k])
+@thing('Высокие часы, циферблат у +Y',(.66,.5,2.25))
+def clock():
+    box(0,0,1.0,.55,.42,1.9,oak,.02)
+    box(0,.22,1.0,.32,.03,.8,wood)
+    rod((0,.2,1.62),(0,.25,1.62),.19,cream,16)
+    beam(0,.26,1.62,0,.26,1.76,.018,ink)
+    beam(0,.26,1.62,.09,.26,1.66,.018,ink)
+    rod((0,.24,.95),(0,.26,.95),.09,gold,12)
+    poly_xz([(-.33,1.93),(.33,1.93),(0,2.22)],0,.48,honey)
+@thing('Накрытый стол на четверых: кувшин, хлеб, тарелки и кружки. Ставится на столешницу',(1.7,.82,.3),'5d8f96',solid=False)
+def supper():
+    for s in (-1,1):
+        for t in (-1,1):
+            u,v=s*.48,t*.27
+            rod((u,v,0),(u,v,.025),.12,ONE,12,.16)
+            rod((u,v,.022),(u,v,.032),.11,milk,12)
+            rod((u+.25,v,0),(u+.25,v,.13),.05,ONE,7)
+            rod((u+.25,v,.13),(u+.25,v,.134),.038,wood,7)
+    loft([ring(q,z,9,-.04) for z,q in ((0,.09),(.12,.13),(.22,.07),(.3,.08))],ONE)
+    box(.2,0,.012,.34,.22,.024,honey)
+    bead(.2,0,.075,.11,'c58a44',.6,8)
+@thing('Круглый коврик: край, середина',(2.2,2.2,.04),'5d8f96','d9a03c',solid=False)
+def rug_round():
+    for k,(q,c) in enumerate(((1.1,ONE),(.88,cream),(.68,TWO),(.42,cream),(.24,ONE))):
+        rod((0,0,0),(0,0,.012+k*.005),q,c,26)
+@thing('Ковёр с ромбами и бахромой вдоль Y: поле, кайма',(1.5,2.6,.04),'912736','23515a',solid=False)
+def rug():
+    w,l=1.5,2.6
+    box(0,0,.012,w,l,.024,ONE)
+    for s in (-1,1):
+        for f in (.08,.18):
+            box(s*(w/2-f),0,.026,.037,l,.01,brass)
+            box(0,s*(l/2-f),.027,w,.037,.01,brass)
+        for k in range(17):
+            box(-w/2+.045+k*.088,s*(l/2+.05),.01,.043,.12,.016,cream)
+    for k in range(3):
+        for q,(f,c) in enumerate(((.5,brass),(.41,TWO),(.27,cream),(.15,ONE))):
+            box(0,(k-1)*.68,.03+q*.004,f,f,.008,c,0,(0,0,pi/4))
+
+SHELF='Двери и ограды'
+@thing('Дверь жилого дома, петли у −X, полотно вдоль X, накладки у +Y: полотно, филёнки',(1.0,.12,2.2),'23515a','d9a03c',solid=False)
+def door():
+    for k in range(5):
+        box((k-2)*.198+.5,0,1.1,.19,.08,2.2,ONE,.012)
+    for z in (.4,1.75):
+        box(.45,.055,z,.86,.03,.1,ink)
+    for z,h in ((.98,.7),):
+        box(.5,.055,z+.1,.5,.03,h,TWO,.01)
+        box(.5,.07,z+.1,.36,.025,h-.16,ONE,.01)
+    rod((.88,.05,1.02),(.88,.12,1.02),.045,brass,8)
+@thing('Створка ворот мастерской, петли у −X, накладки у +Y: доски, узор',(1.45,.14,2.45),'35583f','d9a03c',solid=False)
+def gate_leaf():
+    for k in range(6):
+        box(.12+k*.241,0,1.225,.23,.09,2.45,ONE,.012)
+    for z in (.4,2.05):
+        box(.68,.065,z,1.36,.04,.13,ink)
+        for u in (.12,.68,1.24):
+            bead(u,.09,z,.035,brass,1,5)
+    box(.725,.07,1.225,.72,.04,.72,TWO,0,(0,pi/4,0))
+    box(.725,.085,1.225,.5,.04,.5,ONE,0,(0,pi/4,0))
+    rod((.725,.09,1.225),(.725,.125,1.225),.13,TWO,8)
+@thing('Секция забора 2 м вдоль X со столбом у −X: доски, верхушки',(2.0,.17,1.35),'b47544','ffda76')
+def fence():
+    box(-1,0,.65,.16,.16,1.3,wood,.018)
+    bead(-1,0,1.36,.1,TWO,1,7)
+    for z in (.36,.9):
+        box(0,-.02,z,2,.07,.1,oak)
+    for k in range(7):
+        u=-.74+k*.26
+        h=.92+.1*sin(k*1.05)
+        box(u,.045,.1+h/2,.17,.045,h,tint(ONE,r.uniform(.84,1.0)))
+        poly_xz([(u-.085,.1+h),(u+.085,.1+h),(u,.24+h)],.045,.045,TWO if k%3==0 else ONE)
+@thing('Конец забора: столб с шаром',(.17,.17,1.4),'ffda76')
+def fence_post():
+    box(0,0,.65,.16,.16,1.3,wood,.018)
+    bead(0,0,1.36,.1,ONE,1,7)
+
+SHELF='Столярное дело'
+@thing('Верстак с тисками и досками на нижней полке, тиски у +Y',(2.5,.95,.93))
+def workbench():
+    props.bench(0,0,2.5,.95,2)
+@thing('Щит с инструментами на стену, стена у −Y',(3.75,.25,2.3),solid=False)
+def tool_wall():
+    props.tool_wall(0,0,3.75)
+@thing('Рубанок, киянка и стружка. Ставится на верстак',(1.3,.6,.25),solid=False)
+def joiner_kit():
+    props.plane(-.35,0,0,.42,oak,.3)
+    props.mallet(.35,.08,0,.8)
+    props.shavings(0,0,.45,9,0)
+@thing('Россыпь стружки на полу',(1.8,1.8,.1),solid=False)
+def wood_shavings():
+    props.shavings(0,0,.9,24,0)
+@thing('Ножной токарный станок вдоль X',(2.9,1.0,1.5))
+def lathe():
+    props.lathe(0,0)
+@thing('Козлы, перекладина вдоль Y',(.6,.9,.66))
+def trestle():
+    props.trestle(0,0,.6,0,.9)
+@thing('Колыбель вдоль Y: корпус, бок с розетками',(.95,1.1,.85),'b47544','5d8f96')
+def cradle():
+    props.cradle(0,0,0,ONE,None,TWO)
+@thing('Точильный круг с педалью',(1.1,.7,1.15))
+def grindstone():
+    for s in (-1,1):
+        for t in (-1,1):
+            beam(t*.5,s*.2,.06,t*.36,s*.17,.72,.09,oak)
+        box(0,s*.17,.72,1.05,.08,.1,honey)
+    rod((0,-.08,.74),(0,.08,.74),.4,'a7a194',20)
+    rod((0,-.3,.74),(0,.3,.74),.03,ink,7)
+    beam(0,.3,.74,.16,.3,.6,.04,ink)
+    box(0,0,.34,.75,.26,.1,'5d8f96')
+    box(0,.32,.12,.9,.16,.04,ochre,0,(0,.1,0))
+@thing('Чурбак с железными обручами',(.88,.88,.55))
+def stump():
+    t,h=.44,.52
+    rod((0,0,.06),(0,0,h),t*1.1,wood,12,t)
+    rod((0,0,h),(0,0,h+.025),t*.96,honey,12)
+    rod((0,0,h+.02),(0,0,h+.03),t*.6,oak,12)
+    for z in (.17,h-.12):
+        rod((0,0,z),(0,0,z+.06),t*1.1,iron,12,t*1.09)
+
+@thing('Штабель брёвен вдоль X',(3.6,1.6,1.15))
+def log_pile():
+    for k,(y,z) in enumerate(((-.5,.27),(0,.27),(.5,.27),(-.25,.7),(.25,.7))):
+        q=r.uniform(-.12,.12)
+        props.log((-1.75+q,y,z),(1.75+q,y,z),.25)
+    for s in (-1,1):
+        for t in (-1,1):
+            box(s*1.2,t*.82,.45,.1,.1,.8,oak)
+
+SHELF='Ткачество'
+DYES=['912736','c65a33','e2a443','784568','347775','637441','23515a']
+@thing('Ткацкий станок, ткач сидит у +Y: ткань, полосы',(2.7,1.6,2.6),'912736','e2a443')
+def loom():
+    props.loom(0,0,ONE,TWO)
+@thing('Красильный чан на кирпичном очаге, цвет краски',(2.1,2.1,1.25),'912736')
+def vat():
+    props.vat(0,0,ONE,True)
+@thing('Красильный чан без очага, цвет краски',(2.0,2.0,1.25),'912736')
+def vat_low():
+    props.vat(0,0,ONE,False)
+@thing('Сновальная мельница, цвет нити',(1.9,1.9,2.25),'c65a33')
+def warping_mill():
+    props.reel(0,0,ONE)
+@thing('Стеллаж с мотками пряжи, моток к −Y',(2.92,.76,2.2))
+def yarn_shelf():
+    props.yarn_shelf(0,0,0,DYES)
+@thing('Прялка, колесо вдоль X, цвет шерсти',(1.3,.5,1.35),'f4d59a')
+def spinning_wheel():
+    beam(-.55,0,.42,.5,0,.55,.14,oak)
+    for u,v in ((-.5,.18),(-.5,-.18),(.45,0)):
+        beam(u*.9,v*.5,.46,u*1.1,v*1.2,0,.06,honey)
+    for s in (-1,1):
+        beam(-.3,s*.09,.45,-.3,s*.09,.9,.05,honey)
+    for k in range(16):
+        a,b=k*pi/8,(k+1)*pi/8
+        rod((-.3+.42*cos(a),0,.88+.42*sin(a)),(-.3+.42*cos(b),0,.88+.42*sin(b)),.032,oak,5)
+    for k in range(4):
+        a=k*pi/4
+        rod((-.3-.41*cos(a),0,.88-.41*sin(a)),(-.3+.41*cos(a),0,.88+.41*sin(a)),.017,honey,5)
+    rod((-.3,-.1,.88),(-.3,.1,.88),.06,brass,8)
+    rod((.4,0,.5),(.4,0,1.15),.03,honey,6)
+    bead(.4,0,1.2,.13,ONE,1.35,8)
+    rod((.18,-.08,.82),(.18,.08,.82),.06,ONE,8)
+@thing('Рулон ткани стоит торцом на полу, цвет',(.34,.34,1.2),'912736')
+def cloth_roll():
+    rod((0,0,.02),(0,0,1.12),.15,ONE,12)
+    rod((0,0,0),(0,0,1.2),.05,wood,8)
+    for z in (.22,.88):
+        rod((0,0,z),(0,0,z+.06),.158,brass,12)
+@thing('Стопка сложенной ткани: два цвета',(.85,.7,.56),'912736','e2a443')
+def cloth_stack():
+    for k in range(4):
+        box(r.uniform(-.03,.03),r.uniform(-.03,.03),.07+k*.14,.8,.66,.135,ONE if k%2==0 else TWO,.035,(0,0,r.uniform(-.06,.06)))
+    box(0,0,.3,.07,.7,.6,cream)
+
+SHELF='Конюшня и двор'
+@thing('Лошадь, морда к +Y, цвет масти',(.55,2.1,1.7),'8a5a3a')
+def horse():
+    # The game creature in its rest pose. Its coat is open, mane and hooves keep their own colours.
+    before=set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=str(ROOT/'assets/models/creatures/horse.glb'))
+    fresh=[o for o in bpy.data.objects if o not in before]
+    body=next(o for o in fresh if o.type=='MESH' and len(o.data.vertices)>50 and o.data.color_attributes)
+    data=body.data
+    paint=data.color_attributes[0]
+    corner=paint.domain=='CORNER'
+    tone=[None]*len(data.vertices)
+    for loop in data.loops:
+        tone[loop.vertex_index]=tuple(paint.data[loop.index if corner else loop.vertex_index].color)[:3]
+    tone=[t or (.1,.1,.1) for t in tone]
+    tally={}
+    for t in tone:
+        key=tuple(round(q/(max(t)+1e-6),1) for q in t)
+        tally[key]=tally.get(key,0)+1
+    coat=max(tally,key=tally.get)
+    top=sorted(max(t) for t in tone if tuple(round(q/(max(t)+1e-6),1) for q in t)==coat)
+    top=top[int(len(top)*.9)]
+    vs,fs,cs=kit.parts.setdefault(kit.section,([],[],[]))
+    m=body.matrix_world
+    low=min((m@v.co).z for v in data.vertices)
+    for v,t in zip(data.vertices,tone):
+        p=m@v.co
+        vs.append((-p.x,-p.y,p.z-low))
+        same=tuple(round(q/(max(t)+1e-6),1) for q in t)==coat
+        f=min(1,max(t)/top)
+        cs.extend((f,f,f,0) if same else (*t,1))
+    fs.extend(list(q.vertices) for q in data.polygons)
+    for o in fresh:
+        bpy.data.objects.remove(o)
+@thing('Кормушка с сеном, стена у −Y',(1.6,.7,1.25))
+def manger():
+    box(0,.05,.55,1.55,.6,.1,oak,.02)
+    for s in (-1,1):
+        box(s*.74,.05,.4,.1,.6,.8,wood,.015)
+        box(0,.05+s*.3,.72,1.6,.07,.36,honey,.015)
+    for k in range(9):
+        bead((k-4)*.17,.05+.08*(-1)**k,.86,.19,tint(straw,r.uniform(.8,1.1)),.7,6)
+    for k in range(16):
+        a,u=r.random()*2*pi,r.uniform(-.7,.7)
+        beam(u,.05,.92,u+.2*cos(a),.05+.2*sin(a),1.02+.1*(k%3),.022,'e8cb78')
+@thing('Каменная поилка с водой',(1.8,.75,.72))
+def trough():
+    box(0,0,.3,1.8,.75,.56,stone,.05)
+    for s in (-1,1):
+        box(0,s*.32,.63,1.8,.12,.18,'baa489',.03)
+        box(s*.84,0,.63,.12,.75,.18,'baa489',.03)
+    box(0,0,.6,1.6,.54,.05,'7fb3bd')
+@thing('Перегородка стойла вдоль Y, столб у +Y, цвет шара',(.2,3.0,1.75),'d69642')
+def stall():
+    for t in (-1,1):
+        box(0,t*1.42,.85,.18,.18,1.7,wood,.02)
+    bead(0,1.42,1.82,.13,ONE,1,8)
+    for k in range(5):
+        box(0,0,.22+k*.2,.08,2.7,.185,tint(honey,r.uniform(.82,1.08)),.01)
+    box(0,0,1.18,.13,2.75,.08,oak)
+    for k in range(9):
+        rod((0,-1.2+k*.3,1.2),(0,-1.2+k*.3,1.56),.025,ink,5)
+    box(0,0,1.58,.1,2.75,.07,oak)
+@thing('Седло на козлах, цвет чепрака',(.75,1.0,1.25),'912736')
+def saddle_stand():
+    for t in (-1,1):
+        for s in (-1,1):
+            beam(s*.3,t*.35,0,0,t*.3,.8,.08,oak)
+    rod((0,-.45,.82),(0,.45,.82),.1,honey,8)
+    arch=lambda q,h,y:[(q*cos(pi*k/8),y,.55+h*sin(pi*k/8)) for k in range(9)]
+    loft([arch(.36,.44,-.4),arch(.36,.42,.4)],ONE)
+    loft([arch(.31,.56,-.28),arch(.3,.48,0),arch(.31,.55,.24)],'7a4128')
+    rod((0,.24,1.05),(0,.29,1.22),.05,'5c3020',7)
+    for s in (-1,1):
+        beam(s*.33,0,.75,s*.36,0,.38,.03,ink)
+        arc(s*.36,0,.24,.07,.12,steel,.015,6)
+@thing('Сбруя на стене, стена у −Y, крючки на 1.75 м',(1.8,.3,1.3),solid=False)
+def tack_wall():
+    box(0,.03,1.75,1.8,.06,.13,honey)
+    for k in range(4):
+        u=(k-1.5)*.46
+        rod((u,.05,1.74),(u,.18,1.76),.025,brass,5)
+        w,h=(.13,.4) if k%2 else (.18,.27)
+        c=['7a4128','5c3020'][k%2]
+        line([(u+w*cos(2*pi*q/12),.12,1.72-h+h*sin(2*pi*q/12)) for q in range(13)],.035 if k%2==0 else .02,c,5)
+        if k%2:
+            beam(u-w,.12,1.3,u+w,.12,1.3,.03,c)
+            bead(u,.14,1.12,.04,brass,1,5)
+@thing('Курица, голова к +X, цвет',(.45,.3,.55),'c9773d',solid=False)
+def hen():
+    bead(0,0,.24,.16,ONE,.85,6)
+    bead(.15,0,.4,.08,ONE,1.1,5)
+    beam(-.1,0,.28,-.24,0,.42,.08,ONE)
+    box(.16,0,.5,.07,.02,.06,'b8322c')
+    beam(.21,0,.4,.28,0,.39,.03,'e2a13a')
+    for s in (-1,1):
+        rod((0,s*.05,.02),(0,s*.05,.14),.012,'d99a3a',4)
+@thing('Гусь, голова к +X',(.8,.4,.8),solid=False)
+def goose():
+    bead(0,0,.32,.2,'f1ebdd',.8,7)
+    beam(-.12,0,.36,-.36,0,.46,.13,'dcd5c6')
+    beam(.14,0,.38,.24,0,.72,.08,'f1ebdd')
+    bead(.27,0,.75,.075,'f1ebdd',1,5)
+    beam(.3,0,.74,.44,0,.71,.05,'e08a35')
+    for s in (-1,1):
+        rod((0,s*.07,.02),(0,s*.07,.2),.016,'e08a35',4)
+
+def plot(w,d):
+    box(0,0,.14,w-.1,d-.1,.2,'5a4031')
+    for s in (-1,1):
+        box(0,s*(d/2-.04),.16,w,.09,.3,oak)
+        box(s*(w/2-.04),0,.16,.09,d,.3,oak)
+@thing('Грядка с капустой',(2.4,1.3,.5))
+def garden_cabbage():
+    plot(2.4,1.3)
+    for i in range(5):
+        for j in range(2):
+            u,v=(i-2)*.45,(j-.5)*.55
+            bead(u,v,.34,.2,r.choice(['8fb35e','a2bd6b','7d9f5e']),.7,6)
+            bead(u,v,.43,.11,'c4d58c',.8,5)
+@thing('Клумба: два цвета лепестков',(2.4,1.3,.65),'d9705a','f0c44c')
+def garden_flowers():
+    plot(2.4,1.3)
+    for i in range(5):
+        for j in range(2):
+            u,v=(i-2)*.45+r.uniform(-.05,.05),(j-.5)*.55
+            bead(u,v,.34,.2,r.choice(leaves[:3]),1.1,5)
+            for q in range(3):
+                bead(u+.13*cos(q*2.1+i),v+.13*sin(q*2.1+i),.53+.05*q,.075,ONE if (i+j)%2 else TWO,.8,5)
+@thing('Кирпичная труба, основание на Z 0, верх на 2.6 м',(.95,.75,2.9),solid=False)
+def chimney():
+    for k in range(13):
+        for q in (-1,1):
+            box(q*.21,0,.1+k*.2,.41,.7,.188,tint(['94503a','ab6446','a0583c'][(k+q)%3],r.uniform(.85,1.12)))
+    box(0,0,2.65,.98,.86,.14,stone,.03)
+    for q in (-1,1):
+        rod((q*.2,0,2.7),(q*.2,0,3.0),.13,'9c5638',10,.11)
+
 # ---------------------------------------------------------------- build
+def guide(listing):
+    """README.md of the library, for people and for the agents who look for a ready thing."""
+    say=lambda c:'#'+''.join('%02x'%round(255*v**(1/2.2)) for v in c)
+    shelves={}
+    for name,q in listing.items():
+        shelves.setdefault(q['shelf'],[]).append((name,q))
+    rows=['# Библиотека предметов города','',
+        'Файл создаёт `tools/blender/city_assets.py`, вручную его не меняй. Правила работы — навык [airpg-city-assets](../../../.agents/skills/airpg-city-assets/SKILL.md).','',
+        '- Папка моделей: `assets/models/city/`, один предмет — один файл `<имя>.glb`. Данные для программ — [catalog.json](catalog.json).',
+        '- Картинка со всеми предметами: [city-assets.png](../../../docs/art/city/city-assets.png). Сцена Blender: `docs/art/city/city-assets.blend`.',
+        '- Предметов: %d, треугольников на всю библиотеку: %d.'%(len(listing),sum(q['triangles'] for q in listing.values())),
+        '- Размеры даны в метрах: ширина X × глубина Y × высота. Начало координат — центр предмета на полу, лицо к +Y, если в описании не сказано иначе. В Godot +Y генератора становится +Z.',
+        '- Цвета в таблице можно заменить при расстановке, указаны обычные.','']
+    for shelf,items in shelves.items():
+        rows+=['## '+shelf,'','| Имя | Описание | Размер | Цвета | Треугольники |','|---|---|---|---|---|']
+        for name,q in items:
+            rows.append('| [`%s`](%s.glb) | %s | %s | %s | %d |'%(name,name,q['note'],' × '.join('%g'%v for v in q['size']),', '.join('`%s`'%say(c) for c in q['tints']) or '—',q['triangles']))
+        rows.append('')
+    (kit.CATALOG.parent/'README.md').write_text('\n'.join(rows),encoding='utf8',newline='\n')
+
 def main():
     out=kit.CATALOG.parent
     out.mkdir(parents=True,exist_ok=True)
@@ -539,7 +973,7 @@ def main():
     scene=bpy.context.scene.collection
     listing,objects={},[]
     x=y=deep=0
-    for i,(name,(build,note,size,tints)) in enumerate(LIBRARY.items()):
+    for i,(name,(build,note,size,tints,shelf,firm)) in enumerate(LIBRARY.items()):
         # Each asset has its own seed, so adding one never changes the others.
         r.seed(name)
         kit.parts.clear()
@@ -566,13 +1000,14 @@ def main():
         obj=bpy.data.objects.new(name,data)
         scene.objects.link(obj)
         objects.append(obj)
-        listing[name]={'note':note,'size':list(size),'tints':[[round(v,4) for v in tint(c,1)] for c in tints],
+        listing[name]={'shelf':shelf,'note':note,'solid':firm,'size':list(size),'tints':[[round(v,4) for v in tint(c,1)] for c in tints],
             'triangles':sum(len(f)-2 for _,v in layers for f in v[1])}
     for obj in objects:
         bpy.ops.object.select_all(action='DESELECT')
         obj.select_set(True)
         kit.save_glb(out/(obj.name+'.glb'),True)
     kit.CATALOG.write_text(json.dumps(listing,ensure_ascii=False,indent=1),encoding='utf8')
+    guide(listing)
     # Lay the shelf out for people who open the scene, small things in front, names below.
     label=bpy.data.materials.new('Label')
     label.diffuse_color=(.05,.04,.06,1)

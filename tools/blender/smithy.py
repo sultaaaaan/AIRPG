@@ -17,6 +17,9 @@ steel, pale, iron, rust = '8d99a3', 'c3ccd0', '35353c', '8a4a30'
 leather, coal = '7a4128', '26242b'
 fire = ['f0500c','ff8a1c','d92f08','ffb52e','f56a10']
 
+def stump(x,y,t=.44,h=.52):
+    asset('stump',x,y,size=(2*t,2*t,h+.03))
+
 def height(y):
     return TOP-PITCH*abs(y)
 
@@ -78,13 +81,6 @@ def grating(x,y,z,w,h,c=iron):
 
 def barrel(x,y,z=.07,t=.4,h=.9,water=None):
     asset('barrel_open' if water else 'barrel',x,y,z,size=(t*2,t*2,h),tints=[water] if water else [])
-
-def stump(x,y,t=.44,h=.52):
-    rod((x,y,.06),(x,y,h),t*1.1,wood,12,t)
-    rod((x,y,h),(x,y,h+.025),t*.96,honey,12)
-    rod((x,y,h+.02),(x,y,h+.03),t*.6,oak,12)
-    for z in (.17,h-.12):
-        rod((x,y,z),(x,y,z+.06),t*1.1,iron,12,t*1.09)
 
 def heap(x,y,z,a,b,h,colors,n=60,size=.13):
     loft([[(x+a*f*cos(k*pi/6),y+b*f*sin(k*pi/6),z+h*v) for k in range(12)] for v,f in [(0,1),(.45,.74),(.88,.28)]],colors[0])

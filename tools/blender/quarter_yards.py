@@ -607,17 +607,6 @@ def crate(x,y,s=.7,angle=0,c='b98a5b',z=0):
     asset('crate',x,y,z,angle,size=(s*1.06,s*1.03,s),tints=['d6a24a'])
     with place((x,y,z),angle):
         body(0,0,s,s,s)
-def hen(x,y,angle,c):
-    sec(x)
-    with place((x,y,0),angle):
-        bead(0,0,.24,.16,c,.85,6)
-        bead(.15,0,.4,.08,c,1.1,5)
-        beam(-.1,0,.28,-.24,0,.42,.08,c)
-        bloom(.16,0,.5,'b8322c',.04)
-        bloom(.25,0,.4,'e2a13a',.03)
-        for s in (-1,1):
-            rod((0,s*.05,.02),(0,s*.05,.14),.012,'d99a3a',4)
-
 # ---------------------------------------------------------------- squares and landmarks
 def well(x,y):
     plaza(x,y,3.5,cool,1.05,'c9a66f')
@@ -916,17 +905,12 @@ def pond(x,y,rx,ry):
         rod((x+rx*u,y+ry*v,.056),(x+rx*u,y+ry*v,.075),.2,'7ba04e',8)
         bloom(x+rx*u,y+ry*v,.12,'f2c9d2',.09)
     body(x,y,rx*1.7,ry*1.7,.6)
+def hen(x,y,angle,c):
+    sec(x)
+    asset('hen',x,y,0,angle,tints=[c])
 def goose(x,y,a,swim=False):
     sec(x)
-    with place((x,y,-.1 if swim else 0),a):
-        bead(0,0,.32,.2,'f1ebdd',.8,7)
-        beam(-.12,0,.36,-.36,0,.46,.13,'dcd5c6')
-        beam(.14,0,.38,.24,0,.72,.08,'f1ebdd')
-        bead(.27,0,.75,.075,'f1ebdd',1,5)
-        beam(.3,0,.74,.44,0,.71,.05,'e08a35')
-        if not swim:
-            for s in (-1,1):
-                rod((0,s*.07,.02),(0,s*.07,.2),.016,'e08a35',4)
+    asset('goose',x,y,-.1 if swim else 0,a)
 def hive(x,y,c='d9ab55'):
     sec(x)
     box(x,y,.3,.62,.62,.07,oak)

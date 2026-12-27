@@ -1,0 +1,3 @@
+interface:
+  display_name: "Предметы города AIRPG"
+  short_description: "Готовые предметы города: найти, поставить, добавить новый"

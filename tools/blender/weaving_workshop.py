@@ -4,6 +4,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import building_parts as kit
 from building_parts import *
+from prop_shapes import skein, roll
 
 kit.begin(1)
 W, D = 15.0, 10.2
@@ -13,22 +14,21 @@ saffron, indigo, plum, moss = 'd98f2f', '2b4a70', '6b4672', '6f7d44'
 night = ['2f4059','394f6c','445f7c','2a3850','506d86','3a4a66']
 dye = [red,'c65a33',saffron,moss,sea,indigo,plum]
 rope = 'cea465'
+def loom(x,y,i):
+    asset('loom',x,y,tints=[dye[i%7],dye[(i*3+2)%7]])
+    stool(x+.1,y+1.42)
+    asset('basket_full',x-.95,y+1.33,.03,k=.72,tints=[dye[(i+2)%7]])
+def vat(x,y,c,stone_base=True):
+    asset('vat' if stone_base else 'vat_low',x,y,tints=[c])
+def reel(x,y,c):
+    asset('warping_mill',x,y,tints=[c])
+def yarn_shelf(x,y,i):
+    asset('yarn_shelf',x,y)
 RISE = 4.66
 EAVE = 6.14
 
 def slope(y):
     return 10.8-4.4*abs(y)/D
-
-def skein(x,y,z,c,length=.72,t=.1):
-    # Two hanging strands tied near the lower end.
-    for s in [-1,1]:
-        rod((x+s*t*.62,y,z),(x+s*t*.5,y,z-length),t,tint(c,1+.09*s),7,t*.72)
-    rod((x,y,z-length*.73),(x,y,z-length*.66),t*1.55,cream,8)
-
-def roll(x,y,z,t,c,length=1.0):
-    rod((x,y-length/2,z),(x,y+length/2,z),t,c,12)
-    rod((x,y-length/2-.05,z),(x,y+length/2+.05,z),t*.33,wood,8)
-    rod((x,y-.05,z),(x,y+.05,z),t+.01,rope,12)
 
 def drop(x,y,z,t,c):
     loft([[(x+t*f*cos(k*pi/5),y+.035*f*0+v,z+t*f*sin(k*pi/5)) for k in range(10)] for v,f in [(0,1),(.05,1),(.08,.6)]][::-1],c)
@@ -214,60 +214,6 @@ def sill(j):
         box(0,D-.14,.21,2*W,.28,.42,wood,.02)
     box(0,-D+.14,.21,2*W,.28,.42,wood,.02)
 
-def loom(x,y,i):
-    a,b=dye[i%7],dye[(i*3+2)%7]
-    with place((x,y,0)):
-        for s in [-1,1]:
-            box(s*1.15,-.55,1.32,.17,.2,2.56,oak,.02)
-            box(s*1.15,.72,.5,.16,.17,.94,wood,.015)
-            box(s*1.15,.08,.42,.13,1.3,.15,wood)
-            beam(s*1.15,.7,.36,s*1.15,-.55,1.66,.115)
-            for z in [.96,2.47]:
-                rod((s*1.24,-.55,z),(s*1.34,-.55,z),.17,brass,10)
-        for z,yy in [(2.47,-.55),(.96,-.55),(.88,.74)]:
-            rod((-1.26,yy,z),(1.26,yy,z),.105,honey,10)
-        for k in range(37):
-            u=(k-18)*.054
-            rod((u,-.55,1),(u,-.55,2.46),.015,cream if k%4 else b,4)
-        # Beater and heddle bars.
-        for z in [1.62,1.9]:
-            box(0,-.42,z,2.12,.07,.07,wood)
-        for k in range(12):
-            box((k-5.5)*.176,.1,.985,.176,1.3,.05,a if k%4 else b)
-            box((k-5.5)*.176,.8,.66,.176,.055,.64,a if k%4 else b)
-        for k in range(3):
-            box(0,.24+k*.17,1.014,2.0,.045,.012,cream if k!=1 else brass)
-        box(.42,.5,1.05,.36,.1,.07,honey,.03)
-        rod((.31,.5,1.09),(.53,.5,1.09),.045,b,8)
-    stool(x+.1,y+1.42)
-    with place((x-.95,y+1.33,0)):
-        rod((0,0,.07),(0,0,.44),.25,rope,10,.31)
-        for k in range(4):
-            bead(.13*cos(k*pi/2),.13*sin(k*pi/2),.47,.13,dye[(i+k)%7])
-
-def vat(x,y,c,stone_base=True):
-    with place((x,y,0)):
-        if stone_base:
-            for row in range(2):
-                for k in range(14):
-                    a=(k+.5*(row%2))*2*pi/14
-                    box(.93*cos(a),.93*sin(a),.17+row*.225,.24,.42,.215,r.choice(['94503a','ab6446','85452f']),.02,(0,0,a))
-        rod((0,0,.46 if stone_base else .06),(0,0,1.2),.88,oak,20,.95)
-        for k in range(20):
-            a=(k+.5)*pi/10
-            box(.945*cos(a),.945*sin(a),.84,.09,.272,.76,tint(oak,r.uniform(.84,1.2)),.012,(0,0,a))
-        for z in [.62,1.08]:
-            for k in range(20):
-                a=(k+.5)*pi/10
-                box(1.0*cos(a),1.0*sin(a),z,.035,.32,.085,ink,0,(0,0,a))
-        rod((0,0,1.2),(0,0,1.235),.89,c,20)
-        for f,q in [(.62,1.25),(.32,.9)]:
-            rod((.1,-.08,1.232),(.1,-.08,1.236+.004*f),f,tint(c,q),16)
-        rod((.38,.1,1.1),(.72,.52,2.3),.045,honey,7)
-        # Half a cloth is pulled over the rim.
-        box(-.3,.97,.98,.62,.05,.5,tint(c,1.12),.01)
-        box(-.3,.8,1.245,.62,.38,.04,tint(c,1.12),.01)
-
 def shears(x,y,z):
     for s in [-1,1]:
         rod((x+s*.09,y-.27,z),(x-s*.07,y+.2,z),.027,ink)
@@ -275,39 +221,8 @@ def shears(x,y,z):
             a,b=k*pi/4,(k+1)*pi/4
             rod((x-s*.09+.08*cos(a),y+.27+.09*sin(a),z),(x-s*.09+.08*cos(b),y+.27+.09*sin(b),z),.017,brass,5)
 
-def yarn_shelf(x,y,i):
-    with place((x,y,0)):
-        for s in [-1,0,1]:
-            box(s*1.4,0,1.12,.12,.74,2.2,oak,.018)
-        box(0,.34,1.12,2.8,.06,2.16,wood)
-        for j in range(4):
-            box(0,0,.17+j*.66,2.92,.76,.1,honey,.015)
-            if j==3:
-                continue
-            for s in [-1,1]:
-                c=dye[(i+j*2+(s>0))%7]
-                for k in range(4):
-                    for q in range(2):
-                        rod((s*.7+(k-1.5)*.29,-.31,.37+j*.66+q*.23),(s*.7+(k-1.5)*.29,.29,.37+j*.66+q*.23),.128,tint(c,r.uniform(.84,1.2)),8)
-
 def basket(x,y,c,t=.42):
     asset('basket_full',x,y,.07,size=(t*2,t*2,.56),tints=[c])
-
-def reel(x,y,c):
-    # Upright warping mill with a spiral of warp thread.
-    with place((x,y,0)):
-        rod((0,0,.07),(0,0,2.25),.075,wood)
-        for a in [0,pi/2]:
-            box(0,0,.12,1.9,.17,.14,oak,.02,(0,0,a))
-        for k in range(8):
-            a=k*pi/4
-            rod((.8*cos(a),.8*sin(a),.33),(.8*cos(a),.8*sin(a),2.05),.045,honey,6)
-            for z in [.38,2.0]:
-                rod((0,0,z),(.82*cos(a),.82*sin(a),z),.035,oak,5)
-        for k in range(88):
-            a,b=k*pi/4,(k+1)*pi/4
-            z=.5+k*.0155
-            rod((.84*cos(a),.84*sin(a),z),(.84*cos(b),.84*sin(b),z+.0155),.04,c if (k//8)%3 else cream,5)
 
 def screen(x,i,wet):
     # Partition with work on both sides.

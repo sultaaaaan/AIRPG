@@ -18,6 +18,11 @@ honeys = ['d9962f','e3a63c','c98527','dd9d3b']
 bricks = ['94503a','ab6446','85452f','b0704c']
 GROUND, UPPER = 'dba47e', 'f3e2bd'
 
+def round_table(x,y,rad,c=None):
+    asset('table_round',x,y,size=(2*rad,2*rad,None),tints=[c or honey])
+def armchair(x,y,c,angle):
+    asset('armchair',x,y,0,angle,tints=[c,amber])
+
 def slope(y):
     return 12.84-3.24*abs(y)/D
 
@@ -427,28 +432,9 @@ def bed(x,y,w,l,cs,angle=0):
 def chest(x,y,c,angle=0,w=1.0):
     asset('chest',x,y,0,angle,size=(w,None,None),tints=[c])
 
-def round_table(x,y,rad,c=None):
-    rod((x,y,.1),(x,y,.78),.11,oak,8)
-    for a in range(3):
-        beam(x,y,.3,x+rad*.6*cos(a*2.1),y+rad*.6*sin(a*2.1),.09,.1)
-    rod((x,y,.78),(x,y,.86),rad,honey,20)
-    if c:
-        rod((x,y,.855),(x,y,.872),rad*.86,c,20)
-        rod((x,y,.87),(x,y,.878),rad*.7,milk,20)
-
 def round_rug(x,y,rad,cs):
     for k,c in enumerate(cs):
         rod((x,y,.068),(x,y,.08+k*.006),rad*(1-k/(len(cs)+.4)),c,28)
-
-def armchair(x,y,c,angle):
-    with place((x,y,0),angle):
-        box(0,0,.36,.72,.7,.24,c,.05)
-        box(0,-.33,.72,.76,.17,.86,c,.05)
-        for s in [-1,1]:
-            box(s*.38,.02,.5,.14,.72,.42,tint(c,.8),.04)
-            for t in [-1,1]:
-                box(s*.33,t*.28,.15,.07,.07,.2,wood)
-        box(0,.04,.52,.46,.42,.1,amber,.04)
 
 def fireplace():
     # Back at local y=0, hearth towards +Y.
