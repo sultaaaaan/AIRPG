@@ -16,7 +16,9 @@
 
 **Ждут просмотра пользователем ещё четыре дома и дворы.** Ctrl + 1 дом с квартирами 0004, Ctrl + 2 оружейная кузница 0014, Ctrl + 3 гончарная 0024, Ctrl + 4 тележники 0009. Переулки и дворы между домами проходятся пешком. [Запад](../art/city/quarter-courts-west.png) · [Центр](../art/city/quarter-courts-centre.png) · [Восток](../art/city/quarter-courts-east.png).
 
-**Ждут просмотра пользователем дома 0005, 0010, 0022 и 0026.** Ctrl + 5 скрипичный мастер 0005, Ctrl + 6 ковровщики 0010, Ctrl + 7 корабельный резчик 0022, Ctrl + 8 конюшня 0026. [0005](../art/city/violin-maker-day.png) · [0010](../art/city/carpet-house-day.png) · [0022](../art/city/carver-day.png) · [0026](../art/city/stable-day.png). Следующие дома собирать на каркасе [house_kit.py](../../tools/blender/house_kit.py).
+**Ждёт просмотра пользователем дом 0011.** Ctrl + 9 колокольный и часовой мастер. [День](../art/city/bell-foundry-day.png) · [Литейная](../art/city/bell-foundry-furnace.png).
+
+**Приняты дома 0005, 0010, 0022 и 0026.** Ctrl + 5 скрипичный мастер 0005, Ctrl + 6 ковровщики 0010, Ctrl + 7 корабельный резчик 0022, Ctrl + 8 конюшня 0026. [0005](../art/city/violin-maker-day.png) · [0010](../art/city/carpet-house-day.png) · [0022](../art/city/carver-day.png) · [0026](../art/city/stable-day.png). Следующие дома собирать на каркасе [house_kit.py](../../tools/blender/house_kit.py).
 
 **Принята библиотека предметов города.** [Каталог с описаниями](../../assets/models/city/README.md), [лист](../art/city/city-assets.png). Дома и дворы собраны с ней. Следующие дома начинать с [навыка предметов](../../.agents/skills/airpg-city-assets/SKILL.md), новое сохранять в библиотеку.
 
@@ -616,7 +618,7 @@ $godot = 'H:/Godot/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_win64_conso
 
 **Границы проверки.** Станки, горны, печи, качели, вода и животные декоративные. Задние двери домов 0004 и 0024 закрыты, на балконы выйти нельзя. Арки из роз, навес колодца и крона липы ненадолго закрывают героя. Трава и мостовая кончаются по краям квартала. Сетевая проверка не проводилась.
 
-#### Этап 10 · Дома 0005, 0010, 0022, 0026 из библиотеки
+#### Этап 10 · Дома 0005, 0010, 0022, 0026, 0011 из библиотеки
 
 | Дом | По ведомости | Исходники | Кадры | Свои треугольники |
 |---|---|---|---|---|
@@ -624,10 +626,15 @@ $godot = 'H:/Godot/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_win64_conso
 | Ковровщики 0010, Ctrl + 6 | 2 этажа, без жилья, 21 × 15 м, вход с запада | [Blender](../art/city/carpet-house.blend) · [генератор](../../tools/blender/carpet_house.py) · [GLB](../../assets/models/world/carpet_house.glb) | [День](../art/city/carpet-house-day.png) · [Ночь](../art/city/carpet-house-night.png) · [Двор](../art/city/carpet-house-rear.png) · [Торговый зал](../art/city/carpet-house-sales.png) · [Ткацкие станки](../art/city/carpet-house-looms.png) · [Ковровые станки](../art/city/carpet-house-frames.png) · [Мастер](../art/city/carpet-house-master.png) | 110 296 |
 | Корабельный резчик 0022, Ctrl + 7 | 2 этажа, семья из 4 жителей, 13,2 × 10,8 м, вход с севера | [Blender](../art/city/carver.blend) · [генератор](../../tools/blender/carver.py) · [GLB](../../assets/models/world/carver.glb) | [День](../art/city/carver-day.png) · [Ночь](../art/city/carver-night.png) · [Вход](../art/city/carver-entry.png) · [Сзади](../art/city/carver-rear.png) · [Мастерская](../art/city/carver-carving.png) · [Квартира](../art/city/carver-living.png) · [Детская](../art/city/carver-children.png) | 66 902 |
 | Конюшня 0026, Ctrl + 8 | 1 этаж, 13,2 × 10,8 м, вход с северо-востока | [Blender](../art/city/stable.blend) · [генератор](../../tools/blender/stable.py) · [GLB](../../assets/models/world/stable.glb) | [День](../art/city/stable-day.png) · [Ночь](../art/city/stable-night.png) · [Вход](../art/city/stable-entry.png) · [Стойла](../art/city/stable-stalls.png) · [Сбруя](../art/city/stable-tack.png) · [Загон](../art/city/stable-rear.png) | 54 088 |
+| Колокольный и часовой мастер 0011, Ctrl + 9 | 2 этажа, 2 квартиры, 7 жителей, 16,8 × 12,9 м, вход с запада | [Blender](../art/city/bell-foundry.blend) · [генератор](../../tools/blender/bell_foundry.py) · [GLB](../../assets/models/world/bell_foundry.glb) | [День](../art/city/bell-foundry-day.png) · [Ночь](../art/city/bell-foundry-night.png) · [Вход](../art/city/bell-foundry-entry.png) · [Сзади](../art/city/bell-foundry-rear.png) · [Литейная](../art/city/bell-foundry-furnace.png) · [Часовой мастер](../art/city/bell-foundry-clocks.png) · [Семья литейщика](../art/city/bell-foundry-founder.png) · [Семья часовщика](../art/city/bell-foundry-clockmaker.png) | 95 592 |
 
 **Каркас домов.** [house_kit.py](../../tools/blender/house_kit.py) строит стены, проёмы, крышу, лестницу, перегородки и мостовую. Он же записывает в GLB тела предметов, свет, проверочные маршруты и точки съёмки, поэтому в `house_NNNN.gd` остаются только номер и путь к модели. Сборка печатает `BLOCKED`, если маршрут упирается в мебель.
 
 **Решение по 0005 и 0022.** В ведомости оба столярные, как и 0008. Чтобы дома отличались, 0005 делает скрипки и игрушки, 0022 — носовые фигуры кораблей: он стоит у набережной.
+
+**Решение по 0011.** В ведомости это кузница. В квартале уже есть кузница 0002 и оружейная 0014, поэтому 0011 льёт колокола и делает часы. Стрелки на фасаде неподвижны, колокола не звонят.
+
+**Замер нагрузки с семнадцатью домами.** RTX 4060, 1080p. У 0011 днём 1,64 мс, ночью 1,61 мс, худшая дверь по-прежнему 0019: 2,35 и 3,26 мс. Видеопамять 525–577 МБ.
 
 **Замер нагрузки с шестнадцатью домами.** RTX 4060, 1080p, без вертикальной синхронизации. Худшая дверь днём 2,33 мс, ночью 3,21 мс у 0019, у новых домов до 2,15 мс. Видеопамять 512–564 МБ. Слабые видеокарты не проверялись.
 
@@ -808,4 +815,10 @@ $godot = 'H:/Godot/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_win64_conso
 
 - [x] Четыре дома собраны из библиотеки на общем каркасе. 13 новых предметов сохранены в неё, теперь их 112.
 - [x] Godot 4.7.2, weavers-test, house-check всех домов и city-check завершились с failures=0. Замер повторён с шестнадцатью домами.
-- [ ] Получить решение пользователя.
+- [x] Пользователь принял четыре дома и попросил следующее здание.
+
+### 2026-12-27 · Дом 0011
+
+- [x] Собран колокольный и часовой мастер с часами на фасаде и звонницей. 7 новых предметов сохранены в библиотеку, теперь их 119.
+- [x] Godot 4.7.2, weavers-test, house-check всех домов и city-check завершились с failures=0. Замер повторён.
+- [ ] Получить решение пользователя. Следующий по номеру сосед — 0012, столярная по ведомости.

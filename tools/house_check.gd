@@ -117,7 +117,7 @@ func run(game: Node) -> void:
 				game.jump_to(root.to_global(picture[0]))
 				await shot("%d-%s"%[id,picture[1]])
 	if map.later.size()==map.LATER.size():
-		for i in 8:
+		for i in 9:
 			var key := InputEventKey.new()
 			key.ctrl_pressed = true
 			key.keycode = KEY_1+i

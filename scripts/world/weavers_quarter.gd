@@ -88,7 +88,7 @@ func _process(delta: float) -> void:
 	var place := "Ткацкий квартал"
 	if quarter.current_house:
 		place = "%s  ·  этаж %d"%[quarter.houses[quarter.current_house].title,quarter.current_floor+1]
-	status.text = place+"   •   Alt + 1 Лавка   2 Дом   3 Склад   4 Мастерская   5 Посуда   6 Столярная   7 Красильня   8 Кузница\nCtrl + 1 Дом с квартирами   2 Оружейная кузница   3 Гончарная   4 Тележники   5 Скрипичный мастер   6 Ковровщики   7 Резчик   8 Конюшня\nF2 День / ночь    F4 Осмотр    F6 Дверь лавки    F9 План    F10 Подсказки"
+	status.text = place+"   •   Alt + 1 Лавка   2 Дом   3 Склад   4 Мастерская   5 Посуда   6 Столярная   7 Красильня   8 Кузница\nCtrl + 1 Дом с квартирами   2 Оружейная кузница   3 Гончарная   4 Тележники   5 Скрипичный мастер   6 Ковровщики   7 Резчик   8 Конюшня   9 Колокольный мастер\nF2 День / ночь    F4 Осмотр    F6 Дверь лавки    F9 План    F10 Подсказки"
 
 func focus() -> void:
 	var h: Dictionary = quarter.houses[selected]
@@ -132,8 +132,8 @@ func _input(event: InputEvent) -> void:
 				focus()
 			get_viewport().set_input_as_handled()
 			return
-		# Ctrl + 1 to Ctrl + 8 lead to the houses that have no place among the Alt keys.
-		if event.ctrl_pressed and event.physical_keycode>=KEY_1 and event.physical_keycode<=KEY_8:
+		# Ctrl + 1 to Ctrl + 9 lead to the houses that have no place among the Alt keys.
+		if event.ctrl_pressed and event.physical_keycode>=KEY_1 and event.physical_keycode<=KEY_9:
 			var id: int = Quarter.LATER[4+event.physical_keycode-KEY_1]
 			if quarter.later.has(id):
 				var h: Dictionary = quarter.houses[id]

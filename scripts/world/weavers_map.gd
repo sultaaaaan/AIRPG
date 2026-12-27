@@ -11,7 +11,7 @@ const MOSS := Color("#52683d")
 const FABRIC := [RED,BLUE,Color("#d89137"),Color("#775079"),Color("#488276"),CREAM]
 const HEIGHT := 3.2
 ## Houses built on scripts/world/houses/quarter_house.gd.
-const LATER := [13,8,18,2,4,14,24,9,5,10,22,26]
+const LATER := [13,8,18,2,4,14,24,9,5,10,22,26,11]
 ## Centre of the shared courts and lanes in V3 metres.
 const COURTS := Vector3(1768,5,1296)
 var later := {}
