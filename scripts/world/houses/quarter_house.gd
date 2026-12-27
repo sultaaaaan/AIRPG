@@ -1,6 +1,7 @@
 extends RefCounted
 ## Shared frame for the detailed quarter houses that follow the first four.
-## Each house script extends this file, sets the values in _init() and overrides furnish().
+## Each house script extends this file and sets the values in _init(). Older houses override furnish().
+## Houses made with tools/blender/house_kit.py carry their bodies, lamps, walks and pictures in the GLB.
 ## Local axes: X right, Y up, Z towards the entrance. The origin is the centre of the floor.
 const H := 3.2
 var id := 0
@@ -19,6 +20,7 @@ var routes: Array = []
 var shots: Array = []
 var map: Node3D
 var record: Dictionary
+var plan := {}
 
 ## Solid box. The visible mesh is dropped when the GLB section is mounted.
 func solid(parent: Node3D, pos: Vector3, size: Vector3) -> Node3D:
@@ -36,6 +38,7 @@ func light(parent: Node3D, pos: Vector3, energy := 3.4, reach := 5.8) -> void:
 func build(owner_map: Node3D, row: Dictionary) -> void:
 	map = owner_map
 	record = row
+	read_plan()
 	var w: float = row.w
 	var d: float = row.d
 	var count: int = row.levels.size()
@@ -70,6 +73,37 @@ func stairs(level: Node3D, j: int, w: float, d: float, count: int) -> void:
 	elif j:
 		solid(level,Vector3(sx+.86,.49,0),Vector3(.11,.98,4.8))
 
+func read_plan() -> void:
+	var scene: PackedScene = map.house_scene(glb)
+	if scene == null:
+		return
+	var model := scene.instantiate()
+	var extras: Dictionary = model.get_node("Assets").get_meta("extras",{}) if model.has_node("Assets") else {}
+	model.free()
+	if not extras.has("plan"):
+		return
+	plan = JSON.parse_string(extras.plan)
+	entry = plan.entry
+	orbit = plan.orbit
+	focus_height = plan.focus_height
+	overhang = plan.overhang
+	overhang_floor = int(plan.overhang_floor)
+	for q in plan.routes:
+		routes.append([Vector3(q[0],q[1]+.12,q[2]),Vector3(q[3],0,q[4]),q[5]])
+	for q in plan.shots:
+		shots.append([Vector3(q[0],q[1]+.12,q[2]),q[3]])
+
 ## Furniture, partitions, yard bodies and lights.
 func furnish() -> void:
-	pass
+	if plan.is_empty():
+		return
+	for title: String in plan.bodies:
+		var floor_index := int(title.trim_prefix("Room")) if title.begins_with("Room") else 0
+		var parent: Node3D = record.levels[floor_index] if title.begins_with("Room") else record.root.get_node("Yard")
+		for q in plan.bodies[title]:
+			solid(parent,Vector3(q[0],q[1]-floor_index*H,q[2]),Vector3(q[3],q[4],q[5])).rotation.y = q[6]
+	for title: String in plan.lights:
+		var floor_index := int(title.right(1)) if title[-1].is_valid_int() else 0
+		var parent: Node3D = record.levels[floor_index] if title.begins_with("Room") else record.shells[floor_index]
+		for q in plan.lights[title]:
+			light(parent,Vector3(q[0],q[1]-floor_index*H,q[2]),3.2,6.2)

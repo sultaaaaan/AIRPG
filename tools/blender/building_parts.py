@@ -18,6 +18,7 @@ def begin(seed):
     r.seed(seed)
     parts.clear()
     placed.clear()
+    plan.clear()
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.context.preferences.filepaths.save_version = 0
 
@@ -40,6 +41,8 @@ cloth=[red,'cf6e38','e2a443',blue,sea,'784568','637441',cream]
 leaves=['38543c','59723f','819347','a5a44c']
 parts={}
 placed={}
+# Bodies, lamps, walks and pictures for Godot. Only houses made with house_kit.py fill it.
+plan={}
 unit=Matrix.Identity(4)
 transform=unit
 section='Base'
@@ -209,6 +212,24 @@ def asset(name,x,y,z=0,angle=0,size=None,k=1,tints=()):
     m=transform @ Matrix.Translation((x,y,z)) @ Matrix.Rotation(angle,4,'Z') @ Matrix.Diagonal((*s,1))
     cs=[[round(v,4) for v in tint(c,1)[:3]] for c in tints]
     placed.setdefault(section,[]).append((name,m,cs+item['tints'][len(cs):]))
+    if plan and not section.startswith(('Exterior','Roof')):
+        w,d,h=(v*q for v,q in zip(item['size'],s))
+        if name.startswith('tree_'):
+            w=d=.6
+        if item['solid'] and z<.4:
+            solid_box(x,y,z,w,d,h,angle,Vector((0,.4*s[1] if name=='stove_small' else 0,0)))
+    if plan and name in LAMPS:
+        shine(m @ Vector(LAMPS[name]))
+
+LAMPS={'lantern':(0,0,0),'post_lamp':(.42,0,1.9),'street_lamp':(.56,0,2.05)}
+def solid_box(x,y,z,w,d,h,angle=0,shift=Vector((0,0,0))):
+    # Collision body, floor centre, in the coordinates of the generator.
+    m=transform @ Matrix.Translation((x,y,z)) @ Matrix.Rotation(angle,4,'Z')
+    p=m @ (shift+Vector((0,0,h/2)))
+    plan['bodies'].setdefault(section,[]).append([round(v,3) for v in (p.x,p.z,p.y,w,h,d,-m.to_euler().z)])
+
+def shine(p):
+    plan['lights'].setdefault(section,[]).append([round(v,3) for v in (p.x,p.z,p.y)])
 
 def nearest(names,test):
     return min(names,key=lambda n:test(catalog[n]['size']))
@@ -273,7 +294,8 @@ def roof(half,depth,z,rise,palette,detail=True):
                 cy=s*depth*v
                 cz=z+rise*(1-v)+.077+r.uniform(-.017,.017)
                 k=width*.49
-                tile=tint(r.choice(palette),r.uniform(.86,1.09))
+                shade=palette(x,s*v) if callable(palette) else r.choice(palette)
+                tile=tint(shade,r.uniform(.86,1.09))
                 t=sl/count*.61
                 pts=[(-k,-t),(k,-t),(k,t*.68),(.69*k,t),(-.69*k,t),(-k,t*.68)]
                 m=Euler((-s*(pitch+.068),0,0)).to_matrix()
@@ -283,7 +305,7 @@ def roof(half,depth,z,rise,palette,detail=True):
             beam(x,s*depth,z,x,0,z+rise,.24,oak)
     for i in range(round(half*3.5)):
         a=half*2/round(half*3.5)
-        rod((-half+i*a,0,z+rise+.09),(-half+(i+1)*a,0,z+rise+.09),.204,r.choice(palette),10,.174)
+        rod((-half+i*a,0,z+rise+.09),(-half+(i+1)*a,0,z+rise+.09),.204,palette(-half+i*a,0) if callable(palette) else r.choice(palette),10,.174)
     for s in [-1,1]:
         with place((s*(half-.48),0,0),-s*pi/2):
             if detail:
@@ -424,6 +446,8 @@ def export(blend_name, glb_name):
             spots.setdefault(name,{}).setdefault(title,[]).append([round(g[i][j],4) for i in range(3) for j in range(4)]+cs)
     empty=bpy.data.objects.new('Assets',None)
     empty['places']=json.dumps(spots,separators=(',',':'))
+    if plan:
+        empty['plan']=json.dumps(plan,separators=(',',':'))
     scene.objects.link(empty)
     own=sum(len(f)-2 for v in parts.values() for f in v[1])
     print('line',glb_name,'own triangles',own,'assets',len(copies),'kinds',len(used))
