@@ -10,6 +10,10 @@ const RED := Color("#942f3b")
 const MOSS := Color("#52683d")
 const FABRIC := [RED,BLUE,Color("#d89137"),Color("#775079"),Color("#488276"),CREAM]
 const HEIGHT := 3.2
+## Houses built on scripts/world/houses/quarter_house.gd.
+const LATER := [13,8,18,2]
+var later := {}
+var panes: Array[StandardMaterial3D] = []
 var houses := {}
 var deco := {}
 var shapes := [BoxMesh.new(),CylinderMesh.new(),SphereMesh.new()]
@@ -23,17 +27,27 @@ var current_floor := 0
 var survey := false
 
 func buildings() -> void:
+	for id in LATER:
+		# "house-check=8" loads one house only, so unfinished neighbours cannot break it.
+		var only := ""
+		for flag in OS.get_cmdline_user_args():
+			if flag.begins_with("house-check="):
+				only = flag.trim_prefix("house-check=")
+		if only.is_empty() or only==str(id):
+			var script := load("res://scripts/world/houses/house_%04d.gd"%id) as GDScript
+			if script and script.can_instantiate():
+				later[id] = script.new()
 	shapes[1].height = 1
 	shapes[1].radial_segments = 12
 	shapes[2].radial_segments = 10
 	shapes[2].rings = 5
 	var all: Array = data.houses
-	data.houses = all.filter(func(row): return int(row[0]) not in IDS)
+	data.houses = all.filter(func(row): return int(row[0]) not in IDS and int(row[0]) not in later)
 	super()
 	data.houses = all
 	for h in all:
 		var id := int(h[0])
-		if id not in IDS:
+		if id not in IDS and id not in later:
 			continue
 		var a := point(h[3][0])
 		var b := point(h[3][1])
@@ -62,10 +76,19 @@ func buildings() -> void:
 			var shell := group(level,"Exterior")
 			record.levels.append(level)
 			record.shells.append(shell)
+			if id in later:
+				continue
 			facade(shell,id,j,w,d)
 			interior(level,id,j,w,d,count)
 		var cap := group(house,"Roof",Vector3.UP*HEIGHT*count)
 		record.roof = cap
+		if id in later:
+			group(house,"Yard")
+			later[id].build(self,record)
+			var model := house_scene(later[id].glb)
+			if model:
+				panes.append(preload("res://scripts/world/building_sections.gd").mount(record,model,{"Street":house}))
+			continue
 		roof_geometry(cap,id,w,d)
 		if id==19:
 			roofs.append(cap)
@@ -550,10 +573,28 @@ func yard(n: Node3D,id: int,w: float,d: float) -> void:
 	lamp(court,Vector3(4.14,2.29,4) if id==21 else Vector3(4.7,2.52,4))
 	block(court,Vector3(4.7,1.21,4),Vector3(.15,2.42,.15),WOOD)
 
+## Unimported files are read directly, so a fresh Blender export can be checked at once.
+func house_scene(path: String) -> PackedScene:
+	if not FileAccess.file_exists(path) or "house-raw" in OS.get_cmdline_user_args():
+		if not FileAccess.file_exists(ProjectSettings.globalize_path(path)):
+			return null
+		var document := GLTFDocument.new()
+		var state := GLTFState.new()
+		if document.append_from_file(ProjectSettings.globalize_path(path),state)!=OK:
+			return null
+		var root := document.generate_scene(state)
+		for child in root.get_children():
+			child.owner = root
+		var packed := PackedScene.new()
+		packed.pack(root)
+		root.free()
+		return packed
+	return load(path) as PackedScene
+
 func cutaway(pos: Vector3) -> void:
 	super(pos)
 	current_house = 0
-	for id in IDS:
+	for id in houses:
 		var h: Dictionary = houses[id]
 		var p: Vector3 = h.root.to_local(pos)
 		var inside: bool = not survey and absf(p.x)<h.w+.15 and absf(p.z)<h.d+.15 and p.y<h.levels.size()*HEIGHT-.08
@@ -576,6 +617,8 @@ func screened(h: Dictionary, pos: Vector3) -> int:
 	var top: float = h.levels.size()*HEIGHT
 	for i in range(1,32):
 		var p := hero.lerp(eye,i/32.0)
+		if later.has(h.id) and p.y>2.2 and p.z>h.d and p.z<h.d+later[h.id].overhang and absf(p.x)<h.w+.55 and p.y<top+1:
+			result = mini(result,later[h.id].overhang_floor)
 		if absf(p.x)>h.w+.55 or absf(p.z)>h.d+.65:
 			continue
 		if p.y<top+minf(4.4,h.d*.6)*(1-absf(p.z)/h.d)+1.2:

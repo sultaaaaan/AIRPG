@@ -24,6 +24,11 @@ func _ready() -> void:
 	for i in 4:
 		var h: Dictionary = quarter.houses[Quarter.IDS[i]]
 		places[i] = h.root.to_global(Vector3(0,.12,h.d+2.16))
+	# Alt + 5 to Alt + 8 replace the sights of the prototype.
+	for i in Quarter.LATER.size():
+		if quarter.later.has(Quarter.LATER[i]):
+			var h: Dictionary = quarter.houses[Quarter.LATER[i]]
+			places[4+i] = h.root.to_global(Vector3(0,.12,h.d+2.16))
 	places[8] = quarter.shop.to_global(Vector3(0,10.68,0))
 	$DayNight.cycle_seconds = 1800
 	$DayNight.set_hour(10)
@@ -33,6 +38,15 @@ func _ready() -> void:
 	env.ssao_intensity = 2.9
 	env.ssao_light_affect = .55
 	status.position.y = 43
+	for flag in flags:
+		if flag.begins_with("house-check"):
+			var check := preload("res://tools/house_check.gd").new()
+			add_child(check)
+			check.run.call_deferred(self)
+	if "weavers-bench" in flags:
+		var bench := preload("res://tools/weavers_bench.gd").new()
+		add_child(bench)
+		bench.run.call_deferred(self)
 	if "weavers-test" in flags or "weavers-frames" in flags:
 		var test := preload("res://tools/weavers_smoke.gd").new()
 		add_child(test)
@@ -57,6 +71,9 @@ func _process(delta: float) -> void:
 		quarter.warehouse_glass.albedo_color = Color(1,1,1,lerpf(.16,.10,night))
 	if quarter.workshop_glass:
 		quarter.workshop_glass.albedo_color = Color(1,1,1,lerpf(.16,.10,night))
+	for pane in quarter.panes:
+		if pane:
+			pane.albedo_color = Color(1,1,1,lerpf(.16,.10,night))
 	if quarter.home_glass:
 		quarter.home_glass.albedo_color = Color(1,1,1,lerpf(.16,.10,night))
 	for lamp in quarter.lamps:
@@ -67,7 +84,7 @@ func _process(delta: float) -> void:
 	var place := "Ткацкий квартал"
 	if quarter.current_house:
 		place = "%s  ·  этаж %d"%[quarter.houses[quarter.current_house].title,quarter.current_floor+1]
-	status.text = place+"   •   Alt + 1 Лавка   2 Дом   3 Склад   4 Мастерская\nF2 День / ночь    F4 Осмотр    F6 Дверь лавки    F9 План    F10 Подсказки"
+	status.text = place+"   •   Alt + 1 Лавка   2 Дом   3 Склад   4 Мастерская   5 Посуда   6 Столярная   7 Красильня   8 Кузница\nF2 День / ночь    F4 Осмотр    F6 Дверь лавки    F9 План    F10 Подсказки"
 
 func focus() -> void:
 	var h: Dictionary = quarter.houses[selected]
@@ -84,6 +101,9 @@ func focus() -> void:
 	var distance: float = 31.2 if selected in [19,20] else 44.0
 	if selected==21:
 		distance = 23.8
+	if quarter.later.has(selected):
+		center.y = h.root.global_position.y+lerpf(2.2,quarter.later[selected].focus_height,smoothstep(.5,1.0,zoom))
+		distance = quarter.later[selected].orbit
 	view.position = center+h.root.global_basis*orbit*distance*zoom
 	view.look_at(center)
 	view.current = true
@@ -99,7 +119,7 @@ func _input(event: InputEvent) -> void:
 			else:
 				walk(0)
 				var dist := INF
-				for id in Quarter.IDS:
+				for id in quarter.houses:
 					var a: Node3D = quarter.houses[id].root
 					var r := a.global_position.distance_to(_local_player.position)
 					if r<dist:
