@@ -11,9 +11,13 @@ const MOSS := Color("#52683d")
 const FABRIC := [RED,BLUE,Color("#d89137"),Color("#775079"),Color("#488276"),CREAM]
 const HEIGHT := 3.2
 ## Houses built on scripts/world/houses/quarter_house.gd.
-const LATER := [13,8,18,2,4,14,24,9,5,10,22,26,11,12,647,661,663]
+const LATER := [13,8,18,2,4,14,24,9,5,10,22,26,11,12,647,661,663,664,662,660]
 ## Centre of the shared courts and lanes in V3 metres.
 const COURTS := Vector3(1768,5,1296)
+## Level ground under a house on a slope: flat to PAD metres from the walls, then PAD_EDGE metres back to the hill.
+const PAD := 4.5
+const PAD_EDGE := 5.0
+var pads: Array[Dictionary] = []
 var later := {}
 var courts: RefCounted
 var panes: Array[StandardMaterial3D] = []
@@ -28,6 +32,55 @@ var workshop_glass: StandardMaterial3D
 var current_house := 0
 var current_floor := 0
 var survey := false
+
+func terrain() -> void:
+	for row in data.houses:
+		if int(row[0]) not in LATER and int(row[0]) not in IDS:
+			continue
+		var p: Array[Vector2] = []
+		for q in row[3]:
+			p.append(Vector2(q[0],q[1])*3)
+		var center := (p[0]+p[2])*.5
+		var y := elevation(center.x,center.y)
+		if p.all(func(q: Vector2): return absf(elevation(q.x,q.y)-y)<.04):
+			continue
+		pads.append({"center":center,"x":(p[1]-p[0]).normalized(),"z":(p[2]-p[1]).normalized(),
+			"half":Vector2(p[0].distance_to(p[1]),p[1].distance_to(p[2]))*.5,"y":y})
+	super()
+
+## Metres from the walls of a house on a pad.
+func pad_distance(pad: Dictionary, x: float, z: float) -> float:
+	var p: Vector2 = Vector2(x,z)-pad.center
+	var out: Vector2 = Vector2(absf(p.dot(pad.x)),absf(p.dot(pad.z)))-pad.half
+	return out.max(Vector2.ZERO).length()
+
+func at(x: float, z: float, dy := 0.0) -> Vector3:
+	var y := elevation(x,z)
+	var total := 0.0
+	var shift := 0.0
+	var most := 0.0
+	for pad in pads:
+		var off := pad_distance(pad,x,z)
+		var part := 1-smoothstep(PAD,PAD+PAD_EDGE,off)
+		# Between two pads the nearer house decides.
+		var weight := part/pow(off+.05,2)
+		most = maxf(most,part)
+		total += weight
+		shift += weight*(pad.y-y)
+	return Vector3(x,y+(most*shift/total if total else 0.0)+dy,z)-ORIGIN
+
+func ground_step(x: float, z: float) -> int:
+	for pad in pads:
+		if pad_distance(pad,x,z)<PAD+PAD_EDGE+STEP:
+			return 1
+	return STEP
+
+func road_step(from: Vector3, to: Vector3) -> float:
+	for pad in pads:
+		var p := Geometry3D.get_closest_point_to_segment(Vector3(pad.center.x,from.y+ORIGIN.y,pad.center.y)-ORIGIN,from,to)+ORIGIN
+		if pad_distance(pad,p.x,p.z)<PAD+PAD_EDGE+STEP:
+			return 1.5
+	return super(from,to)
 
 func buildings() -> void:
 	for id in LATER:

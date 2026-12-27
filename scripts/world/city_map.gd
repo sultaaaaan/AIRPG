@@ -111,11 +111,20 @@ func finish_batches() -> void:
 		add_child(inst)
 	road_batches.clear()
 
+## Cells of the ground this many metres wide, override it to follow the land more closely.
+func ground_step(_x: float, _z: float) -> int:
+	return STEP
+
+## Longest straight piece of a road.
+func road_step(_from: Vector3, _to: Vector3) -> float:
+	return 14.0
+
 func terrain() -> void:
 	var verts := PackedVector3Array()
 	var indices := PackedInt32Array()
 	var normals := PackedVector3Array()
 	var colors := PackedColorArray()
+	var fine := PackedVector2Array()
 	for j in MAP_SIZE.y:
 		for i in MAP_SIZE.x:
 			var x := float(i*STEP)
@@ -129,7 +138,22 @@ func terrain() -> void:
 			if i*j != 0:
 				var k := j*MAP_SIZE.x+i
 				var n := MAP_SIZE.x
-				indices.append_array(PackedInt32Array([k-n-1,k-n,k,k-n-1,k,k-1]))
+				if ground_step(x-STEP*.5,z-STEP*.5)==STEP:
+					indices.append_array(PackedInt32Array([k-n-1,k-n,k,k-n-1,k,k-1]))
+				else:
+					fine.append(Vector2(x-STEP,z-STEP))
+	for corner in fine:
+		var side := ground_step(corner.x+STEP*.5,corner.y+STEP*.5)
+		var n := STEP/side+1
+		var first := verts.size()
+		for j in n:
+			for i in n:
+				verts.append(at(corner.x+i*side,corner.y+j*side))
+				normals.append(Vector3.UP)
+				colors.append(Color("#55795e"))
+				if i*j != 0:
+					var k := first+j*n+i
+					indices.append_array(PackedInt32Array([k-n-1,k-n,k,k-n-1,k,k-1]))
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = verts
@@ -164,7 +188,7 @@ func terrain() -> void:
 			for i in range(1,line.size()):
 				var a := point(line[i-1])
 				var b := point(line[i])
-				var count := ceili(a.distance_to(b)/14)
+				var count := ceili(a.distance_to(b)/road_step(a,b))
 				for j in count:
 					var start := a.lerp(b,float(j)/count)+ORIGIN
 					var end := a.lerp(b,float(j+1)/count)+ORIGIN

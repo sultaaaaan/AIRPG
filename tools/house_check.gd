@@ -116,6 +116,15 @@ func run(game: Node) -> void:
 			for picture in spec.shots:
 				game.jump_to(root.to_global(picture[0]))
 				await shot("%d-%s"%[id,picture[1]])
+	for id in map.houses:
+		var h: Dictionary = map.houses[id]
+		var high := -INF
+		for i in 9:
+			for j in 9:
+				var p: Vector3 = h.root.to_global(Vector3(lerpf(-h.w,h.w,i/8.0),0,lerpf(-h.d,h.d,j/8.0)))
+				var q: Vector3 = p+map.ORIGIN
+				high = maxf(high,map.at(q.x,q.z).y-p.y)
+		check("ground %.2f m over the floor of %04d"%[high,id],high<.05)
 	if map.later.size()==map.LATER.size():
 		for i in map.LATER.size()-4:
 			var key := InputEventKey.new()

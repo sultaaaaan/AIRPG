@@ -76,3 +76,37 @@ def flat_b(h,j,a,b,c,milk='f4e6c8'):
     h.walk(j,(0,-.1),(2.2,-.1),'parents')
     h.walk(j,(3.65,-.3),(3.65,-2.6),'children')
     h.shot(j,-.4,.2,'living')
+
+def flat_c(h,j,cx,front,a,b,c,milk='f4e6c8'):
+    """Flat of four, 10.5 by 7.6 m, for a deep house with a corridor along X. It lies between Y .95 and 8.5,
+    on the other side of the corridor when front is False. The door is at cx."""
+    s=1 if front else -1
+    kit.section='Room%d'%j
+    with place((cx,0,3.2*j),0 if front else pi):
+        h.wall_x(-5.25,-.7,.95)
+        h.wall_x(.7,5.25,.95)
+        for u,v in ((.95,1.85),(3.2,5.2),(6.5,8.5)):
+            h.wall_y(1.7,u,v)
+        h.wall_x(1.7,5.2,4.5)
+        asset('stove_small',-4.35,7.7,0,pi,tints=[b,milk])
+        asset('cupboard',-2.5,8.1,0,pi,tints=[a,b])
+        asset('dresser',-.5,8.1,0,pi,tints=[c,milk])
+        asset('rug_round',-2.4,4.7,.07,k=1.1,tints=[a,c])
+        asset('table_round',-2.4,4.7,tints=[c])
+        asset('supper',-2.4,4.7,.88,k=.75,tints=[a])
+        for q in (0,pi/2,pi,-pi/2):
+            asset('chair',-2.4-1.15*sin(q),4.7+1.15*cos(q),0,q+pi,tints=[(a,b)[q in (0,pi)]])
+        asset('sofa',-4.65,2.6,0,-pi/2,tints=[a,c])
+        asset('shelf_books',-2.4,1.3)
+        asset('bed_bunk',3.85,3.72,0,pi/2,tints=[c,milk])
+        asset('toys',4.2,1.75,.07,.3)
+        asset('bed_double',3.9,7.35,0,pi/2,tints=[a,milk])
+        asset('wardrobe',4.1,4.98,tints=[b,milk])
+        h.arm(1.7,3.2,-.45,0)
+        h.arm(1.7,6.5,.45,0)
+        h.arm(-.7,.95,0,.45)
+    p=lambda u,v:(cx+s*u,s*v)
+    h.walk(j,p(0,0),p(0,2.5),'flat %d %d'%(cx,s))
+    h.walk(j,p(0,2.5),p(3.4,2.5),'children %d %d'%(cx,s))
+    h.walk(j,p(.3,2.5),p(.3,5.85),'living %d %d'%(cx,s))
+    h.walk(j,p(.3,5.85),p(3.1,5.85),'parents %d %d'%(cx,s))
