@@ -1,4 +1,4 @@
-"""House 0662: hatter, a single hall under a giant top hat. Metres, local +Y towards the north-western street."""
+"""House 0662: hatter, a single hall with a hat on the signboard. Metres, local +Y towards the north-western street."""
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parent))
@@ -16,29 +16,25 @@ for q in ('left','right'):
     h.bays(q,0,4,1.22,1.6,1.05)
 h.doorway('gate_leaf',(plum,sun))
 h.roof()
-kit.section='Roof'
-z=h.top+h.rise
-# The hat: brim, crown, ribbon, feather. It sits slightly askew on a round drum.
-rod((0,0,z-1.3),(0,0,z+.1),2.3,h.paint[1],24)
-rod((0,0,z-.05),(0,0,z+.12),2.4,wood,24)
-m=Matrix.Translation((0,0,z+.1)) @ Matrix.Rotation(-.09,4,'X') @ Matrix.Rotation(.07,4,'Y')
-def turn(q,v,n=28):
-    return [tuple(m @ Vector((q*cos(a*2*pi/n),q*sin(a*2*pi/n),v))) for a in range(n)]
-loft([turn(3.1,.16),turn(3.3,.05),turn(3.35,.2),turn(3.1,.26),turn(2.0,.2)],navy)
-loft([turn(1.95,.15),turn(1.85,1.2),turn(1.95,2.4),turn(2.15,3.1),turn(2.1,3.22),turn(1.2,3.2)],navy)
-loft([turn(2.03,.24),turn(1.97,.9),turn(1.6,.9)],plum)
-loft([turn(2.06,.24),turn(2.05,.34),turn(1.8,.34)],gold)
-loft([turn(2.0,.84),turn(1.99,.94),turn(1.7,.94)],gold)
-for s in (-1,1):
-    p=m @ Vector((s*.5,2.05,.58))
-    box(*p,.85,.22,.6,plum,.08,(0,s*.2,0))
-p=m @ Vector((0,2.12,.58))
-box(*p,.3,.3,.42,gold,.05)
-quill=[tuple(m @ Vector((1.75+.1*k+.012*k*k,.9,.6+.42*k))) for k in range(9)]
-line(quill,.05,milk,6)
-for k,(x,y,q) in enumerate(quill[1:]):
-    for s in (-1,1):
-        beam(x,y,q,x+s*(.62-.05*k),y,q+.42,.16,(rose,sun)[k%2])
+kit.section='Exterior0'
+zc=h.board(3.1,1.9,navy,sun)
+with h.side('front'):
+    # A top hat with a ribbon and a feather between a needle and a button.
+    for v,q in ((-.52,1.05),(-.46,1.12)):
+        box(0,.34,zc+v,2*q,.16,.09,'e8dcc0',.04)
+    poly_xz([(-.6,zc-.45),(.6,zc-.45),(.7,zc+.68),(-.7,zc+.68)],.3,.2,'e8dcc0')
+    box(0,.42,zc-.28,1.26,.1,.28,rose,.02)
+    box(.0,.47,zc-.28,.3,.06,.32,gold,.02)
+    box(0,.47,zc-.28,.16,.08,.17,rose,.01)
+    line([(.6,.47,zc-.3),(.8,.47,zc+.05),(.95,.47,zc+.45),(1.02,.47,zc+.78)],.03,milk,6)
+    for k in range(5):
+        for s in (-1,1):
+            x,z=.7+.07*k,zc-.1+.18*k
+            beam(x,.47,z,x+s*(.24-.02*k),.47,z+.2,.09,(rose,sun)[k%2])
+    rod((-1.15,.28,zc+.45),(-1.15,.36,zc+.45),.17,sun,12)
+    for k in range(4):
+        a=k*pi/2+.78
+        bead(-1.15+.06*cos(a),.37,zc+.45+.06*sin(a),.024,ink,1,5)
 for x in (-6.0,6.0):
     h.dormer(x,1.1,[plum,'a05a6c','7c3e50'])
 h.chimney(-6.6,-1.7)

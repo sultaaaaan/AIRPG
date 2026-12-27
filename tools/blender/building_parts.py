@@ -221,7 +221,7 @@ def asset(name,x,y,z=0,angle=0,size=None,k=1,tints=()):
     if plan and name in LAMPS:
         shine(m @ Vector(LAMPS[name]))
 
-LAMPS={'cauldron':(0,1.0,1.4),'fireplace':(0,1.0,1.0),'furnace':(0,1.5,1.1),'lantern':(0,0,0),'post_lamp':(.42,0,1.9),'street_lamp':(.56,0,2.05)}
+LAMPS={'bread_oven':(0,1.3,1.2),'cauldron':(0,1.0,1.4),'fireplace':(0,1.0,1.0),'furnace':(0,1.5,1.1),'lantern':(0,0,0),'post_lamp':(.42,0,1.9),'street_lamp':(.56,0,2.05)}
 def solid_box(x,y,z,w,d,h,angle=0,shift=Vector((0,0,0))):
     # Collision body, floor centre, in the coordinates of the generator.
     m=transform @ Matrix.Translation((x,y,z)) @ Matrix.Rotation(angle,4,'Z')

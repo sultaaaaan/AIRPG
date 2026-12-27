@@ -12,6 +12,9 @@ import building_parts as kit
 from building_parts import *
 
 H=3.2
+def ring(t,z,n=12,x=0,y=0):
+    return [(x+t*cos(2*pi*i/n),y+t*sin(2*pi*i/n),z) for i in range(n)]
+
 class House:
     def __init__(self,seed,W,D,levels,paint,accent,tiles,shutters,entry=.79,orbit=31.2,focus=None,overhang=0,overhang_floor=0):
         kit.begin(seed)
@@ -149,6 +152,20 @@ class House:
                 box(W+.85+i*1.1,D-(j+.5)*(2*D+back)/n,.03,1.09,(2*D+back)/n-.02,.08,tint(earth,r.uniform(.84,1.08)))
 
     # ---- inside ----------------------------------------------------------
+    def board(self,w,t,c,frame):
+        """Signboard over the entrance of a one storey house, it stands on the edge of the roof.
+        Returns the height of its middle, draw the picture in front of Y .3 inside side('front')."""
+        z=self.top+.42+t/2
+        with self.side('front'):
+            for s in (-1,1):
+                beam(s*w*.36,.12,z-t/2-.75,s*w*.36,.12,z+t/2-.1,.13,oak)
+                beam(s*w*.36,.1,z+t*.25,s*w*.36,-1.0,z+t*.1,.09,oak)
+                box(s*w/2,.22,z,.14,.18,t+.14,frame,.02)
+                box(0,.22,z+s*t/2,w+.14,.18,.14,frame,.02)
+                bead(s*w/2,.22,z+t/2+.14,.11,gold,1,8)
+            box(0,.2,z,w,.1,t,c,.02)
+        return z
+
     def room(self,j,c='b28a58',slabs=None):
         """Floor and sills. slabs=(y0,y1,colour) lays stone in that strip instead of boards."""
         kit.section='Room%d'%j

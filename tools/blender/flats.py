@@ -110,3 +110,56 @@ def flat_c(h,j,cx,front,a,b,c,milk='f4e6c8'):
     h.walk(j,p(0,2.5),p(3.4,2.5),'children %d %d'%(cx,s))
     h.walk(j,p(.3,2.5),p(.3,5.85),'living %d %d'%(cx,s))
     h.walk(j,p(.3,5.85),p(3.1,5.85),'parents %d %d'%(cx,s))
+
+def flat_d(h,j,cx,front,a,b,c,milk='f4e6c8',five=False):
+    """Flat of four or five, 8.35 by 6.4 m, for a house 15 m deep with a corridor along X.
+    It lies between Y .95 and 7.35, on the other side of the corridor when front is False. The door is at cx."""
+    s=1 if front else -1
+    kit.section='Room%d'%j
+    with place((cx,0,3.2*j),0 if front else pi):
+        h.wall_x(-4.1,-.65,.95)
+        h.wall_x(.65,4.1,.95)
+        for u,v in ((.95,1.25),(2.6,4.2),(5.4,7.3)):
+            h.wall_y(.95,u,v)
+        h.wall_x(.95,4.1,4.0)
+        asset('stove_small',-3.2,6.5,0,pi,tints=[b,milk])
+        asset('cupboard',-1.45,6.95,0,pi,tints=[a,b])
+        asset('dresser',.15,6.95,0,pi,tints=[c,milk],size=(1.2,None,None))
+        asset('rug_round',-2.2,4.2,.07,k=.95,tints=[a,c])
+        asset('table_round',-2.2,4.2,tints=[c],k=.9)
+        asset('supper',-2.2,4.2,.8,k=.68,tints=[a])
+        for q in (0,pi/2,pi,-pi/2):
+            asset('chair',-2.2-1.05*sin(q),4.2+1.05*cos(q),0,q+pi,tints=[(a,b)[q in (0,pi)]])
+        asset('sofa',-3.55,2.1,0,-pi/2,tints=[a,c])
+        asset('shelf_books',-1.9,1.3)
+        asset('bed_bunk',2.75,3.25,0,pi/2,tints=[c,milk])
+        if five:
+            asset('cradle',-.0,5.9,0,pi/2,tints=[c])
+        asset('toys',3.6,1.6,.07,.3)
+        asset('bed_double',2.85,6.2,0,pi/2,tints=[a,milk])
+        asset('wardrobe',3.4,4.46,tints=[b,milk])
+        h.arm(.95,3.3,-.45,0)
+        h.arm(.95,5.9,.45,0)
+        h.arm(-.65,.95,0,.45)
+    p=lambda u,v:(cx+s*u,s*v)
+    h.walk(j,p(0,0),p(0,1.92),'flat %d %d %d'%(j,cx,s))
+    h.walk(j,p(0,1.92),p(2.4,1.92),'children %d %d %d'%(j,cx,s))
+    h.walk(j,p(.1,1.92),p(.1,4.8),'living %d %d %d'%(j,cx,s))
+    h.walk(j,p(.1,4.8),p(2.0,4.8),'parents %d %d %d'%(j,cx,s))
+
+def four_flats(h,j,looks):
+    """Corridor and four flats on an upper floor of a 21 by 15 m house."""
+    h.room(j,'a77a50')
+    for k,(cx,front) in enumerate(((-2.25,True),(6.1,True),(-2.25,False),(6.1,False))):
+        flat_d(h,j,cx,front,*looks[k])
+    with place((0,0,3.2*j)):
+        for s in (-1,1):
+            for x in (-6.4,1.92):
+                h.wall_y(x,min(s*.95,s*7.3),max(s*.95,s*7.3))
+        asset('bench',9.9,0,0,pi/2,tints=[looks[0][0]])
+        asset('rug',-4.3,0,.07,tints=[looks[1][0],looks[1][1]],k=.8)
+        h.arm(-6.4,.95,-.45,0)
+        h.arm(1.92,.95,0,-.42)
+        h.arm(8.4,-.95,0,.42)
+    h.walk(j,(-7.3,-3.5),(-7.3,3.6),'landing %d'%j)
+    h.walk(j,(-7.3,0),(8.6,0),'corridor %d'%j)
