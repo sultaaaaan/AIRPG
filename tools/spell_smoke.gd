@@ -173,8 +173,42 @@ func _run() -> void:
 	if template != null and burning_ability != null:
 		template.show_for(burning_ability, local.global_position, dummy.global_position)
 		_expect(template.active, true, "the cone template becomes active")
-		template.clear()
-		_expect(template.active, false, "the template clears after casting")
+		local.begin_spell_targeting(burning_ability.id, 1, true)
+		local.request_end_turn()
+		await get_tree().process_frame
+		await get_tree().process_frame
+		_expect(local.selected_spell_id, &"", "ending the turn cancels the spell")
+		_expect(local.selected_spell_slot, 0, "ending the turn resets the selected slot")
+		_expect(local.selected_spell_is_area, false, "ending the turn stops area targeting")
+		_expect(template.active, false, "the preview disappears without moving the mouse")
+
+		local.begin_spell_targeting(burning_ability.id, 1, true)
+		template.show_for(burning_ability, local.global_position, dummy.global_position)
+		var cancel := InputEventMouseButton.new()
+		cancel.button_index = MOUSE_BUTTON_RIGHT
+		cancel.pressed = true
+		game._unhandled_input(cancel)
+		_expect(template.active, false, "right click clears the area preview")
+		_expect(local.selected_spell_id, &"", "right click cancels targeting")
+		local.begin_spell_targeting(burning_ability.id, 1, true)
+		_expect(game.try_close_top_ui(), true, "Escape consumes the pending spell")
+		_expect(local.selected_spell_id, &"", "Escape cancels targeting")
+
+		local.begin_spell_targeting(burning_ability.id, 1, true)
+		template.show_for(burning_ability, local.global_position, dummy.global_position)
+		game.inventory_panel.open_nearby()
+		_expect(local.selected_spell_id, &"", "inventory cancels a pending spell")
+		_expect(template.active, false, "inventory clears the area preview immediately")
+		game.inventory_panel.close()
+
+		local.begin_spell_targeting(burning_ability.id, 1, true)
+		template.show_for(burning_ability, local.global_position, dummy.global_position)
+		game.ability_bar._buttons[AbilityBar.SLOT_ATTACK].pressed.emit()
+		_expect(template.active, false, "switching actions clears the old preview")
+		_expect(local.selected_action, &"attack", "the new action stays selected")
+		game.spell_panel.open()
+		_expect(local.selected_action, &"", "opening the spell panel cancels attack")
+		game.spell_panel.close()
 
 	# --- learned spells and attack-count spells (D4) ---------------------
 	_expect(local.abilities.find(&"invisibility") != null, true, "a picked spell is known")

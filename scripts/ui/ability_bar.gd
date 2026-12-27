@@ -1,6 +1,9 @@
 class_name AbilityBar
 extends PanelContainer
 
+## Emitted before the button selects a new target or executes an instant action.
+signal action_pressed
+
 const Art := preload("res://scripts/ui/gothic_art.gd")
 ## Logical slot indices stay stable when Cancel and End Turn move outside the grid.
 ## Combat itself is server-authoritative; this panel only selects an action or
@@ -170,6 +173,7 @@ func _rebuild() -> void:
 		button.custom_minimum_size = Vector2(68, 56)
 		button.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		button.focus_mode = Control.FOCUS_NONE
+		button.pressed.connect(action_pressed.emit)
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
 		if index == SLOT_ATTACK:
@@ -239,7 +243,6 @@ func _on_cancel_pressed() -> void:
 
 func _on_end_turn_pressed() -> void:
 	if _player != null:
-		_player.select_action(&"")
 		_player.request_end_turn()
 
 
@@ -340,7 +343,7 @@ func _refresh() -> void:
 		))
 
 	var cancel_button := _buttons[SLOT_CANCEL]
-	cancel_button.disabled = _player.selected_action == &""
+	cancel_button.disabled = _player.selected_action == &"" and _player.selected_spell_id == &""
 
 	var end_button := _buttons[SLOT_END_TURN]
 	end_button.disabled = not (fighting and my_turn)

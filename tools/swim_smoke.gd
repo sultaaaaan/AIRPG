@@ -71,8 +71,15 @@ func _check_walk_in_and_float() -> void:
 func _check_strokes() -> void:
 	var heard := {}
 	var sides := []
+	# FxSound filters duplicates in real time. Pace this audio check even when
+	# --fixed-fps advances the animation faster than the audio mixer.
+	var start_ms := Time.get_ticks_msec()
 	for frame in 60:
 		await get_tree().physics_frame
+		var due_ms := start_ms + roundi(1000.0 * (frame + 1) / Engine.physics_ticks_per_second)
+		var wait_ms := due_ms - Time.get_ticks_msec()
+		if wait_ms > 0:
+			OS.delay_msec(wait_ms)
 		for voice in get_tree().get_nodes_in_group(FxSound.GROUP):
 			if voice.get_meta(&"sound") != "stroke" or heard.has(voice.get_instance_id()):
 				continue

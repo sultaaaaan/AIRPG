@@ -12,8 +12,12 @@ config_version=5
 
 config/name="AIRPG"
 run/main_scene="res://scenes/MainMenu.tscn"
-config/features=PackedStringArray("4.7", "GL Compatibility")
+config/features=PackedStringArray("4.7", "Forward Plus")
 config/icon="res://icon.svg"
+
+[audio]
+
+buses/default_bus_layout="uid://dhkmq188lwdsk"
 
 [autoload]
 
@@ -86,6 +90,5 @@ master_mode={
 [rendering]
 
 rendering_device/driver.windows="d3d12"
-renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 limits/opengl/max_lights_per_object=24

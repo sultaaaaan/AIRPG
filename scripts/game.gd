@@ -5,8 +5,8 @@ extends Node3D
 const PLAYER_SCENE: PackedScene = preload("res://scenes/Player.tscn")
 const PICKUP_SCENE: PackedScene = preload("res://scenes/ItemPickup.tscn")
 const MERCHANT_SCENE: PackedScene = preload("res://scenes/Merchant.tscn")
-## Height 11.5 and 7.4 units behind produce a ~58 degree downward view.
-const CAMERA_OFFSET := Vector3(0.0, 11.5, 7.4)
+## Preserve the framing of the player at a 56 degree downward pitch.
+const CAMERA_OFFSET := Vector3(0.0, 11.23474, 7.79684)
 ## Mouse wheel zoom: a multiplier of CAMERA_OFFSET, larger is farther away.
 const CAMERA_ZOOM_MIN := 0.6
 const CAMERA_ZOOM_MAX := 2.0
@@ -81,8 +81,8 @@ func _ready() -> void:
 	# PlayerCharacter.view_position() smooths physics steps and needs exact ticks.
 	Engine.physics_jitter_fix = 0.0
 	spawner.spawn_function = _spawn_player_node
-	# Fixed Hades-style angle: ~58 degrees down, no yaw.
-	arena_camera.rotation_degrees = Vector3(-58.0, 0.0, 0.0)
+	# Fixed Hades-style angle: 56 degrees down, no yaw.
+	arena_camera.rotation_degrees = Vector3(-56.0, 0.0, 0.0)
 	_ensure_master_camera()
 	spell_template = SpellTemplate.new()
 	spell_template.name = "SpellTemplate"
@@ -95,6 +95,11 @@ func _ready() -> void:
 	_add_spell_button()
 	NetworkManager.players_updated.connect(_on_players_updated)
 	NetworkManager.disconnected.connect(_on_network_disconnected)
+	# Opening a panel cancels targeting. Closing one may start a new spell or item.
+	for panel in get_children():
+		if panel is CanvasLayer and panel != $HUD:
+			panel.visibility_changed.connect(_on_panel_visibility_changed.bind(panel))
+	ability_bar.action_pressed.connect(_cancel_targeting)
 	inventory_panel.toggled.connect(_on_inventory_toggled)
 	inventory_button.pressed.connect(_toggle_inventory)
 	level_up_button.pressed.connect(_on_level_up_button_pressed)
@@ -123,6 +128,9 @@ func _process(delta: float) -> void:
 		interact_hint.text = ""
 		nearby_panel.set_pickups([])
 		return
+	# Also handle a turn passed by the server without a local button press.
+	if _local_player.in_combat and not _local_player.is_current_turn and _local_player.selected_spell_id != &"":
+		_local_player.clear_spell_targeting()
 	if spell_template != null and spell_template.active \
 			and _local_player.selected_spell_id == &"":
 		spell_template.clear()
@@ -436,7 +444,22 @@ func try_close_top_ui() -> bool:
 	if inventory_panel.visible:
 		inventory_panel.close()
 		return true
-	return false
+	return _cancel_targeting()
+
+
+func _on_panel_visibility_changed(panel: CanvasLayer) -> void:
+	if panel.visible:
+		_cancel_targeting()
+
+
+func _cancel_targeting() -> bool:
+	if not is_instance_valid(_local_player):
+		return false
+	if _local_player.selected_spell_id == &"" and _local_player.selected_action == &"":
+		return false
+	_local_player.select_action(&"")
+	spell_template.clear()
+	return true
 
 
 func _update_interaction_prompt() -> void:
@@ -493,6 +516,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			if master_select_at(event.position) != null:
 				get_viewport().set_input_as_handled()
 			return
+		return
+
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
+		if _cancel_targeting():
+			get_viewport().set_input_as_handled()
 		return
 
 	if _try_camera_zoom(event) or _try_camera_look(event):

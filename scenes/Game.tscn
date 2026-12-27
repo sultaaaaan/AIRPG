@@ -1,4 +1,4 @@
-[gd_scene load_steps=44 format=3 uid="uid://c1u0tejjkrari"]
+[gd_scene load_steps=46 format=3 uid="uid://c1u0tejjkrari"]
 
 [ext_resource type="Script" uid="uid://cqppray4js083" path="res://scripts/game.gd" id="1_game"]
 [ext_resource type="Script" path="res://scripts/pause_menu.gd" id="2_pause"]
@@ -33,6 +33,12 @@
 [ext_resource type="PackedScene" path="res://scenes/Torch.tscn" id="41_torch"]
 [ext_resource type="PackedScene" path="res://scenes/Lantern.tscn" id="42_lantern"]
 [ext_resource type="PackedScene" path="res://scenes/Campfire.tscn" id="43_campfire"]
+
+[ext_resource type="Script" path="res://scripts/world/pixel_outline.gd" id="pixel_outline"]
+
+[sub_resource type="QuadMesh" id="QuadMesh_outline"]
+flip_faces = true
+size = Vector2(2, 2)
 
 [sub_resource type="Environment" id="Environment_main"]
 background_mode = 1
@@ -424,6 +430,12 @@ reward_quantity = 1
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 12, 7.5)
 current = true
 fov = 45.0
+
+[node name="PixelOutline" type="MeshInstance3D" parent="ArenaCamera"]
+cast_shadow = 0
+extra_cull_margin = 16384.0
+mesh = SubResource("QuadMesh_outline")
+script = ExtResource("pixel_outline")
 
 [node name="HUD" type="CanvasLayer" parent="." unique_id=1818269160]
 

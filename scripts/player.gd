@@ -766,6 +766,7 @@ func _known_names_sync(ids: Array) -> void:
 
 ## Called by the combat HUD when the player picks an action before targeting.
 func select_action(action_id: StringName) -> void:
+	clear_spell_targeting()
 	selected_action = action_id
 
 
@@ -1699,6 +1700,7 @@ func request_dash() -> void:
 func request_end_turn() -> void:
 	if not _is_authority():
 		return
+	select_action(&"")
 	var manager = get_combat_manager()
 	if manager == null or not manager.active:
 		return
