@@ -1,0 +1,4 @@
+interface:
+  display_name: "AIRPG · Здания в Blender"
+  short_description: "Моделирование зданий AIRPG в Blender для Godot"
+  default_prompt: "Используй $airpg-blender-buildings для создания здания по эталону лавки 0019 и проверки его в Godot."

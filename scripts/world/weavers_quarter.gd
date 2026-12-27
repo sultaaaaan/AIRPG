@@ -1,0 +1,126 @@
+extends "res://scripts/world/city_prototype.gd"
+
+const Quarter = preload("res://scripts/world/weavers_map.gd")
+var view := Camera3D.new()
+var selected := 19
+var angle := -.46
+var zoom := 1.0
+var elevation := .43
+var dragging := false
+var quarter: Quarter
+
+func _init() -> void:
+	# The base controller constructs a map with detached nodes before _ready.
+	for node in [city.shop,city.arena,city.surface,city.sky,city.bones]:
+		node.free()
+	city.free()
+	quarter = Quarter.new()
+	city = quarter
+
+func _ready() -> void:
+	super()
+	add_child(view)
+	view.fov = 38
+	for i in 4:
+		var h: Dictionary = quarter.houses[Quarter.IDS[i]]
+		places[i] = h.root.to_global(Vector3(0,.12,h.d+2.16))
+	places[8] = quarter.shop.to_global(Vector3(0,10.68,0))
+	$DayNight.cycle_seconds = 1800
+	$DayNight.set_hour(10)
+	var env: Environment = $WorldEnvironment.environment
+	env.ssao_enabled = RenderingServer.get_current_rendering_method()=="forward_plus"
+	env.ssao_radius = 1.6
+	env.ssao_intensity = 2.9
+	env.ssao_light_affect = .55
+	status.position.y = 43
+	if "weavers-test" in flags or "weavers-frames" in flags:
+		var test := preload("res://tools/weavers_smoke.gd").new()
+		add_child(test)
+		test.run.call_deferred(self)
+
+func _process(delta: float) -> void:
+	quarter.survey = view.current
+	# The rear wall of the shop stands between the orbit camera and the house.
+	quarter.houses[19].root.visible = not (view.current and selected==20 and cos(angle)>.12)
+	if $ArenaCamera/PixelOutline.material_override:
+		$ArenaCamera/PixelOutline.visible = not (view.current and selected in [19,20,21])
+	super(delta)
+	# Keep the prototype pedestrians in the lane south of the working yards.
+	for i in quarter.actors.size():
+		quarter.actors[i].position.z = 324.0+(i%6)*.72
+	if not is_instance_valid(_local_player) or overview.current or walking:
+		return
+	var night: float = $DayNight.night_amount()
+	if quarter.shop_glass:
+		quarter.shop_glass.albedo_color = Color(1,1,1,lerpf(.16,.10,night))
+	if quarter.warehouse_glass:
+		quarter.warehouse_glass.albedo_color = Color(1,1,1,lerpf(.16,.10,night))
+	if quarter.home_glass:
+		quarter.home_glass.albedo_color = Color(1,1,1,lerpf(.16,.10,night))
+	for lamp in quarter.lamps:
+		lamp.visible = $DayNight.is_dark()
+	if view.current:
+		status.text = "Осмотр  ·  %s     ЛКМ вращать   Колесо масштаб   F4 вернуться"%quarter.houses[selected].title
+		return
+	var place := "Ткацкий квартал"
+	if quarter.current_house:
+		place = "%s  ·  этаж %d"%[quarter.houses[quarter.current_house].title,quarter.current_floor+1]
+	status.text = place+"   •   Alt + 1 Лавка   2 Дом   3 Склад   4 Мастерская\nF2 День / ночь    F4 Осмотр    F6 Дверь лавки    F9 План    F10 Подсказки"
+
+func focus() -> void:
+	var h: Dictionary = quarter.houses[selected]
+	var center: Vector3 = h.root.global_position + Vector3.UP*h.levels.size()*1.43
+	var orbit := Vector3(sin(angle),elevation if selected in [19,20,21] else .61,cos(angle)).normalized()
+	if selected==21:
+		center.y = h.root.global_position.y+lerpf(2.58,2.88,smoothstep(.5,1.0,zoom))
+	elif selected==20:
+		center.y = h.root.global_position.y+lerpf(2.2,6.07,smoothstep(.5,1.0,zoom))
+	elif selected==19:
+		center.y = h.root.global_position.y+lerpf(1.94,4.0,smoothstep(.48,1.0,zoom))
+	var distance: float = 31.2 if selected in [19,20] else h.w*2.66+13
+	if selected==21:
+		distance = 23.8
+	view.position = center+h.root.global_basis*orbit*distance*zoom
+	view.look_at(center)
+	view.current = true
+
+func _input(event: InputEvent) -> void:
+	if not is_instance_valid(_local_player) or get_tree().paused:
+		return
+	if event is InputEventKey and event.pressed and not event.echo and not master_mode and not _local_player.in_combat:
+		if event.keycode==KEY_F4 and not event.alt_pressed and not overview.current:
+			if view.current:
+				dragging = false
+				arena_camera.current = true
+			else:
+				walk(0)
+				var dist := INF
+				for id in Quarter.IDS:
+					var a: Node3D = quarter.houses[id].root
+					var r := a.global_position.distance_to(_local_player.position)
+					if r<dist:
+						dist = r
+						selected = id
+				focus()
+			get_viewport().set_input_as_handled()
+			return
+		if event.keycode==KEY_F2:
+			$DayNight.set_hour(10 if $DayNight.is_dark() else 23)
+			get_viewport().set_input_as_handled()
+			return
+	if view.current:
+		if event is InputEventMouseButton:
+			if event.button_index==MOUSE_BUTTON_LEFT:
+				dragging = event.pressed
+			elif event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
+				zoom = clampf(zoom*(.91 if event.button_index==MOUSE_BUTTON_WHEEL_UP else 1.1),.5,1.6)
+				focus()
+			get_viewport().set_input_as_handled()
+			return
+		if event is InputEventMouseMotion and dragging:
+			angle -= event.relative.x*.007
+			if selected in [19,20,21]:
+				elevation = clampf(elevation+event.relative.y*.005,-.06,1.7)
+			focus()
+			return
+	super(event)
