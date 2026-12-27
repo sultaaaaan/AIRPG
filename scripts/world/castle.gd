@@ -50,7 +50,7 @@ func _ready() -> void:
 	encounter_service.set_process(false)
 	_light()
 	arena_camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	arena_camera.rotation_degrees = Vector3(PITCH, 0.0, 0.0)
+	_camera_focus.pitch = PITCH
 	arena_camera.near = 20.0
 	arena_camera.far = 230.0
 	$ArenaCamera/PixelOutline.queue_free()
@@ -167,18 +167,23 @@ func _process(delta: float) -> void:
 		_focus = Vector3(focus.x, lerpf(_focus.y, focus.y, ease_out), focus.z)
 	_view_size = size if picture else lerpf(_view_size, size, ease_out)
 	arena_camera.size = _view_size
+	if picture:
+		arena_camera.rotation_degrees = Vector3(PITCH, 0.0, 0.0)
 	arena_camera.global_position = _focus + arena_camera.global_basis.z * CAMERA_BACK
 	var hidden := is_instance_valid(_local_player) and not picture and not master_mode
 	map.show_hero(_local_player.view_position() if hidden else Vector3.ZERO, WINDOW if hidden else 0.0)
 
 
 func _input(event: InputEvent) -> void:
-	if event is InputEventMouseMotion:
-		if _camera_focus.looking and not master_mode and not picture:
-			# CameraFocus counts in perspective metres, this view is orthogonal.
-			var seen := 2.0 * CAMERA_OFFSET.length() * _camera_zoom * tan(deg_to_rad(arena_camera.fov) * 0.5)
-			_camera_focus.look(event.relative * _view_size / seen, arena_camera, CAMERA_OFFSET.length() * _camera_zoom)
-	elif event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F4 and not event.alt_pressed:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F4 and not event.alt_pressed:
 		picture = not picture
 		_hint.text = "F4 — вернуться к герою" if picture else "F4 — вид на весь замок"
 		get_viewport().set_input_as_handled()
+	elif not picture or not event is InputEventMouseMotion:
+		super(event)
+
+
+## CameraFocus counts in perspective metres, this view is orthogonal.
+func _look_around(motion: Vector2) -> void:
+	var seen := 2.0 * CAMERA_OFFSET.length() * _camera_zoom * tan(deg_to_rad(arena_camera.fov) * 0.5)
+	super(motion * _view_size / seen)

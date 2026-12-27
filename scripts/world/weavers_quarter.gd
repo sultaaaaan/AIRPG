@@ -62,6 +62,7 @@ func _process(delta: float) -> void:
 			quarter.houses[pair[1]].root.visible = not (view.current and selected==pair[0] and cos(angle)>.12)
 	if $ArenaCamera/PixelOutline.material_override:
 		$ArenaCamera/PixelOutline.visible = not view.current
+	quarter.camera_arm = camera_arm()
 	super(delta)
 	# Keep the prototype pedestrians in the lane south of the working yards.
 	for i in quarter.actors.size():

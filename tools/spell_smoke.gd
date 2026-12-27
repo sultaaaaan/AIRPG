@@ -188,6 +188,8 @@ func _run() -> void:
 		cancel.button_index = MOUSE_BUTTON_RIGHT
 		cancel.pressed = true
 		game._unhandled_input(cancel)
+		cancel.pressed = false
+		game._input(cancel)
 		_expect(template.active, false, "right click clears the area preview")
 		_expect(local.selected_spell_id, &"", "right click cancels targeting")
 		local.begin_spell_targeting(burning_ability.id, 1, true)

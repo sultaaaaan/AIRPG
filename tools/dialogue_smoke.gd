@@ -48,6 +48,7 @@ func _run() -> void:
 	_expect(is_equal_approx(game._camera_zoom, 0.6), true, "the wheel zooms in to the limit")
 
 	await _check_camera_look(game, local)
+	await _check_camera_turn(game, local)
 
 	var press := InputEventAction.new()
 	press.action = &"interact"
@@ -101,7 +102,7 @@ func _check_camera_look(game: Node, hero: PlayerCharacter) -> void:
 	var step := start + Vector3(1.0, 0.0, 0.0)
 	_expect(focus.update(step, 0.01).is_equal_approx(step), true, "the camera follows without lag")
 	focus.update(start, 0.01)
-	_middle_button(true)
+	_mouse_button(MOUSE_BUTTON_MIDDLE, true)
 	await get_tree().process_frame
 	_expect(focus.looking, true, "holding the middle button frees the camera")
 	var motion := InputEventMouseMotion.new()
@@ -109,15 +110,58 @@ func _check_camera_look(game: Node, hero: PlayerCharacter) -> void:
 	Input.parse_input_event(motion)
 	await get_tree().create_timer(0.3).timeout
 	_expect(focus.position.x > start.x + 2.0, true, "the view moves with the mouse and stays (%s)" % (focus.position - start))
-	_middle_button(false)
+	_mouse_button(MOUSE_BUTTON_MIDDLE, false)
 	await get_tree().create_timer(1.5).timeout
 	_expect(focus.looking, false, "releasing the button ends looking around")
 	_expect(focus.position.distance_to(start) < 0.1, true, "the camera returns to the hero")
 
 
-func _middle_button(pressed: bool) -> void:
+## The held right button turns the camera, a short right click still cancels.
+func _check_camera_turn(game: Node, hero: PlayerCharacter) -> void:
+	var focus: CameraFocus = game._camera_focus
+	var pitch := focus.pitch
+	hero.select_action(&"attack")
+	_mouse_button(MOUSE_BUTTON_RIGHT, true)
+	await get_tree().process_frame
+	var motion := InputEventMouseMotion.new()
+	motion.relative = Vector2(-300.0, -50.0)
+	game._input(motion)
+	await get_tree().process_frame
+	_mouse_button(MOUSE_BUTTON_RIGHT, false)
+	await get_tree().process_frame
+	_expect(is_equal_approx(focus.yaw, PI * 0.5), true, "dragging turns the camera (%s)" % focus.yaw)
+	_expect(focus.pitch > pitch, true, "dragging up tilts the camera")
+	_expect(hero.selected_action, &"attack", "a turn keeps the selected action")
+	game._input(motion)
+	await get_tree().process_frame
+	_expect(is_equal_approx(focus.yaw, PI * 0.5), true, "a released button does not turn")
+	_mouse_button(MOUSE_BUTTON_RIGHT, true)
+	await get_tree().process_frame
+	_mouse_button(MOUSE_BUTTON_RIGHT, false)
+	await get_tree().process_frame
+	_expect(hero.selected_action, &"", "a short right click cancels the action")
+
+	await get_tree().create_timer(1.5).timeout
+	var camera: Camera3D = game.arena_camera
+	var middle := get_viewport().get_visible_rect().size * 0.5
+	var before := camera.unproject_position(hero.global_position)
+	_expect(before.distance_to(middle) < 120.0, true, "the hero stays in the middle (%s)" % before)
+	var place := hero.global_position
+	Input.action_press(&"move_forward")
+	await get_tree().create_timer(0.3).timeout
+	Input.action_release(&"move_forward")
+	var step := hero.global_position - place
+	_expect(step.x < -0.3 and absf(step.z) < 0.1, true, "W walks up the turned screen (%s)" % step)
+	hero.global_position = place
+	hero.velocity = Vector3.ZERO
+	focus.yaw = 0.0
+	focus.pitch = pitch
+	await get_tree().process_frame
+
+
+func _mouse_button(button: MouseButton, pressed: bool) -> void:
 	var event := InputEventMouseButton.new()
-	event.button_index = MOUSE_BUTTON_MIDDLE
+	event.button_index = button
 	event.pressed = pressed
 	event.position = get_viewport().get_visible_rect().size * 0.5
 	Input.parse_input_event(event)

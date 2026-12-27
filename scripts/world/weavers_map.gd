@@ -32,6 +32,8 @@ var workshop_glass: StandardMaterial3D
 var current_house := 0
 var current_floor := 0
 var survey := false
+## From the hero to the game camera, turned by the player.
+var camera_arm := Vector3(0,11.23,7.8)
 
 func terrain() -> void:
 	for row in data.houses:
@@ -680,11 +682,11 @@ func cutaway(pos: Vector3) -> void:
 			h.levels[j].visible = j<=floor_index if inside else j<maxi(1,hidden)
 			h.shells[j].visible = j<floor_index if inside else j<hidden
 
-# Lowest storey standing between the fixed game camera and a hero outside, 99 when the view is clear.
+# Lowest storey standing between the game camera and a hero outside, 99 when the view is clear.
 func screened(h: Dictionary, pos: Vector3) -> int:
 	var root: Node3D = h.root
 	var hero := root.to_local(pos+Vector3.UP)
-	var eye := root.to_local(pos+Vector3(0,11.23,7.8))
+	var eye := root.to_local(pos+camera_arm)
 	var result := 99
 	var top: float = h.levels.size()*HEIGHT
 	for i in range(1,32):

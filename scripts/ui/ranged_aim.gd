@@ -2,7 +2,7 @@ class_name RangedAim
 extends Node3D
 ## Local aiming aid for bows, crossbows and thrown weapons.
 ##
-## While «АТАКА» is selected with a ranged weapon the fixed camera rises, pans
+## While «АТАКА» is selected with a ranged weapon the camera rises, pans
 ## to the nearest reachable enemy and scrolls when the cursor touches a screen
 ## edge. Rings show the normal and long range; a label by the cursor tells the
 ## distance, disadvantage, or why the shot is impossible. After a shot the
@@ -32,6 +32,10 @@ var _aiming: bool = false
 ## Edge scrolling starts only after the mouse moved during this aim.
 var _mouse_moved: bool = false
 var _pan: Vector3 = Vector3.ZERO
+## Which way the camera looks, radians around the vertical axis.
+var _yaw: float = 0.0
+## How much the aiming view adds to the zoom chosen by the player.
+var extra_zoom: float = 0.0
 var _follow_left: float = 0.0
 var _label: Label = null
 var _normal_ring: MeshInstance3D = null
@@ -62,9 +66,12 @@ func is_aiming() -> bool:
 	return _aiming
 
 
-## Called once per frame by the game camera; returns the extra camera offset.
-func update_camera(hero: PlayerCharacter, base_offset: Vector3, user_zoom: float, delta: float) -> Vector3:
+## Called once per frame by the game camera; returns the camera pan and
+## updates extra_zoom.
+func update_camera(hero: PlayerCharacter, yaw: float, user_zoom: float, delta: float) -> Vector3:
 	_hero = hero
+	_yaw = yaw
+	extra_zoom = 0.0
 	var aiming := _wants_aim()
 	if aiming and not _aiming:
 		_mouse_moved = false
@@ -82,7 +89,8 @@ func update_camera(hero: PlayerCharacter, base_offset: Vector3, user_zoom: float
 	if not _aiming and _follow_left <= 0.0:
 		return Vector3.ZERO
 	# A player who already zoomed out farther than the aiming view keeps that view.
-	return base_offset * (maxf(_zoom(), user_zoom) - user_zoom) + _pan
+	extra_zoom = maxf(_zoom(), user_zoom) - user_zoom
+	return _pan
 
 
 ## Keeps the local hero's shot on screen until it lands.
@@ -135,13 +143,13 @@ func _nearest_enemy() -> Creature:
 
 ## Smallest pan that brings a point into the comfortable part of the view.
 func _pan_to_show(point: Vector3) -> Vector3:
-	var away := point - _hero.global_position
+	var away := (point - _hero.global_position).rotated(Vector3.UP, -_yaw)
 	var zoom := _zoom()
 	return Vector3(
 		away.x - clampf(away.x, -VIEW_SIDE * zoom, VIEW_SIDE * zoom),
 		0.0,
 		away.z - clampf(away.z, -VIEW_AHEAD * zoom, VIEW_BEHIND * zoom)
-	)
+	).rotated(Vector3.UP, _yaw)
 
 
 func _zoom() -> float:
@@ -153,7 +161,8 @@ func _scroll_at_edges(delta: float) -> void:
 	var size := viewport.get_visible_rect().size
 	var mouse := viewport.get_mouse_position()
 	if not _mouse_moved or not Rect2(Vector2.ZERO, size).has_point(mouse) \
-			or viewport.gui_get_hovered_control() != null:
+			or viewport.gui_get_hovered_control() != null \
+			or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
 		return
 	var direction := Vector3.ZERO
 	if mouse.x < EDGE_PIXELS:
@@ -164,7 +173,7 @@ func _scroll_at_edges(delta: float) -> void:
 		direction.z = -1.0
 	elif mouse.y > size.y - EDGE_PIXELS:
 		direction.z = 1.0
-	_pan = (_pan + direction * SCROLL_SPEED * delta).limit_length(
+	_pan = (_pan + direction.rotated(Vector3.UP, _yaw) * SCROLL_SPEED * delta).limit_length(
 		_hero.max_attack_range_units()
 	)
 

@@ -244,7 +244,8 @@ func _physics_process(delta: float) -> void:
 			if not reverse and "city-walk" in flags:
 				get_tree().quit()
 			return
-	dir = dir.normalized()
+	# The movement keys follow the camera.
+	dir = dir.normalized().rotated(Vector3.UP, -_camera_focus.yaw)
 	var values := [-dir.x,dir.x,-dir.z,dir.z]
 	for i in 4:
 		if values[i]>0:

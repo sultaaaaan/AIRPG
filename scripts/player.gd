@@ -45,6 +45,8 @@ const HUE_STEP: float = 0.618033988749895
 
 ## Set by the spawn function before the node enters the tree.
 var slot: int = 0
+## Set by the game: which way the local camera looks, radians. WASD follows it.
+var view_yaw: float = 0.0
 ## Character payload from CharacterDraft.to_payload(); empty in a bare test.
 var character: Dictionary = {}
 
@@ -476,9 +478,9 @@ func _physics_process(delta: float) -> void:
 		if can_move and Input.is_action_just_pressed("jump") and is_on_floor():
 			velocity.y = jump_velocity * jump_multiplier()
 
-	# Fixed camera: W always moves up the screen (-Z), A/D across the screen.
+	# W always moves up the screen, A/D across it, whichever way the camera looks.
 	var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_back") if can_move else Vector2.ZERO
-	var direction := Vector3(input_dir.x, 0.0, input_dir.y)
+	var direction := Vector3(input_dir.x, 0.0, input_dir.y).rotated(Vector3.UP, view_yaw)
 	var target := direction * current_speed
 	var acceleration := ground_acceleration \
 		if (is_on_floor() or flying or swimming or water_walking) \
@@ -5064,7 +5066,7 @@ func _sync_climbing(value: bool) -> void:
 func _process_climbing(can_move: bool, delta: float) -> bool:
 	var input := Input.get_vector("move_left", "move_right", "move_forward", "move_back") \
 		if can_move else Vector2.ZERO
-	var direction := Vector3(input.x, 0.0, input.y)
+	var direction := Vector3(input.x, 0.0, input.y).rotated(Vector3.UP, view_yaw)
 	if is_flying() or water_volume_at(global_position) != null:
 		_climb_wall_near = false
 		_set_climbing(false)

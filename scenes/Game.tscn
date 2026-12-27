@@ -539,7 +539,7 @@ anchor_right = 1.0
 offset_left = -300.0
 offset_top = 60.0
 offset_right = -16.0
-offset_bottom = 196.0
+offset_bottom = 212.0
 grow_horizontal = 0
 theme_override_styles/panel = SubResource("StyleBoxFlat_hud")
 script = ExtResource("12_hint")
@@ -548,7 +548,7 @@ script = ExtResource("12_hint")
 layout_mode = 2
 theme_override_colors/font_color = Color(0.937, 0.78, 0.533, 1)
 theme_override_font_sizes/font_size = 11
-text = "WASD — движение · Space — прыжок\nF — начать бой · ЛКМ — цель\nE — взаимодействие · I — инвентарь\nКолёсико — зум · СКМ — осмотр\nEsc — закрыть / меню"
+text = "WASD — движение · Space — прыжок\nF — начать бой · ЛКМ — цель\nE — взаимодействие · I — инвентарь\nКолёсико — зум · СКМ — осмотр\nПКМ — поворот камеры\nEsc — закрыть / меню"
 autowrap_mode = 2
 
 [node name="CombatHUD" type="Control" parent="HUD" unique_id=1700000080]

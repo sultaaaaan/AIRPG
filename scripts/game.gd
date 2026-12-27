@@ -1,6 +1,7 @@
 extends Node3D
 ## 3D arena. The server owns spawning; MultiplayerSpawner replicates players.
-## A single fixed top-down camera follows the local player (Hades-style).
+## A single top-down camera follows the local player (Hades-style) and turns
+## around them while the right mouse button is held.
 
 const PLAYER_SCENE: PackedScene = preload("res://scenes/Player.tscn")
 const PICKUP_SCENE: PackedScene = preload("res://scenes/ItemPickup.tscn")
@@ -22,7 +23,9 @@ const MASTER_CAMERA_MAX_HEIGHT := 70.0
 var master_mode: bool = false
 var master_camera: Camera3D = null
 var _camera_zoom: float = 1.0
-var _camera_offset: Vector3 = CAMERA_OFFSET
+## Eased zoom including the aiming one, and eased ground level plus aim pan.
+var _view_zoom: float = 1.0
+var _view_shift: Vector3 = Vector3.ZERO
 ## Ground level the follow camera is measured from; see _camera_ground_level().
 var _camera_ground_y: float = 0.0
 var _camera_focus := CameraFocus.new()
@@ -81,8 +84,8 @@ func _ready() -> void:
 	# PlayerCharacter.view_position() smooths physics steps and needs exact ticks.
 	Engine.physics_jitter_fix = 0.0
 	spawner.spawn_function = _spawn_player_node
-	# Fixed Hades-style angle: 56 degrees down, no yaw.
-	arena_camera.rotation_degrees = Vector3(-56.0, 0.0, 0.0)
+	# Hades-style start: 56 degrees down, no yaw.
+	arena_camera.basis = _camera_focus.view_basis()
 	_ensure_master_camera()
 	spell_template = SpellTemplate.new()
 	spell_template.name = "SpellTemplate"
@@ -140,13 +143,22 @@ func _process(delta: float) -> void:
 	_update_interaction_prompt()
 
 	# Locked to the hero horizontally; only height, zoom and aim are eased.
-	var offset := CAMERA_OFFSET * _camera_zoom
-	offset.y += _camera_ground_level()
-	offset += ranged_aim.update_camera(_local_player, CAMERA_OFFSET, _camera_zoom, delta)
-	_camera_offset = _camera_offset.lerp(offset, 1.0 - exp(-CAMERA_FOLLOW_SPEED * delta))
-	arena_camera.global_position = _camera_offset \
-		+ _camera_focus.update(_local_player.view_position(), delta)
+	var focus := _camera_focus.update(_local_player.view_position(), delta)
+	_local_player.view_yaw = _camera_focus.yaw
+	var shift := ranged_aim.update_camera(_local_player, _camera_focus.yaw, _camera_zoom, delta)
+	shift.y += _camera_ground_level()
+	var ease_out := 1.0 - exp(-CAMERA_FOLLOW_SPEED * delta)
+	_view_zoom = lerpf(_view_zoom, _camera_zoom + ranged_aim.extra_zoom, ease_out)
+	_view_shift = _view_shift.lerp(shift, ease_out)
+	arena_camera.basis = _camera_focus.view_basis()
+	arena_camera.global_position = focus + _view_shift + camera_arm() * _view_zoom
 	_occluder_fade.update(arena_camera, _local_player)
+
+
+## From the ground under the hero to the unzoomed camera, turned with the view.
+func camera_arm() -> Vector3:
+	var tilt := deg_to_rad(_camera_focus.pitch + 56.0)
+	return Basis.from_euler(Vector3(tilt, _camera_focus.yaw, 0.0)) * CAMERA_OFFSET
 
 
 ## Wheel up brings the camera closer, wheel down moves it away. Over a panel the
@@ -176,8 +188,19 @@ func _try_camera_look(event: InputEvent) -> bool:
 
 ## Not _unhandled_input: the cursor may cross HUD panels while looking around.
 func _input(event: InputEvent) -> void:
-	if event is InputEventMouseMotion and _camera_focus.looking and not master_mode:
-		_camera_focus.look(event.relative, arena_camera, CAMERA_OFFSET.length() * _camera_zoom)
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and not event.pressed:
+		# A click without a turn cancels the selected action or spell.
+		if _camera_focus.release_turn() and not master_mode and _cancel_targeting():
+			get_viewport().set_input_as_handled()
+	elif event is InputEventMouseMotion and not master_mode:
+		if _camera_focus.looking:
+			_look_around(event.relative)
+		if arena_camera.current:
+			_camera_focus.turn(event.relative)
+
+
+func _look_around(motion: Vector2) -> void:
+	_camera_focus.look(motion, arena_camera, CAMERA_OFFSET.length() * _camera_zoom)
 
 
 ## Standing or climbing height of the local player. In the air the level stays
@@ -519,8 +542,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
-		if _cancel_targeting():
-			get_viewport().set_input_as_handled()
+		_camera_focus.press_turn()
+		get_viewport().set_input_as_handled()
 		return
 
 	if _try_camera_zoom(event) or _try_camera_look(event):
