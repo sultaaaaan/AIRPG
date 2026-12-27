@@ -103,6 +103,10 @@
   "run": 4.328,
   "walk": 1.186
  },
+ "heroine": {
+  "run": 4.135,
+  "walk": 1.134
+ },
  "hill_giant": {
   "run": 4.611,
   "walk": 1.264

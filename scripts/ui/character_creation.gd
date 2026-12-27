@@ -107,6 +107,11 @@ func _ready() -> void:
 
 	_name_edit.text = draft.character_name
 	_name_edit.text_changed.connect(_on_name_changed)
+	var gender: OptionButton = $Margin/Root/Header/Gender
+	gender.add_item("Мужской")
+	gender.add_item("Женский")
+	gender.select(int(draft.female))
+	gender.item_selected.connect(_on_gender_selected)
 	_accept.pressed.connect(_on_accept_pressed)
 	_cancel.pressed.connect(_on_cancel_pressed)
 	_tabs.tab_changed.connect(_on_tab_changed)
@@ -232,7 +237,7 @@ func _build_list_page(root: Control, entries: Array, current_id: StringName, on_
 		var entry: Resource = entries[index]
 		if entry is ClassData:
 			list.fixed_icon_size = Vector2i(34, 34)
-			list.add_item(String(entry.display_name), Art.portrait(entry.id))
+			list.add_item(String(entry.display_name), Art.portrait(entry.id, draft.female))
 		else:
 			list.add_item(String(entry.display_name))
 		if entry.id == current_id:
@@ -1019,9 +1024,15 @@ func _on_level_up_pressed() -> void:
 	_refresh_footer()
 
 
+func _on_gender_selected(index: int) -> void:
+	draft.female = index == 1
+	_rebuild_page(Page.CLASS)
+	_refresh_sheet()
+
+
 func _refresh_sheet() -> void:
 	var id := String(draft.class_data.id) if draft.class_data else ""
-	$Margin/Root/Body/SheetPanel/SheetMargin/Preview/Portrait.texture = Art.portrait(id)
+	$Margin/Root/Body/SheetPanel/SheetMargin/Preview/Portrait.texture = Art.portrait(id, draft.female)
 	_sheet.text = _sheet_bbcode()
 
 

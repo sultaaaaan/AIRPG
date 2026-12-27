@@ -18,6 +18,7 @@ names = [a for a in argv if not a.startswith('--') and a != prev]
 # name -> (builder, palette, clip kwargs, preview prop, post-build hook)
 BIPEDS = {
     'hero': (lambda: heroes.hero_base(), heroes.HERO_PAL, {}, ('sword', 'Prop.R'), None),
+    'heroine': (lambda: heroes.hero_base(female=True), heroes.HERO_PAL, {}, ('sword', 'Prop.R'), None),
     'skeleton': (heroes.skeleton, heroes.SKELETON_PAL, {}, ('spiked_mace', 'Prop.R'), None),
     'goblin': (heroes.goblin, heroes.GOBLIN_PAL, {}, ('scimitar', 'Prop.R'), None),
     'merchant': (heroes.merchant, heroes.MERCHANT_PAL, dict(idle='idle_book', only=('idle', 'hit', 'walk')), None, heroes.merchant_book),
@@ -73,7 +74,7 @@ def do_critter(name):
 
 SHORT = '--short' in argv
 SPEEDS = os.path.join(OUT, 'creatures', 'gait_speeds.json')
-HIDE = ('Hair', 'Beard', 'BeardLong', 'Ears', 'Horns', 'Tusks', 'Snout', 'Plate')
+HIDE = ('OpenR', 'GripL', 'Beard', 'BeardLong', 'Ears', 'Horns', 'Tusks', 'Snout', 'Plate')
 
 
 def save_speeds(name, sp):
@@ -118,6 +119,9 @@ def do_biped(name):
             shots += [('death', f, 60, 20) for f in (3, 9, 23)] + [('hit', 2, 60, 14), ('cast', 8, 50, 14), ('climb', 4, 140, 14)]
         else:
             shots += [('walk', f, 90, 6) for f in (0, 5)] + [('hit', 2, 60, 14)]
+        if name in ('hero', 'heroine'):
+            preview(os.path.join(prev, name + '_face.png'), [('idle', 0, a, 0) for a in (0, 40, 90)],
+                    size=(400, 440), cols=3, hide=HIDE, dist=.72, center=(0, 0, s.top-.15))
         preview(os.path.join(prev, name + '.png'), shots, hide=HIDE, dist=4.6, center=(0, 0, .95))
 
 

@@ -150,30 +150,45 @@ const BEASTS := {
 	&"wolf": {"model": "wolf"},
 }
 
+const CLASS_LOOK := {
+	"barbarian": {"shirt": "a45538", "hair": "994728", "scale": Vector3(1.16, 1.05, 1.12), "beard": "BeardLong"},
+	"bard": {"shirt": "953f51", "hair": "40271f"},
+	"cleric": {"shirt": "e2c599", "hair": "291e1b", "skin": "945a41", "beard": "Beard"},
+	"druid": {"shirt": "707744", "hair": "644331", "beard": "BeardLong"},
+	"fighter": {"shirt": "778493", "hair": "573629", "scale": Vector3(1.07, 1.02, 1.05)},
+	"monk": {"shirt": "cc8436", "hair": "38251e", "skin": "ba7951"},
+	"paladin": {"shirt": "c19a57", "hair": "d1a366", "scale": Vector3(1.08, 1.03, 1.06)},
+	"ranger": {"shirt": "516447", "hair": "503327", "beard": "Beard"},
+	"rogue": {"shirt": "474151", "hair": "30221f", "scale": Vector3(.94, .98, .95)},
+	"sorcerer": {"shirt": "963934", "hair": "a44726"},
+	"warlock": {"shirt": "643e68", "hair": "281e29"},
+	"wizard": {"shirt": "49588a", "hair": "d6c8b2", "beard": "BeardLong"},
+}
+
 const SPECIES := {
-	&"human": {"show": ["Hood", "Scarf"]},
-	&"aasimar": {"show": ["Hair", "Scarf"], "colors": {
+	&"human": {"show": ["Hair"]},
+	&"aasimar": {"show": ["Hair"], "colors": {
 		Slot.SKIN: Color("e6c3a0"), Slot.HAIR: Color("ead9a0"),
 	}},
-	&"dragonborn": {"scale": Vector3(1.08, 1.05, 1.08), "show": ["Snout", "Scarf"], "colors": {
+	&"dragonborn": {"scale": Vector3(1.08, 1.05, 1.08), "show": ["Snout"], "colors": {
 		Slot.SKIN: Color("a8573a"),
 	}},
-	&"dwarf": {"scale": Vector3(1.0, 0.78, 1.0), "show": ["Hair", "BeardLong", "Scarf"], "colors": {
+	&"dwarf": {"scale": Vector3(1.0, 0.78, 1.0), "show": ["Hair", "BeardLong"], "colors": {
 		Slot.HAIR: Color("8a4a22"),
 	}},
-	&"elf": {"show": ["Hair", "Ears", "Scarf"], "colors": {
+	&"elf": {"show": ["Hair", "Ears"], "colors": {
 		Slot.SKIN: Color("e2bd9b"), Slot.HAIR: Color("c9a662"),
 	}},
-	&"gnome": {"scale": Vector3(0.74, 0.66, 0.74), "show": ["Hair", "Beard", "Ears", "Scarf"],
+	&"gnome": {"scale": Vector3(0.74, 0.66, 0.74), "show": ["Hair", "Beard", "Ears"],
 		"colors": {Slot.HAIR: Color("b9b4ac")}},
-	&"goliath": {"scale": Vector3(1.16, 1.12, 1.16), "show": ["Scarf"], "colors": {
+	&"goliath": {"scale": Vector3(1.16, 1.12, 1.16), "show": [], "colors": {
 		Slot.SKIN: Color("9a9aa0"),
 	}},
-	&"halfling": {"scale": Vector3(0.74, 0.66, 0.74), "show": ["Hood", "Scarf"]},
-	&"orc": {"scale": Vector3(1.1, 1.04, 1.1), "show": ["Hair", "Tusks", "Ears", "Scarf"], "colors": {
+	&"halfling": {"scale": Vector3(0.74, 0.66, 0.74), "show": ["Hair"]},
+	&"orc": {"scale": Vector3(1.1, 1.04, 1.1), "show": ["Hair", "Tusks", "Ears"], "colors": {
 		Slot.SKIN: Color("6f8c4e"), Slot.HAIR: Color("1d1a1c"),
 	}},
-	&"tiefling": {"show": ["Hair", "Horns", "Ears", "Scarf"], "colors": {
+	&"tiefling": {"show": ["Hair", "Horns", "Ears"], "colors": {
 		Slot.SKIN: Color("b34a48"), Slot.HAIR: Color("231a2a"), Slot.BONE: Color("3a2c34"),
 	}},
 }
@@ -258,31 +273,62 @@ static func _player_look(player: PlayerCharacter) -> Dictionary:
 	var species: Dictionary = SPECIES.get(
 		StringName(str(player.character.get("species", "human"))), SPECIES[&"human"]
 	)
-	var look := HERO.duplicate()
-	look["scale"] = species.get("scale", Vector3.ONE)
+	var female := str(player.character.get("gender", "male")) == "female"
+	var class_id := str(player.character.get("class", ""))
+	var style: Dictionary = CLASS_LOOK.get(class_id, {})
+	var look := {"model": "heroine" if female else "hero"}
+	var base_scale: Vector3 = species.get("scale", Vector3.ONE)
+	look["scale"] = base_scale * Vector3(style.get("scale", Vector3.ONE))
 	var colors: Dictionary = (species.get("colors", {}) as Dictionary).duplicate()
-	# Every player keeps an own colour: the scarf. The hood stays dark.
+	colors[Slot.CLOTH] = Color(style.get("shirt", "bda27d"))
+	if not colors.has(Slot.HAIR):
+		colors[Slot.HAIR] = Color(style.get("hair", "33251d"))
+	if style.has("skin") and not colors.has(Slot.SKIN):
+		colors[Slot.SKIN] = Color(style.skin)
+	# The belt carries the player's multiplayer colour.
 	var hue := fposmod(float(player.get_multiplayer_authority()) * PlayerCharacter.HUE_STEP, 1.0)
 	colors[Slot.ACCENT] = Color.from_hsv(hue, 0.55, 0.55)
 	look["colors"] = colors
 	var shown: Array = (species.get("show", []) as Array).duplicate()
+	if female:
+		shown.erase("Beard")
+		shown.erase("BeardLong")
+	elif class_id == "monk":
+		shown.erase("Hair")
+	elif style.has("beard") and shown.has("Hair") and not shown.has("Tusks"):
+		if not shown.has("Beard") and not shown.has("BeardLong"):
+			shown.append(style.beard)
 	shown.append("Body")
-	var armor := ItemDatabase.find(player.armor_id) if player.armor_id != &"" else null
-	if armor != null and armor.armor != null and armor.armor.armor_type == &"heavy":
-		shown.append("Plate")
+	if class_id == "fighter":
+		shown.append("Scar")
+	look["wear"] = {
+		"head": player.head_id, "cloak": player.cloak_id, "armor": player.armor_id,
+		"gloves": player.gloves_id, "boots": player.boots_id, "neck": player.necklace_id,
+		"ring1": player.ring1_id, "ring2": player.ring2_id,
+		"clothing": player.clothing_id, "belt": player.belt_id,
+	}
+	if player.head_id in [&"helm", &"chain_helm", &"helm_of_comprehending_languages",
+			&"leather_cap", &"hat_of_disguise"]:
+		shown.erase("Hair")
+	var props := {}
+	look["props"] = props
 	look["show"] = shown
 	var main := weapon_model(player.weapon_id)
 	if LEFT_HAND.has(main):
 		look["left"] = main
+		props["Prop.L"] = player.weapon_id
 	elif not main.is_empty():
 		look["right"] = main
+		props["Prop.R"] = player.weapon_id
 	if WEAPON_COLORS.has(player.weapon_id):
 		look["weapon_color"] = WEAPON_COLORS[player.weapon_id]
 	var other := weapon_model(player.off_hand_id)
 	if other == "shield":
 		look["shield"] = other
+		props["Shield.L"] = player.off_hand_id
 	elif not other.is_empty() and not look.has("left"):
 		look["left"] = other
+		props["Prop.L"] = player.off_hand_id
 	return look
 
 
@@ -290,6 +336,9 @@ static func weapon_model(item_id: StringName) -> String:
 	var id := String(item_id)
 	if id.is_empty() or id == "unarmed":
 		return ""
+	var exact := preload("res://scripts/visuals/weapons.gd").model_for(id)
+	if not exact.is_empty():
+		return exact
 	for pair in WEAPON_KEYWORDS:
 		if id.contains(pair[0]):
 			return pair[1]

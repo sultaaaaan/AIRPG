@@ -149,6 +149,21 @@ func _check_player() -> void:
 		return
 	for clip in HUMANOID:
 		_expect(visual._clips.has(clip), "hero has the clip %s" % clip)
+	for entry in ClassRepository.load_all():
+		for gender in ["male", "female"]:
+			hero.character = {"class": String(entry.id), "gender": gender}
+			var look := VisualCatalog._player_look(hero)
+			_expect(VisualCatalog.CLASS_LOOK.has(String(entry.id)), "class style %s" % entry.id)
+			_expect(look.model == ("heroine" if gender == "female" else "hero"), "body %s" % gender)
+			_expect(not look.show.has("Hood"), "uncovered head %s" % entry.id)
+			_expect(look.show.has("Scar") == (entry.id == &"fighter"), "fighter scar %s" % entry.id)
+			if entry.id == &"barbarian":
+				_expect(look.scale.x > 1 and look.scale.y > 1, "barbarian build %s" % gender)
+	visual._refresh_timer = 0.0
+	await get_tree().process_frame
+	_expect(visual.look.model == "heroine", "female model loaded")
+	for clip in HUMANOID:
+		_expect(visual._clips.has(clip), "heroine has the clip %s" % clip)
 	var weapons := {
 		&"longsword": [&"swing", "attack_slash"], &"greataxe": [&"swing", "attack_heavy"],
 		&"dagger": [&"swing", "attack_stab"], &"longbow": [&"shoot", "shoot_bow"],
@@ -161,6 +176,12 @@ func _check_player() -> void:
 		await get_tree().process_frame
 		var held := str(visual._held.get("Prop.R", "")) + str(visual._held.get("Prop.L", ""))
 		_expect(held == VisualCatalog.weapon_model(id), "hero holds %s (%s)" % [id, held])
+		for side in ["R", "L"]:
+			var grip := visual.model.find_child("Grip" + side, true, false) as MeshInstance3D
+			var relaxed := visual.model.find_child("Open" + side, true, false) as MeshInstance3D
+			var armed := str(visual._held.get("Prop." + side, "")) != ""
+			_expect(grip != null and relaxed != null and grip.visible == armed and relaxed.visible != armed,
+				"hand pose %s %s" % [id, side])
 		hero.acted.emit(weapons[id][0], Vector3(4, 0, 0))
 		_expect(
 			String(visual.current_clip).begins_with(weapons[id][1]),

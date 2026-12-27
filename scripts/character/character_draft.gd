@@ -88,6 +88,7 @@ const SPREAD_BALANCED := [1, 1, 1]
 # --- selections -------------------------------------------------------------
 
 var character_name: String = ""
+var female := false
 var level: int = 1
 ## Experience total. Levels are milestone-friendly too: level_up() raises the
 ## level directly and syncs xp to the new threshold.
@@ -1000,6 +1001,7 @@ func _validate_choices(groups: Array, owner: String) -> PackedStringArray:
 ## edit a throwaway copy and only commit on "Готово".
 func copy_from(other: CharacterDraft) -> void:
 	character_name = other.character_name
+	female = other.female
 	level = other.level
 	xp = other.xp
 	class_data = other.class_data
@@ -1036,6 +1038,7 @@ func to_payload() -> Dictionary:
 		scores[String(ability)] = int(base_scores.get(ability, 10))
 	return {
 		"name": character_name.strip_edges(),
+		"gender": "female" if female else "male",
 		"level": level,
 		"xp": xp,
 		"class": String(class_data.id) if class_data != null else "",
@@ -1072,6 +1075,7 @@ static func from_payload(data: Dictionary) -> CharacterDraft:
 
 	var draft := CharacterDraft.new()
 	draft.character_name = str(data.get("name", "")).strip_edges().left(40)
+	draft.female = str(data.get("gender", "male")) == "female"
 	draft.level = Progression.clamp_level(int(data.get("level", 1)))
 	draft.xp = maxi(int(data.get("xp", 0)), Progression.xp_for_level(draft.level))
 	draft.class_data = ClassRepository.find(StringName(str(data.get("class", ""))))

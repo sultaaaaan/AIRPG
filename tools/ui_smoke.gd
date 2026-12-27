@@ -29,6 +29,13 @@ func _ready() -> void:
 	var classes := ClassRepository.load_all()
 	ui._on_class_selected(_index_of(classes, &"fighter"))
 	await get_tree().process_frame
+	var gender: OptionButton = ui.get_node("Margin/Root/Header/Gender")
+	var portrait: TextureRect = ui.get_node("Margin/Root/Body/SheetPanel/SheetMargin/Preview/Portrait")
+	var original := (portrait.texture as AtlasTexture).region
+	gender.select(1)
+	gender.item_selected.emit(1)
+	if not ui.draft.female or original == (portrait.texture as AtlasTexture).region:
+		_fail("gender selection did not update the portrait")
 
 	var backgrounds := BackgroundRepository.load_all()
 	ui._on_background_selected(_index_of(backgrounds, &"soldier"))
@@ -61,6 +68,12 @@ func _ready() -> void:
 
 	# Commit through the same path the "Готово" button uses.
 	PlayerProfile.commit(ui.draft)
+	var payload := PlayerProfile.to_payload()
+	if not PlayerProfile.begin_edit().female or not CharacterDraft.from_payload(payload).female:
+		_fail("gender lost when copying or loading hero")
+	payload.erase("gender")
+	if CharacterDraft.from_payload(payload).female:
+		_fail("unexpected gender for legacy save")
 	if not PlayerProfile.has_character():
 		_fail("committed profile should report a valid character")
 	if PlayerProfile.begin_edit().character_name != "Дурган":

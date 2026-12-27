@@ -22,62 +22,202 @@ def pouch(s, x, y, slot=LEATHER, size=1.0, t=.06, bone='Hips', flap=LEATHER2):
     s.b.box(c + V((0, 0, .025 * k * size)), (.092 * k * size, .055 * k * size, .048 * k * size), flap, W(bone), rot=rot, bevel=.35)
 
 
-def hero_base(H=1.80, **kw):
-    """Reference 2: hooded man in layered black leather with a torn scarf."""
-    a = dict(sh=1.10, head=1.0, foot=1.04, bulk=1.10)
-    a.update(kw)
-    s = Biped(H=H, **a)
+def hero_head(s, female):
+    """Head-local dimensions in millimetres. The front half of each ring
+    defines the surface used by the eyelids, brows and mouth as well."""
+    b, w, mm = s.b, W('Head'), s.k * s.hs / 1000
+    origin = s.hc()
+
+    def pt(x, y, z):
+        return origin + V((x, y, z)) * mm
+
+    def stroke(points, radii, slot, shade=1):
+        b.tube([pt(*p) for p in points], [r*mm for r in radii], slot, w,
+               n=7, shade=shade, ref=(0, 1, 0))
+
+    # height, half width, front, back. A firmer mandible on the male head.
+    rings = [(-124, 25, 81, -8), (-118, 39, 91, -9),
+             (-108, 49 if female else 59, 96, -13),
+             (-85, 66 if female else 78, 93, -48), (-68, 74 if female else 81, 97, -69),
+             (-52, 80, 98, -84), (-42, 82.5, 98, -91), (-36, 84, 98, -95),
+             (-31, 85.3, 98, -98), (-26, 86.5, 98, -102), (-12, 89, 99, -109),
+             (5, 88, 96, -113), (21, 87, 101, -114), (44, 88, 99, -110),
+             (70, 85, 93, -98), (94, 74, 76, -84), (116, 53, 48, -62), (130, 20, 18, -31)]
+
+    def depth(x, z):
+        for a, c in zip(rings, rings[1:]):
+            if z <= c[0]:
+                t = (z-a[0]) / (c[0]-a[0])
+                width, front = (lerp(a[j], c[j], t) for j in (1, 2))
+                recess = 5 * math.exp(-((abs(x)-36)/21)**2 - ((z-6)/13)**2)
+                # Integrate the ridge into the facial planes.
+                ridge = max(0, min(1, (26-z)/57, (z+46)/12))
+                nose = (19 if female else 23)*ridge*math.exp(-(x/12)**2) + 6*math.exp(-((abs(x)-12)/6)**2 - ((z+36)/5)**2)
+                return nose + front * max(0, 1-(abs(x)/width)**2.35)**.5 - recess
+        return 0
+
+    count = 64
+    verts, faces = [], []
+    for i, (z, width, front, back) in enumerate(rings):
+        for j in range(count):
+            angle = j * math.tau / count
+            if j < count//2:
+                angle += .20*math.sin(2*angle)
+            x = width * math.cos(angle)
+            y = depth(x, z) if j <= count//2 else -back * math.sin(angle)
+            verts.append(pt(x, y, z))
+            if i:
+                u, v = i*count+j, i*count+(j+1)%count
+                faces.append((u-count, v-count, v, u))
+    faces.extend([list(reversed(range(count))), list(range(len(verts)-count, len(verts)))])
+    b.add(verts, faces, SKIN, w)
+
+    def line(points, radii, slot, offset=1, shade=1):
+        stroke([(x, depth(x, z)+offset, z) for x, z in points], radii, slot, shade)
+
+    for sign in (-1, 1):
+        b.ball(pt(88*sign, 0, -13), (14*mm, 17*mm, 31*mm), SKIN, w, 10, 7)
+        stroke([(96*sign,10,-20), (97*sign,14,0), (91*sign,14,5),
+                (85*sign,14,-6)], [2,4,4,1], SKIN, .57)
+        # Almond-shaped eye patch, iris clipped by both lids.
+        def eye(t, v):
+            x = sign * (35 + 17*t)
+            z = 4 + 2*t + (1-t*t) * lerp(-4.5, 7 if female else 6, v)
+            return pt(x, depth(x, z)+1.3+3*(1-t*t)*math.sin(v*math.pi), z)
+        grid = [eye(i/6-1, j/4) for j in range(5) for i in range(13)]
+        quads = [(i, i+1, i+14, i+13) for i in range(52) if i%13 < 12]
+        b.add(grid, [q[::-1] if sign > 0 else q for q in quads],
+              lambda i: DARK if i%12 in range(4, 8) else WHITE, w, .72)
+        b.ball(eye(-.12, .65), 1.1*mm, WHITE, w, 6, 4)
+        b.tube([eye(t, 1) for t in (-1, -.6, 0, .55, 1, 1.15)],
+               [r*mm for r in (.6, 1.6, 2, 2, 1.5, .2)], DARK, w, n=6)
+        brow = [(11, 20), (22, 22), (42, 28), (53, 29), (69, 21)]
+        line([(sign*x, z+(3 if female else 0)) for x, z in brow],
+             [1, 4, 4, 3, .4] if female else [2, 6, 6, 4, 1], HAIR, 2, .55)
+    for sign in (-1, 1):
+        b.ball(pt(sign*10, 108, -39), (4*mm, 3*mm, 2*mm), SKIN, w, 8, 5, shade=.25)
+    lip = [(x, z) for x, z in [(-30,-66), (-17,-65), (-7,-63), (0,-64), (7,-63), (17,-65), (30,-66)]]
+    line(lip, [.4, 3, 4, 3, 4, 3, .4], SKIN2, .7, .75)
+    line([(-23,-68), (0,-71), (23,-68)], [1, 4, 1], SKIN2, .6)
+    line([(x,z-3) for x,z in lip], [.5, 1, 1, 1, 1, 1, .5], DARK, 3.6)
+    b.use('Scar')
+    line([(-38,-14), (-52,-28), (-61,-49)], [.2, 1.5, .2], SKIN2, .6, .8)
+
+    b.use('Hair')
+    # Cap tapers down to the nape. Broad swept locks cover the hairline.
+    def lock(points, radii):
+        # Round the sweep once while keeping a pointed end.
+        knots = [V((*pos, r)) for pos, r in zip(points, radii)]
+        curve = [knots[0]]
+        for a, c in zip(knots, knots[1:]):
+            curve.extend([a.lerp(c, .25), a.lerp(c, .75)])
+        curve.append(knots[-1])
+        stroke([v.xyz for v in curve], [v.w for v in curve], HAIR)
+
+    b.ball(pt(0, -9, 26), (99*mm, 121*mm, 124*mm), HAIR, w, 24, 16,
+           lambda d, q: (q[0], q[1], max(q[2], (123*d.y-69)*mm)))
+    if female:
+        b.ball(pt(0, -107, -48), (69*mm, 67*mm, 64*mm), HAIR, w, 12, 8)
+        for x in (-1, 1):
+            lock([(0,83,76), (32*x,88,106), (69*x,67,64), (91*x,24,38),
+                    (88*x,-41,9), (44*x,-107,-41)], [14,32,30,21,19,8])
+            lock([(70*x,56,64), (90*x,42,18), (86*x,43,-25),
+                    (98*x,46,-69), (89*x,54,-102)], [13,12,8,5,.6])
+    else:
+        for x, z, sweep in [(-60, 38, 22), (-32, 54, 33), (0, 49, 35),
+                            (32, 58, 34), (56, 61, 22), (72, 42, -6)]:
+            y = 111 - .006*x*x
+            lock([(x*.5+17,0,116), (x*.65+16,y-62,121), (x+6,y-18,103),
+                  (x-sweep*.66,y-6,79), (x-sweep,y-17,z)], [15,27,22,13,.6])
+
+
+def hero_arms(s):
+    b, k = s.b, s.k
+    for side, x in SIDES:
+        shoulder, elbow, wrist = s.sho[side], s.elb[side], s.wri[side]
+        def arm_point(t):
+            return shoulder.lerp(elbow, 2*t) if t < .5 else elbow.lerp(wrist, 2*t-1)
+
+        def sleeve_weight(p):
+            return .55 * smooth((s.shx + .025*k - abs(p.x)) / (.09*k))
+        sleeve = mixw(s.wa[side], W('Chest'), sleeve_weight)
+        # The first two sections slope inward to meet the shirt at the shoulder.
+        path = [shoulder + V((-.065*x, 0, .042))*k, shoulder + V((-.027*x, 0, .024))*k]
+        path += [arm_point(t) for t in (.04,.16,.32,.43,.48,.52,.55,.59,.62)]
+        r = [.051,.073,.082,.077,.068,.061,.066,.059,.065,.069,.06]
+        b.tube(path, [v*k*s.bulk for v in r], CLOTH, sleeve, n=12,
+               frames=[((1,0,0), (0,-1,0))]*len(path))
+        b.tube([arm_point(t) for t in (.56,.57,.61,.64,.65)],
+               [v*k*s.bulk for v in (.060,.071,.069,.066,.052)],
+               CLOTH, s.wa[side], n=12, shade=.83)
+        b.tube([arm_point(t) for t in (.60,.66,.72,.81,.93,.98,1.02)],
+               [(v*k*s.bulk, v*1.1*k*s.bulk) for v in (.046,.048,.046,.039,.029,.028,.026)],
+               SKIN, s.wa[side], n=10)
+
+        # Local hand axes: length along forearm, thumb forward, grip inward.
+        down = (wrist-elbow).normalized()
+        inward = V((-x,0,0))
+        hand = W('Hand.'+side)
+        unit = .001*k*s.bulk
+        def palm(length, forward=0, curl=0):
+            return wrist + (down*length + V((0,forward,0)) + inward*curl)*unit
+        b.use('Open'+side)
+        b.tube([palm(-9), palm(18), palm(47), palm(76,1,2), palm(89,3,4)],
+               [(a*unit,b*unit) for a,b in [(25,29),(24,34),(25,43),(21,44),(17,39)]],
+               SKIN, hand, n=10, p=2.5, caps=('flat','flat'))
+        for i, length in enumerate((72,80,74,59)):
+            y = 33-22*i
+            b.tube([palm(76+length*t, y*(1+.10*t), curl) for t,curl in
+                    [(0,2),(.22,4),(.53,10),(.78,21),(.95,34)]],
+                   [r*unit for r in (11,11,10,9,7)], SKIN, hand, n=7)
+        b.tube([palm(22,21,6), palm(42,34,14), palm(64,48,23),
+                palm(84,49,32), palm(99,43,39)],
+               [r*unit for r in (17,18,14,12,9)], SKIN, hand, n=8)
+
+
+        # In a grip the handle follows Prop along local Y, 65 mm past the wrist.
+        b.use('Grip'+side)
+        b.tube([palm(-9), palm(18,0,-6), palm(47,0,-19), palm(76,0,-23)],
+               [(a*unit,c*unit) for a,c in [(25,29),(24,34),(21,42),(18,43)]],
+               SKIN, hand, n=10, p=2.5)
+        for i in range(4):
+            y = 32-21*i
+            b.tube([palm(t,y,d) for t,d in [(72,-24),(91,-18),(93,5),(81,22),(63,23)]],
+                   [r*unit for r in (12,12,11,10,9)], SKIN, hand, n=8, ref=(0,1,0))
+        b.tube([palm(24,17), palm(34,34,14), palm(49,33,26), palm(68,22,32)],
+               [r*unit for r in (18,17,14,11)], SKIN, hand, n=8)
+        b.use('Body')
+
+
+def hero_base(female=False):
+    """Travelling clothes, with optional species details and armour."""
+    s = (Biped(H=1.72, sh=.95, hip=1.12, bulk=.95, foot=.96) if female
+         else Biped(H=1.80, sh=1.09, bulk=1.07, foot=1.04))
     k, b = s.k, s.b
     b.use('Body')
-    s.torso(CLOTH, p=2.4)
     s.legs(CLOTH2, off=.006)
-    s.arms(CLOTH, off=.010, t1=.66)
-    s.arms(SKIN, t0=.62)
-    s.hands(SKIN)
-    s.boots(LEATHER2, t0=.58, off=.014, sole=DARK)
-    for t in (.66, .80):       # boot straps
-        for sd, x in SIDES:
-            q = s.legpt(sd, t)
-            b.torus(q, .066 * k, .070 * k, .009 * k, LEATHER, W('Shin.' + sd), seg=11, n=5, tz=.013 * k)
-    s.head(SKIN, jaw=.70, chin=.004, brow_tilt=8)
-    # layered leather jerkin
-    s.torso(LEATHER2, off=.013, lo=2, hi=5, caps=('flat', 'flat'))
-    s.torso(LEATHER, off=.020, lo=4, hi=6, caps=('flat', 'flat'))
-    s.torso(LEATHER2, off=.027, lo=6, hi=8, caps=('flat', 'flat'))
-    s.torso(LEATHER, off=.022, lo=7, hi=9, caps=('flat', 'flat'))
-    for i in range(4):         # front buckles
-        b.box((0, (.121 + .018 * (1 - abs(i - 2) * .35)) * lerp(1, s.bulk, .75) * k + .006 * k, s.tz(.17 + i * .075)), (.052 * k, .014 * k, .018 * k), METAL if i % 2 else GOLD, s.wt, bevel=.3)
-    shoulder_caps(s, LEATHER, .080, trim=LEATHER2)
-    s.bracers(LEATHER, .58, .95, .014, trim=METAL)
-    s.skirt(CLOTH, hem=.40, flare=.075, ragged=.012, front_open=.30, trim=LEATHER2, folds=.035)
-    s.belt(LEATHER, .115, .044, .032)
-    s.belt(LEATHER2, .065, .030, .036, buckle=None)
-    s.strap(LEATHER, side=-1, off=.034, w=.040, buckle=METAL)
-    pouch(s, 1, .05, size=.95); pouch(s, -1, .07, size=.75)
-    # second blade across the back, hilt over the left shoulder
-    a0, a1 = V((.13, -.165, .10)), V((-.17, -.150, .60))
-    pt = lambda t: V((lerp(a0.x, a1.x, t) * k, lerp(a0.y, a1.y, t) * k, s.tz(lerp(a0.z, a1.z, t))))
-    wc = W('Chest')
-    b.tube([pt(0), pt(.4), pt(.86)], [(.024 * k, .012 * k), (.030 * k, .014 * k), (.032 * k, .015 * k)], LEATHER2, wc, n=6, ref=(0, 1, 0), frames=None)
-    b.tube([pt(.84), pt(.90)], [.026 * k, .026 * k], GOLD, wc, n=6)
-    d = (pt(1) - pt(0)).normalized()
-    side = d.cross(V((0, 1, 0))).normalized()
-    b.tube([pt(.93) - side * .085 * k, pt(.93), pt(.93) + side * .085 * k], [.012 * k, .011 * k, .012 * k], GOLD, wc, n=6)
-    b.tube([pt(.93), pt(1.17)], [.014 * k, .013 * k], LEATHER, wc, n=7)
-    b.ball(pt(1.20), .020 * k, METAL, wc, 8, 6)
-    b.use('Scarf')
-    s.cowl(ACCENT, 1.14, .046, -.010)
-    s.scarf_tails(ACCENT, .82)
-    b.use('Hood')
-    s.hood(CLOTH, size=1.0, fwd=.012, point=.09)
-    # --- optional pieces, toggled from Godot
-    b.use('Hair')
+    s.torso(CLOTH2, hi=3, off=.008)
+    s.torso(CLOTH, lo=3, hi=9, off=.015, caps=('flat', 'flat'), n=20,
+            mod=lambda i, a: (.92 if female and i == 1 else 1) + .025*math.cos(8*a+i*.5))
+    b.tube([(0,0,s.tz(t)) for t in (.52,.58,.64,.71)],
+           [(a*k,c*k) for a,c in [(.080,.071),(.061,.062),(.056,.061),(.065,.066)]],
+           SKIN, s.wt, n=14)
+    b.tube([(0,0,s.tz(t)) for t in (.51,.54,.575)],
+           [(a*k,c*k) for a,c in [(.138,.105),(.088,.082),(.082,.078)]],
+           CLOTH, s.wt, n=18, caps=('flat','flat'), shade=.87)
+    # Small leather buttons along the shirt opening.
+    for t, y in ((.45,.116), (.49,.100), (.53,.082)):
+        b.ball((0, (y*lerp(1,s.bulk,.75)+.016)*k, s.tz(t)), .009*k, LEATHER, s.wt, 8, 5)
+    hero_arms(s)
+    s.boots(LEATHER2, t0=.66, off=.012, sole=DARK, cuff=LEATHER)
+    s.belt(ACCENT, .115, .048, .022)
+    hero_head(s, female)
     h = k * s.hs
-    b.ball(s.hc(0, -.012, .030), (.099 * h, .114 * h, .112 * h), HAIR, W('Head'), 14, 9, lambda d, q: (q[0], q[1] if d.y < .4 else q[1] * .90, q[2] if d.z > -.35 or d.y < 0 else max(q[2], -.02 * h)))
-    b.use('Beard')
-    s.beard(HAIR, .15, 1.05)
-    b.use('BeardLong')
-    s.beard(HAIR, .27, 1.15)
+    if not female:
+        b.use('Beard')
+        s.beard(HAIR, .13, 1.05)
+        b.use('BeardLong')
+        s.beard(HAIR, .27, 1.15)
     b.use('Ears')
     for _, x in SIDES:
         b.tube([s.hc(x * .084, .050, -.004), s.hc(x * .132, .020, .022), s.hc(x * .185, -.03, .060)], [(.024 * h, .010 * h), (.022 * h, .008 * h), (.003 * h, .003 * h)], SKIN, W('Head'), n=6, ref=(0, 1, 0))
@@ -106,7 +246,7 @@ def hero_base(H=1.80, **kw):
     return s
 
 
-HERO_PAL = pal(skin='#d3a07c', hair='#33251d', cloth='#2c3040', cloth2='#22242e', leather='#574036', leather2='#282223', metal='#a9b3bd',
+HERO_PAL = pal(skin='#d3a07c', hair='#573629', skin2='#a36150', cloth='#778493', cloth2='#393239', leather='#574036', leather2='#282223', metal='#a9b3bd',
                gold='#b98f45', accent='#3d4a68', dark='#15131a', bone='#cbbd9c', dmetal='#5b6470')
 
 

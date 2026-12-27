@@ -107,6 +107,12 @@ var _dead_time: float = 0.0
 var _pose_tween: Tween = null
 var _orphan: bool = false
 var _clock: float = 0.0
+const Armor := preload("res://scripts/visuals/armor.gd")
+const Jewelry := preload("res://scripts/visuals/jewelry.gd")
+const Weapons := preload("res://scripts/visuals/weapons.gd")
+var _worn: Dictionary = {}
+var _held_ids: Dictionary = {}
+var _gear_alpha := -1.0
 var _moves: MoveSound = null
 
 
@@ -118,6 +124,8 @@ func _ready() -> void:
 	_weapon_material = _new_material()
 	_last_position = _host.global_position
 	_clock = randf() * 10.0
+	if _host is PlayerCharacter:
+		(_host as PlayerCharacter).equipment_changed.connect(_refresh_gear)
 	_apply_look(VisualCatalog.look_for(_host))
 	if _creature != null:
 		_last_hp = _creature.current_hp
@@ -181,6 +189,39 @@ func _apply_look(wanted: Dictionary) -> void:
 		for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
 			if not _is_prop(mesh):
 				mesh.visible = (wanted["show"] as Array).has(String(mesh.name))
+	_gear_alpha = -1.0
+	_sync_worn(wanted.get("wear", {}))
+	_restore_hands()
+
+
+func _refresh_gear() -> void:
+	if not _orphan and is_instance_valid(_host):
+		var wanted := VisualCatalog.look_for(_host)
+		if look != wanted:
+			_apply_look(wanted)
+
+
+func _sync_worn(wear: Dictionary) -> void:
+	for slot: String in _worn.keys():
+		if _worn[slot].id != wear.get(slot, &""):
+			for anchor: Node3D in _worn[slot].nodes:
+				anchor.free()
+			_worn.erase(slot)
+	for slot: String in wear:
+		var id := str(wear[slot])
+		if id.is_empty() or _worn.has(slot):
+			continue
+		var nodes: Array[Node3D]
+		if slot in ["neck", "ring1", "ring2"]:
+			nodes = Jewelry.build(id, _skeleton, slot == "ring2")
+		else:
+			nodes = Armor.build(id, _skeleton)
+		if not nodes.is_empty():
+			_worn[slot] = {"id": wear[slot], "nodes": nodes}
+
+
+func _restore_hands() -> void:
+	var wanted := look
 	_hold("Prop.R", str(wanted.get("right", "")))
 	_hold("Prop.L", str(wanted.get("left", "")))
 	_hold("Shield.L", str(wanted.get("shield", "")))
@@ -190,6 +231,8 @@ func _load_model(name_or_path: String) -> void:
 	if model != null:
 		model.queue_free()
 		remove_child(model)
+	_worn.clear()
+	_held_ids.clear()
 	_attachments.clear()
 	_held.clear()
 	_nocked = null
@@ -266,15 +309,34 @@ func _use_material(root: Node, material: ShaderMaterial) -> void:
 # --- weapons ----------------------------------------------------------------
 
 func _is_prop(mesh: Node) -> bool:
-	for attachment: Node in _attachments.values():
-		if attachment.is_ancestor_of(mesh):
+	var parent := mesh.get_parent()
+	while parent != null and parent != model:
+		if parent is BoneAttachment3D:
 			return true
+		parent = parent.get_parent()
 	return false
 
 
 func _hold(bone: String, weapon: String) -> void:
-	if str(_held.get(bone, "")) == weapon:
+	# Also runs for temporary weapon changes during an action.
+	if bone.begins_with("Prop.") and look.get("model") in ["hero", "heroine"]:
+		var side := bone.right(1)
+		var open := model.find_child("Open" + side, true, false) as MeshInstance3D
+		var grip := model.find_child("Grip" + side, true, false) as MeshInstance3D
+		if open != null and grip != null:
+			open.visible = weapon.is_empty()
+			grip.visible = not weapon.is_empty()
+		var slot := "ring1" if side == "R" else "ring2"
+		if _worn.has(slot):
+			Jewelry.update_grip(_worn[slot].nodes, _skeleton, side == "L")
+		if _worn.has("gloves"):
+			Armor.update_grip(_worn.gloves.nodes, _skeleton)
+	var id := str(look.get("props", {}).get(bone, ""))
+	if weapon.is_empty() or Weapons.model_for(id) != weapon:
+		id = ""
+	if str(_held.get(bone, "")) == weapon and _held_ids.get(bone, "") == id:
 		return
+	_held_ids[bone] = id
 	_held[bone] = weapon
 	var attachment := _attachment(bone)
 	if attachment == null:
@@ -288,6 +350,9 @@ func _hold(bone: String, weapon: String) -> void:
 		return
 	var prop := _instantiate(VisualCatalog.model_path("weapon:" + weapon))
 	_use_material(prop, _weapon_material)
+	if not id.is_empty():
+		Weapons.decorate(prop, id, weapon)
+		_gear_alpha = -1.0
 	attachment.add_child(prop)
 	if VisualCatalog.LEFT_HAND.has(weapon):
 		_nocked = _instantiate(VisualCatalog.model_path("weapon:arrow"))
@@ -519,6 +584,12 @@ func _copy_proxy() -> void:
 
 
 func _copy_effects(alpha: float, tint: Color = Color(1, 1, 1, 0)) -> void:
+	# Standard materials on added parts do not use the body's fade shader.
+	if look.has("wear") and not is_equal_approx(_gear_alpha, alpha):
+		_gear_alpha = alpha
+		for part: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+			if _is_prop(part) and part.material_override != _weapon_material:
+				part.transparency = clampf(1.0 - alpha, 0.0, 1.0)
 	for material: ShaderMaterial in [_material, _weapon_material]:
 		var shader := OPAQUE if alpha > 0.995 else FADED
 		if material.shader != shader:
@@ -613,6 +684,8 @@ func _start(action: Dictionary) -> void:
 	player.stop(true)
 	if not _play(clip, 0.08, rate):
 		_action = {}
+		if look.has("props"):
+			_restore_hands()
 		return
 	if float(quick[0]) > 0.0 and current_clip == clip:
 		player.seek(float(quick[0]), true)
@@ -662,6 +735,8 @@ func _update_action(delta: float) -> void:
 		_action = {}
 		if not _queue.is_empty():
 			_start(_queue.pop_front())
+		elif look.has("props"):
+			_restore_hands()
 
 
 func _flies() -> bool:

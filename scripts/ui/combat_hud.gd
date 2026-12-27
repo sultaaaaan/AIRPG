@@ -38,7 +38,9 @@ func bind_player(player: PlayerCharacter) -> void:
 			_player.abilities_changed.disconnect(_on_player_changed)
 	_player = player
 	if is_instance_valid(player):
-		_portrait.texture = preload("res://scripts/ui/gothic_art.gd").portrait(str(player.character.get("class", "")))
+		_portrait.texture = preload("res://scripts/ui/gothic_art.gd").portrait(
+			str(player.character.get("class", "")), player.character.get("gender") == "female"
+		)
 	if _player != null:
 		_player.abilities_changed.connect(_on_player_changed)
 	_refresh()

@@ -1,6 +1,7 @@
 extends RefCounted
 
 const PORTRAITS := preload("res://assets/portraits.png")
+const HEROES := preload("res://assets/heroes.png")
 const ICONS := preload("res://assets/relics.png")
 const CLASSES := ["barbarian", "bard", "cleric", "druid", "fighter", "monk",
 	"paladin", "ranger", "rogue", "sorcerer", "warlock", "wizard"]
@@ -36,7 +37,7 @@ class ItemButton extends Button:
 
 
 static func tile(atlas: Texture2D, index: int) -> AtlasTexture:
-	var cell := atlas.get_size() / 4.0
+	var cell := Vector2.ONE * (atlas.get_width() / 4.0)
 	var result := AtlasTexture.new()
 	result.atlas = atlas
 	result.region = Rect2(Vector2(index % 4, floori(index / 4.0)) * cell, cell).grow(-4)
@@ -44,9 +45,11 @@ static func tile(atlas: Texture2D, index: int) -> AtlasTexture:
 	return result
 
 
-static func portrait(id: String) -> Texture2D:
+static func portrait(id: String, female := false) -> Texture2D:
 	var index := CLASSES.find(id)
-	return tile(PORTRAITS, index if index >= 0 else 14)
+	if index < 0:
+		return tile(PORTRAITS, 14)
+	return tile(HEROES, index * 2 + int(female))
 
 
 static func _set_icon(button: Button, path: String, pixels: int) -> void:
