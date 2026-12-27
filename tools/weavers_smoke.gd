@@ -66,6 +66,23 @@ func run(game: Node) -> void:
 				game.elevation = .43
 				game.zoom = 1.0
 				game.focus()
+			if id==1:
+				game.get_node("DayNight").set_hour(23)
+				await shot(game,"1-night")
+				game.get_node("DayNight").set_hour(10)
+				game.angle = .16
+				game.elevation = .1
+				game.zoom = .6
+				game.focus()
+				await shot(game,"1-entry")
+				var dye_yard := root.to_global(Vector3(20.6,1.6,-2.6))
+				game.view.position = dye_yard+root.global_basis*Vector3(11,10,15)
+				game.view.look_at(dye_yard)
+				await shot(game,"1-yard")
+				game.angle = -.46
+				game.elevation = .43
+				game.zoom = 1.0
+				game.focus()
 			if id==20:
 				game.angle = .19
 				game.elevation = .078
@@ -92,6 +109,15 @@ func run(game: Node) -> void:
 				await shot(game,"20-lane")
 				game.jump_to(game.places[i])
 				await ticks(20)
+		if id==1:
+			var pane1: StandardMaterial3D = map.workshop_glass
+			check("workshop glazing",pane1 != null and pane1.transparency==BaseMaterial3D.TRANSPARENCY_ALPHA and not pane1.emission_enabled and pane1.albedo_color.a<.2)
+			check("workshop sections",h.roof.has_node("RoofGlass") and h.shells[0].has_node("Exterior0Glass") and h.shells[1].has_node("Exterior1Glass") and h.levels[0].has_node("Room0") and h.levels[1].has_node("Room1") and root.has_node("Yard/Yard"))
+			await ticks(4)
+			await get_tree().process_frame
+			check("workshop door in view",not h.roof.visible and not h.shells[1].visible and h.shells[0].visible)
+			if render:
+				await shot(game,"1-game")
 		if id==21:
 			var pane21: StandardMaterial3D = map.warehouse_glass
 			check("warehouse glazing",pane21 != null and pane21.transparency==BaseMaterial3D.TRANSPARENCY_ALPHA and not pane21.emission_enabled and pane21.albedo_color.a<.2)
@@ -117,6 +143,15 @@ func run(game: Node) -> void:
 		if render:
 			game.jump_to(root.to_global(Vector3(5.4,.13,-4.8) if id==1 else Vector3(0,.13,1.85)))
 			await shot(game,str(id)+"-inside")
+			if id==1:
+				game.jump_to(root.to_global(Vector3(0,.13,2.4)))
+				await shot(game,"1-hall")
+				game.jump_to(root.to_global(Vector3(5.86,.13,6.1)))
+				await shot(game,"1-dye")
+				game.jump_to(root.to_global(Vector3(5.86,3.35,-5.4)))
+				await shot(game,"1-cutting")
+				game.jump_to(root.to_global(Vector3(5.86,3.35,6.0)))
+				await shot(game,"1-stores")
 			if id==20:
 				game.jump_to(root.to_global(Vector3(.32,.13,-1.35)))
 				await shot(game,"20-kitchen")
@@ -181,6 +216,17 @@ func run(game: Node) -> void:
 			Input.action_release(down)
 			await ticks(18)
 			check("descend %d / %d at %s"%[id,j+1,root.to_local(hero.position)],map.current_house==id and map.current_floor==j and hero.is_on_floor() and absf(root.to_local(hero.position).y-j*3.2)<.1)
+	# The workshop faces north, so move_back goes deeper inside and move_left towards local +X.
+	var works: Node3D = map.houses[1].root
+	for route in [[Vector3(0,.13,8.9),"move_back",150,"weaving hall"],[Vector3(1.0,.13,-5.6),"move_left",140,"behind the looms"],[Vector3(1.4,.13,6.0),"move_left",140,"dye aisle"],[Vector3(1.4,3.33,-5.6),"move_left",140,"cutting aisle"],[Vector3(1.4,3.33,6.2),"move_left",140,"store aisle"]]:
+		game.jump_to(works.to_global(route[0]))
+		await ticks(12)
+		Input.action_press(route[1])
+		await ticks(route[2])
+		Input.action_release(route[1])
+		await ticks(8)
+		var gone := (works.to_local(hero.position)-Vector3(route[0]))*Vector3(1,0,1)
+		check("workshop %s %s"%[route[3],gone],gone.length()>8.0 and hero.is_on_floor() and map.current_house==1)
 	var home: Node3D = map.houses[20].root
 	for j in [1,2]:
 		for side in [-1,1]:

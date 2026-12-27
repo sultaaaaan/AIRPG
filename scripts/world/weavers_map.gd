@@ -17,6 +17,7 @@ var lamps: Array[OmniLight3D] = []
 var shop_glass: StandardMaterial3D
 var warehouse_glass: StandardMaterial3D
 var home_glass: StandardMaterial3D
+var workshop_glass: StandardMaterial3D
 var current_house := 0
 var current_floor := 0
 var survey := false
@@ -84,6 +85,19 @@ func buildings() -> void:
 		room_light.omni_range = 5.65
 		room_light.shadow_enabled = true
 		lamps.append(room_light)
+	workshop_solids(houses[1])
+	workshop_glass = preload("res://scripts/world/building_sections.gd").mount(
+		houses[1], preload("res://assets/models/world/weaving_workshop.glb"), {})
+	for j in 2:
+		for x in [-9.4,-3.6,3.6,9.4]:
+			for z in [-6.3,6.6]:
+				var work_light := OmniLight3D.new()
+				houses[1].levels[j].add_child(work_light)
+				work_light.position = Vector3(x,2.5,z)
+				work_light.light_color = Color("#ffbd74")
+				work_light.light_energy = 3.4
+				work_light.omni_range = 6.4
+				lamps.append(work_light)
 	home_glass = preload("res://scripts/world/building_sections.gd").mount(
 		houses[20], preload("res://assets/models/world/weavers_house.glb"), {"Street":houses[20].root})
 	for j in 3:
@@ -108,6 +122,23 @@ func buildings() -> void:
 			glow.omni_range = 6.0
 			glow.shadow_enabled = true
 			lamps.append(glow)
+
+# Bodies for the workshop furniture that the blockout did not have.
+func workshop_solids(h: Dictionary) -> void:
+	var hall: Node3D = h.levels[0]
+	var loft: Node3D = h.levels[1]
+	for s in [-1,1]:
+		block(h.shells[0],Vector3(s*(h.w-.7),.6,h.d+1.32),Vector3(1.0,1.2,1.0),WOOD)
+		block(hall,Vector3(s*13.3,.45,8.9),Vector3(2.24,.9,.94),STONE)
+		block(hall,Vector3(s*13.94,.35,6.54),Vector3(.7,.7,2.4),WOOD)
+		block(hall,Vector3(s*7.62,1.12,-7.45),Vector3(1.5,2.24,1.5),WOOD)
+		for x in [4.05,11.3]:
+			block(hall,Vector3(s*x,.46,-8.95),Vector3(2.5,.92,1.0),WOOD)
+		for x in [2.55,7.62,12.65]:
+			block(hall,Vector3(s*x,1.4,7.2),Vector3(.17,2.8,.17),WOOD)
+		for k in 3:
+			block(loft,Vector3(s*(4.1+3.52*k),.95,-7.9),Vector3(.7,1.9,.6),WOOD)
+			block(loft,Vector3(s*(4.6+3.6*k),.65,7.9),Vector3(1.7,1.3,1.2),WOOD)
 
 func group(parent: Node3D, title: String, offset := Vector3.ZERO) -> Node3D:
 	var n := Node3D.new()
@@ -530,7 +561,23 @@ func cutaway(pos: Vector3) -> void:
 		if inside:
 			current_house = id
 			current_floor = floor_index
-		h.roof.visible = not inside
+		var hidden: int = 99 if inside or survey else screened(h,pos)
+		h.roof.visible = not inside and hidden==99
 		for j in h.levels.size():
-			h.levels[j].visible = not inside or j<=floor_index
-			h.shells[j].visible = not inside or j<floor_index
+			h.levels[j].visible = j<=floor_index if inside else j<maxi(1,hidden)
+			h.shells[j].visible = j<floor_index if inside else j<hidden
+
+# Lowest storey standing between the fixed game camera and a hero outside, 99 when the view is clear.
+func screened(h: Dictionary, pos: Vector3) -> int:
+	var root: Node3D = h.root
+	var hero := root.to_local(pos+Vector3.UP)
+	var eye := root.to_local(pos+Vector3(0,11.23,7.8))
+	var result := 99
+	var top: float = h.levels.size()*HEIGHT
+	for i in range(1,32):
+		var p := hero.lerp(eye,i/32.0)
+		if absf(p.x)>h.w+.55 or absf(p.z)>h.d+.65:
+			continue
+		if p.y<top+minf(4.4,h.d*.6)*(1-absf(p.z)/h.d)+1.2:
+			result = mini(result,clampi(floori(p.y/HEIGHT),0,h.levels.size()))
+	return result

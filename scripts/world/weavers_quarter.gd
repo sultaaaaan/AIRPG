@@ -43,7 +43,7 @@ func _process(delta: float) -> void:
 	# The rear wall of the shop stands between the orbit camera and the house.
 	quarter.houses[19].root.visible = not (view.current and selected==20 and cos(angle)>.12)
 	if $ArenaCamera/PixelOutline.material_override:
-		$ArenaCamera/PixelOutline.visible = not (view.current and selected in [19,20,21])
+		$ArenaCamera/PixelOutline.visible = not view.current
 	super(delta)
 	# Keep the prototype pedestrians in the lane south of the working yards.
 	for i in quarter.actors.size():
@@ -55,6 +55,8 @@ func _process(delta: float) -> void:
 		quarter.shop_glass.albedo_color = Color(1,1,1,lerpf(.16,.10,night))
 	if quarter.warehouse_glass:
 		quarter.warehouse_glass.albedo_color = Color(1,1,1,lerpf(.16,.10,night))
+	if quarter.workshop_glass:
+		quarter.workshop_glass.albedo_color = Color(1,1,1,lerpf(.16,.10,night))
 	if quarter.home_glass:
 		quarter.home_glass.albedo_color = Color(1,1,1,lerpf(.16,.10,night))
 	for lamp in quarter.lamps:
@@ -70,14 +72,16 @@ func _process(delta: float) -> void:
 func focus() -> void:
 	var h: Dictionary = quarter.houses[selected]
 	var center: Vector3 = h.root.global_position + Vector3.UP*h.levels.size()*1.43
-	var orbit := Vector3(sin(angle),elevation if selected in [19,20,21] else .61,cos(angle)).normalized()
-	if selected==21:
+	var orbit := Vector3(sin(angle),elevation,cos(angle)).normalized()
+	if selected==1:
+		center.y = h.root.global_position.y+lerpf(2.6,3.9,smoothstep(.4,1.0,zoom))
+	elif selected==21:
 		center.y = h.root.global_position.y+lerpf(2.58,2.88,smoothstep(.5,1.0,zoom))
 	elif selected==20:
 		center.y = h.root.global_position.y+lerpf(2.2,6.07,smoothstep(.5,1.0,zoom))
 	elif selected==19:
 		center.y = h.root.global_position.y+lerpf(1.94,4.0,smoothstep(.48,1.0,zoom))
-	var distance: float = 31.2 if selected in [19,20] else h.w*2.66+13
+	var distance: float = 31.2 if selected in [19,20] else 44.0
 	if selected==21:
 		distance = 23.8
 	view.position = center+h.root.global_basis*orbit*distance*zoom
@@ -119,8 +123,7 @@ func _input(event: InputEvent) -> void:
 			return
 		if event is InputEventMouseMotion and dragging:
 			angle -= event.relative.x*.007
-			if selected in [19,20,21]:
-				elevation = clampf(elevation+event.relative.y*.005,-.06,1.7)
+			elevation = clampf(elevation+event.relative.y*.005,-.06,1.7)
 			focus()
 			return
 	super(event)
