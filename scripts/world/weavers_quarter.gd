@@ -25,7 +25,7 @@ func _ready() -> void:
 		var h: Dictionary = quarter.houses[Quarter.IDS[i]]
 		places[i] = h.root.to_global(Vector3(0,.12,h.d+2.16))
 	# Alt + 5 to Alt + 8 replace the sights of the prototype.
-	for i in Quarter.LATER.size():
+	for i in 4:
 		if quarter.later.has(Quarter.LATER[i]):
 			var h: Dictionary = quarter.houses[Quarter.LATER[i]]
 			places[4+i] = h.root.to_global(Vector3(0,.12,h.d+2.16))
@@ -56,6 +56,10 @@ func _process(delta: float) -> void:
 	quarter.survey = view.current
 	# The rear wall of the shop stands between the orbit camera and the house.
 	quarter.houses[19].root.visible = not (view.current and selected==20 and cos(angle)>.12)
+	# The armoury and the pottery face each other across a narrow lane.
+	for pair in [[14,24],[24,14]]:
+		if quarter.later.has(pair[0]) and quarter.later.has(pair[1]):
+			quarter.houses[pair[1]].root.visible = not (view.current and selected==pair[0] and cos(angle)>.12)
 	if $ArenaCamera/PixelOutline.material_override:
 		$ArenaCamera/PixelOutline.visible = not view.current
 	super(delta)
@@ -84,7 +88,7 @@ func _process(delta: float) -> void:
 	var place := "Ткацкий квартал"
 	if quarter.current_house:
 		place = "%s  ·  этаж %d"%[quarter.houses[quarter.current_house].title,quarter.current_floor+1]
-	status.text = place+"   •   Alt + 1 Лавка   2 Дом   3 Склад   4 Мастерская   5 Посуда   6 Столярная   7 Красильня   8 Кузница\nF2 День / ночь    F4 Осмотр    F6 Дверь лавки    F9 План    F10 Подсказки"
+	status.text = place+"   •   Alt + 1 Лавка   2 Дом   3 Склад   4 Мастерская   5 Посуда   6 Столярная   7 Красильня   8 Кузница\nCtrl + 1 Дом с квартирами   2 Оружейная кузница   3 Гончарная   4 Тележники\nF2 День / ночь    F4 Осмотр    F6 Дверь лавки    F9 План    F10 Подсказки"
 
 func focus() -> void:
 	var h: Dictionary = quarter.houses[selected]
@@ -126,6 +130,17 @@ func _input(event: InputEvent) -> void:
 						dist = r
 						selected = id
 				focus()
+			get_viewport().set_input_as_handled()
+			return
+		# Ctrl + 1 to Ctrl + 4 lead to the houses that have no place among the Alt keys.
+		if event.ctrl_pressed and event.physical_keycode>=KEY_1 and event.physical_keycode<=KEY_4:
+			var id: int = Quarter.LATER[4+event.physical_keycode-KEY_1]
+			if quarter.later.has(id):
+				var h: Dictionary = quarter.houses[id]
+				view.current = false
+				arena_camera.current = true
+				walk(0)
+				jump_to(h.root.to_global(Vector3(0,.12,h.d+2.16)))
 			get_viewport().set_input_as_handled()
 			return
 		if event.keycode==KEY_F2:

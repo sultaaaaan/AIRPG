@@ -11,8 +11,11 @@ const MOSS := Color("#52683d")
 const FABRIC := [RED,BLUE,Color("#d89137"),Color("#775079"),Color("#488276"),CREAM]
 const HEIGHT := 3.2
 ## Houses built on scripts/world/houses/quarter_house.gd.
-const LATER := [13,8,18,2]
+const LATER := [13,8,18,2,4,14,24,9]
+## Centre of the shared courts and lanes in V3 metres.
+const COURTS := Vector3(1768,5,1296)
 var later := {}
+var courts: RefCounted
 var panes: Array[StandardMaterial3D] = []
 var houses := {}
 var deco := {}
@@ -33,7 +36,7 @@ func buildings() -> void:
 		for flag in OS.get_cmdline_user_args():
 			if flag.begins_with("house-check="):
 				only = flag.trim_prefix("house-check=")
-		if only.is_empty() or only==str(id):
+		if only.is_empty() or only==str(id) or (only=="yards" and id in LATER.slice(0,4)):
 			var script := load("res://scripts/world/houses/house_%04d.gd"%id) as GDScript
 			if script and script.can_instantiate():
 				later[id] = script.new()
@@ -94,6 +97,7 @@ func buildings() -> void:
 			roofs.append(cap)
 			floors.assign(record.levels)
 		yard(group(house,"Yard"),id,w,d)
+	build_courts()
 	flush_decor()
 	shop_glass = preload("res://scripts/world/cloth_shop.gd").install(houses[19],shutter)
 
@@ -590,6 +594,20 @@ func house_scene(path: String) -> PackedScene:
 		root.free()
 		return packed
 	return load(path) as PackedScene
+
+## Lanes, shared yards and greenery between the houses. Axes: X east, Z south.
+func build_courts() -> void:
+	for flag in OS.get_cmdline_user_args():
+		if flag.begins_with("house-check=") and flag!="house-check=yards":
+			return
+	courts = preload("res://scripts/world/houses/quarter_yards.gd").new()
+	var root := group(self,"Courts",COURTS-ORIGIN)
+	courts.build(self,root)
+	var model := house_scene(courts.glb)
+	if model:
+		var record := {"root":root,"levels":[],"shells":[],"roof":group(root,"Unused")}
+		panes.append(preload("res://scripts/world/building_sections.gd").mount(record,model,
+			{"West":root.get_node("West"),"Centre":root.get_node("Centre"),"East":root.get_node("East")}))
 
 func cutaway(pos: Vector3) -> void:
 	super(pos)

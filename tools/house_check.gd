@@ -2,6 +2,7 @@ extends Node
 ## Checks and pictures of the later quarter houses.
 ##   scenes/WeaversQuarter.tscn -- house-check          all of them
 ##   scenes/WeaversQuarter.tscn -- house-check=8        one house, neighbours are not loaded
+##   scenes/WeaversQuarter.tscn -- house-check=yards    shared courts and lanes
 ## Add house-raw to read the GLB without importing it, house-frames to save pictures to %TEMP%.
 var failures := 0
 
@@ -51,7 +52,7 @@ func run(game: Node) -> void:
 		game.status.hide()
 		game.get_node("HUD").hide()
 	check("scripts loaded",not map.later.is_empty())
-	for id in map.later:
+	for id in ([] if "house-check=yards" in game.flags else map.later.keys()):
 		var spec = map.later[id]
 		var h: Dictionary = map.houses[id]
 		var root: Node3D = h.root
@@ -114,6 +115,44 @@ func run(game: Node) -> void:
 			for picture in spec.shots:
 				game.jump_to(root.to_global(picture[0]))
 				await shot("%d-%s"%[id,picture[1]])
+	if map.later.size()==map.LATER.size():
+		for i in 4:
+			var key := InputEventKey.new()
+			key.ctrl_pressed = true
+			key.keycode = KEY_1+i
+			key.physical_keycode = KEY_1+i
+			key.pressed = true
+			Input.parse_input_event(key)
+			await ticks(12)
+			var house: Dictionary = map.houses[map.LATER[4+i]]
+			var gap := hero.global_position.distance_to(house.root.to_global(Vector3(0,.12,house.d+2.16)))
+			check("Ctrl + %d, %.2f m off"%[i+1,gap],gap<.5)
+	if map.courts:
+		var land: Node3D = map.get_node("Courts")
+		for title in ["West","Centre","East"]:
+			check("courts section "+title,land.get_node(title).has_node(title))
+		for route in map.courts.routes:
+			game.jump_to(land.to_global(route[0]))
+			await ticks(10)
+			var rest := await walk(land,hero,route[1],2400)
+			check("courts route %s, %.2f m short"%[route[2],rest],rest<.5 and hero.is_on_floor())
+		if render:
+			game.arena_camera.current = true
+			for picture in map.courts.shots:
+				game.jump_to(land.to_global(picture[0]))
+				await shot("courts-%s"%picture[1])
+			game.focus()
+			for part in [["west",-46.0],["centre",22.0],["east",88.0]]:
+				var spot := land.to_global(Vector3(part[1],0,0))
+				game.view.position = spot+Vector3(0,120,.1)
+				game.view.look_at(spot,Vector3.FORWARD)
+				await shot("courts-%s-plan"%part[0])
+				game.view.position = spot+Vector3(8,38,62)
+				game.view.look_at(spot)
+				await shot("courts-%s"%part[0])
+				game.get_node("DayNight").set_hour(23)
+				await shot("courts-%s-night"%part[0])
+				game.get_node("DayNight").set_hour(10)
 	if render and map.later.size()==map.LATER.size():
 		game.jump_to(game.places[0])
 		game.selected = 19
