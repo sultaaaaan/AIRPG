@@ -221,7 +221,7 @@ def asset(name,x,y,z=0,angle=0,size=None,k=1,tints=()):
     if plan and name in LAMPS:
         shine(m @ Vector(LAMPS[name]))
 
-LAMPS={'furnace':(0,1.5,1.1),'lantern':(0,0,0),'post_lamp':(.42,0,1.9),'street_lamp':(.56,0,2.05)}
+LAMPS={'fireplace':(0,1.0,1.0),'furnace':(0,1.5,1.1),'lantern':(0,0,0),'post_lamp':(.42,0,1.9),'street_lamp':(.56,0,2.05)}
 def solid_box(x,y,z,w,d,h,angle=0,shift=Vector((0,0,0))):
     # Collision body, floor centre, in the coordinates of the generator.
     m=transform @ Matrix.Translation((x,y,z)) @ Matrix.Rotation(angle,4,'Z')
@@ -294,6 +294,7 @@ def roof(half,depth,z,rise,palette,detail=True):
                 cy=s*depth*v
                 cz=z+rise*(1-v)+.077+r.uniform(-.017,.017)
                 k=width*.49
+                # A pattern gets X and the way down the slope, 0 at the ridge and 1 at the eaves.
                 shade=palette(x,s*v) if callable(palette) else r.choice(palette)
                 tile=tint(shade,r.uniform(.86,1.09))
                 t=sl/count*.61
