@@ -36,15 +36,7 @@ def slim_arc(x,y,z,a,h,c,t=.075,n=12):
 kit.arc=slim_arc
 
 def bouquet(x,y,z,rad=.28,count=14):
-    for k in range(max(3,round(count*.68))):
-        a=k*2.4+r.uniform(-.4,.4)
-        q=rad*sqrt((k+.4)/count)
-        u,v,h=x+q*cos(a),y+q*sin(a),z+rad*r.uniform(.2,1.05)
-        t=rad*r.uniform(.3,.46)
-        rings=[[(u+f*t*cos(e*2*pi/5+a),v+f*t*sin(e*2*pi/5+a),h+t*w) for e in range(5)] for w,f in [(-.9,.45),(0,1),(.85,.5)]]
-        mesh([p for ring in rings for p in ring],[(i*5+e,i*5+(e+1)%5,i*5+5+(e+1)%5,i*5+5+e) for i in range(2) for e in range(5)]+[tuple(range(10,15))],r.choice(leaves))
-        if k%3==0:
-            rod((u,v,h+t*.7),(u,v,h+t*1.25),t*.5,r.choice(["ffbe3d","fb7f67","f8d893","d9606a"]),4,t*.3)
+    asset('bouquet_small' if count<16 else 'bouquet',x,y,z,r.random()*2*pi,k=rad/.28)
 
 def tube(path,rads,c,n=8):
     path=[Vector(p) for p in path]
@@ -111,19 +103,10 @@ def fish(x,y,z,l,c,angle=0,up=False):
             box(u,t*l*.068,v,l*(.26 if up else .03),l*.02,l*(.03 if up else .26),tint(c,1.35))
 
 def basket(x,y,z,t,c=None,h=.4):
-    for k in range(3):
-        rod((x,y,z+k*h/3),(x,y,z+(k+.96)*h/3),t*(.82+.06*k),'cea465' if k%2 else 'a97f45',11,t*(.88+.06*k))
-    for k in range(6 if c else 0):
-        a=k*2*pi/5
-        q=0 if k==5 else t*.52
-        bead(x+q*cos(a),y+q*sin(a),z+h*(1.02+.2*(k==5)),t*.4,tint(c,r.uniform(.85,1.15)),1,6)
+    asset('basket_full' if c else 'basket',x,y,z,size=(t*2,t*2,h),tints=[c] if c else [])
 
 def barrel(x,y,z,t,h,c=oak,top=None):
-    loft([[(x+a*cos(k*pi/7),y+a*sin(k*pi/7),z+h*v) for k in range(14)] for v,a in [(0,t*.84),(.3,t),(.7,t),(1,t*.86)]],c)
-    for v in [.16,.8]:
-        rod((x,y,z+h*v),(x,y,z+h*(v+.08)),t*.97,ink,14)
-    if top:
-        rod((x,y,z+h),(x,y,z+h+.015),t*.75,top,14)
+    asset('barrel_open' if top else 'barrel',x,y,z,size=(t*2,t*2,h),tints=[top] if top else [])
 
 def tub(x,y,z,t,h,c=oak,seed=0):
     # Flower tub for street, balcony and yard.
@@ -607,38 +590,10 @@ def quilt(w,l,z,cs):
             box(((i+.5)/a-.5)*w,-l/2+.07+(k+.5)*l*.68/b,z,w/a-.01,l*.68/b-.01,.07,cs[(i+k*2)%len(cs)])
 
 def bed(x,y,w,l,cs,angle=0,c=oak):
-    # Head towards local +Y.
-    with place((x,y,0),angle):
-        box(0,0,.3,w,l,.24,c,.02)
-        for s in [-1,1]:
-            box(0,s*l/2,.45 if s<0 else .58,w+.1,.1,.72 if s<0 else 1.0,c,.025)
-            for t in [-1,1]:
-                bead(t*w/2,s*l/2,.86 if s<0 else 1.13,.07,honey)
-        box(0,0,.48,w-.08,l-.12,.16,milk,.05)
-        n=2 if w>1.3 else 1
-        for k in range(n):
-            box((k-(n-1)/2)*w*.46,l/2-.32,.61,w*.42 if n>1 else w*.7,.38,.14,'fff0d2',.05)
-        quilt(w,l,.565,cs)
+    asset('bed_double' if w>1.4 else 'bed_single',x,y,0,angle+pi,size=(w,l,None),tints=cs[:2])
 
 def bunk(x,y,cs,c,angle=0):
-    with place((x,y,0),angle):
-        w,l=.95,2.0
-        for s in [-1,1]:
-            for t in [-1,1]:
-                box(s*w/2,t*l/2,.92,.1,.1,1.72,c,.015)
-                bead(s*w/2,t*l/2,1.83,.07,brass)
-        for z,q in [(.28,cs),(1.2,cs[1:]+cs[:1])]:
-            box(0,0,z,w,l,.14,oak,.015)
-            box(0,0,z+.14,w-.06,l-.08,.14,milk,.04)
-            box(0,l/2-.28,z+.25,w*.66,.34,.12,'fff0d2',.04)
-            quilt(w,l,z+.23,q)
-            for s in [-1,1]:
-                box(s*w/2,-.1 if s<0 else -.3,z+.35,.05,l-.2 if s<0 else 1.2,.1,c)
-                box(0,s*l/2,z+.32,w,.05,.36,c)
-        for s in [-1,1]:
-            box(w/2+.05,.62+s*.17,.85,.05,.05,1.6,honey)
-        for k in range(5):
-            box(w/2+.05,.62,.25+k*.29,.05,.36,.05,honey)
+    asset('bed_bunk',x,y,0,angle,tints=[c,cs[0]])
 
 def crib(x,y,cs,angle=0):
     with place((x,y,0),angle):
@@ -657,11 +612,7 @@ def crib(x,y,cs,angle=0):
                 box((k-3)*.145,s*l/2,.55,.025,.03,.5,honey)
 
 def chest(x,y,c,angle=0,w=1.0):
-    with place((x,y,0),angle):
-        box(0,0,.32,w,.55,.5,c,.03)
-        box(0,0,.62,w+.06,.6,.13,oak,.03)
-        for s in [-1,1]:
-            box(s*w*.32,0,.36,.07,.6,.6,ink)
+    asset('chest',x,y,0,angle,size=(w,None,None),tints=[c])
 
 def round_table(x,y,t,c):
     rod((x,y,.1),(x,y,.78),.11,oak,8)
@@ -717,26 +668,7 @@ def hearth(c):
     fire()
 
 def stove(c,c2):
-    # Tiled heating and cooking stove, back at local y=0.
-    box(0,.4,.17,1.4,.8,.22,stone,.02)
-    box(0,.38,.65,1.24,.7,.78,c)
-    for i in range(4):
-        for k in range(2):
-            box((i-1.5)*.3,.74,.5+k*.33,.28,.03,.3,c2 if (i+k)%2 else tint(c,1.15))
-    box(0,.4,1.08,1.34,.8,.08,ink,.015)
-    box(-.28,.12,1.6,.62,.32,1.0,c,.02)
-    for k in range(3):
-        box(-.28,.29,1.28+k*.3,.3,.02,.2,c2,0,(0,pi/4 if k%2 else 0,0))
-    box(-.28,.12,2.14,.72,.42,.1,c2,.015)
-    rod((-.28,.12,2.1),(-.28,.12,2.75),.11,ink,8)
-    box(.3,.77,.52,.4,.05,.34,ink)
-    old=kit.section
-    kit.section=old+'Glow'
-    box(.3,.8,.52,.26,.02,.18,glass)
-    kit.section=old
-    rod((.32,.46,1.12),(.32,.46,1.38),.2,c2,12,.22)
-    rod((.32,.46,1.38),(.32,.46,1.42),.23,'8a8d92',12,.1)
-    bead(.32,.46,1.44,.04,brass)
+    asset('stove_small',0,0,tints=[c,c2])
 
 def worktop(w,c,c2=milk):
     box(0,.32,.44,w,.56,.76,c,.02)
@@ -786,22 +718,10 @@ def bottles(x0,x1,z,cs=(moss,sun,coral,sky,plum)):
         rod((x,.22,z+h),(x,.22,z+h+.06),.025,honey,5)
 
 def wardrobe(w,c,c2):
-    box(0,.3,.95,w,.54,1.76,c,.03)
-    box(0,.3,1.86,w+.12,.64,.12,honey,.03)
-    for s in [-1,1]:
-        box(s*w*.245,.58,.95,w*.45,.04,1.5,c2)
-        rod((s*w*.245,.59,1.25),(s*w*.245,.62,1.25),.16,milk,10)
-        rod((s*w*.245,.6,1.25),(s*w*.245,.64,1.25),.09,c,8)
-        bead(s*.05,.63,.9,.035,brass)
+    asset('wardrobe',0,.3,size=(w,None,None),tints=[c,c2])
 
 def logs(x,y,z,n,m,l=.5,angle=0,t=.085):
-    with place((x,y,z),angle):
-        for k in range(m):
-            for i in range(n-k%2):
-                c=r.choice([oak,'9a6743','a8764a'])
-                u,v=(i-(n-1-k%2)/2)*2*t,t*(1+1.76*k)
-                rod((u,-l/2,v),(u,l/2,v),t*.97,c,6)
-                poly_xz([(u+t*.7*cos(q*pi/3),v+t*.7*sin(q*pi/3)) for q in range(6)],l/2,.02,straw)
+    asset('woodpile',x,y,z,angle,size=(n*2*t,l,t*(1.76*m+.3)))
 
 def boots(x,y,z,c,s=1.0,angle=0):
     with place((x,y,z),angle):
@@ -815,15 +735,10 @@ def coat(x,y,c,h=1.75,s=1.0):
     rod((x,y,h-.4*s),(x,y,h-.34*s),.185*s,tint(c,.7),8)
 
 def bench(x,y,w,c,angle=0,back=False):
+    n=max(1,round(w/2))
     with place((x,y,0),angle):
-        box(0,0,.48,w,.4,.08,c,.015)
-        for s in [-1,1]:
-            box(s*(w/2-.15),0,.24,.09,.34,.44,oak)
-        if back:
-            for z in [.72,.94]:
-                box(0,-.2,z,w,.06,.14,c,.01)
-            for s in [-1,1]:
-                box(s*(w/2-.12),-.2,.7,.09,.07,.7,oak)
+        for k in range(n):
+            asset('bench_back' if back else 'bench',(k-(n-1)/2)*w/n,0,size=(w/n,None,None),tints=[c])
 
 # ---------------------------------------------------------------- ground floor: hall, shared kitchen, shared parlour
 kit.section='Room0'

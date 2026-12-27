@@ -236,32 +236,10 @@ def tool_wall(x,y,w):
 
 rope='cea465'
 def chair(x,y,a=0,c=honey,seat=madder,raw=False):
-    # Back side is local -Y.
-    with place((x,y,0),a):
-        for s in [-1,1]:
-            box(s*.2,.19,.23,.055,.055,.46,c)
-            box(s*.2,-.2,.52,.055,.055,1.04,c)
-            box(s*.2,0,.2,.04,.4,.04,c)
-        box(0,0,.47,.5,.48,.06,c,.012)
-        if not raw:
-            box(0,.01,.515,.42,.4,.04,seat,.012)
-        for z in [.68,.8]:
-            box(0,-.2,z,.38,.03,.06,c)
-        poly_xz([(-.25,.92),(.25,.92),(.25,1.04),(.1,1.14),(-.1,1.14),(-.25,1.04)],-.2,.05,c)
-        if not raw:
-            rosette(0,-.17,1.02,.07)
+    asset('chair',x,y,0,a,tints=[seat])
 
 def chest(x,y,w=1.2,a=0,c=sky):
-    with place((x,y,0),a):
-        box(0,0,.34,w,.62,.54,c,.02)
-        box(0,0,.09,w+.06,.68,.1,oak,.015)
-        rings=[[(u,.33*cos(q*pi/6),.62+.24*sin(q*pi/6)) for q in range(7)] for u in [w/2+.02,-w/2-.02]]
-        loft(rings,c)
-        for s in [-1,1]:
-            loft([[(s*w*.3+u,.345*cos(q*pi/6),.62+.255*sin(q*pi/6)) for q in range(7)] for u in [.05,-.05]],ochre)
-            box(s*w*.3,.32,.35,.1,.03,.5,ochre)
-            rosette(s*w*.02+s*w*.13,.33,.37,.1,cream,madder)
-        box(0,.34,.6,.14,.05,.16,brass)
+    asset('chest',x,y,0,a,size=(w,None,None),tints=[c])
 
 def log(a,b,t):
     a,b=Vector(a),Vector(b)
@@ -271,15 +249,7 @@ def log(a,b,t):
     rod(a-v*1.3,b+v*1.3,t*.45,honey,8)
 
 def boards_stack(x,y,length,cols,rows,z=.1,a=0,w=.24,c=None):
-    # Boards dried on cross stickers.
-    with place((x,y,0),a):
-        for k in range(rows):
-            h=z+.08+k*.13
-            for s in [-1,0,1]:
-                box(s*length*.4,0,h-.055,.07,cols*w,.045,wood)
-            for q in range(cols):
-                e=r.uniform(-.1,.1)
-                box(e,(q-(cols-1)/2)*w,h,length-.15,w-.02,.075,tint(c or r.choice(woods),r.uniform(.88,1.12)))
+    asset('lumber',x,y,z-.08,a,size=(length,cols*w,rows*.13+.06))
 
 def trestle(x,y,h,a=0,w=.9):
     with place((x,y,0),a):
@@ -354,71 +324,26 @@ def cradle(x,y,a=0,c=honey,cloth_c=None,done=None):
             box(0,-.34,.42,.38,.22,.14,cream,.05)
 
 def barrel(x,y,t=.34,h=.85,c=oak,fill=None):
-    loft([[(x+t*f*cos(k*pi/7),y+t*f*sin(k*pi/7),.06+z*h) for k in range(14)] for z,f in [(0,.82),(.5,1),(1,.84)]],c)
-    for z,f in [(.18,.91),(.8,.93)]:
-        rod((x,y,.06+z*h),(x,y,.1+z*h),t*f+.015,ink,14)
-    if fill:
-        rod((x,y,.06+h),(x,y,.075+h),t*.74,fill,14)
+    asset('barrel_open' if fill else 'barrel',x,y,.06,size=(t*2,t*2,h),tints=[fill] if fill else [])
 
-def shelf(x,y,w,h,tiers,a=0,c=oak,depth=.42):
-    # Open shelf. Yields nothing: tier z = .12+i*step.
+def shelf_shape(x,y,w,h,tiers,a,c,depth):
     with place((x,y,0),a):
         for s in [-1,1]:
             box(s*(w/2-.04),0,h/2+.03,.08,depth,h,c,.012)
         box(0,-depth/2+.03,h/2+.03,w,.04,h,wood)
         for k in range(tiers+1):
             box(0,0,.12+k*(h-.12)/tiers,w,depth,.06,honey)
+def shelf(x,y,w,h,tiers,a=0,c=oak,depth=.42):
+    asset('shelf',x,y,0,a,size=(w,depth,h)) if tiers==3 else shelf_shape(x,y,w,h,tiers,a,c,depth)
 
 def bed(x,y,w,l,c,a=0,h=.42,frame=oak,pattern=None):
-    # Head at local -Y.
-    with place((x,y,0),a):
-        box(0,0,h*.62,w,l,.2,frame,.02)
-        for s in [-1,1]:
-            for t in [-1,1]:
-                box(s*(w/2-.05),t*(l/2-.05),.36+(.16 if t<0 else 0),.11,.11,.72+(.32 if t<0 else 0),frame,.012)
-                bead(s*(w/2-.05),t*(l/2-.05),.78+(.32 if t<0 else 0),.075,ochre)
-        poly_xz([(-w/2+.06,.3),(w/2-.06,.3),(w/2-.06,.82),(w*.2,1.02),(-w*.2,1.02),(-w/2+.06,.82)],-l/2+.05,.06,frame)
-        rosette(0,-l/2+.09,.86,.12)
-        box(0,l/2-.05,.42,w-.1,.06,.36,frame)
-        box(0,0,h+.02,w-.12,l-.16,.18,cream,.05)
-        box(0,l*.13,h+.1,w-.04,l*.68,.14,c,.05)
-        box(0,-l*.2,h+.15,w-.06,.2,.08,cream,.03)
-        for s in ([-1,1] if w>1.2 else [0]):
-            box(s*w*.24,-l/2+.3,h+.18,.56,.34,.15,'f7ebcd',.06)
-        if pattern:
-            for i in range(round(w/.3)):
-                for j in range(4):
-                    if (i+j)%2:
-                        box((i+.5)*.3-w/2+.02,-l*.02+j*.3,h+.175,.27,.27,.012,pattern[(i+j*2)%len(pattern)])
+    asset('bed_double' if w>1.4 else 'bed_single',x,y,0,a,size=(w,l,None),tints=[c,next(q for q in pattern if q!=c)])
 
 def stove(x,y,c,h=2.0,a=0):
-    # Tiled stove with an open firebox.
-    with place((x,y,0),a):
-        box(0,0,.14,1.24,.94,.24,stone,.03)
-        for z in range(3):
-            for k in range(4):
-                box((k-1.5)*.275,0,.44+z*.28,.265,.78,.268,tint(c,r.uniform(.84,1.14)),.02)
-        box(0,0,1.12,1.2,.88,.1,cream,.02)
-        for z in range(int((h-1.2)/.26)):
-            for k in range(3):
-                box((k-1)*.27,-.08,1.3+z*.26,.26,.56,.25,tint(c,r.uniform(.84,1.14)),.02)
-        box(0,-.08,h-.0,.94,.66,.1,cream,.02)
-        box(0,.4,.5,.46,.04,.34,ink)
-        saved=kit.section
-        kit.section=saved+'Glow'
-        box(0,.425,.44,.34,.02,.16,glass)
-        kit.section=saved
-        for s in [-1,1]:
-            box(s*.25,.42,.5,.05,.05,.4,brass)
+    asset('stove_tiled',x,y,0,a,size=(None,None,h),tints=[c])
 
 def post_lamp(x,y,h=2.5,s=1,axis='x'):
-    # Freestanding post with a braced arm.
-    box(x,y,h/2+.05,.13,.13,h,wood,.012)
-    box(x,y,.08,.42,.42,.1,oak,.015)
-    u,v=(s*.42,0) if axis=='x' else (0,s*.42)
-    beam(x,y,h-.05,x+u,y+v,h-.05,.08)
-    beam(x,y,h-.45,x+u*.8,y+v*.8,h-.06,.06)
-    lantern(x+u,y+v,h-.6,.8)
+    asset('post_lamp',x,y,0,(0 if s>0 else pi) if axis=='x' else s*pi/2,size=(None,None,h))
 
 def jars(x,y,z,n,step=.2):
     for k in range(n):

@@ -1,6 +1,10 @@
 """Run headless in Blender 4.2 LTS. Coordinates are metres, +Y towards street
 in the helpers, mapped to Blender -Y and then glTF +Z. The pivot is floor centre.
+
+Repeated things come from the shared library, see asset() and city_assets.py. A house keeps
+only their places, so Godot draws one mesh for every copy.
 """
+import json
 from pathlib import Path
 from math import sin, cos, pi, sqrt, atan2
 from random import Random
@@ -13,6 +17,7 @@ r = Random()
 def begin(seed):
     r.seed(seed)
     parts.clear()
+    placed.clear()
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.context.preferences.filepaths.save_version = 0
 
@@ -34,10 +39,16 @@ slate='3f434e'
 cloth=[red,'cf6e38','e2a443',blue,sea,'784568','637441',cream]
 leaves=['38543c','59723f','819347','a5a44c']
 parts={}
+placed={}
 unit=Matrix.Identity(4)
 transform=unit
 section='Base'
 def tint(c,f):
+    # '@1' and '@2' are the two colours of an asset that are chosen when it is placed.
+    if isinstance(c,str) and c[0]=='@':
+        return (f,f,f,.5 if c=='@2' else 0.)
+    if len(c)==4:
+        return (min(1.,f*c[0]),min(1.,f*c[1]),min(1.,f*c[2]),c[3])
     if isinstance(c,str):
         c=tuple((int(c[i:i+2],16)/255)**2.2 for i in (0,2,4))
     return tuple(min(1.,f*v) for v in c)
@@ -60,7 +71,8 @@ def mesh(points,polys,c,shade=True):
         x,y,z=transform @ Vector(p)
         vs.append((x,-y,z))
         k=(.78+.24*(p[2]-z0)/dz) if shade else 1
-        cs.extend((*tint(rgb,k),1))
+        q=tint(rgb,k)
+        cs.extend(q if len(q)==4 else (*q,1))
     fs.extend([i+j for j in reversed(poly)] for poly in polys)
 
 def loft(rings,c,closed=True,shade=True):
@@ -122,7 +134,7 @@ def crest(x,y,z,size):
         for k in range(5):
             rod((0,.045,(k-2)*size*.118),(0,.045,(k-2)*size*.118+.08*size),size*.145,gold)
 
-def lantern(x,y,z,scale=1):
+def lantern_shape(x,y,z,scale=1):
     global section
     saved=section
     rod((x,y,z+.28),(x,y,z+.56),.027,ink)
@@ -137,7 +149,7 @@ def lantern(x,y,z,scale=1):
         b=y+.20*sin(pi*i/3)
         rod((a,b,z-.235),(a,b,z+.235),.021,ink,5)
 
-def bouquet(x,y,z,rad=.28,count=14):
+def bouquet_shape(x,y,z,rad=.28,count=14):
     for k in range(count):
         a=r.random()*2*pi
         u=x+rad*cos(a)*r.random()
@@ -147,7 +159,7 @@ def bouquet(x,y,z,rad=.28,count=14):
         if k%3==0:
             bead(u,v,h+rad*.44,rad*.21,r.choice(['ffbe3d','fb7f67','f8d893','ae3744']),1,5)
 
-def window(x,y,z,w=1.32,h=1.78,planter=False,shutters=True):
+def window_shape(x,y,z,w=1.32,h=1.78,shutters=True):
     global section
     with place((x,y,z)):
         a=w*.5
@@ -182,12 +194,52 @@ def window(x,y,z,w=1.32,h=1.78,planter=False,shutters=True):
         for j in range(1,6):
             rod((0,.13,ht),(a*cos(j*pi/6),.13,ht+a*.7*sin(j*pi/6)),.024,wood,5)
         box(0,.075,-.065,w+.39,.48,.17,honey,.028)
-        if planter:
-            box(0,.32,-.155,w+.23,.41,.35,oak,.025)
-            for s in [-1,1]:
-                box(s*a*.83,.54,-.15,.09,.06,.38,ink)
-            for j in range(5):
-                bouquet((j-2)*w*.2,.34,.01,.22,10)
+
+# ---------------------------------------------------------------- shared library
+CATALOG=ROOT/'assets/models/city/catalog.json'
+catalog=json.loads(CATALOG.read_text(encoding='utf8')) if CATALOG.exists() else {}
+
+def asset(name,x,y,z=0,angle=0,size=None,k=1,tints=()):
+    """Place a library asset. size is (width,depth,height) in metres, None keeps a side as it is.
+    k scales the whole thing. tints are the colours the catalogue leaves open."""
+    item=catalog[name]
+    s=[k*(1 if not size or v is None else v/b) for v,b in zip(size or item['size'],item['size'])]
+    if max(s)/min(s)>1.9:
+        print('line stretched',name,[round(v,2) for v in s])
+    m=transform @ Matrix.Translation((x,y,z)) @ Matrix.Rotation(angle,4,'Z') @ Matrix.Diagonal((*s,1))
+    cs=[[round(v,4) for v in tint(c,1)[:3]] for c in tints]
+    placed.setdefault(section,[]).append((name,m,cs+item['tints'][len(cs):]))
+
+def nearest(names,test):
+    return min(names,key=lambda n:test(catalog[n]['size']))
+
+def lantern(x,y,z,scale=1):
+    asset('lantern',x,y,z,k=scale)
+
+def bouquet(x,y,z,rad=.28,count=14):
+    name='bouquet_small' if count<12 else ('bouquet' if count<20 else 'bouquet_large')
+    asset(name,x,y,z,r.random()*2*pi,k=rad/.28)
+
+def stool(x,y):
+    asset('stool',x,y,0,r.random()*2*pi)
+
+def pot(x,y,z,t):
+    asset('pot',x,y,z,k=t/.4)
+
+def table(x,y,w,d):
+    asset(nearest(['table_small','table','table_long'],lambda q:abs(q[0]/w-1)),x,y,size=(w,d,None))
+
+def window(x,y,z,w=1.32,h=1.78,planter=False,shutters=True):
+    # The arch must follow the opening in the wall, so only a base of close proportions will do.
+    names=[n for n in catalog if n.startswith('window_') and n.endswith('_plain')!=bool(shutters)]
+    gap=lambda q:.35*abs(w-q[0]*h/q[2])
+    best=nearest(names,gap)
+    if gap(catalog[best]['size'])<.034:
+        asset(best,x,y,z,size=(w,None,h),tints=(blue,sea) if shutters else ())
+    else:
+        window_shape(x,y,z,w,h,shutters)
+    if planter:
+        asset('planter',x,y,z,size=(w,None,None))
 
 def pierced_wall(width,y,depth,base,top,openings,paint):
     # Keep the arch and its reveals aligned with the twelve segments of the frame.
@@ -260,7 +312,7 @@ def roof(half,depth,z,rise,palette,detail=True):
 
 tiles=['8c3826','a4402d','b14f34','9e4228','80352b','a74832']
 turq=['275058','236269','315565','346b6c','386468']
-def table(x,y,w,d):
+def table_shape(x,y,w,d):
     box(x,y,.85,w,d,.14,oak,.03)
     box(x,y,.71,w-.11,d-.1,.16,wood,.02)
     for s in [-1,1]:
@@ -271,7 +323,7 @@ def table(x,y,w,d):
             for h in [.13,.59]:
                 rod((u,v,h),(u,v,h+.069),.132,honey)
 
-def pot(x,y,z,t):
+def pot_shape(x,y,z,t):
     loft([[(x+cos(j*pi/6)*a*t,y+sin(j*pi/6)*a*t,z+h*t) for j in range(12)]
           for h,a in [(0,.6),(.34,.89),(1.12,.98),(1.49,.7),(1.62,.79)]],oak)
     for h,a in [(.42,.947),(1.23,.954),(1.56,.81)]:
@@ -291,7 +343,7 @@ def runner(x,y,z,w,length,c):
         for k,col in [(1,brass),(.83,blue),(.57,cream),(.36,c)]:
             box(x,v,z+.031+(1-k)*.015,size*k,size*k,.009,col,0,(0,0,pi/4))
 
-def stool(x,y):
+def stool_shape(x,y):
     rod((x,y,.54),(x,y,.65),.35,honey,10)
     for j in range(3):
         a=j*2*pi/3
@@ -304,42 +356,77 @@ def partition(x,y,w,h):
     for z in [.23,h]:
         box(x,y,z,w+.1,.21,.16,oak,.015)
 
+def pigment(key):
+    if key in bpy.data.materials:
+        return bpy.data.materials[key]
+    mat=bpy.data.materials.new(key)
+    mat.use_nodes=True
+    nodes=mat.node_tree.nodes
+    shader=nodes.get('Principled BSDF')
+    shader.inputs['Roughness'].default_value=.86
+    vc=nodes.new('ShaderNodeVertexColor')
+    vc.layer_name='Pigment'
+    mat.node_tree.links.new(vc.outputs[0],shader.inputs['Base Color'])
+    if key=='WindowGlass':
+        shader.inputs['Alpha'].default_value=.16
+        shader.inputs['Roughness'].default_value=.2
+        mat.surface_render_method='BLENDED'
+        mat.diffuse_color=(.58,.78,.88,.16)
+        mat.show_transparent_back=False
+    if key=='Amber':
+        shader.inputs['Emission Color'].default_value=(1,.37,.065,1)
+        shader.inputs['Emission Strength'].default_value=.55
+    mat.use_backface_culling=False
+    return mat
+
+def solid(name,layers):
+    # layers: (suffix, (vertices, faces, colours)). Vertex pigments travel in COLOR_0.
+    data=bpy.data.meshes.new(name)
+    vs,fs,cs,slots=[],[],[],[]
+    for suffix,(v,f,c) in layers:
+        data.materials.append(pigment({'Glass':'WindowGlass','Glow':'Amber'}.get(suffix,'Gouache')))
+        fs.extend([len(vs)+q for q in poly] for poly in f)
+        slots.extend([len(data.materials)-1]*len(f))
+        vs.extend(v)
+        cs.extend(c)
+    data.from_pydata(vs,[],fs)
+    data.polygons.foreach_set('material_index',slots)
+    data.update()
+    layer=data.color_attributes.new(name='Pigment',type='FLOAT_COLOR',domain='POINT')
+    layer.data.foreach_set('color',cs)
+    return data
+
 def export(blend_name, glb_name):
-    # One section per independently hidden element. Vertex pigments travel in COLOR_0.
-    materials={}
-    for name,(vertices,faces,colors) in parts.items():
-        glow=name.endswith('Glow')
-        pane=name.endswith('Glass')
-        key='WindowGlass' if pane else ('Amber' if glow else 'Gouache')
-        if key not in materials:
-            mat=bpy.data.materials.new(key)
-            mat.use_nodes=True
-            nodes=mat.node_tree.nodes
-            shader=nodes.get('Principled BSDF')
-            shader.inputs['Roughness'].default_value=.86
-            vc=nodes.new('ShaderNodeVertexColor')
-            vc.layer_name='Pigment'
-            mat.node_tree.links.new(vc.outputs[0],shader.inputs['Base Color'])
-            if pane:
-                shader.inputs['Alpha'].default_value=.16
-                shader.inputs['Roughness'].default_value=.2
-                mat.surface_render_method='BLENDED'
-                mat.diffuse_color=(.58,.78,.88,.16)
-                mat.show_transparent_back=False
-            if glow:
-                shader.inputs['Emission Color'].default_value=(1,.37,.065,1)
-                shader.inputs['Emission Strength'].default_value=.55
-            mat.use_backface_culling=False
-            materials[key]=mat
-        data=bpy.data.meshes.new(name)
-        data.from_pydata(vertices,[],faces)
-        data.update()
-        data.materials.append(materials[key])
-        layer=data.color_attributes.new(name='Pigment',type='FLOAT_COLOR',domain='POINT')
-        layer.data.foreach_set("color",colors)
-        obj=bpy.data.objects.new(name,data)
-        bpy.context.scene.collection.objects.link(obj)
-        print(glb_name,name,len(faces))
+    # One section per independently hidden element, one empty that lists the library assets.
+    scene=bpy.context.scene.collection
+    for name,layer in parts.items():
+        suffix=next((q for q in ('Glass','Glow') if name.endswith(q)),'')
+        obj=bpy.data.objects.new(name,solid(name,[(suffix,layer)]))
+        scene.objects.link(obj)
+        print(glb_name,name,len(layer[1]))
+    library=str(ROOT/'docs/art/city/city-assets.blend')
+    used=sorted({q[0] for v in placed.values() for q in v})
+    with bpy.data.libraries.load(library,link=True,relative=False) as (_,into):
+        into.meshes=used
+    # Generator axes are a mirror image of the glTF ones: Godot (x,y,z) is ours (x,z,y).
+    swap=Matrix(((1,0,0,0),(0,0,1,0),(0,1,0,0),(0,0,0,1)))
+    flip=Matrix.Diagonal((1,-1,1,1))
+    spots,copies={},[]
+    for name,items in placed.items():
+        shelf=bpy.data.collections.new(name+' assets')
+        scene.children.link(shelf)
+        for title,m,cs in items:
+            obj=bpy.data.objects.new(title,bpy.data.meshes[title])
+            obj.matrix_world=flip @ m @ flip
+            shelf.objects.link(obj)
+            copies.append(obj)
+            g=swap @ m @ swap
+            spots.setdefault(name,{}).setdefault(title,[]).append([round(g[i][j],4) for i in range(3) for j in range(4)]+cs)
+    empty=bpy.data.objects.new('Assets',None)
+    empty['places']=json.dumps(spots,separators=(',',':'))
+    scene.objects.link(empty)
+    own=sum(len(f)-2 for v in parts.values() for f in v[1])
+    print('line',glb_name,'own triangles',own,'assets',len(copies),'kinds',len(used))
     for area in bpy.context.screen.areas:
         if area.type=='VIEW_3D':
             space=area.spaces.active
@@ -350,7 +437,15 @@ def export(blend_name, glb_name):
             space.region_3d.view_rotation=Euler((1.22,0,-.38)).to_quaternion()
             space.region_3d.view_distance=27
     bpy.ops.wm.save_as_mainfile(filepath=str(ROOT/'docs/art/city'/blend_name),compress=True)
-    bpy.ops.export_scene.gltf(filepath=str(ROOT/'assets/models/world'/glb_name),
+    if copies:
+        bpy.ops.file.make_paths_relative()
+        bpy.ops.wm.save_mainfile(compress=True)
+    for obj in copies:
+        bpy.data.objects.remove(obj)
+    save_glb(ROOT/'assets/models/world'/glb_name)
+
+def save_glb(path,selected=False):
+    bpy.ops.export_scene.gltf(filepath=str(path),use_selection=selected,export_extras=True,
         export_format='GLB',export_yup=True,export_animations=False,export_cameras=False,
-        export_vertex_color='MATERIAL',export_texcoords=False,export_normals=True)
+        export_vertex_color='MATERIAL',export_texcoords=selected,export_normals=True)
 

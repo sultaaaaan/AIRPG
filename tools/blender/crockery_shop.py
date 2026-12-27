@@ -109,23 +109,9 @@ def rack(x,y,w,rows,angle=0,depth=.46,pitch=.52,top=None,base=.12,back=True):
 
 def crate(x,y,z,w=.9,d=.7,h=.55,items=0,angle=0,lid=False):
     with place((x,y,z),angle):
-        for s in [-1,1]:
-            for k in range(2):
-                q=h*(.27+.5*k)
-                box(0,s*d/2,q,w,.045,h*.4,tint(honey,r.uniform(.8,1.1)))
-                box(s*w/2,0,q,.045,d,h*.4,tint(honey,r.uniform(.8,1.1)))
-            for t in [-1,1]:
-                box(s*(w/2-.05),t*(d/2-.05),h/2,.09,.09,h,oak)
+        asset('box_closed' if lid else 'box_open',0,0,size=(w,d,h))
         if lid:
-            for k in range(4):
-                box(0,(k-1.5)*d/4,h+.02,w+.05,d/4-.012,.045,tint(honey,r.uniform(.82,1.1)))
-            for s in [-1,1]:
-                box(s*w*.3,0,h+.055,.09,d,.03,oak)
             return
-        box(0,0,h*.42,w-.05,d-.05,h*.74,straw)
-        for k in range(9):
-            box(r.uniform(-.42,.42)*w,r.uniform(-.42,.42)*d,h*r.uniform(.8,.96),r.uniform(.18,.36),.022,.02,
-                tint(straw,r.uniform(.8,1.2)),0,(r.uniform(-.3,.3),r.uniform(-.3,.3),r.uniform(0,3)))
         for k in range(items):
             u=(k-(items-1)/2)*w/(items+.4)
             c=r.choice(glaze)
@@ -436,29 +422,10 @@ def bracket(x,y,h,dx=0,dy=.3):
     lantern(x+dx,y+dy,2.38)
 
 def bed(x,y,w,l,cs,angle=0):
-    # Head towards local +Y.
-    with place((x,y,0),angle):
-        box(0,0,.3,w,l,.24,oak,.02)
-        for s in [-1,1]:
-            box(0,s*l/2,.45 if s<0 else .58,w+.1,.1,.72 if s<0 else 1.0,wood,.025)
-            for t in [-1,1]:
-                bead(t*w/2,s*l/2,.86 if s<0 else 1.13,.07,honey)
-        box(0,0,.48,w-.08,l-.12,.16,milk,.05)
-        n=2 if w>1.3 else 1
-        for k in range(n):
-            box((k-(n-1)/2)*w*.46,l/2-.32,.61,w*.42 if n>1 else w*.7,.38,.14,'fff0d2',.05)
-        a,b=max(3,round(w/.32)),max(4,round(l*.68/.32))
-        for i in range(a):
-            for k in range(b):
-                box(((i+.5)/a-.5)*w,-l/2+.09+(k+.5)*l*.68/b,.565,w/a-.01,l*.68/b-.01,.07,cs[(i+k*2)%len(cs)])
+    asset('bed_double' if w>1.4 else 'bed_single',x,y,0,angle+pi,size=(w,l,None),tints=cs[:2])
 
 def chest(x,y,c,angle=0,w=1.0):
-    with place((x,y,0),angle):
-        box(0,0,.32,w,.55,.5,c,.03)
-        box(0,0,.62,w+.06,.6,.13,oak,.03)
-        for s in [-1,1]:
-            box(s*w*.32,0,.36,.07,.6,.6,ink)
-        dish(0,.27,.34,.13,milk,cobalt,amber)
+    asset('chest',x,y,0,angle,size=(w,None,None),tints=[c])
 
 def round_table(x,y,rad,c=None):
     rod((x,y,.1),(x,y,.78),.11,oak,8)

@@ -291,13 +291,7 @@ def yarn_shelf(x,y,i):
                         rod((s*.7+(k-1.5)*.29,-.31,.37+j*.66+q*.23),(s*.7+(k-1.5)*.29,.29,.37+j*.66+q*.23),.128,tint(c,r.uniform(.84,1.2)),8)
 
 def basket(x,y,c,t=.42):
-    with place((x,y,0)):
-        for k in range(4):
-            rod((0,0,.07+k*.14),(0,0,.205+k*.14),t*(.8+.06*k),rope if k%2 else 'a97f45',14,t*(.85+.06*k))
-        for k in range(7):
-            a=k*2*pi/6
-            q=0 if k==6 else t*.56
-            bead(q*cos(a),q*sin(a),.68+.1*(k==6),t*.4,tint(c,r.uniform(.85,1.2)))
+    asset('basket_full',x,y,.07,size=(t*2,t*2,.56),tints=[c])
 
 def reel(x,y,c):
     # Upright warping mill with a spiral of warp thread.

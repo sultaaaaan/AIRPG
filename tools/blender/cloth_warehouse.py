@@ -21,40 +21,14 @@ def roll(x,y,z,a,c,length=.94):
         rod((x,u-.035,z),(x,u+.035,z),a+.008,rope,12)
 
 def crate(x,y,z,n):
-    with place((x,y,z)):
-        box(0,0,.59,1.19,1.09,1.03,oak)
-        for k in range(5):
-            u=(k-2)*.231
-            box(u,0,1.099,.224,1.14,.067,tint(pine,r.uniform(.76,1.15)),.012)
-            for s in [-1,1]:
-                box(u,s*.553,.59,.22,.048,.96,pine)
-        for s in [-1,1]:
-            for h in [.13,1.032]:
-                box(0,s*.579,h,1.25,.067,.118,honey,.012)
-                box(s*.593,0,h,.071,1.14,.118,honey)
-            beam(s*.602,-.51,.2,s*.602,.51,.98,.083,honey)
-            for t in [-1,1]:
-                box(s*.49,t*.599,.58,.09,.049,1.08,ink)
-                for h in [.15,1.02]:
-                    bead(s*.49,t*.634,h,.032,brass)
-            box(s*.49,0,1.138,.09,1.2,.036,ink)
-        beam(-.42,.612,.21,.42,.612,.967,.107,honey)
-        box(.224,.636,.792,.34,.034,.265,cream)
-        box(.224,.664,.792,.134,.021,.134,goods[(n%5)+1],0,(0,pi/4,0))
-        if n%3==0:
+    asset('crate',x,y,z,tints=[goods[(n%5)+1]])
+    if n%3==0:
+        with place((x,y,z)):
             box(0,0,1.153,.32,.34,.031,indigo,0,(0,0,pi/4))
             box(0,0,1.177,.2,.2,.028,brass,0,(0,0,pi/4))
 
 def barrel(x,y,z):
-    with place((x,y,z)):
-        shape=[(.04,.38),(.26,.426),(.6,.46),(.95,.426),(1.17,.38)]
-        loft([[(a*cos(i*pi/8),a*sin(i*pi/8),h) for i in range(16)] for h,a in shape],oak)
-        for i in range(16):
-            line([(a*cos(i*pi/8),a*sin(i*pi/8),h) for h,a in shape],.012,wood,4)
-        for h,a in [(.09,.407),(.33,.45),(.83,.45),(1.08,.407)]:
-            rod((0,0,h),(0,0,h+.068),a,ink,16)
-        rod((0,0,1.17),(0,0,1.18),.335,honey,16)
-        rod((.16,0,1.18),(.16,0,1.21),.055,wood)
+    asset('barrel',x,y,z+.04,size=(.92,.92,1.13))
 
 def wall(length,bays):
     step=length/bays

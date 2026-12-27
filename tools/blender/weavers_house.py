@@ -180,28 +180,7 @@ def bowl(x,y,z,c):
     rod((x+.13,y,z+.13),(x+.26,y+.1,z+.226),.016,honey,6)
 
 def stove(x,y):
-    with place((x,y,0)):
-        box(0,0,.52,2.29,.9,.93,wood,.02)
-        for i in range(4):
-            for k in range(3):
-                box((i-1.5)*.569,.45,.24+.294*k,.553,.086,.277,r.choice(['a95637','bf744e','d68757']),.02)
-        box(0,.51,.51,.76,.06,.59,ink,.03)
-        for i in range(6):
-            box((i-2.5)*.109,.55,.49,.045,.04,.36,'df6b26')
-        box(0,0,1.01,2.39,.97,.106,slate,.027)
-        for k in [-1,1]:
-            u=k*.54
-            bead(u,.05,1.32,.326,ink,.88,12)
-            rod((u,.05,1.52),(u,.05,1.61),.322,brass,12,.179)
-            bead(u,.05,1.65,.068,wood)
-            for s in [-1,1]:
-                box(u+.32*s,.05,1.39,.21,.074,.066,brass)
-        box(0,-.37,1.85,2.37,.19,.107,oak,.016)
-        for i in range(7):
-            u=(i-3)*.31
-            c=r.choice([blue,cream,sea,red])
-            rod((u,-.32,1.91),(u,-.32,2.16),.108,c,9,.13)
-            rod((u,-.32,2.16),(u,-.32,2.21),.133,brass)
+    asset('stove_kitchen',x,y)
 
 def flat(s,j):
     x=s*(W*.5+(.06 if s<0 else .55))

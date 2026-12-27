@@ -52,13 +52,14 @@ func run(game: Node) -> void:
 		game.status.hide()
 		game.get_node("HUD").hide()
 	check("scripts loaded",not map.later.is_empty())
+	library(map)
 	for id in ([] if "house-check=yards" in game.flags else map.later.keys()):
 		var spec = map.later[id]
 		var h: Dictionary = map.houses[id]
 		var root: Node3D = h.root
 		var top: int = h.levels.size()
 		var door := Vector3(0,.12,h.d+2.16)
-		check("%d sections"%id,h.roof.has_node("Roof") and h.shells[0].has_node("Exterior0") and h.shells[0].has_node("Exterior0Glass") and h.levels[0].has_node("Room0") and h.shells[top-1].has_node("Exterior%d"%(top-1)) and h.levels[top-1].has_node("Room%d"%(top-1)))
+		check("%d sections"%id,h.roof.has_node("Roof") and h.shells[0].has_node("Exterior0") and glazed(h.shells[0],"Exterior0Glass") and h.levels[0].has_node("Room0") and h.shells[top-1].has_node("Exterior%d"%(top-1)) and h.levels[top-1].has_node("Room%d"%(top-1)))
 		game.jump_to(root.to_global(door))
 		await ticks(15)
 		if render:
@@ -173,3 +174,28 @@ func shot(label: String) -> void:
 	await RenderingServer.frame_post_draw
 	var file := OS.get_environment("TEMP")+"/house-"+label+".png"
 	check(file,get_viewport().get_texture().get_image().save_png(file)==OK)
+
+## Panes are either cut for this house or belong to windows from the shared library.
+func glazed(section: Node, own: String) -> bool:
+	return section.has_node(own) or section.get_children().any(func(n): return str(n.name).begins_with("window_"))
+
+## Every thing of the city library loads, copies share one mesh and a hand placed one takes its colours.
+func library(map: Node3D) -> void:
+	var kind := preload("res://scripts/world/city_asset.gd")
+	check("library of %d things"%kind.things().size(),kind.things().keys().all(func(t): return kind.mesh_of(t).get_surface_count()>0))
+	var copies := {}
+	for node: MeshInstance3D in map.find_children("*","MeshInstance3D",true,false):
+		copies[node.mesh] = copies.get(node.mesh,0)+1
+	var used := 0
+	for title in kind.things():
+		used += copies.get(kind.mesh_of(title),0)
+	check("%d copies of library meshes"%used,used>0)
+	var node := MeshInstance3D.new()
+	node.set_script(kind)
+	node.title = "barrel_open"
+	var dye: Array[Color] = [Color.RED]
+	node.tints = dye
+	map.add_child(node)
+	var paint := node.get_surface_override_material(0) as ShaderMaterial
+	check("hand placed thing",node.mesh==kind.mesh_of("barrel_open") and paint != null and paint.get_shader_parameter("first")==Vector3(1,0,0))
+	node.free()

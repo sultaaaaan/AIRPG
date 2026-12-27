@@ -100,9 +100,9 @@ func run(game: Node) -> void:
 		if id==20:
 			var glass: StandardMaterial3D = map.home_glass
 			check("home glass",glass != null and glass.transparency==BaseMaterial3D.TRANSPARENCY_ALPHA and not glass.emission_enabled and glass.albedo_color.a<.2)
-			check("home roof",h.roof.has_node("RoofGlass") and h.roof.has_node("Roof"))
+			check("home roof",glazed(h.roof,"RoofGlass") and h.roof.has_node("Roof"))
 			for j in 3:
-				check("home floor %d"%j,h.shells[j].has_node("Exterior%dGlass"%j) and h.levels[j].has_node("Room%d"%j))
+				check("home floor %d"%j,glazed(h.shells[j],"Exterior%dGlass"%j) and h.levels[j].has_node("Room%d"%j))
 			if render:
 				await shot(game,"20-game")
 				game.jump_to(root.to_global(Vector3(0,.13,h.d+7)))
@@ -112,7 +112,7 @@ func run(game: Node) -> void:
 		if id==1:
 			var pane1: StandardMaterial3D = map.workshop_glass
 			check("workshop glazing",pane1 != null and pane1.transparency==BaseMaterial3D.TRANSPARENCY_ALPHA and not pane1.emission_enabled and pane1.albedo_color.a<.2)
-			check("workshop sections",h.roof.has_node("RoofGlass") and h.shells[0].has_node("Exterior0Glass") and h.shells[1].has_node("Exterior1Glass") and h.levels[0].has_node("Room0") and h.levels[1].has_node("Room1") and root.has_node("Yard/Yard"))
+			check("workshop sections",glazed(h.roof,"RoofGlass") and glazed(h.shells[0],"Exterior0Glass") and glazed(h.shells[1],"Exterior1Glass") and h.levels[0].has_node("Room0") and h.levels[1].has_node("Room1") and root.has_node("Yard/Yard"))
 			await ticks(4)
 			await get_tree().process_frame
 			check("workshop door in view",not h.roof.visible and not h.shells[1].visible and h.shells[0].visible)
@@ -121,7 +121,7 @@ func run(game: Node) -> void:
 		if id==21:
 			var pane21: StandardMaterial3D = map.warehouse_glass
 			check("warehouse glazing",pane21 != null and pane21.transparency==BaseMaterial3D.TRANSPARENCY_ALPHA and not pane21.emission_enabled and pane21.albedo_color.a<.2)
-			check("warehouse sections",h.shells[0].has_node("Exterior0Glass") and h.roof.has_node("RoofGlass") and h.levels[0].has_node("Room0") and root.has_node("Yard/Yard"))
+			check("warehouse sections",glazed(h.shells[0],"Exterior0Glass") and glazed(h.roof,"RoofGlass") and h.levels[0].has_node("Room0") and root.has_node("Yard/Yard"))
 			if render:
 				await shot(game,"21-game")
 		if render and id==19:
@@ -130,7 +130,7 @@ func run(game: Node) -> void:
 		if id==19:
 			var pane: StandardMaterial3D = map.shop_glass
 			check("transparent panes",pane != null and pane.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA and pane.albedo_color.a < .2 and not pane.emission_enabled)
-			check("glass sections",h.roof.has_node("RoofGlass") and h.shells[0].has_node("Exterior0Glass") and h.shells[1].has_node("Exterior1Glass"))
+			check("glass sections",glazed(h.roof,"RoofGlass") and glazed(h.shells[0],"Exterior0Glass") and glazed(h.shells[1],"Exterior1Glass"))
 			check("shop mesh mounted",h.roof.has_node("Roof") and h.levels[0].has_node("Room0") and h.levels[1].has_node("Room1"))
 			game.interact.rpc_id(1)
 			await ticks(3)
@@ -275,3 +275,7 @@ func shot(game: Node,label: String) -> void:
 	await RenderingServer.frame_post_draw
 	var file := OS.get_environment("TEMP")+"/weavers-"+label+".png"
 	check(file,game.get_viewport().get_texture().get_image().save_png(file)==OK)
+
+## Panes are either cut for this house or belong to windows from the shared library.
+func glazed(section: Node, own: String) -> bool:
+	return section.has_node(own) or section.get_children().any(func(n): return str(n.name).begins_with("window_"))

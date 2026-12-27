@@ -36,14 +36,7 @@ def quad(poly,y,d,c):
 # ---------------------------------------------------------------- forge goods
 
 def anvil(x,y,z,k=1,angle=0,c=steel,face=pale):
-    # Horn towards local -X.
-    with place((x,y,z),angle):
-        box(0,0,.09*k,1.0*k,.56*k,.18*k,tint(c,.8),.03*k)
-        loft([[(a*sx*k,b*sy*k,h*k) for sx,sy in [(-1,-1),(1,-1),(1,1),(-1,1)]]
-              for h,a,b in [(.17,.42,.24),(.3,.25,.16),(.42,.25,.16),(.56,.48,.21),(.8,.52,.22)]],c)
-        box(.17*k,0,.84*k,1.12*k,.47*k,.13*k,face,.02*k)
-        rod((-.39*k,0,.77*k),(-1.06*k,0,.86*k),.2*k,c,10,.03*k)
-        box(.6*k,0,.915*k,.09*k,.09*k,.012*k,ink)
+    asset('anvil',x,y,z,angle,k=k)
 
 def hammer(a,b,k,c=steel):
     # Handle from a to b, head at b across the handle in the XZ plane.
@@ -69,12 +62,7 @@ def shoe(x,y,z,t=.15,c=steel):
     line(pts,t*.19,c,4)
 
 def sword(x,y,z,length=1.05,c=pale,grip=red,wide=.045):
-    # Point down on the XZ plane.
-    quad([(x-wide*.25,z),(x+wide*.25,z),(x+wide,z+.14),(x+wide,z+length),(x-wide,z+length),(x-wide,z+.14)],y,.026,c)
-    box(x,y+.016,z+length*.56,wide*.45,.012,length*.78,steel)
-    box(x,y,z+length+.02,.29,.06,.055,brass)
-    rod((x,y,z+length+.04),(x,y,z+length+.24),.026,grip,6)
-    bead(x,y,z+length+.27,.045,gold,1,6)
+    asset('sword',x,y,z,size=(wide*2,None,length),tints=[c,grip])
 
 def grating(x,y,z,w,h,c=iron):
     for s in (-1,1):
@@ -89,17 +77,7 @@ def grating(x,y,z,w,h,c=iron):
         line([(x+sx*(.05+.1*(1-cos(a*pi/4))),y+.035,z+h/2+.13*sin(a*pi/4)) for a in range(8)],.016,brass,4)
 
 def barrel(x,y,z=.07,t=.4,h=.9,water=None):
-    with place((x,y,z)):
-        loft([[(t*f*cos(k*pi/7),t*f*sin(k*pi/7),h*v) for k in range(14)]
-              for v,f in [(0,.84),(.5,1),(1,.86)]],oak)
-        for k in range(14):
-            a=k*pi/7
-            box(t*.985*cos(a),t*.985*sin(a),h*.5,.012,.03,h*.62,wood,0,(0,0,a))
-        for v,f in [(.12,.9),(.36,.99),(.66,.99),(.9,.91)]:
-            rod((0,0,h*v-.025),(0,0,h*v+.03),t*f+.018,iron,14)
-        if water:
-            rod((0,0,h),(0,0,h+.05),t*.89,honey,14)
-            rod((0,0,h+.03),(0,0,h+.058),t*.76,water,14)
+    asset('barrel_open' if water else 'barrel',x,y,z,size=(t*2,t*2,h),tints=[water] if water else [])
 
 def stump(x,y,t=.44,h=.52):
     rod((x,y,.06),(x,y,h),t*1.1,wood,12,t)
@@ -116,17 +94,7 @@ def heap(x,y,z,a,b,h,colors,n=60,size=.13):
         bead(x+a*f*cos(t),y+b*f*sin(t),z+h*(1-f)*.92+size*.3,size*r.uniform(.6,1.25),r.choice(colors),.8,5)
 
 def firewood(x,y,z,length,rows,wide,along=True):
-    # Split logs with pale ends, stacked in a pile.
-    for j in range(rows):
-        n=int(wide/.2)-(j%2)
-        for k in range(n):
-            u=(k-(n-1)/2)*.2
-            t=r.uniform(.082,.1)
-            a,b=((x-length/2,y+u,z+.1+j*.175),(x+length/2,y+u,z+.1+j*.175)) if along else ((x+u,y-length/2,z+.1+j*.175),(x+u,y+length/2,z+.1+j*.175))
-            rod(a,b,t,r.choice([oak,'9a6743','75472d']),6)
-            va,vb=Vector(a),Vector(b)
-            e=(vb-va).normalized()*.012
-            rod(va-e,vb+e,t*.74,r.choice(['d8a86c','c9955a']),6)
+    asset('woodpile',x,y,z,pi/2 if along else 0,size=(wide,length,rows*.175+.03))
 
 def cresset(x,y,z,k=1):
     # Iron fire basket.

@@ -439,24 +439,13 @@ def arm(x,y,z,dx,dy):
     lantern(x+dx,y+dy,z+.06,.8)
 
 def post_lamp(x,y,dx,dy,h=2.5):
-    box(x,y,h/2+.05,.13,.13,h,wood,.012)
-    box(x,y,.1,.42,.42,.1,oak,.015)
-    beam(x,y,h-.05,x+dx,y+dy,h-.05,.08)
-    beam(x,y,h-.45,x+dx*.8,y+dy*.8,h-.06,.06)
-    lantern(x+dx,y+dy,h-.6,.8)
+    asset('post_lamp',x,y,0,atan2(dy,dx),size=(None,None,h))
 
 def barrel(x,y,t=.34,h=.85,c=oak,fill=None):
-    loft([ring(t*f,.07+z*h,12,x,y) for z,f in [(0,.82),(.5,1),(1,.84)]],c)
-    for z,f in [(.18,.91),(.8,.93)]:
-        rod((x,y,.07+z*h),(x,y,.11+z*h),t*f+.015,ink,12)
-    if fill:
-        rod((x,y,.07+h),(x,y,.085+h),t*.72,fill,12)
+    asset('barrel_open' if fill else 'barrel',x,y,.07,size=(t*2,t*2,h),tints=[fill] if fill else [])
 
 def bucket(x,y,z,c,t=.2):
-    rod((x,y,z),(x,y,z+t*1.5),t*.78,honey,10,t)
-    rod((x,y,z+t*.9),(x,y,z+t*1.05),t*.95,ink,10)
-    rod((x,y,z+t*1.5),(x,y,z+t*1.52),t*.85,c,10)
-    arc(x,y,z+t*1.45,t*.95,t*.9,ink,.012,6)
+    asset('bucket',x,y,z,k=t/.2,tints=[c])
 
 def rack(x,y,w,h,tiers,a,rows,depth=.46,back=True):
     # rows: (kind, size, colours, handles, band) for each shelf from below, the last stands on top.
@@ -791,39 +780,10 @@ ware(1.18,-5.7,.92,'cup',.14,deep,None,7)
 
 # ---- first floor ---------------------------------------------------------
 def chair(x,y,a,c,seat):
-    # Back on the local -Y side, a painted plate in the backrest.
-    with place((x,y,0),a):
-        for s in [-1,1]:
-            box(s*.2,.19,.25,.055,.055,.44,c)
-            box(s*.2,-.2,.55,.055,.055,.98,c)
-        rod((0,0,.45),(0,0,.52),.29,c,10)
-        rod((0,0,.52),(0,0,.55),.24,seat,10)
-        box(0,-.2,.68,.38,.03,.06,c)
-        rod((0,-.225,.9),(0,-.175,.9),.2,c,12)
-        rod((0,-.18,.9),(0,-.165,.9),.13,seat,10)
+    asset('chair',x,y,0,a,tints=[seat])
 
 def bed(x,y,w,l,c,a,pat,frame='9a5b38'):
-    # Head at local -Y. Rounded tiled headboard.
-    with place((x,y,0),a):
-        box(0,0,.3,w,l,.24,frame,.02)
-        for s in [-1,1]:
-            for t in [-1,1]:
-                box(s*(w/2-.05),t*(l/2-.05),.33,.11,.11,.56,frame)
-        pts=[(w/2*cos(pi*k/10),.72+.42*sin(pi*k/10)) for k in range(11)]
-        poly_xz([(-w/2,.3),(w/2,.3)]+pts,-l/2+.05,.07,frame)
-        n=5 if w<1.2 else 7
-        for k in range(n):
-            b=pi*(k+.5)/n
-            box(.74*w/2*cos(b),-l/2+.1,.74+.28*sin(b),.14,.03,.14,[cream,pat][k%2],0,(0,pi/4,0))
-        box(0,0,.47,w-.1,l-.14,.16,cream,.04)
-        box(0,l*.13,.55,w-.03,l*.69,.13,c,.05)
-        box(0,-l*.2,.6,w-.05,.2,.07,cream,.03)
-        for k in range(3):
-            box(0,l*(-.04+k*.16),.625,w-.12,.1,.012,pat)
-            for i in range(int(w/.2)):
-                box((i+.5)*.2-w/2+.04,l*(-.04+k*.16)+.1,.623,.07,.07,.01,cream,0,(0,0,pi/4))
-        for s in ([-1,1] if w>1.2 else [0]):
-            box(s*w*.24,-l/2+.3,.64,.54,.34,.15,'f7ebcd',.06)
+    asset('bed_double' if w>1.4 else 'bed_single',x,y,0,a,size=(w,l,None),tints=[c,pat])
 
 def tiled_stove(x,y,a,c,h=1.9,w=1.35):
     # Painted tiles, arched firebox and a bench for sitting.
@@ -853,25 +813,10 @@ def tiled_stove(x,y,a,c,h=1.9,w=1.35):
         ware(-w*.35,.18,1.47,'jar',.24,terra,None,9)
 
 def wardrobe(x,y,a,c,w=1.25,h=1.95):
-    with place((x,y,0),a):
-        box(0,0,h/2+.05,w,.6,h-.1,c,.02)
-        box(0,0,.12,w+.08,.66,.13,wood,.02)
-        poly_xz([(-w/2-.06,h),(w/2+.06,h),(w/2,h+.12),(.2,h+.26),(-.2,h+.26),(-w/2,h+.12)],0,.66,terra)
-        for s in [-1,1]:
-            box(s*w/4,.31,h*.52,w*.44,.03,h*.76,cream)
-            ware_flat=[(-.1,-.2),(.1,-.2),(.17,.0),(.06,.14),(.1,.24),(-.1,.24),(-.06,.14),(-.17,.0)]
-            for z,q in [(h*.34,terra),(h*.7,aqua)]:
-                poly_xz([(s*w/4+u,z+v) for u,v in ware_flat],.335,.03,q)
-            bead(s*.05,.35,h*.5,.03,brass)
+    asset('wardrobe',x,y,0,a,size=(w,None,h),tints=[c,cream])
 
 def chest(x,y,w,a,c):
-    with place((x,y,0),a):
-        box(0,0,.34,w,.6,.5,c,.02)
-        box(0,0,.63,w+.06,.66,.09,oak,.02)
-        for s in [-1,1]:
-            box(s*w*.32,0,.64,.09,.69,.1,ochre)
-        bird(-w*.12,.32,.34,1.3,cream)
-        fish(w*.14,.32,.34,1.2,ochre)
+    asset('chest',x,y,0,a,size=(w,None,None),tints=[c])
 
 def counter(x,y,w,a,c):
     with place((x,y,0),a):
@@ -1258,13 +1203,7 @@ with place((4.7,-8.45,0),2.7):
     rod((.88,-.06,.3),(.88,.06,.3),.08,brass,8)
 # Split firewood against the back fence.
 def wood_stack(x,y,length,rows):
-    n=round(length/.2)
-    for j in range(rows):
-        for k in range(n-j%2):
-            u=x+(k-(n-1)/2+.5*(j%2))*.2
-            c=tint(r.choice([oak,'9a6743','7c5236']),r.uniform(.8,1.1))
-            rod((u,y-.42,.19+j*.18),(u,y+.42,.19+j*.18),.094,c,5)
-            rod((u,y+.42,.19+j*.18),(u,y+.43,.19+j*.18),.075,'dcb479',5)
+    asset('woodpile',x,y,.09,size=(length,.86,rows*.18+.1))
     for s in [-1,1]:
         box(x+s*(length/2+.1),y,.62,.1,.5,1.15,wood)
 wood_stack(-6.9,-15.1,3.6,5)

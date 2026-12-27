@@ -402,16 +402,10 @@ def herb(x,y,z,c,length=.55):
     bead(x,y,z-length,.1,c,1.6,5)
 
 def sack(x,y,c,t=.34):
-    loft([[(x+t*f*cos(k*pi/5),y+t*f*sin(k*pi/5),z) for k in range(10)] for z,f in [(.07,.8),(.2,1.04),(.5,.98),(.62,.8),(.68,.9)]],'c9a876')
-    rod((x,y,.62),(x,y,.8),t*.8,c,10,t*.2)
+    asset('sack',x,y,.07,k=t/.34,tints=[c])
 
 def basket(x,y,c,t=.36):
-    for k in range(4):
-        rod((x,y,.07+k*.12),(x,y,.185+k*.12),t*(.8+.06*k),'cea465' if k%2 else 'a97f45',12,t*(.85+.06*k))
-    for k in range(7):
-        a=k*2*pi/6
-        q=0 if k==6 else t*.56
-        bead(x+q*cos(a),y+q*sin(a),.6+.1*(k==6),t*.4,tint(c,r.uniform(.85,1.2)),1,6)
+    asset('basket_full',x,y,.07,size=(t*2,t*2,None),tints=[c])
 
 kit.section='Room0'
 boards(-W+.16,1.5,0,'96694a')

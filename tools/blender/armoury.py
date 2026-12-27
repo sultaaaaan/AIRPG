@@ -165,14 +165,7 @@ def tuft(x,y,z,k,colors):
         feather(x,y-.02*i,z,a,k*(1 if abs(a)>.6 else 1.15),k*.2,colors[i%len(colors)],.02,.8,5)
 
 def sword(x,y,z,length=1.05,c=pale,grip=gules,wide=.045,up=False):
-    s=-1 if up else 1
-    pts=[(-.25*wide,0),(.25*wide,0),(wide,.14),(wide,length),(-wide,length),(-wide,.14)]
-    pts=[(x+u,z+s*v) for u,v in pts]
-    poly_xz(pts if s>0 else pts[::-1],y,.026,c)
-    box(x,y+.016,z+s*length*.56,wide*.45,.012,length*.78,'7b8a96')
-    box(x,y,z+s*(length+.02),.29,.06,.055,brass)
-    rod((x,y,z+s*(length+.04)),(x,y,z+s*(length+.24)),.026,grip,6)
-    bead(x,y,z+s*(length+.27),.045,gold,1,6)
+    asset('sword',x,y,z,size=(wide*2,.06*(-1 if up else 1),length*(-1 if up else 1)),tints=[c,grip])
 
 def halberd(x,y,z,h,kind,c):
     rod((x,y,z),(x,y,z+h),.028,c,6)
@@ -579,69 +572,24 @@ def arm(x,y,z,dx,dy):
     lantern(x+dx,y+dy,z+.06)
 
 def post_lamp(x,y,h=2.6,dx=.42,dy=0):
-    box(x,y,h/2+.05,.13,.13,h,wood,.012)
-    box(x,y,.1,.42,.42,.12,oak,.015)
-    beam(x,y,h-.05,x+dx,y+dy,h-.05,.08)
-    beam(x,y,h-.45,x+dx*.8,y+dy*.8,h-.06,.06)
-    lantern(x+dx,y+dy,h-.6,.8)
+    asset('post_lamp',x,y,0,atan2(dy,dx),size=(None,None,h))
 
 def barrel(x,y,t=.36,h=.86,fill=None,z=.07):
-    with place((x,y,z)):
-        loft([ring(t*f,t*f,h*v,12) for v,f in [(0,.84),(.5,1),(1,.86)]],oak)
-        for v,f in [(.12,.9),(.36,.99),(.66,.99),(.9,.91)]:
-            rod((0,0,h*v-.022),(0,0,h*v+.028),t*f+.018,iron,12)
-        if fill:
-            rod((0,0,h),(0,0,h+.05),t*.89,honey,12)
-            rod((0,0,h+.03),(0,0,h+.058),t*.74,fill,12)
+    asset('barrel_open' if fill else 'barrel',x,y,z,size=(t*2,t*2,h),tints=[fill] if fill else [])
 
 def chair(x,y,a=0,seat=gules):
-    with place((x,y,0),a):
-        for s in (-1,1):
-            box(s*.2,.19,.23,.055,.055,.46,honey)
-            box(s*.2,-.2,.52,.055,.055,1.04,honey)
-        box(0,0,.47,.5,.48,.06,honey,.012)
-        box(0,.01,.515,.42,.4,.04,seat,.012)
-        box(0,-.2,.7,.38,.03,.06,honey)
-        poly_xz([(-.25,.88),(.25,.88),(.25,1.04),(0,1.18),(-.25,1.04)],-.2,.05,honey)
+    asset('chair',x,y,0,a,tints=[seat])
 
 def chest(x,y,w=1.2,a=0,c=navy):
-    with place((x,y,0),a):
-        box(0,0,.34,w,.62,.54,c,.02)
-        box(0,0,.09,w+.06,.68,.1,oak,.015)
-        loft([[(u,.33*cos(q*pi/6),.62+.24*sin(q*pi/6)) for q in range(7)] for u in (w/2+.02,-w/2-.02)],c)
-        for s in (-1,1):
-            loft([[(s*w*.3+u,.345*cos(q*pi/6),.62+.255*sin(q*pi/6)) for q in range(7)] for u in (.05,-.05)],brass)
-            box(s*w*.3,.32,.35,.1,.03,.5,brass)
-        box(0,.34,.6,.14,.05,.16,gold)
+    asset('chest',x,y,0,a,size=(w,None,None),tints=[c])
 
 def bed(x,y,w,l,c,a=0,lozenge=gold,i=0):
-    # Head at local -Y.
+    asset('bed_double' if w>1.4 else 'bed_single',x,y,0,a,size=(w,l,None),tints=[c,lozenge])
     with place((x,y,0),a):
-        box(0,0,.26,w,l,.2,oak,.02)
-        for s in (-1,1):
-            for t in (-1,1):
-                box(s*(w/2-.05),t*(l/2-.05),.36+(.16 if t<0 else 0),.11,.11,.72+(.32 if t<0 else 0),oak,.012)
-                bead(s*(w/2-.05),t*(l/2-.05),.8+(.32 if t<0 else 0),.075,pale)
-        poly_xz([(-w/2+.06,.3),(w/2-.06,.3),(w/2-.06,.85),(0,1.12),(-w/2+.06,.85)],-l/2+.05,.06,oak)
-        shield(0,-l/2+.09,.82,.15,i)
-        box(0,l/2-.05,.42,w-.1,.06,.36,oak)
-        box(0,0,.44,w-.12,l-.16,.18,cream,.05)
-        box(0,l*.13,.52,w-.04,l*.68,.14,c,.05)
-        box(0,-l*.2,.57,w-.06,.2,.08,cream,.03)
-        for s in ((-1,1) if w>1.2 else (0,)):
-            box(s*w*.24,-l/2+.3,.6,.56,.34,.15,'f7ebcd',.06)
-        for q in range(3):
-            for s in ((-1,1) if w>1.2 else (0,)):
-                box(s*w*.24,-l*.02+q*l*.2,.595,.3,.3,.012,lozenge,0,(0,0,pi/4))
-                box(s*w*.24,-l*.02+q*l*.2,.602,.15,.15,.012,c,0,(0,0,pi/4))
+        shield(0,-l/2+.1,.82,.15,i)
 
 def shelf(x,y,w,h,tiers,a=0,depth=.42):
-    with place((x,y,0),a):
-        for s in (-1,1):
-            box(s*w/2,0,h/2+.05,.09,depth,h,wood,.012)
-        box(0,-depth/2+.03,h/2+.05,w,.05,h,tint(wood,1.15))
-        for k in range(tiers+1):
-            box(0,0,.12+k*(h-.1)/tiers,w+.06,depth,.07,oak,.01)
+    asset('shelf',x,y,0,a,size=(w,depth,h))
 
 def tongs(x,y,z,length=.8,c=iron):
     for s in (-1,1):
@@ -661,11 +609,7 @@ def stump(x,y,t=.36,h=.55):
         rod((x,y,z),(x,y,z+.055),t*1.1,iron,12,t*1.09)
 
 def anvil(x,y,z,k=.6,angle=0):
-    with place((x,y,z),angle):
-        box(0,0,.09*k,1.0*k,.56*k,.18*k,tint(steel,.75),.03*k)
-        loft([[(a*sx*k,b*sy*k,h*k) for sx,sy in [(-1,-1),(1,-1),(1,1),(-1,1)]] for h,a,b in [(.17,.42,.24),(.35,.25,.16),(.56,.48,.21),(.8,.52,.22)]],steel)
-        box(.17*k,0,.84*k,1.12*k,.47*k,.13*k,pale,.02*k)
-        rod((-.39*k,0,.77*k),(-1.06*k,0,.86*k),.2*k,steel,10,.03*k)
+    asset('anvil',x,y,z,angle,k=k)
 
 def cuirass(x,y,z,k=1,c=pale,trim=brass,a=0):
     with place((x,y,z),a):

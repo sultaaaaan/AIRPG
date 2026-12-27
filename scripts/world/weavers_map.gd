@@ -99,6 +99,7 @@ func buildings() -> void:
 		yard(group(house,"Yard"),id,w,d)
 	build_courts()
 	flush_decor()
+	panes.append(preload("res://scripts/world/city_asset.gd").glass())
 	shop_glass = preload("res://scripts/world/cloth_shop.gd").install(houses[19],shutter)
 
 	warehouse_glass = preload("res://scripts/world/building_sections.gd").mount(

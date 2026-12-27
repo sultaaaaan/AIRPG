@@ -7,7 +7,7 @@ from math import sin, cos, pi, hypot, atan2
 import json, os, sys
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 import building_parts as kit
-from building_parts import box, rod, line, bead, beam, loft, mesh, place, tint, pot, lantern, bouquet, stool
+from building_parts import asset, Matrix, box, rod, line, bead, beam, loft, mesh, place, tint, pot, lantern, bouquet, stool
 from building_parts import wood, oak, honey, ink, brass, gold, cream, blue, sea, red, wine, leaves
 from mathutils import Vector
 
@@ -400,17 +400,7 @@ def clear(x,y,gap=.2):
 # ---------------------------------------------------------------- plants
 def bush(x,y,size=.6,c=None,flower=None,solid=False):
     sec(kit.transform.translation.x+x)
-    c=c or r.choice(leaves[:3])
-    for k in range(4):
-        a=k*2.1+r.random()
-        d=size*(.0 if k==0 else .55)
-        q=size*(.72 if k==0 else r.uniform(.42,.56))
-        bead(x+d*cos(a),y+d*sin(a),.02+q*.86,q,tint(c,r.uniform(.86,1.16)),1.0 if k else 1.2,6 if k==0 else 5)
-    if flower:
-        for k in range(8):
-            a=k*2.4
-            d=size*(.25+.6*k/8)
-            bloom(x+d*cos(a),y+d*sin(a),size*(1.45-.7*k/8),r.choice(flower),.085)
+    asset('bush',x,y,0,r.random()*6,k=size/.6,tints=[c or r.choice(leaves[:3]),r.choice(flower) if flower else r.choice(leaves[:3])])
     if solid:
         body(x,y,size*1.4,size*1.4,1.0)
 def bloom(x,y,z,c,s=.07):
@@ -443,39 +433,19 @@ def trunk(x,y,h,t,c,lean=.1):
     body(x,y,max(.5,t*2.2),max(.5,t*2.2),2)
 def apple(x,y,scale=1,fruit='c0392f',tones=('5d7f3c','77944a','8da552')):
     sec(x)
-    trunk(x,y,1.75*scale,.16*scale,'6b4733')
-    for a in (0,2.1,4.2):
-        rod((x,y,1.3*scale),(x+.8*scale*cos(a),y+.8*scale*sin(a),2.3*scale),.09*scale,'6b4733',5,.05)
-    crown(x,y,1.75*scale,1.75*scale,2.2*scale,tones,13)
-    for k in range(13):
-        a=k*2.4
-        v=-.2+k/13
-        q=(1-v*v)**.5
-        bloom(x+1.66*scale*q*cos(a),y+1.66*scale*q*sin(a),(2.9+v*1.12)*scale,fruit,.12 if fruit!='f6c9cf' else .16)
+    asset('tree_apple',x,y,0,r.random()*6,k=scale,tints=[fruit])
+    body(x,y,.5,.5,2)
 def plum(x,y,scale=1):
-    apple(x,y,scale,'f6e3dc',('d98a99','e6a4ac','c77789'))
+    sec(x)
+    asset('tree_blossom',x,y,0,r.random()*6,k=scale,tints=['f6e3dc'])
+    body(x,y,.5,.5,2)
 def birch(x,y,scale=1):
     sec(x)
-    h=4.1*scale
-    trunk(x,y,h,.13*scale,'e3dccb',.16)
-    for k in range(9):
-        z=.4+k*.38*scale
-        a=k*2.1
-        box(x+.16*z/h+.1*cos(a),y+.1*sin(a),z,.12,.12,.05,'4a4340')
-    for z,q in ((2.5,.95),(3.35,1.2),(4.3,1.02),(5.1,.62)):
-        for k in range(4):
-            a=k*pi/2+z
-            bead(x+.16+q*.55*cos(a)*scale,y+q*.55*sin(a)*scale,z*scale,q*.62*scale,r.choice(['a9b65a','93a84e','bcc169']),1.05,6)
+    asset('tree_birch',x,y,0,r.random()*6,k=scale)
+    body(x,y,.5,.5,2)
 def cypress(x,y,h=3.4):
     sec(x)
-    rod((x,y,0),(x,y,.6),.09,wood,5)
-    loft([[(x+q*cos(2*pi*i/8),y+q*sin(2*pi*i/8),.35+z*h) for i in range(8)]
-        for z,q in ((0,.3),(.12,.5),(.4,.46),(.7,.28),(.98,.04))],'3f6547')
-    for k in range(10):
-        a=k*2.4
-        z=.1+k*.075
-        q=.46*(1-z*.75)
-        bead(x+q*cos(a),y+q*sin(a),.4+z*h,.2,r.choice(['4b7250','3a5c43','5b8056']),1.7,5)
+    asset('tree_cypress',x,y,0,r.random()*6,size=(None,None,h))
     body(x,y,.8,.8,2)
 def linden(x,y):
     sec(x)
@@ -497,31 +467,17 @@ def post(x,y,h,t=.13,c=wood,cap=True):
     if cap:
         box(x,y,h+.03,t+.06,t+.06,.07,honey)
 def lamp(x,y,angle=0):
-    # Cast-iron arm on an oak post, stone foot below.
     sec(x)
+    asset('street_lamp',x,y,0,angle)
     with place((x,y,0),angle):
-        box(0,0,.14,.42,.42,.28,'8b8177',.04)
-        box(0,0,1.35,.15,.15,2.5,wood,.02)
-        beam(0,0,2.5,.62,0,2.62,.08,ink)
-        beam(0,0,2.05,.4,0,2.53,.06,ink)
-        box(0,0,2.64,.24,.24,.1,brass)
-        lantern(.56,0,2.05,.8)
         body(0,0,.3,.3,2.4)
         p=kit.transform @ Vector((.56,0,2.0))
         LAMPS.append((round(p.x,2),2.0,round(p.y,2)))
 LAMPS=[]
 def bench(x,y,angle=0,back=True,w=1.8,c=honey):
     sec(x)
+    asset('bench_back' if back else 'bench',x,y,0,angle,size=(w,None,None),tints=[c])
     with place((x,y,0),angle):
-        for s in (-1,1):
-            box(s*(w/2-.2),0,.22,.12,.4,.44,'8b8177')
-        for k in range(3):
-            box(0,(k-1)*.15,.47,w,.13,.06,c)
-        if back:
-            for s in (-1,1):
-                box(s*(w/2-.2),-.25,.68,.09,.07,.56,wood)
-            for k in range(2):
-                box(0,-.21,.72+k*.18,w,.05,.13,c)
         body(0,-.03,w,.55,.9 if back else .5)
 def fence(a,b,h=.72,c='b98a5b',step=.34,solid=True):
     L=hypot(b[0]-a[0],b[1]-a[1])
@@ -575,22 +531,13 @@ def bed(x,y,w,d,crop,angle=0,c='815b3e'):
         body(0,0,w,d,.6)
 def barrel(x,y,h=.85,t=.34,water=False):
     sec(kit.transform.translation.x+x)
-    loft([[(x+q*t*cos(2*pi*i/9),y+q*t*sin(2*pi*i/9),z*h) for i in range(9)] for z,q in ((0,.84),(.5,1),(1,.84))],oak)
-    for z,q in ((.18,.93),(.8,.94)):
-        rod((x,y,z*h),(x,y,z*h+.05),t*q+.015,ink,9)
-    if water:
-        rod((x,y,h),(x,y,h+.012),t*.74,'6fa7b0',9)
+    asset('barrel_open' if water else 'barrel',x,y,size=(t*2,t*2,h),tints=['6fa7b0'] if water else [])
     body(x,y,t*1.8,t*1.8,h)
 def logs(x,y,w,angle=0,rows=4,d=.95,cover=None):
     sec(x)
     with place((x,y,0),angle):
         q=.115
-        for j in range(rows):
-            n=int(w/(q*2))-j%2
-            for i in range(n):
-                u=(i-(n-1)/2)*q*2
-                z=.12+q+j*q*1.76
-                rod((u,-d/2,z),(u,d/2+r.uniform(-.05,.05),z),q*.96,r.choice(['8a5d3e','a0704a','76503a','c19a68']),6)
+        asset('woodpile',0,0,.12,size=(w,d,rows*q*1.76+.05))
         for s in (-1,1):
             box(s*(w/2-.02),d*.3,.5,.09,.09,1.0,wood)
             box(s*(w/2-.02),-d*.3,.5,.09,.09,1.0,wood)
@@ -601,15 +548,8 @@ def logs(x,y,w,angle=0,rows=4,d=.95,cover=None):
         body(0,0,w,d,1.05)
 def boards(x,y,w,angle=0,rows=6,c=None):
     sec(x)
+    asset('lumber',x,y,.1,angle,size=(w,1.2,.12+rows*.15))
     with place((x,y,0),angle):
-        for s in (-1,0,1):
-            box(s*w*.38,0,.09,.16,1.25,.18,wood)
-        for j in range(rows):
-            for i in range(4):
-                box(r.uniform(-.06,.06),(i-1.5)*.3,.23+j*.15,w,.27,.06,r.choice(['d0a36c','c08f5a','dfb884','b7834f']))
-            if j<rows-1:
-                for s in (-1,1):
-                    box(s*w*.38,0,.30+j*.15,.07,1.2,.08,wood)
         body(0,0,w,1.25,.25+rows*.15)
 def canopy(w,d,h,rise,palette,posts=True):
     # Small gabled cover, ridge along X.
@@ -664,13 +604,8 @@ def sheet_line(a,b,cloths,h=2.05):
             x+=w+.22
 def crate(x,y,s=.7,angle=0,c='b98a5b',z=0):
     sec(x)
+    asset('crate',x,y,z,angle,size=(s*1.06,s*1.03,s),tints=['d6a24a'])
     with place((x,y,z),angle):
-        box(0,0,s/2,s,s,s,c)
-        for t in (-1,1):
-            for q in (.1,.9):
-                box(0,t*s/2,s*q,s+.05,.05,.09,wood)
-            box(t*s*.44,s/2,s/2,.08,.06,s,wood)
-            box(t*s*.44,-s/2,s/2,.08,.06,s,wood)
         body(0,0,s,s,s)
 def hen(x,y,angle,c):
     sec(x)
@@ -1006,14 +941,7 @@ def hive(x,y,c='d9ab55'):
     body(x,y,.65,.65,1)
 def hay(x,y,s=1):
     sec(x)
-    loft([[(x+q*s*cos(2*pi*i/11)*(1+.05*sin(3*i)),y+q*s*sin(2*pi*i/11),z*s) for i in range(11)]
-        for z,q in ((0,1.0),(.5,1.16),(1.1,.92),(1.65,.42),(1.9,.08))],'d9b55d')
-    for k in range(34):
-        a=k*2.4
-        z=.15+1.5*k/34
-        q=1.16*(1-(z/2)**2)**.6
-        beam(x+q*s*cos(a),y+q*s*sin(a),z*s,x+(q+.08)*s*cos(a+.2),y+(q+.08)*s*sin(a+.2),(z-.28)*s,.045,r.choice(['e8cb78','c79f47']))
-    rod((x,y,1.7*s),(x,y,2.15*s),.035,wood,5)
+    asset('haystack',x,y,0,r.random()*6,k=s)
     body(x,y,1.8*s,1.8*s,1.6)
 def signpost(x,y,arms):
     sec(x)
@@ -1026,24 +954,8 @@ def signpost(x,y,arms):
     body(x,y,.3,.3,2)
 def cart(x,y,angle,load=None):
     sec(x)
+    asset('cart',x,y,0,angle)
     with place((x,y,0),angle):
-        for s in (-1,1):
-            v=s*.72
-            n=12
-            for i in range(n):
-                a0,a1=[2*pi*(i+q)/n for q in (0,1)]
-                beam(.55*cos(a0),v,.6+.55*sin(a0),.55*cos(a1),v,.6+.55*sin(a1),.09,wood)
-            for i in range(4):
-                a=pi*i/4
-                beam(-.52*cos(a),v,.6-.52*sin(a),.52*cos(a),v,.6+.52*sin(a),.06,honey)
-            rod((0,v-.1,.6),(0,v+.1,.6),.12,brass,7)
-            box(.0,s*.55,1.0,2.4,.06,.36,'b98a5b')
-            beam(1.1,s*.42,.72,2.6,s*.36,.32,.09,oak)
-        rod((0,-.72,.6),(0,.72,.6),.05,ink,6)
-        for i in range(5):
-            box(0,(i-2)*.22,.78,2.4,.2,.06,oak)
-        for s in (-1,1):
-            box(s*1.18,0,.98,.06,1.1,.34,'a8764b')
         if load:
             for k in range(9):
                 bead(r.uniform(-.85,.85),r.uniform(-.3,.3),1.05+.1*(k%3),.27,r.choice(load),.8,6)
@@ -1051,13 +963,8 @@ def cart(x,y,angle,load=None):
 def wheel(x,y,angle,lean=.25,c=honey):
     sec(x)
     with place((x,y,0),angle):
-        n=12
-        f=lambda q,a:(q*cos(a),-lean*(.6+q*sin(a)),.6+q*sin(a))
-        for i in range(n):
-            beam(*f(.56,2*pi*i/n),*f(.56,2*pi*(i+1)/n),.1,c)
-        for i in range(8):
-            beam(*f(.08,pi*i/4),*f(.53,pi*i/4),.055,oak)
-        bead(0,-lean*.6,.62,.12,brass,1,6)
+        kit.transform=kit.transform @ Matrix.Rotation(lean,4,'X')
+        asset('wheel',0,0,tints=[c,'f0dcae'])
 def boat(x,y,angle,upturned,c):
     sec(x)
     with place((x,y,0),angle):
