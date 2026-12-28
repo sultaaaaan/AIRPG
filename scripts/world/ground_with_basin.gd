@@ -8,6 +8,8 @@ extends StaticBody3D
 ## are generated children without an owner: they never end up in the scene file.
 
 const THICKNESS: float = 1.0
+## Metres between the vertices of the visible ground.
+const CELL: float = 1.0
 
 @export var ground_size: Vector2 = Vector2(80.0, 80.0):
 	set(value):
@@ -33,9 +35,10 @@ const THICKNESS: float = 1.0
 	set(value):
 		shore_width = value
 		_rebuild()
-@export var material: Material:
+## Trodden places without grass: x, z and radius.
+@export var worn: PackedVector3Array = []:
 	set(value):
-		material = value
+		worn = value
 		_rebuild()
 
 var _parts: Array[Node] = []
@@ -77,7 +80,7 @@ func _rebuild() -> void:
 
 	var mesh_instance := MeshInstance3D.new()
 	mesh_instance.mesh = surface.commit()
-	mesh_instance.material_override = material
+	mesh_instance.material_override = CastleAtlas.ground()
 	_add_part(mesh_instance)
 
 
@@ -85,8 +88,17 @@ func _rebuild() -> void:
 ## convex pieces do not let fast bodies tunnel the way a bare trimesh can.
 func _add_slab(surface: SurfaceTool, top: PackedVector3Array) -> void:
 	surface.set_normal((top[2] - top[0]).cross(top[1] - top[0]).normalized())
-	for index: int in [0, 1, 2, 0, 2, 3]:
-		surface.add_vertex(top[index])
+	# Fine enough for the vertex colours, which hold grass and fallen leaves.
+	var columns := maxi(1, ceili(top[0].distance_to(top[1]) / CELL))
+	var rows := maxi(1, ceili(top[0].distance_to(top[3]) / CELL))
+	for row in rows:
+		for column in columns:
+			for corner: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(0, 1)]:
+				var across := (column + corner.x) / columns
+				var down := (row + corner.y) / rows
+				var point := top[0].lerp(top[1], across).lerp(top[3].lerp(top[2], across), down)
+				surface.set_color(_cover(point))
+				surface.add_vertex(point)
 	var points := top.duplicate()
 	for point in top:
 		points.append(Vector3(point.x, -basin_depth - THICKNESS, point.z))
@@ -95,6 +107,16 @@ func _add_slab(surface: SurfaceTool, top: PackedVector3Array) -> void:
 	var collider := CollisionShape3D.new()
 	collider.shape = shape
 	_add_part(collider)
+
+
+## Vertex colour for ground.gdshader: r grass, g fallen leaves, half strength.
+func _cover(point: Vector3) -> Color:
+	var bare := smoothstep(0.0, -0.7, point.y)
+	for place in worn:
+		var away := Vector2(point.x - place.x, point.z - place.y).length_squared()
+		bare = maxf(bare, exp(-away / (place.z * place.z)))
+	var wave := sin(point.x * 0.37 + 2.0) * sin(point.z * 0.31)
+	return Color(maxf(0.0, 0.92 + 0.15 * wave - bare), 0.3 + 0.12 * wave, 0.5) * 0.5
 
 
 func _add_part(part: Node) -> void:

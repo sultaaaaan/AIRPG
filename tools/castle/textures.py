@@ -282,7 +282,46 @@ def leaves():
     save("leaves", c, c[..., 0] * .5, 2., .8, a)
 
 
+def iron():
+    """Hammered black iron with rust in the hollows."""
+    n = 1024
+    a = noise(n, 26, octaves=2, seed=141); b = noise(n, 6, seed=142); f = noise(n, 120, octaves=3, seed=143)
+    rust = step(.12, .6, b + f * .5)
+    tone = (.46 + a * .10 + f * .08)[..., None]
+    rgb = tone * np.array([.98, 1., 1.03]) * (1 - rust[..., None]) + tone * np.array([1.08, .84, .66]) * rust[..., None]
+    save("iron", rgb, a * .6 + f * .15 - rust * .12, 5., .62 + rust * .3)
+
+
+def plaster():
+    """Old lime plaster: trowel marks, cracks, dirt."""
+    n = 1024
+    a = noise(n, 4, seed=151); b = noise(n, 9, 26, octaves=4, seed=152); f = noise(n, 110, octaves=3, seed=153)
+    crack = step(.045, .0, np.abs(noise(n, 5, octaves=5, seed=154))) * step(.0, .5, noise(n, 3, octaves=2, seed=155))
+    tone = .60 + a * .13 + b * .06 + f * .05 - crack * .22
+    save("plaster", tone[..., None] * np.array([1., .95, .84]), a * .4 + b * .3 + f * .1 - crack * .6, 5., .95)
+
+
+def thatch():
+    """Straw laid down the slope (v), darker where courses overlap."""
+    n = 1024
+    g = noise(n, 150, 5, octaves=3, seed=161); k = noise(n, 9, 3, seed=162)
+    yy = np.mgrid[0:n, 0:n][0] / n * 4 + noise(n, 14, 4, octaves=3, seed=163) * .10
+    course = (yy % 1.)
+    lap = step(.0, .12, course) * (1 - .35 * step(.7, 1., course))
+    tone = (.30 + .24 * lap) + g * .16 + k * .07
+    save("thatch", tone[..., None] * np.array([1., .86, .60]), g * .5 + lap * .6, 6., .95)
+
+
+def hide():
+    """Worn leather: creases and scuffs."""
+    n = 1024
+    a = 1 - np.abs(noise(n, 14, octaves=4, seed=171)) * 2; b = noise(n, 5, seed=172); f = noise(n, 140, octaves=2, seed=173)
+    crease = step(.72, 1., a)
+    tone = .50 + b * .12 + f * .06 - crease * .14
+    save("hide", tone[..., None] * np.array([1., .85, .68]), b * .3 + f * .12 - crease * .5, 5., .78)
+
+
 if __name__ == "__main__":
-    for f in (ashlar, flags, grain, rock, swirl, grass, litter, wood, bark, cloth, leaves):
+    for f in (ashlar, flags, grain, rock, swirl, grass, litter, wood, bark, cloth, leaves, iron, plaster, thatch, hide):
         if len(sys.argv) < 2 or f.__name__ in sys.argv[1:]:
             f()

@@ -10,18 +10,19 @@ extends Node
 @export var cycle_seconds: float = 180.0
 @export_range(0.0, 24.0, 0.5) var start_hour: float = 9.0
 
-const DAY_BACKGROUND := Color(0.32, 0.42, 0.58, 1.0)
-const NIGHT_BACKGROUND := Color(0.05, 0.075, 0.16, 1.0)
-const DAY_AMBIENT := Color(0.55, 0.62, 0.72, 1.0)
+const DAY_BACKGROUND := Color(0.012, 0.012, 0.013, 1.0)
+const NIGHT_BACKGROUND := Color(0.006, 0.008, 0.014, 1.0)
+const DAY_AMBIENT := Color(0.70, 0.69, 0.68, 1.0)
 const NIGHT_AMBIENT := Color(0.43, 0.5, 0.66, 1.0)
-const DAY_LIGHT := Color(1.0, 0.97, 0.9, 1.0)
+const DAY_LIGHT := Color(1.0, 0.93, 0.87, 1.0)
 const MOON_LIGHT := Color(0.68, 0.79, 1.0, 1.0)
 
-const DAY_AMBIENT_ENERGY: float = 1.3
+const DAY_AMBIENT_ENERGY: float = 0.7
 ## Night must stay readable without darkvision or a torch nearby: raise these
 ## two to make it brighter.
-const NIGHT_AMBIENT_ENERGY: float = 0.6
-const MOON_ENERGY: float = 0.35
+const NIGHT_AMBIENT_ENERGY: float = 0.75
+const SUN_ENERGY: float = 2.9
+const MOON_ENERGY: float = 0.9
 ## The sun and the moon never sink lower than this: a shadow stays at most as
 ## long as the thing that casts it.
 const LOWEST_PITCH_DEGREES: float = 45.0
@@ -77,7 +78,7 @@ func _apply() -> void:
 	if _sun != null:
 		_sun.rotation_degrees.x = _light_pitch()
 		if light > 0.0:
-			_sun.light_energy = 1.25 * light
+			_sun.light_energy = SUN_ENERGY * light
 			_sun.light_color = DAY_LIGHT
 		else:
 			# The same lamp plays the moon; it takes over at zero energy.

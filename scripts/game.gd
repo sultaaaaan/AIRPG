@@ -349,15 +349,15 @@ func _add_camp_marker() -> void:
 	add_child(marker)
 
 	var ring := MeshInstance3D.new()
-	var mesh := CylinderMesh.new()
-	mesh.top_radius = CAMP_RADIUS
-	mesh.bottom_radius = CAMP_RADIUS
-	mesh.height = 0.05
-	mesh.radial_segments = 32
+	var mesh := TorusMesh.new()
+	mesh.inner_radius = CAMP_RADIUS - 0.06
+	mesh.outer_radius = CAMP_RADIUS
+	mesh.rings = 64
+	mesh.ring_segments = 4
 	ring.mesh = mesh
 	ring.position = Vector3(0.0, 0.03, 0.0)
 	var material := StandardMaterial3D.new()
-	material.albedo_color = Color(0.95, 0.55, 0.15, 0.35)
+	material.albedo_color = Color(0.85, 0.58, 0.28, 0.5)
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	ring.material_override = material
@@ -763,11 +763,7 @@ func _spawn_water_volume(water_id: int, position: Vector3, size: Vector3) -> voi
 	var box := BoxMesh.new()
 	box.size = size
 	mesh_instance.mesh = box
-	var material := StandardMaterial3D.new()
-	material.albedo_color = Color(0.2, 0.45, 0.9, 0.55)
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mesh_instance.material_override = material
+	mesh_instance.material_override = CastleAtlas.shared("water")
 	water.add_child(mesh_instance)
 
 

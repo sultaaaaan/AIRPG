@@ -12,6 +12,9 @@ var _voice: AudioStreamPlayer3D
 
 func _ready() -> void:
 	add_to_group(&"water")
+	var surface := get_node_or_null(^"WaterMesh") as MeshInstance3D
+	if surface != null:
+		surface.material_override = CastleAtlas.shared("water")
 	_voice = FxSound.place(self, "water")
 	if _voice != null:
 		_voice.position.y = size.y * 0.5

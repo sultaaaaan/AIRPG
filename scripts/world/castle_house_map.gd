@@ -41,15 +41,6 @@ func _patches() -> Array:
 	]
 
 
-func _material(key: String, light_map: Texture2D, noise: Texture2D) -> ShaderMaterial:
-	if key != "castle_atlas":
-		return super(key, light_map, noise)
-	var material := CastleAtlas.material()
-	material.set_shader_parameter("light_map", light_map)
-	material.set_shader_parameter("noise_map", noise)
-	return material
-
-
 ## Thin smoke from the chimney: somebody is at home.
 func _smoke(from: Vector3) -> void:
 	var smoke := GPUParticles3D.new()

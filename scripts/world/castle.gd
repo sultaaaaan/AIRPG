@@ -31,7 +31,7 @@ func _enter_tree() -> void:
 	# The arena furniture of Game does not belong here.
 	for child in get_children():
 		if child is StaticBody3D or child is WaterVolume or child is ItemPickup or child is DayNightCycle or child.name in [
-			"Elder", "ElvenWanderer", "TrainingDummy", "NightLights", "SecretCache", "Chest1", "Chest2",
+			"Elder", "ElvenWanderer", "TrainingDummy", "NightLights", "SecretCache", "Scenery", "Chest1", "Chest2",
 		] or str(child.name).begins_with("Challenge"):
 			remove_child(child)
 			child.free()
@@ -58,7 +58,6 @@ func _ready() -> void:
 	_camera_focus.pitch = PITCH
 	arena_camera.near = 20.0
 	arena_camera.far = 230.0
-	$ArenaCamera/PixelOutline.queue_free()
 	_hint.text = "F4 — вид на " + overview_name
 	_hint.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	_hint.grow_horizontal = Control.GROW_DIRECTION_BOTH

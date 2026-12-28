@@ -3,6 +3,8 @@
 
 uniform vec3 hero = vec3(0.0, -1000.0, 0.0);
 uniform float window_size = 0.0;
+// The map cameras are orthogonal, the camera of Game is not.
+uniform bool perspective = false;
 uniform sampler2D light_map : hint_default_white, filter_linear, repeat_disable;
 uniform sampler2D noise_map : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
 varying vec3 world;
@@ -19,7 +21,8 @@ void cut_window(vec4 frag, mat4 view, vec3 vertex) {
 	if (window_size > 0.0) {
 		vec3 h = (view * vec4(hero, 1.0)).xyz;
 		float near = vertex.z - h.z;
-		float d = length((vertex.xy - h.xy) * vec2(1.0, 0.85));
+		vec2 axis = perspective ? h.xy * (vertex.z / h.z) : h.xy;
+		float d = length((vertex.xy - axis) * vec2(1.0, 0.85));
 		if (near > 1.5 && world.y > hero.y - 0.4 && d < window_size) {
 			float keep = smoothstep(window_size * 0.55, window_size, d);
 			float dither = fract(52.9829189 * fract(dot(floor(frag.xy), vec2(0.06711056, 0.00583715))));

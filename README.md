@@ -366,7 +366,10 @@ godot --headless --path . --script res://tools/validate_spell_data.gd
 godot --headless --path . res://tools/SpellSmoke.tscn
 ```
 
-## Энкаунтеры и диалоги
+## Кадры игровой карты в папку (нужно окно, без --headless)
+godot --path . res://tools/ArenaShots.tscn -- shots camp gate night
+
+# Энкаунтеры и диалоги
 
 **Энкаунтеры** — данные (`data/encounters/source/*.json` → `.tres`): точка,
 радиус, список существ, `party_entry`/`master`, one-shot и автостарт боя.

@@ -1,4 +1,4 @@
-[gd_scene load_steps=46 format=3 uid="uid://c1u0tejjkrari"]
+[gd_scene format=3 uid="uid://c1u0tejjkrari"]
 
 [ext_resource type="Script" uid="uid://cqppray4js083" path="res://scripts/game.gd" id="1_game"]
 [ext_resource type="Script" path="res://scripts/pause_menu.gd" id="2_pause"]
@@ -34,35 +34,36 @@
 [ext_resource type="PackedScene" path="res://scenes/Lantern.tscn" id="42_lantern"]
 [ext_resource type="PackedScene" path="res://scenes/Campfire.tscn" id="43_campfire"]
 
-[ext_resource type="Script" path="res://scripts/world/pixel_outline.gd" id="pixel_outline"]
-
-[sub_resource type="QuadMesh" id="QuadMesh_outline"]
-flip_faces = true
-size = Vector2(2, 2)
+[ext_resource type="Script" path="res://scripts/world/arena_scenery.gd" id="44_scenery"]
 
 [sub_resource type="Environment" id="Environment_main"]
 background_mode = 1
-background_color = Color(0.32, 0.42, 0.58, 1)
+background_color = Color(0.012, 0.012, 0.013, 1)
 ambient_light_source = 2
-ambient_light_color = Color(0.55, 0.62, 0.72, 1)
-ambient_light_energy = 0.7
+ambient_light_color = Color(0.7, 0.69, 0.68, 1)
+ambient_light_energy = 0.55
 tonemap_mode = 2
-
-[sub_resource type="StandardMaterial3D" id="Material_ground"]
-albedo_color = Color(0.17, 0.24, 0.2, 1)
-roughness = 0.95
+tonemap_white = 4.0
+ssao_enabled = true
+ssao_radius = 1.8
+ssao_intensity = 3.2
+ssao_power = 1.6
+ssao_light_affect = 0.35
+ssil_enabled = true
+ssil_radius = 6.0
+ssil_intensity = 0.8
+glow_enabled = true
+glow_intensity = 0.25
+glow_bloom = 0.02
+adjustment_enabled = true
+adjustment_contrast = 1.06
+adjustment_saturation = 0.96
 
 [sub_resource type="BoxShape3D" id="BoxShape_box"]
 size = Vector3(2, 2, 2)
 
 [sub_resource type="BoxMesh" id="BoxMesh_water"]
 size = Vector3(12, 3.2, 12)
-
-[sub_resource type="StandardMaterial3D" id="Material_water"]
-transparency = 1
-albedo_color = Color(0.08, 0.35, 0.75, 0.55)
-roughness = 0.12
-metallic = 0.15
 
 [sub_resource type="BoxShape3D" id="BoxShape_mountain"]
 size = Vector3(14, 12, 14)
@@ -114,8 +115,11 @@ script = ExtResource("9_combat")
 environment = SubResource("Environment_main")
 
 [node name="Sun" type="DirectionalLight3D" parent="." unique_id=454208895]
-transform = Transform3D(1, 0, 0, 0, 0.5, 0.866025, 0, -0.866025, 0.5, 0, 12, 0)
+transform = Transform3D(0.5, 0.75, -0.433013, 0, 0.5, 0.866025, 0.866025, -0.433013, 0.25, 0, 12, 0)
 shadow_enabled = true
+shadow_bias = 0.04
+shadow_normal_bias = 1.0
+directional_shadow_max_distance = 70.0
 
 [node name="DayNight" type="Node" parent="."]
 script = ExtResource("18_daynight")
@@ -127,7 +131,10 @@ start_hour = 9.0
 [node name="Ground" type="StaticBody3D" parent="." unique_id=727144637]
 script = ExtResource("31_ground")
 basin_center = Vector2(14, -12)
-material = SubResource("Material_ground")
+worn = PackedVector3Array(-14, 0, 4.2, -14.6, 3.2, 2.6, 18, 4.6, 2.8, 0, 0, 3.4, -5, -0.4, 2.6, -9, 0, 2.6, 0, -7.6, 2.8, 0, -13, 2.4, 0, -18, 2.4, 0, -24, 3.8, 0, -31, 2.8, 0, -35, 3.2, -10, -10.4, 2.4, 10, 9.6, 2.4, 5, 4.6, 2.6, 12, 3.6, 2.4, 4, -16, 2.2, 6.6, -3, 2.2, -7, 3.4, 2.2, 0, 6, 2.4, 0, 13, 2.4, 0, 20, 2.4, 0, 27, 2.4, 0, 34, 2.8)
+
+[node name="Scenery" type="Node3D" parent="."]
+script = ExtResource("44_scenery")
 
 [node name="Crate1" type="StaticBody3D" parent="." unique_id=398349278]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 1, -4)
@@ -180,7 +187,6 @@ size = Vector3(12, 3.2, 12)
 
 [node name="WaterMesh" type="MeshInstance3D" parent="WaterVolume"]
 mesh = SubResource("BoxMesh_water")
-material_override = SubResource("Material_water")
 
 [node name="Label" type="Label3D" parent="WaterVolume"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, 0)
@@ -430,12 +436,6 @@ reward_quantity = 1
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 12, 7.5)
 current = true
 fov = 45.0
-
-[node name="PixelOutline" type="MeshInstance3D" parent="ArenaCamera"]
-cast_shadow = 0
-extra_cull_margin = 16384.0
-mesh = SubResource("QuadMesh_outline")
-script = ExtResource("pixel_outline")
 
 [node name="HUD" type="CanvasLayer" parent="." unique_id=1818269160]
 

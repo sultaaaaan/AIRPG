@@ -10,6 +10,8 @@ const FADED_ALPHA: float = 0.35
 const SCENERY_MASK: int = 1
 const MAX_OCCLUDERS: int = 4
 const TARGET_HEIGHT: float = 1.2
+## Gothic materials (castle.gdshaderinc) open a wide window around the hero instead.
+const WINDOW: float = 13.0
 
 ## MeshInstance3D -> { surface index (-1 = material_override): original override }
 var _faded: Dictionary = {}
@@ -27,6 +29,8 @@ func update(camera: Camera3D, target: Node3D) -> void:
 			_faded.erase(node)
 		elif not wanted.has(node):
 			_restore(node as MeshInstance3D)
+		else:
+			_follow(node as MeshInstance3D, target.global_position + Vector3.UP * 0.9)
 
 
 func _occluders(camera: Camera3D, target: Node3D) -> Array[Node]:
@@ -77,7 +81,20 @@ func _restore(mesh: MeshInstance3D) -> void:
 	_faded.erase(mesh)
 
 
+## Keeps the window of the gothic materials on the hero.
+func _follow(mesh: MeshInstance3D, hero: Vector3) -> void:
+	for surface in mesh.get_surface_override_material_count():
+		var material := mesh.get_surface_override_material(surface) as ShaderMaterial
+		if material != null:
+			material.set_shader_parameter(&"hero", hero)
+
+
 func _transparent(material: Material) -> Material:
+	if material is ShaderMaterial and material.shader.resource_path.begins_with("res://assets/castle/"):
+		var cut := material.duplicate() as ShaderMaterial
+		cut.set_shader_parameter(&"window_size", WINDOW)
+		cut.set_shader_parameter(&"perspective", true)
+		return cut
 	if not (material is BaseMaterial3D):
 		return material
 	var copy := material.duplicate() as BaseMaterial3D

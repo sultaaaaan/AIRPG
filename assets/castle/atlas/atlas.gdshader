@@ -3,9 +3,10 @@ render_mode cull_disabled, specular_schlick_ggx;
 #include "res://assets/castle/castle.gdshaderinc"
 
 // The castle look of stone.gdshader from one atlas: a whole building is one surface.
-// UV2.x holds the number of the look, see CastleAtlas.KINDS.
+// UV2.x holds the number of the look, see atlas.json.
 
-const int KINDS = 13;
+// CastleAtlas.MOST_KINDS
+const int KINDS = 64;
 uniform sampler2DArray albedo_atlas : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2DArray normal_atlas : filter_linear_mipmap_anisotropic, repeat_enable;
 // tint, metres per tile

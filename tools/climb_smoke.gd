@@ -174,12 +174,17 @@ func _check_every_face() -> void:
 	var mesh := _game.get_node("Mountain").find_children(
 		"*", "MeshInstance3D", true, false
 	)[0] as MeshInstance3D
-	var material := mesh.get_active_material(0) as BaseMaterial3D
-	_expect(material.albedo_color.a < 0.6, true, "the mountain fades when it hides the hero")
+	_expect(_window(mesh) > 0.0, true, "the mountain opens a window when it hides the hero")
 	await _place(Vector3(0.0, 0.05, 12.0))
 	await _frames(50)
-	material = mesh.get_active_material(0) as BaseMaterial3D
-	_expect(is_equal_approx(material.albedo_color.a, 1.0), true, "the mountain is solid again")
+	_expect(is_zero_approx(_window(mesh)), true, "the mountain is solid again")
+
+
+## Size of the see-through window around the hero, 0 while the mesh is solid.
+func _window(mesh: MeshInstance3D) -> float:
+	var material := mesh.get_active_material(0) as ShaderMaterial
+	var size: Variant = material.get_shader_parameter(&"window_size") if material != null else null
+	return float(size) if size != null else 0.0
 
 
 func _check_combat_budget() -> void:

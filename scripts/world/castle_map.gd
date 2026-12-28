@@ -4,22 +4,6 @@ extends Node3D
 ## script gives it materials, daylight painted over the reference, and dust.
 
 const MODEL := "res://assets/castle/castle.glb"
-const TEXTURES := "res://assets/castle/textures/%s.png"
-## mesh material -> texture, metres per tile, tint, relief, moss, stains
-const STONE := {
-	"ashlar": ["ashlar", 8.0, Color(2.0, 1.99, 1.95), 0.8, 0.20, 0.40],
-	"flags": ["flags", 10.0, Color(1.62, 1.62, 1.58), 0.8, 0.22, 0.0],
-	"trim": ["grain", 2.6, Color(0.42, 0.415, 0.40), 1.0, 0.22, 0.3],
-	"cloth_stone": ["grain", 1.6, Color(0.62, 0.60, 0.56), 0.8, 0.25, 0.4],
-	"grain": ["grain", 1.7, Color(0.95, 0.95, 0.95), 0.9, 0.12, 0.0],
-	"rock": ["rock", 7.0, Color(1.22, 1.36, 1.55), 1.3, 0.12, 0.2],
-	"swirl": ["swirl", 3.2, Color(1.7, 1.6, 1.45), 1.6, 0.35, 0.0],
-	"wood": ["wood", 2.2, Color(0.80, 0.76, 0.72), 0.8, 0.1, 0.2],
-	"bark": ["bark", 1.9, Color(0.76, 0.80, 0.85), 1.2, 0.12, 0.0],
-	"cloth": ["cloth", 1.6, Color(0.95, 0.95, 0.90), 0.6, 0.1, 0.3],
-	"clod": ["grain", 1.2, Color(0.16, 0.115, 0.085), 1.0, 0.0, 0.0],
-	"dark": ["grain", 2.0, Color(0.012, 0.011, 0.010), 0.0, 0.0, 0.0],
-}
 ## Cloud shadows and sun patches in reference pixels: centre, radius, change.
 const PATCHES := [
 	[Vector2(90, 120), Vector2(520, 330), -0.75], [Vector2(300, 330), Vector2(260, 170), -0.45],
@@ -44,14 +28,13 @@ func _ready() -> void:
 	model = (load(_model_path()) as PackedScene).instantiate()
 	add_child(model)
 	var light_map := _paint_light()
-	var noise := _noise()
 	var made := {}
 	for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
 		for surface in mesh.mesh.get_surface_count():
 			var source := mesh.mesh.surface_get_material(surface)
 			var key := source.resource_name if source else "trim"
 			if not made.has(key):
-				made[key] = _material(key, light_map, noise)
+				made[key] = _material(key, light_map)
 			mesh.set_surface_override_material(surface, made[key])
 	materials.assign(made.values())
 	# Collision faces of the model look both ways.
@@ -86,30 +69,28 @@ func show_hero(position_: Vector3, radius: float) -> void:
 		material.set_shader_parameter("window_size", radius)
 
 
-func _material(key: String, light_map: Texture2D, noise: Texture2D) -> ShaderMaterial:
-	var material := ShaderMaterial.new()
+func _material(key: String, light_map: Texture2D) -> ShaderMaterial:
+	var material: ShaderMaterial
 	if key in ["ground", "dirt"]:
-		material.shader = load("res://assets/castle/ground.gdshader")
-		material.set_shader_parameter("grass_map", load(TEXTURES % "grass"))
-		material.set_shader_parameter("grass_bump", load(TEXTURES % "grass_n"))
-		material.set_shader_parameter("litter_map", load(TEXTURES % "litter"))
-		material.set_shader_parameter("litter_bump", load(TEXTURES % "litter_n"))
+		material = CastleAtlas.ground()
 	elif key == "leaves":
-		material.shader = load("res://assets/castle/leaves.gdshader")
-		material.set_shader_parameter("albedo_map", load(TEXTURES % "leaves"))
+		material = CastleAtlas.leaves()
+	elif key == "castle_atlas":
+		material = CastleAtlas.material()
 	else:
-		var look: Array = STONE.get(key, STONE["trim"])
+		var look := CastleAtlas.look(key)
+		material = ShaderMaterial.new()
 		material.shader = load("res://assets/castle/stone.gdshader")
-		material.set_shader_parameter("albedo_map", load(TEXTURES % look[0]))
-		material.set_shader_parameter("normal_map", load(TEXTURES % (look[0] + "_n")))
-		material.set_shader_parameter("metres", look[1])
-		var tint: Color = look[2]
-		material.set_shader_parameter("tint", Vector3(tint.r, tint.g, tint.b))
-		material.set_shader_parameter("relief", look[3])
-		material.set_shader_parameter("moss", look[4])
-		material.set_shader_parameter("stains", look[5])
+		material.set_shader_parameter("albedo_map", load(CastleAtlas.TEXTURES % look["layer"]))
+		material.set_shader_parameter("normal_map", load(CastleAtlas.TEXTURES % (look["layer"] + "_n")))
+		material.set_shader_parameter("metres", look["metres"])
+		var tint: Array = look["tint"]
+		material.set_shader_parameter("tint", Vector3(tint[0], tint[1], tint[2]))
+		material.set_shader_parameter("relief", look["relief"])
+		material.set_shader_parameter("moss", look["moss"])
+		material.set_shader_parameter("stains", look["stains"])
 	material.set_shader_parameter("light_map", light_map)
-	material.set_shader_parameter("noise_map", noise)
+	material.set_shader_parameter("noise_map", CastleAtlas.noise())
 	return material
 
 
@@ -126,16 +107,6 @@ func _paint_light() -> ImageTexture:
 				var d: Vector2 = (pixel - patch[0]) / patch[1]
 				value += patch[2] * exp(-d.length_squared() * 1.1)
 			image.set_pixel(x, y, Color.WHITE * clampf(value, 0.10, 1.0))
-	return ImageTexture.create_from_image(image)
-
-
-func _noise() -> ImageTexture:
-	var noise := FastNoiseLite.new()
-	noise.seed = 4
-	noise.frequency = 0.011
-	noise.fractal_octaves = 5
-	var image := noise.get_seamless_image(512, 512)
-	image.generate_mipmaps()
 	return ImageTexture.create_from_image(image)
 
 
