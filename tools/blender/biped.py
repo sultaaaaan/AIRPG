@@ -4,6 +4,23 @@ from kit import *
 SIDES = (('R', 1), ('L', -1))
 
 
+CLOTHES = (CLOTH, CLOTH2, ACCENT)
+
+
+def finer(path, rad, steps=2):
+    """Rounds a chain of rings: every span becomes `steps` spans on a smooth curve."""
+    P = [V(p) for p in path]; Q = [V((*r, 0)) for r in rad]; out, ro = [], []
+    at = lambda L, i: L[max(0, min(len(L) - 1, i))]
+    for i in range(len(P) - 1):
+        for j in range(steps):
+            t = j / steps
+            for L, o in ((P, out), (Q, ro)):
+                a, b, c, d = at(L, i - 1), at(L, i), at(L, i + 1), at(L, i + 2)
+                o.append(((b * 2) + (c - a) * t + (a * 2 - b * 5 + c * 4 - d) * t * t + (b * 3 - a - c * 3 + d) * t ** 3) / 2)
+    out.append(P[-1]); ro.append(Q[-1])
+    return out, [(max(.001, r.x), max(.001, r.y)) for r in ro]
+
+
 class Biped:
     def __init__(s, H=1.8, leg=1.0, sh=1.0, arm=1.0, head=1.0, bulk=1.0, hip=1.0, foot=1.0,
                  hunch=0.0, neck=1.0, belly=0.0, torso=1.0, tail=0, wings=False, cape_z=0.0, seed=1):
@@ -105,6 +122,11 @@ class Biped:
             o = off if i < 10 else off * 0.6
             path.append((0, (y + g * 0.55) * k, s.tz(t)))
             rad.append(((rx * bf * fat + g * 0.55 + o) * k, (ry * bf * fat + g * 0.8 + o) * k))
+        if slot in CLOTHES and mod is None:      # cloth hangs in folds, tighter at the waist
+            path, rad = finer(path, rad); n = max(n, 26)
+            mod = lambda i, a: 1 + .020 * math.sin(a * 6 + i * .55) + .014 * math.sin(a * 11 - i * .9)
+        elif mod is None:
+            path, rad = finer(path, rad); n = max(n, 18)
         s.b.tube(path, rad, slot, s.wt, n=n, p=p, mod=mod, caps=caps)
         if muscle:
             for _, x in SIDES:   # pectorals and shoulder blades
@@ -133,7 +155,11 @@ class Biped:
                 rad.append(r * k)
             if cuff:
                 rad[-1] += cuff * k
-            s.b.tube(path, rad, slot, s.wa[sd], n=n)
+            path, rad = finer(path, [(r, r) for r in rad])
+            m = None
+            if slot in CLOTHES:     # creases gather around the elbow and the wrist
+                m = lambda i, a, x=x: 1 + .045 * math.sin(i * 2.4 + x * math.cos(a) * 1.6) + .02 * math.sin(a * 5 + i)
+            s.b.tube(path, rad, slot, s.wa[sd], n=max(n, 13), mod=m)
 
     def legpt(s, sd, t):
         x = (1 if sd == 'R' else -1) * s.hipx
@@ -150,7 +176,11 @@ class Biped:
                 path.append(s.legpt(sd, t)); rad.append(r * k)
             if flare:
                 rad[-1] += flare * k
-            s.b.tube(path, rad, slot, s.wl[sd], n=n)
+            path, rad = finer(path, [(r, r) for r in rad])
+            m = None
+            if slot in CLOTHES:
+                m = lambda i, a, x=x: 1 + .035 * math.sin(i * 2.2 + x * math.cos(a) * 1.8) + .02 * math.sin(a * 5 - i)
+            s.b.tube(path, rad, slot, s.wl[sd], n=max(n, 13), mod=m)
 
     def hands(s, slot=SKIN, size=1.0, claws=0, claw_len=0.03):
         k = s.k * size
@@ -205,46 +235,91 @@ class Biped:
         return V((x * h, 0.012 * s.k + y * h, s.hdz + (0.135 + z) * h))
 
     def head(s, slot=SKIN, jaw=0.72, chin=0.0, wide=1.0, nose=1.0, eye=(WHITE, DARK), brow=HAIR, ears='human',
-             mouth='line', eye_size=1.0, brow_tilt=0.0, long=1.0, brow_ridge=0.0, eye_y=0.0):
-        h = s.k * s.hs
-        wh = W('Head')
+             mouth='line', eye_size=1.0, brow_tilt=0.0, long=1.0, brow_ridge=0.0, eye_y=0.0, gaunt=.55, female=False):
+        """Sculpted head, dimensions in millimetres of the head's own size. The front
+        half of each ring also carries the eyelids, brows and mouth."""
+        b, w = s.b, W('Head')
+        mm = s.k * s.hs / 1000
+        origin = s.hc()
 
-        def fn(d, q):
-            x, y, z = q
-            if d.z < 0:
-                f = (-d.z) ** 1.3
-                x *= lerp(1, jaw, f)
-                y = y * lerp(1, 0.86, f) + (0.020 + chin) * h * f
-            if d.y > 0.55 and d.z > -0.75:
-                y -= (d.y - 0.55) * 0.030 * h
-            if d.y < -0.2 and d.z < -0.2:
-                y += 0.03 * h * (-d.z)
-            return (x, y, z)
-        s.b.ball(s.hc(), (0.090 * wide * h, 0.108 * h, 0.132 * long * h), slot, wh, 16, 11, fn)
-        if brow_ridge:
-            s.b.ball(s.hc(0, 0.074, 0.030), (0.066 * wide * h, 0.030 * h, 0.018 * h * brow_ridge), slot, wh, 10, 6)
-        for _, x in SIDES:
-            e = s.hc(x * 0.036 * wide, 0.086 + eye_y, 0.008)
+        def pt(x, y, z):
+            return origin + V((x * wide, y, z * long)) * mm
+
+        def stroke(points, radii, sl, shade=1):
+            b.tube([pt(*p) for p in points], [r * mm for r in radii], sl, w, n=7, shade=shade, ref=(0, 1, 0))
+        # height, half width, front, back
+        rings = [(-124, 25, 81, -8), (-118, 39, 91, -9),
+                 (-108, 49 if female else 59, 96, -13),
+                 (-85, 66 if female else 78, 93, -48), (-68, 74 if female else 81, 97, -69),
+                 (-52, 80, 98, -84), (-42, 82.5, 98, -91), (-36, 84, 98, -95),
+                 (-31, 85.3, 98, -98), (-26, 86.5, 98, -102), (-12, 89, 99, -109),
+                 (5, 88, 96, -113), (21, 87, 101, -114), (44, 88, 99, -110),
+                 (70, 85, 93, -98), (94, 74, 76, -84), (116, 53, 48, -62), (130, 20, 18, -31)]
+        low = lambda z: smooth(-z / 100)
+        rings = [(z, a * (1 + (jaw / .74 - 1) * .7 * low(z)), f + chin * 900 * low(z), r) for z, a, f, r in rings]
+
+        def depth(x, z):
+            for a, c in zip(rings, rings[1:]):
+                if z <= c[0]:
+                    t = (z - a[0]) / (c[0] - a[0])
+                    width, front = (lerp(a[j], c[j], t) for j in (1, 2))
+                    recess = (5 + 5 * gaunt) * math.exp(-((abs(x) - 36) / 21) ** 2 - ((z - 6) / 13) ** 2)
+                    recess += 13 * gaunt * math.exp(-((abs(x) - 57) / 17) ** 2 - ((z + 52) / 20) ** 2)
+                    bone = 6 * gaunt * math.exp(-((abs(x) - 58) / 15) ** 2 - ((z + 17) / 9) ** 2)
+                    bone += 9 * brow_ridge * math.exp(-(x / 62) ** 4 - ((z - 24) / 11) ** 2)
+                    ridge = max(0, min(1, (26 - z) / 57, (z + 46) / 12))
+                    tip = max(.12, nose) * ((19 if female else 23) * ridge * math.exp(-(x / (12 * max(.9, nose ** .4 if nose else .9))) ** 2) + 6 * math.exp(-((abs(x) - 12) / 6) ** 2 - ((z + 36) / 5) ** 2))
+                    return tip + bone + front * max(0, 1 - (abs(x) / width) ** 2.35) ** .5 - recess
+            return 0
+        count = 56
+        verts, faces = [], []
+        for i, (z, width, front, back) in enumerate(rings):
+            for j in range(count):
+                angle = j * math.tau / count
+                if j < count // 2:
+                    angle += .20 * math.sin(2 * angle)
+                x = width * math.cos(angle)
+                y = depth(x, z) if j <= count // 2 else -back * math.sin(angle)
+                verts.append(pt(x, y, z))
+                if i:
+                    u, v = i * count + j, i * count + (j + 1) % count
+                    faces.append((u - count, v - count, v, u))
+        faces.extend([list(reversed(range(count))), list(range(len(verts) - count, len(verts)))])
+        b.add(verts, faces, slot, w)
+
+        def line(points, radii, sl, offset=1, shade=1):
+            stroke([(x, depth(x, z) + offset, z) for x, z in points], radii, sl, shade)
+        for sign in (-1, 1):
+            if ears == 'human':
+                b.ball(pt(88 * sign, 0, -13), (14 * mm, 17 * mm, 31 * mm), slot, w, 10, 7)
+                stroke([(96 * sign, 10, -20), (97 * sign, 14, 0), (91 * sign, 14, 5), (85 * sign, 14, -6)], [2, 4, 4, 1], slot, .57)
+            elif ears == 'elf':
+                b.tube([pt(84 * sign, 4, -12), pt(104 * sign, -14, 16), pt(126 * sign, -52, 60)],
+                       [(20 * mm, 9 * mm), (22 * mm, 8 * mm), (3 * mm, 3 * mm)], slot, w, n=7, ref=(0, 1, 0))
             if eye:
-                s.b.ball(e, (0.018 * h * eye_size, 0.012 * h, 0.012 * h * eye_size), eye[0], wh, 8, 6)
-                if eye[1] is not None:
-                    s.b.ball(e + V((-x * 0.001 * h, 0.0075 * h, 0)), (0.0075 * h * eye_size, 0.007 * h, 0.0085 * h * eye_size), eye[1], wh, 7, 5)
+                def lid(t, v):      # almond patch, the iris is clipped by both lids
+                    x = sign * (35 + 17 * eye_size * t)
+                    z = 4 + 2 * t + (1 - t * t) * lerp(-4.5, 7 if female else 6, v) * eye_size
+                    return pt(x, depth(x, z) + eye_y * 1000 + 1.3 + 3 * (1 - t * t) * math.sin(v * math.pi), z)
+                grid = [lid(i / 6 - 1, j / 4) for j in range(5) for i in range(13)]
+                quads = [(i, i + 1, i + 14, i + 13) for i in range(52) if i % 13 < 12]
+                iris = eye[1] if eye[1] is not None else eye[0]
+                b.add(grid, [q[::-1] if sign > 0 else q for q in quads],
+                      lambda i: iris if i % 12 in range(4, 8) else eye[0], w, .72 if eye[0] == WHITE else 1)
+                b.tube([lid(t, 1) for t in (-1, -.6, 0, .55, 1, 1.15)], [r * mm for r in (.6, 1.6, 2, 2, 1.5, .2)], DARK, w, n=6)
             if brow is not None:
-                rot = Matrix.Rotation(math.radians(-x * (8 + brow_tilt)), 3, 'Y')
-                s.b.box(e + V((0, 0.007 * h, 0.024 * h)), (0.042 * h, 0.014 * h, 0.010 * h), brow, wh, rot=rot, bevel=.35)
-        if nose:
-            s.b.tube([s.hc(0, 0.088, 0.020), s.hc(0, 0.103 + 0.012 * nose, -0.010), s.hc(0, 0.106 + 0.020 * nose, -0.030), s.hc(0, 0.090, -0.040)],
-                     [0.009 * h, 0.013 * h, (0.019 * h * lerp(1, nose, .5), 0.013 * h), 0.008 * h], slot, wh, n=8, ref=(1, 0, 0))
+                points = [(11, 20), (22, 22), (42, 28), (53, 29), (69, 21)]
+                line([(sign * x, z + (3 if female else 0) + brow_tilt * .16 * (x - 40) / 30) for x, z in points],
+                     [1, 4, 4, 3, .4] if female else [2, 6, 6, 4, 1], brow, 2, .55)
+            if nose:
+                b.ball(pt(sign * 10, 104 + 4 * nose, -39), (4 * mm, 3 * mm, 2 * mm), slot, w, 8, 5, shade=.25)
         if mouth == 'line':
-            s.b.box(s.hc(0, 0.093 + chin * .8, -0.066), (0.046 * h, 0.012 * h, 0.007 * h), DARK, wh, bevel=.3)
-        if ears:
-            for _, x in SIDES:
-                if ears == 'human':
-                    s.b.ball(s.hc(x * 0.090 * wide, -0.004, 0.0), (0.012 * h, 0.022 * h, 0.030 * h), slot, wh, 7, 6)
-                elif ears == 'elf':
-                    s.b.tube([s.hc(x * .084 * wide, .004, -.012), s.hc(x * .104 * wide, -.014, .016), s.hc(x * .122 * wide, -.05, .058)],
-                             [(.020 * h, .009 * h), (.022 * h, .008 * h), (.003 * h, .003 * h)], slot, wh, n=6, ref=(0, 1, 0))
-        return h
+            lip = [(-30, -66), (-17, -65), (-7, -63), (0, -64), (7, -63), (17, -65), (30, -66)]
+            line(lip, [.4, 3, 4, 3, 4, 3, .4], slot, .7, .62)
+            line([(-23, -68), (0, -71), (23, -68)], [1, 4, 1], slot, .6, .7)
+            line([(x, z - 3) for x, z in lip], [.5, 1, 1, 1, 1, 1, .5], DARK, 3.6)
+        s.face = (pt, line, stroke)
+        return s.k * s.hs
 
     def beard(s, slot=HAIR, length=0.12, width=1.0, seed=0):
         h, wh = s.k * s.hs, W('Head')
@@ -279,13 +354,14 @@ class Biped:
         s.b.torus((0, 0.006 * k, s.shz + (0.060 + z) * k), 0.074 * size * k, 0.074 * size * k, t * .72 * k, slot, wf, seg=14, n=6, tilt=-6, lump=lump)
 
     # ------------------------------------------------------------ clothing
-    def skirt(s, slot=CLOTH, hem=0.45, flare=0.06, top=0.12, off=0.022, ragged=0.0, folds=0.03, front_open=0.0, n=22, trim=None, power=.95, seed=0):
+    def skirt(s, slot=CLOTH, hem=0.45, flare=0.06, top=0.12, off=0.022, ragged=0.0, folds=0.03, front_open=0.0, n=40, trim=None, power=.95, seed=0):
         """Closed skirt from the waist down to z = hem * hip height."""
         k = s.k
         zt, zb = s.tz(top), s.hipz * hem
         bf = lerp(1, s.bulk, .75)
         rx0, ry0 = (0.132 * s.hipw * bf + s.belly * .5 + off) * k, (0.095 * bf + s.belly * .7 + off) * k
-        levels = 6
+        levels = 8
+        ragged = max(ragged, .012); folds *= 1.5
         path, rad = [], []
         for i in range(levels):
             t = i / (levels - 1)
@@ -300,7 +376,7 @@ class Biped:
             lv = i if i < levels else {levels: levels - 1, levels + 1: levels - 2, levels + 2: 1}[i]
             t = lv / (levels - 1)
             j = int(round(a / (2 * math.pi) * n)) % n
-            kk = 1 + folds * math.sin(a * 7) * t * 1.6
+            kk = 1 + folds * (math.sin(a * 7 + math.sin(a * 2) * 1.5) + .5 * math.sin(a * 13 + t * 2)) * t * 1.3
             if front_open and math.sin(a) < 0:      # local -Y is the front here
                 kk *= 1 - front_open * max(0, -math.sin(a)) ** 14 * t
             dz = ragged * k * (jag[j] + (0.6 if j % 2 else -0.6)) if ragged and lv == levels - 1 else 0
@@ -349,6 +425,8 @@ class Biped:
         if buckle is not None:
             s.b.box((0, y + ry, s.tz(t)), (w * 1.25 * k, 0.014 * k, w * 1.2 * k), buckle, W('Hips'), bevel=.3)
             s.b.box((0, y + ry + .004 * k, s.tz(t)), (w * .7 * k, 0.014 * k, w * .65 * k), slot, W('Hips'), bevel=.3)
+            # the loose end hangs down
+            s.b.sheet(lambda u, v: ((.045 + .012 * math.sin(v * 2.5) + u * w * .36 * (1 if v < .95 else .4)) * k, y + ry + (.012 + .022 * v) * k, s.tz(t) - v * .21 * k), 3, 7, slot, s.wskirt(s.tz(t) - .3 * k, .7), thick=.008 * k)
 
     def strap(s, slot=LEATHER, side=1, off=0.020, w=0.035, buckle=METAL, z0=.50, z1=.15):
         """Diagonal chest strap around the torso (front and back)."""
@@ -389,6 +467,13 @@ class Biped:
                 r = (0.056 * lerp(1, s.bulk, .8) + off) * k
                 s.b.tube([(x * s.hipx, 0, z - .075 * k), (x * s.hipx, 0, z - .06 * k), (x * s.hipx, 0, z + .01 * k), (x * s.hipx, 0, z + .018 * k)],
                          [r * 1.12, r * 1.34, r * 1.16, r * .9], cuff, W('Shin.' + sd), n=10, caps=(None, None))
+        r = lambda t: (s._prof([(.48, .052), (.56, .052), (.68, .056), (.85, .042), (1.0, .036)], t) * lerp(1, s.bulk, .8) + off + .004) * k
+        for sd, x in SIDES:     # straps with buckles
+            for t in (.80, .92):
+                if t > t0 + .06:
+                    c = s.legpt(sd, t)
+                    s.b.torus(c, r(t), r(t), .006 * k, LEATHER if slot != LEATHER else LEATHER2, W('Shin.' + sd), seg=14, n=5, tz=.013 * k, tilt=6)
+                    s.b.box(c + V((x * r(t) * .75, r(t) * .75, 0)), (.022 * k, .022 * k, .028 * k), METAL, W('Shin.' + sd), bevel=.3)
         if foot:
             s.foot(slot, sole, point=point, off=.004)
 

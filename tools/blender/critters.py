@@ -388,7 +388,7 @@ def dragon():
     return s
 
 
-RED_DRAGON_PAL = pal(skin='#a92a20', skin2='#e0a254', hair='#4c1210', accent='#d8622c', glow='#ffe03a', bone='#e2d2a8', white='#fff4dc', dark='#1c0a08', leather2='#5a1212')
+RED_DRAGON_PAL = pal(skin='#6a2a22', skin2='#8a6a44', hair='#4c1210', accent='#d8622c', glow='#ffe03a', bone='#e2d2a8', white='#fff4dc', dark='#1c0a08', leather2='#5a1212')
 BLACK_DRAGON_PAL = pal(skin='#2d3036', skin2='#6f7466', hair='#14161a', accent='#4a3d58', glow='#b8ff4a', bone='#cfc8ae', white='#eee8d4', dark='#08090c', leather2='#3c1626')
 
 

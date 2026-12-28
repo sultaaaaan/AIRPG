@@ -1,6 +1,6 @@
 ---
 name: airpg-gothic-style
-description: "Мрачное готическое средневековье (Gothic Dark Fantasy), единый стиль трёхмерного мира AIRPG. Применяй всегда, когда создаёшь или меняешь здание, предмет, местность, материал, текстуру, свет или сцену: в Blender, Python или Godot. Задаёт эталоны, общий атлас, порядок его дополнения, сборку и проверку."
+description: "Мрачное готическое средневековье (Gothic Dark Fantasy), единый стиль трёхмерного мира AIRPG. Применяй всегда, когда создаёшь или меняешь здание, предмет, персонажа, оружие, местность, материал, текстуру, свет или сцену: в Blender, Python или Godot. Задаёт эталоны, общий атлас, порядок его дополнения, сборку и проверку."
 ---
 
 # Мрачное готическое средневековье
@@ -14,6 +14,7 @@ description: "Мрачное готическое средневековье (Go
 - [Дом бедной семьи](../../../docs/art/castle/house-view.png), [вблизи](../../../docs/art/castle/house-close.png). Главный эталон, генератор `tools/castle/house.py`, сцена `scenes/CastleHouse.tscn`.
 - [Замок](../../../docs/art/castle/castle-view.png), [двор](../../../docs/art/castle/castle-yard.png). Большие постройки, `tools/castle/build.py`.
 - [Игровая карта](../../../docs/art/castle/arena-camp.png), [ворота](../../../docs/art/castle/arena-gate.png), [ночь](../../../docs/art/castle/arena-night.png). Местность и предметы под камерой игры, `tools/castle/arena.py` и `tools/castle/props.py`.
+- [Персонажи](../../../docs/art/castle/characters.png) и [оружие](../../../docs/art/castle/weapons.png). Генераторы в `tools/blender/`.
 
 ## Как это выглядит
 
@@ -45,6 +46,15 @@ description: "Мрачное готическое средневековье (Go
 - Запуск: `blender --background --python tools/castle/<имя>.py`, либо Python с модулем `bpy`.
 - В Godot материал ставит `CastleAtlas.shared(<имя материала>)`. Предметы получают его через `prop_visual.gd`, сцены через `castle_map.gd`, `castle_house_map.gd` и `arena_scenery.gd`.
 - Рисованный свет, окно вокруг героя и общий шум лежат в `assets/castle/castle.gdshaderinc`. Новый шейдер подключает его, код не копируй.
+
+## Персонажи и оружие
+
+- Собирает `python tools/blender/build.py -- <имена>` или Blender с тем же файлом, `weapons` пересобирает всё оружие. Потом импорт Godot.
+- Поверхность слота берётся из атласа: `LOOKS` в `kit.py`, исключения по моделям — `MODEL_LOOKS` в `build.py`. Для существ есть виды `skin`, `fur`, `scales`, `mail`, `steel`, `weave`, `leather`, `haft`, `bone`, `plain`.
+- Цвета палитр проходят через `grim()`, в коде — через `CastleAtlas.grim()`. Яркое только у глаз, рун и магии.
+- Одежда поношенная: складки, рваный край, заклёпки, ремни. Сталь тёмная, с зазубринами, наплечники неровные. Лицо открыто.
+- Имена групп, кости, начало координат у рукояти и ключ `draw` у луков не меняй, на них опирается игра.
+- Смотри через `res://tools/ModelShots.tscn`, затем `ModelsSmoke` и `EquipmentVisualSmoke`.
 
 ## Размеры и правила построек
 

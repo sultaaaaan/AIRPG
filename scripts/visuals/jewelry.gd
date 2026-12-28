@@ -2,9 +2,9 @@ extends RefCounted
 ## AIRPG biped, in metres. Sculpt the rim from the icon outline and use the
 ## corresponding patch of the original 128px artwork as the enamel inlay.
 
-const GOLD := Color("#d89e54")
-const SILVER := Color("#c5b5ab")
-const BRONZE := Color("#bf9877")
+const GOLD := Color("#9a783f")
+const SILVER := Color("#8e8a88")
+const BRONZE := Color("#7d6048")
 const SILVER_ITEMS := [
 	"ring_of_invisibility", "ring_of_mind_shielding", "periapt_of_wound_closure"
 ]

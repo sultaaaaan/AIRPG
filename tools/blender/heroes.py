@@ -23,83 +23,10 @@ def pouch(s, x, y, slot=LEATHER, size=1.0, t=.06, bone='Hips', flap=LEATHER2):
 
 
 def hero_head(s, female):
-    """Head-local dimensions in millimetres. The front half of each ring
-    defines the surface used by the eyelids, brows and mouth as well."""
+    """The common head with a scar and tousled hair."""
     b, w, mm = s.b, W('Head'), s.k * s.hs / 1000
-    origin = s.hc()
-
-    def pt(x, y, z):
-        return origin + V((x, y, z)) * mm
-
-    def stroke(points, radii, slot, shade=1):
-        b.tube([pt(*p) for p in points], [r*mm for r in radii], slot, w,
-               n=7, shade=shade, ref=(0, 1, 0))
-
-    # height, half width, front, back. A firmer mandible on the male head.
-    rings = [(-124, 25, 81, -8), (-118, 39, 91, -9),
-             (-108, 49 if female else 59, 96, -13),
-             (-85, 66 if female else 78, 93, -48), (-68, 74 if female else 81, 97, -69),
-             (-52, 80, 98, -84), (-42, 82.5, 98, -91), (-36, 84, 98, -95),
-             (-31, 85.3, 98, -98), (-26, 86.5, 98, -102), (-12, 89, 99, -109),
-             (5, 88, 96, -113), (21, 87, 101, -114), (44, 88, 99, -110),
-             (70, 85, 93, -98), (94, 74, 76, -84), (116, 53, 48, -62), (130, 20, 18, -31)]
-
-    def depth(x, z):
-        for a, c in zip(rings, rings[1:]):
-            if z <= c[0]:
-                t = (z-a[0]) / (c[0]-a[0])
-                width, front = (lerp(a[j], c[j], t) for j in (1, 2))
-                recess = 5 * math.exp(-((abs(x)-36)/21)**2 - ((z-6)/13)**2)
-                # Integrate the ridge into the facial planes.
-                ridge = max(0, min(1, (26-z)/57, (z+46)/12))
-                nose = (19 if female else 23)*ridge*math.exp(-(x/12)**2) + 6*math.exp(-((abs(x)-12)/6)**2 - ((z+36)/5)**2)
-                return nose + front * max(0, 1-(abs(x)/width)**2.35)**.5 - recess
-        return 0
-
-    count = 64
-    verts, faces = [], []
-    for i, (z, width, front, back) in enumerate(rings):
-        for j in range(count):
-            angle = j * math.tau / count
-            if j < count//2:
-                angle += .20*math.sin(2*angle)
-            x = width * math.cos(angle)
-            y = depth(x, z) if j <= count//2 else -back * math.sin(angle)
-            verts.append(pt(x, y, z))
-            if i:
-                u, v = i*count+j, i*count+(j+1)%count
-                faces.append((u-count, v-count, v, u))
-    faces.extend([list(reversed(range(count))), list(range(len(verts)-count, len(verts)))])
-    b.add(verts, faces, SKIN, w)
-
-    def line(points, radii, slot, offset=1, shade=1):
-        stroke([(x, depth(x, z)+offset, z) for x, z in points], radii, slot, shade)
-
-    for sign in (-1, 1):
-        b.ball(pt(88*sign, 0, -13), (14*mm, 17*mm, 31*mm), SKIN, w, 10, 7)
-        stroke([(96*sign,10,-20), (97*sign,14,0), (91*sign,14,5),
-                (85*sign,14,-6)], [2,4,4,1], SKIN, .57)
-        # Almond-shaped eye patch, iris clipped by both lids.
-        def eye(t, v):
-            x = sign * (35 + 17*t)
-            z = 4 + 2*t + (1-t*t) * lerp(-4.5, 7 if female else 6, v)
-            return pt(x, depth(x, z)+1.3+3*(1-t*t)*math.sin(v*math.pi), z)
-        grid = [eye(i/6-1, j/4) for j in range(5) for i in range(13)]
-        quads = [(i, i+1, i+14, i+13) for i in range(52) if i%13 < 12]
-        b.add(grid, [q[::-1] if sign > 0 else q for q in quads],
-              lambda i: DARK if i%12 in range(4, 8) else WHITE, w, .72)
-        b.ball(eye(-.12, .65), 1.1*mm, WHITE, w, 6, 4)
-        b.tube([eye(t, 1) for t in (-1, -.6, 0, .55, 1, 1.15)],
-               [r*mm for r in (.6, 1.6, 2, 2, 1.5, .2)], DARK, w, n=6)
-        brow = [(11, 20), (22, 22), (42, 28), (53, 29), (69, 21)]
-        line([(sign*x, z+(3 if female else 0)) for x, z in brow],
-             [1, 4, 4, 3, .4] if female else [2, 6, 6, 4, 1], HAIR, 2, .55)
-    for sign in (-1, 1):
-        b.ball(pt(sign*10, 108, -39), (4*mm, 3*mm, 2*mm), SKIN, w, 8, 5, shade=.25)
-    lip = [(x, z) for x, z in [(-30,-66), (-17,-65), (-7,-63), (0,-64), (7,-63), (17,-65), (30,-66)]]
-    line(lip, [.4, 3, 4, 3, 4, 3, .4], SKIN2, .7, .75)
-    line([(-23,-68), (0,-71), (23,-68)], [1, 4, 1], SKIN2, .6)
-    line([(x,z-3) for x,z in lip], [.5, 1, 1, 1, 1, 1, .5], DARK, 3.6)
+    s.head(female=female, gaunt=.25 if female else .4)
+    pt, line, stroke = s.face
     b.use('Scar')
     line([(-38,-14), (-52,-28), (-61,-49)], [.2, 1.5, .2], SKIN2, .6, .8)
 
@@ -143,16 +70,25 @@ def hero_arms(s):
         sleeve = mixw(s.wa[side], W('Chest'), sleeve_weight)
         # The first two sections slope inward to meet the shirt at the shoulder.
         path = [shoulder + V((-.065*x, 0, .042))*k, shoulder + V((-.027*x, 0, .024))*k]
-        path += [arm_point(t) for t in (.04,.16,.32,.43,.48,.52,.55,.59,.62)]
-        r = [.051,.073,.082,.077,.068,.061,.066,.059,.065,.069,.06]
-        b.tube(path, [v*k*s.bulk for v in r], CLOTH, sleeve, n=12,
+        path += [arm_point(t) for t in (.04,.10,.17,.24,.31,.38,.44,.48,.53,.59,.66)]
+        r = [.051,.071,.078,.074,.073,.067,.067,.061,.062,.056,.059,.054,.050]
+        b.tube(path, [v*k*s.bulk for v in r], CLOTH, sleeve, n=22,
+               mod=lambda i, a: 1 + (.030*abs(math.sin(a*5)) if i > 1 else 0),
                frames=[((1,0,0), (0,-1,0))]*len(path))
-        b.tube([arm_point(t) for t in (.56,.57,.61,.64,.65)],
-               [v*k*s.bulk for v in (.060,.071,.069,.066,.052)],
-               CLOTH, s.wa[side], n=12, shade=.83)
         b.tube([arm_point(t) for t in (.60,.66,.72,.81,.93,.98,1.02)],
                [(v*k*s.bulk, v*1.1*k*s.bulk) for v in (.046,.048,.046,.039,.029,.028,.026)],
                SKIN, s.wa[side], n=10)
+        # Linen wound around the forearm under a laced leather bracer.
+        n = 12
+        b.tube([arm_point(lerp(.60, .985, i/n)) for i in range(n+1)],
+               [lerp(.054, .034, i/n)*(1.05 if i % 2 else .97)*k*s.bulk for i in range(n+1)],
+               CLOTH2, s.wa[side], n=12, caps=('flat','flat'))
+        b.tube([arm_point(t) for t in (.66,.68,.80,.92,.94)],
+               [v*k*s.bulk for v in (.058,.056,.050,.043,.045)],
+               LEATHER, s.wa[side], n=14, caps=('flat','flat'))
+        for t in (.70,.80,.90):
+            b.torus(arm_point(t), lerp(.057,.044,(t-.7)/.2)*k*s.bulk, lerp(.057,.044,(t-.7)/.2)*k*s.bulk, .0045*k, LEATHER2,
+                    s.wa[side], seg=14, n=4, tz=.009*k, rot=(wrist-elbow).to_track_quat('Z','Y').to_matrix())
 
         # Local hand axes: length along forearm, thumb forward, grip inward.
         down = (wrist-elbow).normalized()
@@ -190,27 +126,116 @@ def hero_arms(s):
 
 
 def hero_base(female=False):
-    """Travelling clothes, with optional species details and armour."""
-    s = (Biped(H=1.72, sh=.95, hip=1.12, bulk=.95, foot=.96) if female
-         else Biped(H=1.80, sh=1.09, bulk=1.07, foot=1.04))
+    """A quilted coat, bound arms and high boots. Classes add groups on top of it,
+    see CLASS_LOOK in visual_catalog.gd; species details and armour are groups too."""
+    s = (Biped(H=1.72, sh=.95, hip=1.12, bulk=.93, foot=.96) if female
+         else Biped(H=1.80, sh=1.10, bulk=1.04, foot=1.04))
     k, b = s.k, s.b
+    bf = lerp(1, s.bulk, .75)
+    b.looks[WOOD] = 'fur'
     b.use('Body')
     s.legs(CLOTH2, off=.006)
     s.torso(CLOTH2, hi=3, off=.008)
-    s.torso(CLOTH, lo=3, hi=9, off=.015, caps=('flat', 'flat'), n=20,
-            mod=lambda i, a: (.92 if female and i == 1 else 1) + .025*math.cos(8*a+i*.5))
+    waist = lambda i, a: .93 if female and i in (1, 2, 3) else 1
+    s.torso(CLOTH, lo=3, hi=9, off=.015, caps=('flat', 'flat'), n=48,
+            mod=lambda i, a: waist(i, a) * (1 + .026*abs(math.sin(8*a))))
     b.tube([(0,0,s.tz(t)) for t in (.52,.58,.64,.71)],
            [(a*k,c*k) for a,c in [(.080,.071),(.061,.062),(.056,.061),(.065,.066)]],
            SKIN, s.wt, n=14)
-    b.tube([(0,0,s.tz(t)) for t in (.51,.54,.575)],
-           [(a*k,c*k) for a,c in [(.138,.105),(.088,.082),(.082,.078)]],
-           CLOTH, s.wt, n=18, caps=('flat','flat'), shade=.87)
-    # Small leather buttons along the shirt opening.
-    for t, y in ((.45,.116), (.49,.100), (.53,.082)):
-        b.ball((0, (y*lerp(1,s.bulk,.75)+.016)*k, s.tz(t)), .009*k, LEATHER, s.wt, 8, 5)
+    b.tube([(0,0,s.tz(t)) for t in (.50,.535,.575,.60)],
+           [(a*k,c*k) for a,c in [(.142,.108),(.090,.084),(.080,.077),(.083,.080)]],
+           CLOTH, s.wt, n=18, caps=('flat','flat'), shade=.8)
+    # the coat closes with toggles
+    b.sheet(lambda u, v: (u*.013*k, (.098 + .024*math.sin(math.pi*min(1, v*1.15)))*bf*k + .016*k, s.tz(.52 - .40*v)), 2, 8, LEATHER2, s.wt, thick=.010*k)
+    for i in range(6):
+        t = .49 - i*.062
+        y = ((.098 + .024*math.sin(math.pi*min(1, (.52-t)/.40*1.15)))*bf + .025)*k
+        b.tube([(-.020*k, y, s.tz(t)), (.020*k, y, s.tz(t-.006))], [.006*k]*2, BONE, s.wt, n=6)
+    s.skirt(CLOTH, hem=.60, flare=.055, off=.020, top=.12, front_open=.45, ragged=.018, folds=.035, power=.85)
     hero_arms(s)
-    s.boots(LEATHER2, t0=.66, off=.012, sole=DARK, cuff=LEATHER)
-    s.belt(ACCENT, .115, .048, .022)
+    s.boots(LEATHER2, t0=.60, off=.013, sole=DARK, cuff=LEATHER)
+    s.belt(ACCENT, .125, .050, .024, buckle=METAL)
+    s.belt(LEATHER2, .070, .028, .034, buckle=None)
+    pouch(s, 1, .045, LEATHER, .95, t=.03)
+
+    b.use('Vest')           # a leather jerkin with a stitched edge
+    s.torso(LEATHER, off=.027, lo=3, hi=9, caps=('flat', 'flat'), n=26, mod=lambda i, a: waist(i, a) * (1 + .012*math.sin(a*9+i)))
+    s.skirt(LEATHER, hem=.80, flare=.030, off=.030, top=.12, front_open=.5, ragged=.012, folds=.02, power=.6)
+    for i in range(4):      # buckled straps across the chest
+        t = .44 - i*.075
+        y = (.124 - .006*i)*bf*k + .024*k
+        b.sheet(lambda u, v, t=t, y=y: (u*.085*k, y - .020*k*u*u, s.tz(t) + (v-.5)*.024*k), 7, 2, LEATHER2, s.wt, thick=.010*k)
+        b.box((.030*k, y+.008*k, s.tz(t)), (.030*k, .012*k, .034*k), METAL, s.wt, bevel=.3)
+    shoulder_caps(s, LEATHER, .078, trim=LEATHER2)
+
+    b.use('Robe')           # a heavy robe with wide torn sleeves, a stole and a rope
+    s.torso(CLOTH, off=.026, lo=3, hi=9, caps=('flat', 'flat'))
+    s.skirt(CLOTH, hem=.13, flare=.105, off=.030, ragged=.035, folds=.055, power=.95, trim=CLOTH2)
+    s.arms(CLOTH, off=.028, t0=.04, t1=.90, cuff=.034)
+    for x in (-1, 1):
+        b.sheet(lambda u, v, x=x: (x*(.060 + u*.028 + .012*v)*k, ((.128 + .085*v**.7)*bf + .024)*k, s.tz(.51) - v*.74*k), 4, 12, CLOTH2, s.wskirt(s.hipz*.2, .9), thick=.012*k)
+    s.belt(BONE, w=.020, off=.044, t=.13, buckle=None)
+    for q in (0, 1):        # rope ends
+        b.tube([((-.05-.02*q)*k, (.158 + .012*v)*bf*k, s.tz(.12 - v*(.075+.02*q))) for v in (0, 1, 2, 3)], [.008*k, .008*k, .008*k, .014*k], BONE, s.wskirt(s.hipz*.3, .9), n=6)
+
+    b.use('Tabard')         # a worn surcoat over the coat
+    for y in (1, -1):
+        rows = lambda u, v, y=y: (u*lerp(.105, .125, v)*k, y*((lerp(.112, .135, smooth(v*2)) + .045*max(0, v-.45))*bf + .030 - .035*u*u)*k, s.tz(.50) - v*(.80 - .05*abs(u) + .02*math.sin(u*9))*k)
+        b.sheet(rows, 9, 14, CLOTH2, s.wskirt(s.hipz*.4, .85), thick=.012*k)
+    c = V((0, (.135*bf + .040)*k, s.tz(.35)))      # sun nailed on the chest
+    b.torus(c, .040*k, .040*k, .007*k, GOLD, s.wt, seg=16, n=5, rot=Matrix.Rotation(math.radians(90), 3, 'X'))
+    for i in range(8):
+        a = i*math.pi/4; d = V((math.cos(a), 0, math.sin(a)))
+        b.cone(c + d*.030*k, c + d*(.082 if i % 2 == 0 else .062)*k, .010*k, GOLD, s.wt, n=4)
+
+    b.use('Shoulders')      # battered steel, never a matching pair
+    b.torus((0, .004*k, s.shz + .020*k), .088*k, .084*k, .012*k, METAL, W('Chest'), seg=20, n=6, tz=.034*k, tilt=-8)
+    for sd, x in SIDES:
+        wf = mixw(W('UpperArm.'+sd), W('Chest'), lambda p: .3)
+        a = s.sho[sd] + V((x*.016*k, 0, .050*k)); n = 4 if x > 0 else 2
+        s.lames(a, s.sho[sd].lerp(s.elb[sd], .62 if x > 0 else .34) + V((x*.012*k, 0, 0)), (.098*k*s.bulk, .072*k*s.bulk), n, METAL, wf, flare=1.14, seg=14)
+        b.ball(a + V((x*.010*k, 0, -.012*k)), (.086*k, .094*k, .058*k), DMETAL, wf, 14, 7)
+        for i in range(5):
+            q = math.radians(-60 + i*30)
+            b.ball(a + V((x*(.010 + .080*math.cos(q))*k, .086*math.sin(q)*k, -.010*k)), .008*k, METAL, wf, 6, 4)
+
+    b.use('Cowl')           # a hood lying on the shoulders over a short mantle
+    s.cowl(CLOTH2, 1.18, .044, -.004)
+    b.sheet(lambda u, v: (math.sin(u*math.pi)*lerp(.100, .245*s.sh, v**.7)*k, (-math.cos(u*math.pi)*lerp(.090, .165, v**.7) + .004)*k,
+                          s.shz + (.030 - .165*v**1.6 - .020*v*abs(math.sin(u*9)))*k), 41, 6, CLOTH2, mixw(W('Chest'), lambda p: {'UpperArm.R' if p.x > 0 else 'UpperArm.L': 1.0}, lambda p: smooth((abs(p.x)/k - .13)/.12)*.45), thick=.012*k)
+    b.tube([(0, -.075*k, s.shz + .060*k), (0, -.135*k, s.shz + .035*k), (0, -.185*k, s.shz - .040*k), (0, -.170*k, s.shz - .150*k)],
+           [(.085*k, .040*k), (.100*k, .046*k), (.070*k, .040*k), (.010*k, .010*k)], CLOTH2, W('Chest'), n=14)
+
+    b.use('Mantle')         # a pelt over the shoulders
+    rng = random.Random(4)
+    b.sheet(lambda u, v: (math.sin(u*math.pi)*lerp(.105, .270*s.sh, v**.7)*k, (-math.cos(u*math.pi)*lerp(.100, .180, v**.7) + .004)*k,
+                          s.shz + (.060 - .150*v**1.7)*k), 41, 6, WOOD, mixw(W('Chest'), lambda p: {'UpperArm.R' if p.x > 0 else 'UpperArm.L': 1.0}, lambda p: smooth((abs(p.x)/k - .13)/.12)*.45), thick=.035*k)
+    for q in range(5):
+        n = 30
+        for i in range(n):
+            a = 2*math.pi*(i + q*.5 + rng.uniform(-.2, .2))/n; r = .100 + q*.033
+            p = V((r*1.70*math.cos(a)*k*s.sh, (r*1.05*math.sin(a) - .006)*k, s.shz + (.070 - .010*q*q)*k))
+            wf = W('Chest') if abs(math.cos(a)) < .75 else mixw(W('Chest'), W('UpperArm.' + ('R' if math.cos(a) > 0 else 'L')), lambda p: .4)
+            b.cone(p, p + V((math.cos(a)*.030, math.sin(a)*.028, -.075*rng.uniform(.8, 1.5)))*k, .026*k, WOOD, wf, n=5)
+
+    b.use('Harness')        # crossed straps, vials and a knife
+    s.strap(LEATHER2, side=1, off=.036, w=.040, buckle=METAL)
+    s.strap(LEATHER2, side=-1, off=.041, w=.030, buckle=None)
+    for i, sl in enumerate((SKIN2, BONE, CLOTH2)):
+        c = V(((-.085 + i*.040)*k, (.118 - .004*i)*bf*k + .046*k, s.tz(.375 - i*.042)))
+        b.tube([c - V((0, 0, .024*k)), c + V((0, 0, .012*k)), c + V((0, 0, .022*k)), c + V((0, 0, .034*k))], [.012*k, .013*k, .006*k, .008*k], sl, s.wt, n=8)
+    pouch(s, -1, .05, LEATHER, 1.15, t=.035); pouch(s, -1, -.06, LEATHER, .8, t=.04)
+    c = V((-.115*k, (.105*bf + .050)*k, s.tz(.045)))
+    b.tube([c, c + V((-.020, .010, -.10))*k, c + V((-.036, .014, -.20))*k], [(.018*k, .010*k), (.016*k, .009*k), (.004*k, .004*k)], LEATHER2, s.wskirt(s.hipz*.6, .6), n=7)
+    b.tube([c + V((.002, 0, .012))*k, c + V((.016, -.002, .075))*k], [.011*k, .012*k], LEATHER, W('Hips'), n=7)
+    b.box(c + V((.001, 0, .006))*k, (.060*k, .016*k, .012*k), METAL, W('Hips'), bevel=.3)
+
+    b.use('Beads')          # prayer beads and a cloth over one shoulder
+    for i in range(22):
+        a = 2*math.pi*i/22; f = (1 - math.sin(a))/2
+        b.ball((math.cos(a)*lerp(.085, .075, f)*k, (.080 + .062*f)*bf*k + .020*k if math.sin(a) < .75 else -.03*k, s.tz(.55 - .20*f)), .0125*k, LEATHER2 if i % 4 else BONE, s.wt, 7, 5)
+    s.strap(CLOTH2, side=-1, off=.034, w=.120, buckle=None)
+    b.use('Body')
     hero_head(s, female)
     h = k * s.hs
     if not female:
@@ -246,8 +271,8 @@ def hero_base(female=False):
     return s
 
 
-HERO_PAL = pal(skin='#d3a07c', hair='#573629', skin2='#a36150', cloth='#778493', cloth2='#393239', leather='#574036', leather2='#282223', metal='#a9b3bd',
-               gold='#b98f45', accent='#3d4a68', dark='#15131a', bone='#cbbd9c', dmetal='#5b6470')
+HERO_PAL = pal(skin='#cda084', hair='#4a3228', skin2='#9a5c4c', cloth='#66686a', cloth2='#4a4038', leather='#50382b', leather2='#30241e', metal='#747a80',
+               gold='#a5824a', accent='#4a3426', dark='#15131a', bone='#b8a888', dmetal='#585e66', wood='#5a483a')
 
 
 def skeleton():
@@ -354,7 +379,7 @@ def skeleton():
     return s
 
 
-SKELETON_PAL = pal(skin='#a9b48c', white='#cfcfa6', leather='#7a5230', leather2='#4d3220', metal='#a3b0bc', dmetal='#66717d', accent='#434852', gold='#d8b84a', dark='#14161a', glow='#d6ff8a')
+SKELETON_PAL = pal(skin='#a9b48c', white='#cfcfa6', leather='#59402c', leather2='#3a281e', metal='#868f97', dmetal='#66717d', accent='#434852', gold='#d8b84a', dark='#14161a', glow='#d6ff8a')
 
 
 def goblin():
@@ -390,7 +415,7 @@ def goblin():
     return s
 
 
-GOBLIN_PAL = pal(skin='#4f9a45', skin2='#6db358', glow='#ffe23a', leather='#80502a', leather2='#571a1a', bone='#e8dcae', white='#f1e8c8')
+GOBLIN_PAL = pal(skin='#5f7a45', skin2='#7f8a58', glow='#ffe23a', leather='#80502a', leather2='#571a1a', bone='#e8dcae', white='#f1e8c8')
 
 
 def merchant():
@@ -530,7 +555,7 @@ def merchant_book(s):
 
 
 CLOTH3 = DMETAL     # the merchant has no dark metal, so that slot colours the book cover
-MERCHANT_PAL = pal(skin='#e0a98a', cloth='#4d7a2e', cloth2='#ddd6e6', leather='#8a5630', leather2='#6e1f22', gold='#e0b040', accent='#7f9a2c', wood='#7a5534', dmetal='#4a2f9c', glow='#ffcf5a', skin2='#58c8b0', white='#f6ecd0')
+MERCHANT_PAL = pal(skin='#c09074', cloth='#4a5236', cloth2='#8c8272', leather='#5c402c', leather2='#4c2624', gold='#94733f', accent='#5a5638', wood='#6a523a', dmetal='#3a3052', glow='#ffcf5a', skin2='#5a8a80', white='#cfc4a4')
 
 
 def elder():
@@ -575,7 +600,7 @@ def elder():
     return s
 
 
-ELDER_PAL = pal(skin='#d59a78', hair='#e9e6df', cloth='#3b332f', cloth2='#ded6c6', leather='#7a4423', leather2='#4a2e1f', accent='#7d3b22', bone='#b9a995', metal='#b5b9bd', gold='#b08a48')
+ELDER_PAL = pal(skin='#bd8c70', hair='#c4c0b6', cloth='#332d2a', cloth2='#8f8675', leather='#5e3a24', leather2='#3a261c', accent='#5c3428', bone='#8d8272', metal='#8f9498', gold='#94733f')
 
 
 def knight():
@@ -654,4 +679,4 @@ def knight():
     return s
 
 
-KNIGHT_PAL = pal(dmetal='#474e5c', metal='#7f8a99', leather='#6b4630', leather2='#25262d', accent='#235b66', cloth='#173c45', gold='#c8a452', hair='#d9d2b8', glow='#8fd9e8', dark='#0f1014')
+KNIGHT_PAL = pal(dmetal='#474e5c', metal='#7f8a99', leather='#6b4630', leather2='#25262d', accent='#27454c', cloth='#182c32', gold='#94733f', hair='#8c8472', glow='#8fd9e8', dark='#0f1014')

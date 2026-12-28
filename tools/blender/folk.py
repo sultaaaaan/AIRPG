@@ -98,7 +98,7 @@ def captain():
     return s
 
 
-CAPTAIN_PAL = pal(skin='#c58a63', hair='#1f1814', cloth='#6d1f26', cloth2='#d8cdb4', leather='#6b4227', leather2='#2a1f1a', accent='#e8e2d0', gold='#cfa23c')
+CAPTAIN_PAL = pal(skin='#c58a63', hair='#1f1814', cloth='#4e2024', cloth2='#d8cdb4', leather='#6b4227', leather2='#2a1f1a', accent='#e8e2d0', gold='#cfa23c')
 
 
 def berserker():
@@ -166,7 +166,7 @@ def priest():
     return s
 
 
-PRIEST_PAL = pal(skin='#d3a17f', hair='#7d6b55', cloth='#e6dfcd', accent='#b8862c', gold='#e2b64a', leather='#6b4a30')
+PRIEST_PAL = pal(skin='#d3a17f', hair='#7d6b55', cloth='#8f8772', accent='#6e5228', gold='#e2b64a', leather='#6b4a30')
 
 
 def scout():
@@ -192,7 +192,7 @@ def quiver(s, slot=LEATHER):
         s.b.box(a + o + d * .085 * k, (.006 * k, .028 * k, .060 * k), ACCENT, wc, bevel=.2)
 
 
-SCOUT_PAL = pal(skin='#cc9873', hair='#5b3d25', cloth='#5b6a37', cloth2='#5d5340', leather='#6d472b', leather2='#3a291d', accent='#3a4f2b')
+SCOUT_PAL = pal(skin='#cc9873', hair='#5b3d25', cloth='#444b32', cloth2='#5d5340', leather='#6d472b', leather2='#3a291d', accent='#3a4f2b')
 
 
 def wanderer():
@@ -209,7 +209,7 @@ def wanderer():
     return s
 
 
-WANDERER_PAL = pal(skin='#e0b494', hair='#d9c07a', cloth='#2f6a5c', cloth2='#d6cfb6', leather='#6f4c30', accent='#24475a', gold='#d8b45a', glow='#8ff0d8')
+WANDERER_PAL = pal(skin='#e0b494', hair='#d9c07a', cloth='#2f4a42', cloth2='#d6cfb6', leather='#6f4c30', accent='#24475a', gold='#d8b45a', glow='#8ff0d8')
 
 
 def orc():
@@ -229,7 +229,7 @@ def orc():
     return s
 
 
-ORC_PAL = pal(skin='#66804a', hair='#1b1816', cloth='#4a3b2c', leather='#6a4527', leather2='#33251b', bone='#8d8068', glow='#ffc04a', metal='#7d848a', white='#e9e0c4')
+ORC_PAL = pal(skin='#5d6b48', hair='#1b1816', cloth='#4a3b2c', leather='#6a4527', leather2='#33251b', bone='#8d8068', glow='#ffc04a', metal='#7d848a', white='#e9e0c4')
 
 
 def hobgoblin():
@@ -253,7 +253,7 @@ def hobgoblin():
     return s
 
 
-HOBGOBLIN_PAL = pal(skin='#b8593a', cloth='#3a3133', leather='#6b2a22', leather2='#33231c', metal='#6f7780', accent='#a3242a', glow='#ffd84a', hair='#1a1414')
+HOBGOBLIN_PAL = pal(skin='#85503a', cloth='#3a3133', leather='#6b2a22', leather2='#33231c', metal='#6f7780', accent='#a3242a', glow='#ffd84a', hair='#1a1414')
 
 
 def furry(s, slot=SKIN, slot2=SKIN2, density=1.0, seed=3):
@@ -319,7 +319,7 @@ def tail(s, r=.05, slot=SKIN, tip=.18, tuft=False):
                 s.b.cone(p + n * r * .6 * s.k, p + n * r * 1.5 * s.k + d * .11 * s.k, r * .8 * s.k, slot, ch, n=4)
 
 
-KOBOLD_PAL = pal(skin='#a4502f', skin2='#d49a62', leather='#6b4a2c', leather2='#3a291c', accent='#6d2a1c', glow='#ffd83a', bone='#dccfa8', white='#efe6cc')
+KOBOLD_PAL = pal(skin='#74452f', skin2='#94704e', leather='#6b4a2c', leather2='#3a291c', accent='#6d2a1c', glow='#ffd83a', bone='#dccfa8', white='#efe6cc')
 
 
 def ghoul():
@@ -559,7 +559,7 @@ def giant(kind):
 
 OGRE_PAL = pal(skin='#b39a62', skin2='#c8b27e', hair='#3a2a1c', leather='#6a472c', leather2='#3b2a1d', bone='#8a7355', white='#e9dfc0', metal='#7b7f84')
 HILL_PAL = pal(skin='#c99a78', skin2='#dab294', hair='#7a3f1e', leather='#6e4b2e', leather2='#3d2b1e', bone='#a08a68', white='#e9dfc0', metal='#84888c')
-TROLL_PAL = pal(skin='#5e7a5c', skin2='#7d946c', hair='#27352c', leather='#5a4630', leather2='#401a1a', glow='#ffd23c', white='#e8e0be', bone='#cfc5a0')
+TROLL_PAL = pal(skin='#52604e', skin2='#6c7a60', hair='#27352c', leather='#5a4630', leather2='#401a1a', glow='#ffd23c', white='#e8e0be', bone='#cfc5a0')
 ETTIN_PAL = pal(skin='#b07f66', skin2='#c89a80', hair='#3a261a', leather='#5d4028', leather2='#33241a', bone='#97805f', glow='#ffd23c', metal='#767b82')
 GOLEM_PAL = pal(skin='#8fa08a', skin2='#b39c86', hair='#1d1a19', cloth='#4a4038', leather2='#2f2621', metal='#8a929a', glow='#e8ff7a', dark='#1c1614')
 
@@ -664,7 +664,7 @@ def djinni():
     return s
 
 
-DJINNI_PAL = pal(skin='#4f8fc4', hair='#1b2438', cloth2='#a8d4ee', accent='#8e2f5a', gold='#e2b64a', glow='#f4ffff')
+DJINNI_PAL = pal(skin='#4d6f8a', hair='#1b2438', cloth2='#a8d4ee', accent='#8e2f5a', gold='#e2b64a', glow='#f4ffff')
 
 
 def ape():

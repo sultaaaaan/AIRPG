@@ -1,6 +1,6 @@
 {
 "columns": 4,
-"layers": ["ashlar", "flags", "grain", "wood", "bark", "cloth", "rock", "swirl", "iron", "plaster", "thatch", "hide"],
+"layers": ["ashlar", "flags", "grain", "wood", "bark", "cloth", "rock", "swirl", "iron", "plaster", "thatch", "hide", "skin", "fur", "scales", "mail"],
 "kinds": [
 {"name": "ashlar", "layer": "ashlar", "metres": 8.0, "tint": [2.0, 1.99, 1.95], "relief": 0.8, "moss": 0.2, "stains": 0.4, "glow": 0, "use": "Кладка стен замка и домов"},
 {"name": "flags", "layer": "flags", "metres": 10.0, "tint": [1.62, 1.62, 1.58], "relief": 0.8, "moss": 0.22, "stains": 0, "glow": 0, "use": "Плиты настила и площадок"},
@@ -20,6 +20,16 @@
 {"name": "thatch", "layer": "thatch", "metres": 2.4, "tint": [0.78, 0.68, 0.5], "relief": 1.2, "moss": 0.25, "stains": 0, "glow": 0, "use": "Солома крыш, скат вдоль V"},
 {"name": "hide", "layer": "hide", "metres": 0.9, "tint": [0.5, 0.36, 0.25], "relief": 0.7, "moss": 0, "stains": 0.1, "glow": 0, "use": "Кожа и мешки"},
 {"name": "brass", "layer": "grain", "metres": 0.7, "tint": [0.95, 0.62, 0.24], "relief": 0.5, "moss": 0, "stains": 0, "glow": 0, "use": "Потёртая латунь и монеты"},
-{"name": "rune", "layer": "grain", "metres": 1.3, "tint": [0.3, 0.85, 1.5], "relief": 0.2, "moss": 0, "stains": 0, "glow": 1.6, "use": "Холодное магическое свечение"}
+{"name": "rune", "layer": "grain", "metres": 1.3, "tint": [0.3, 0.85, 1.5], "relief": 0.2, "moss": 0, "stains": 0, "glow": 1.6, "use": "Холодное магическое свечение"},
+{"name": "skin", "layer": "skin", "metres": 0.55, "tint": [0.85, 0.7, 0.6], "relief": 0.6, "moss": 0, "stains": 0, "glow": 0, "use": "Кожа людей и чудовищ"},
+{"name": "fur", "layer": "fur", "metres": 0.5, "tint": [0.6, 0.5, 0.42], "relief": 1.1, "moss": 0, "stains": 0, "glow": 0, "use": "Шерсть, волосы, перья, ворс вдоль U"},
+{"name": "scales", "layer": "scales", "metres": 0.7, "tint": [0.6, 0.6, 0.55], "relief": 1.2, "moss": 0, "stains": 0, "glow": 0, "use": "Чешуя и роговые пластины, кончик к +U"},
+{"name": "mail", "layer": "mail", "metres": 0.26, "tint": [0.7, 0.7, 0.72], "relief": 1.2, "moss": 0, "stains": 0, "glow": 0, "use": "Кольчуга"},
+{"name": "steel", "layer": "iron", "metres": 0.6, "tint": [0.8, 0.82, 0.86], "relief": 0.7, "moss": 0, "stains": 0, "glow": 0, "use": "Клинки и латы, светлее железа"},
+{"name": "weave", "layer": "cloth", "metres": 0.45, "tint": [0.8, 0.78, 0.72], "relief": 0.9, "moss": 0, "stains": 0, "glow": 0, "use": "Одежда: мелкое плетение"},
+{"name": "leather", "layer": "hide", "metres": 0.4, "tint": [0.6, 0.42, 0.3], "relief": 0.9, "moss": 0, "stains": 0, "glow": 0, "use": "Кожаная одежда, ремни, рукояти"},
+{"name": "haft", "layer": "wood", "metres": 0.5, "tint": [0.8, 0.7, 0.6], "relief": 0.9, "moss": 0, "stains": 0, "glow": 0, "use": "Древки и мелкое дерево, волокно вдоль U"},
+{"name": "bone", "layer": "grain", "metres": 0.35, "tint": [0.8, 0.74, 0.6], "relief": 0.9, "moss": 0, "stains": 0, "glow": 0, "use": "Кость, рог, зубы"},
+{"name": "plain", "layer": "grain", "metres": 0.5, "tint": [0.9, 0.9, 0.9], "relief": 0.2, "moss": 0, "stains": 0, "glow": 0, "use": "Глаза, стекло, свечение: почти гладко"}
 ]
 }

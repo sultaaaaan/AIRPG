@@ -1,15 +1,18 @@
-"""Shared toolkit for the AIRPG model generators (run inside Blender 4.2).
+"""Shared toolkit for the AIRPG model generators (Blender 4.2 or newer, or `pip install bpy`).
 
 Conventions
   * Blender space: +X = character's right, +Y = forward, +Z = up, metres.
     The glTF exporter turns that into Godot's -Z forward / +Y up.
-  * Every mesh uses ONE material. UV.x holds the colour slot, UV.y the baked
-    shade and COLOR_0 the final default colour, so Godot can recolour a slot
-    (skin, cloth, hair ...) at run time without extra draw calls.
+  * Every mesh uses ONE material. UV.x packs the colour slot and the look of the
+    shared atlas (assets/castle/atlas/atlas.json) as (slot + (look + .5) / 64) / 16,
+    UV.y is the baked shade * SHADE and COLOR_0 the final default colour, so Godot
+    can recolour a slot (skin, cloth, hair ...) without extra draw calls.
+    UV2 is the surface in metres, fibres and strands run along U.
+  * LOOKS says which look a slot gets; a model changes it with Builder.looks.
   * Animations are sampled from parametric poses with IK feet and hands.
 """
-import bpy, bmesh, math, os, random
-from mathutils import Vector, Matrix, Quaternion
+import bpy, bmesh, json, math, os, random
+from mathutils import Vector, Matrix, Quaternion, noise
 from mathutils.bvhtree import BVHTree
 
 FPS = 20
@@ -18,13 +21,30 @@ DEFAULT_PALETTE = ['#d9a066', '#4a3222', '#5a6b8c', '#e4dccb', '#6b4427', '#a8b0
                    '#17141a', '#d8cba6', '#c98f6a', '#ffb640', '#7a5230', '#8c2f2f', '#3c4048', '#3d2a1c']
 
 V = Vector
+ATLAS = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'assets', 'castle', 'atlas', 'atlas.json')
+KINDS = [k['name'] for k in json.load(open(ATLAS, encoding='utf-8'))['kinds']]
+# Look of every slot, in the order of the slots.
+LOOKS = ['skin', 'fur', 'weave', 'weave', 'leather', 'steel', 'steel', 'bone',
+         'plain', 'bone', 'skin', 'plain', 'haft', 'weave', 'steel', 'leather']
+# How far a surface is bent out of its perfect shape, metres.
+ROUGH = dict(skin=.003, fur=.007, weave=.007, leather=.004, steel=.0016, haft=.003, bone=.003, scales=.004, mail=.004, thatch=.01, bark=.01)
+SHADE = .8     # room above 1 for worn edges
+
+
+def grim(h, keep=.44, top=.54):
+    """A colour of this world: dusty, never bright. Palettes may be written fresh."""
+    r, g, b = (int(h.lstrip('#')[i:i + 2], 16) / 255 for i in (0, 2, 4))
+    grey = .35 * r + .50 * g + .15 * b
+    r, g, b = (grey + (c - grey) * keep for c in (r, g, b))
+    k = min(1, top / max(r, g, b, .01)) * .92
+    return '#%02x%02x%02x' % tuple(int(max(0, min(1, c * k * w)) * 255 + .5) for c, w in zip((r, g, b), (1.02, 1, .95)))
 
 
 def pal(**kw):
     p = list(DEFAULT_PALETTE)
     for k, v in kw.items():
         p[globals()[k.upper()]] = v
-    return p
+    return [h if i == GLOW else grim(h) if i in (SKIN, SKIN2, HAIR, WHITE, BONE) else grim(h, .40, .42) for i, h in enumerate(p)]
 
 
 def lin(h):
@@ -93,7 +113,7 @@ def mixw(a, b, f):
 
 class Part:
     def __init__(self):
-        self.v, self.f, self.slot, self.w, self.shade = [], [], [], [], []
+        self.v, self.f, self.slot, self.w, self.shade, self.uv = [], [], [], [], [], []
 
 
 class Builder:
@@ -101,12 +121,14 @@ class Builder:
         self.groups = {}
         self.group = 'Body'
         self.rng = random.Random(seed)
+        self.looks = {}      # slot -> name of a look
 
     def use(self, name):
         self.group = name
         return self
 
-    def add(self, verts, faces, slot, wf, shade=1.0):
+    def add(self, verts, faces, slot, wf, shade=1.0, uv=None):
+        """uv(k) -> corners of face k in metres; without it the surface is projected from the sides."""
         g = self.groups.setdefault(self.group, Part())
         base = len(g.v)
         for p in verts:
@@ -117,10 +139,11 @@ class Builder:
         for k, f in enumerate(faces):
             g.f.append([base + i for i in f])
             g.slot.append(slot(k) if callable(slot) else slot)
+            g.uv.append(uv[k] if uv and k < len(uv) else None)
 
     # -- lofted tube ----------------------------------------------------------
     def tube(self, path, radii, slot, wf, n=10, ref=(1, 0, 0), p=2.0, caps=('round', 'round'),
-             mod=None, shade=1.0, dome=0.55, frames=None):
+             mod=None, shade=1.0, dome=0.55, frames=None, flow=1):
         path = [V(c) for c in path]
         radii = [(r, r) if not isinstance(r, (tuple, list)) else r for r in radii]
         ref = V(ref)
@@ -154,11 +177,18 @@ class Builder:
                     k, off = k[0], V(k[1])
                 verts.append(path[i] + s * (rx * k * spow(math.cos(a), 2 / pw))
                              + u * (ry * k * spow(math.sin(a), 2 / pw)) + off)
+        run = [0.0]
+        for i in range(1, m):
+            run.append(run[-1] + (path[i] - path[i - 1]).length * flow)
+        turn = 2 * math.pi * sum(r[0] + r[1] for r in radii) / (2 * m)
+        uv = []
         for i in range(m - 1):
             for j in range(n):
                 a, b = i * n + j, i * n + (j + 1) % n
                 faces.append([a, b, b + n, a + n])
                 fslots.append(slot(i, j) if callable(slot) else slot)
+                q0, q1 = turn * j / n, turn * (j + 1) / n
+                uv.append([(run[i], q0), (run[i], q1), (run[i + 1], q1), (run[i + 1], q0)])
         for end in (0, 1):
             kind = caps[end]
             if not kind:
@@ -186,7 +216,7 @@ class Builder:
                 a, b = idx[j], idx[(j + 1) % n]
                 faces.append([a, b, len(verts) - 1] if end else [b, a, len(verts) - 1])
                 fslots.append(sl)
-        self.add(verts, faces, lambda k: fslots[k], wf, shade)
+        self.add(verts, faces, lambda k: fslots[k], wf, shade, uv)
 
     # -- deformed ellipsoid ---------------------------------------------------
     def ball(self, c, r, slot, wf, seg=12, rings=8, fn=None, shade=1.0, rot=None):
@@ -256,19 +286,24 @@ class Builder:
                 front.append(P[j][i] + nrm * thick / 2)
                 back.append(P[j][i] - nrm * thick / 2)
         off = nu * nv
-        faces, sl = [], []
+        faces, sl, uv = [], [], []
+        su = [sum((P[j][i] - P[j][i - 1]).length for j in range(nv)) / nv if i else 0 for i in range(nu)]
+        sv = [sum((P[j][i] - P[j - 1][i]).length for i in range(nu)) / nu if j else 0 for j in range(nv)]
+        su, sv = [sum(su[:i + 1]) for i in range(nu)], [sum(sv[:j + 1]) for j in range(nv)]
         inner = slot if inner is None else inner
         for j in range(nv - 1):
             for i in range(nu - 1):
                 a = j * nu + i
                 faces.append([a, a + 1, a + nu + 1, a + nu]); sl.append(slot)
                 faces.append([off + a + nu, off + a + nu + 1, off + a + 1, off + a]); sl.append(inner)
+                c = [(sv[j], su[i]), (sv[j], su[i + 1]), (sv[j + 1], su[i + 1]), (sv[j + 1], su[i])]
+                uv += [c, c[::-1]]
         rim = list(range(nu)) + [j * nu + nu - 1 for j in range(1, nv)] + \
             [(nv - 1) * nu + i for i in range(nu - 2, -1, -1)] + [j * nu for j in range(nv - 2, 0, -1)]
         for k in range(len(rim)):
             a, b = rim[k], rim[(k + 1) % len(rim)]
             faces.append([b, a, off + a, off + b]); sl.append(slot)
-        self.add(front + back, faces, lambda k: sl[k], wf, shade)
+        self.add(front + back, faces, lambda k: sl[k], wf, shade, uv)
 
     def torus(self, c, rx, ry, t, slot, wf, seg=14, n=6, tz=None, tilt=0.0, lump=0.0, shade=1.0, rot=None):
         c = V(c)
@@ -331,12 +366,30 @@ class Builder:
             r = math.sqrt(1 - z * z)
             dirs.append(V((r * math.cos(a), r * math.sin(a), z)))
         out = []
+        looks = [self.looks.get(i, LOOKS[i]) for i in range(16)]
         for name, g in self.groups.items():
+            self.wear(g, looks, .4 if arm is None else 1)
             me = bpy.data.meshes.new(prefix + name)
             me.from_pydata([tuple(p) for p in g.v], [], g.f)
             me.update()
+            # Texture coordinates travel with the corners: recalculation may flip a face.
+            me.uv_layers.new(name='Slot')     # the exporter keeps this order: UV, UV2
+            ul = me.uv_layers.new(name='Look')
+            for poly in me.polygons:
+                own, nn = g.uv[poly.index], poly.normal
+                for c, li in enumerate(poly.loop_indices):
+                    if own:
+                        ul.data[li].uv = own[c]
+                    else:
+                        p = me.vertices[me.loops[li].vertex_index].co
+                        ax = max(range(3), key=lambda i: abs(nn[i]))
+                        ul.data[li].uv = ((p.z, p.y), (p.z, p.x), (p.y, p.x))[ax]
             bm = bmesh.new(); bm.from_mesh(me)
             bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+            bend = [0.0] * len(bm.verts)      # how far a corner sticks out
+            for v in bm.verts:
+                if v.link_edges:
+                    bend[v.index] = sum(max(-1, v.normal.dot((v.co - e.other_vert(v).co).normalized())) for e in v.link_edges) / len(v.link_edges)
             bm.to_mesh(me); bm.free(); me.update()
             # Only this group plus Body occludes, so optional outfits stay clean.
             bodies = [g] if name == 'Body' or 'Body' not in self.groups else [self.groups['Body'], g]
@@ -356,17 +409,22 @@ class Builder:
                 occ = hit / len(dirs)
                 s = (1 - occ) ** (ao * 2.2)
                 s *= 0.86 + 0.14 * smooth(nn.z * 0.5 + 0.6)
+                if arm is not None:      # mud on boots, hems and paws
+                    s *= lerp(.62, 1, smooth((v.co.z + .05 * noise.noise(v.co * 9)) / .5))
                 shade.append(max(0.12, min(1.0, s)) * g.shade[v.index])
-            me.uv_layers.new(name='Slot')
+            hard = [i for i in range(16) if looks[i] in ('steel', 'haft', 'bone', 'leather')]
             me.color_attributes.new('Col', 'FLOAT_COLOR', 'CORNER')
             # Adding a layer reallocates the others: fetch both afterwards.
             uv, ca = me.uv_layers['Slot'], me.color_attributes['Col']
             for poly in me.polygons:
                 sl = g.slot[poly.index]
                 for li in poly.loop_indices:
-                    s = shade[me.loops[li].vertex_index]
+                    vi = me.loops[li].vertex_index
+                    s = shade[vi]
+                    if sl in hard:
+                        s *= 1 + (.9 if looks[sl] == 'steel' else .5) * max(0, min(.5, bend[vi] - .12))
                     # The exporter flips V: store 1 - shade.
-                    uv.data[li].uv = ((sl + 0.5) / 16.0, 1.0 - min(1.0, s))
+                    uv.data[li].uv = ((sl + (KINDS.index(looks[sl]) + .5) / 64) / 16.0, 1.0 - min(1.0, s * SHADE))
                     c = cols[sl]
                     ca.data[li].color = (min(1, c[0] * s), min(1, c[1] * s), min(1, c[2] * s), 1)
                 poly.use_smooth = True
@@ -391,6 +449,20 @@ class Builder:
                 m.object = arm
             out.append(ob)
         return out
+
+
+    @staticmethod
+    def wear(g, looks, amount):
+        """Nothing is straight here: dents, creases and lumps by the kind of surface."""
+        size = [0.0] * len(g.v)
+        for f, sl in zip(g.f, g.slot):
+            r = 0 if sl in (DARK, WHITE, GLOW) else ROUGH.get(looks[sl], 0)
+            for i in f:
+                # Faces are sculpted, eyes and lips lie right on them.
+                size[i] = 0 if looks[sl] == 'skin' and g.w[i].get('Head', 0) > .5 else r
+        for i, p in enumerate(g.v):
+            if size[i]:
+                g.v[i] = p + noise.noise_vector(p * 11) * size[i] * amount + noise.noise_vector(p * 31) * size[i] * .4 * amount
 
 
 def material():
@@ -574,13 +646,20 @@ def bake(rig, name, length, solve, loop=False):
     act.use_fake_user = True
     frames = max(2, int(round(length * FPS)))
     data = {n: [] for n in rig.order}
+    slot = None
+    if hasattr(act, 'fcurves'):
+        curves = lambda path, i, n: act.fcurves.new(path, index=i, action_group=n)
+    else:       # Blender 5: curves live in a slot of the action
+        slot = act.slots.new('OBJECT', ob.name)
+        bag = act.layers.new('Layer').strips.new(type='KEYFRAME').channelbag(slot, ensure=True)
+        curves = lambda path, i, n: bag.fcurves.new(path, index=i, group_name=n)
     for f in range(frames + 1):
         pose = solve(0.0 if loop and f == frames else length * f / frames)
         for n in rig.order:
             data[n].append(pose[n])
 
     def curve(path, i, n, vals):
-        fc = act.fcurves.new(path, index=i, action_group=n)
+        fc = curves(path, i, n)
         fc.keyframe_points.add(len(vals))
         fc.keyframe_points.foreach_set('co', [x for k, v in enumerate(vals) for x in (k, v)])
         for kp in fc.keyframe_points:
@@ -602,7 +681,9 @@ def bake(rig, name, length, solve, loop=False):
         ob.animation_data_create()
     tr = ob.animation_data.nla_tracks.new()
     tr.name = name
-    tr.strips.new(name, 0, act).name = name
+    st = tr.strips.new(name, 0, act); st.name = name
+    if slot is not None:
+        st.action_slot = slot
     tr.mute = True
     for pb in ob.pose.bones:
         pb.rotation_mode = 'QUATERNION'
@@ -639,7 +720,8 @@ def preview(path, shots, size=(300, 340), cols=6, hide=(), center=(0, 0, 0.9), d
     Azimuth 0 looks at the front, 90 at the right side."""
     import numpy as np
     sc = bpy.context.scene
-    sc.render.engine = 'BLENDER_EEVEE_NEXT'
+    engines = [e.identifier for e in type(sc.render).bl_rna.properties['engine'].enum_items]
+    sc.render.engine = 'BLENDER_EEVEE_NEXT' if 'BLENDER_EEVEE_NEXT' in engines else 'BLENDER_EEVEE'
     sc.eevee.taa_render_samples = 8
     sc.render.resolution_x, sc.render.resolution_y = size
     sc.view_settings.view_transform = 'Standard'

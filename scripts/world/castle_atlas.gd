@@ -10,10 +10,15 @@ const RELIEF := "res://assets/castle/atlas/atlas_n.png"
 const TEXTURES := "res://assets/castle/textures/%s.png"
 ## Length of the look arrays in atlas.gdshader.
 const MOST_KINDS := 64
+## Looks that shine on characters and weapons.
+const METALS := ["iron", "steel", "brass", "mail"]
 
 static var _looks: Array = []
 static var _layers: Array = []
 static var _shared := {}
+static var _body_looks: Array[Vector4] = []
+static var _body: ShaderMaterial
+static var _body_index := {}
 static var _noise: Texture2D
 static var _clouds: Texture2D
 
@@ -60,6 +65,54 @@ static func material() -> ShaderMaterial:
 	made.set_shader_parameter("noise_map", noise())
 	made.set_shader_parameter("light_map", clouds())
 	return made
+
+
+## The material of characters without colours of its own: props of the old kit and
+## parts sewn in code. Their vertices carry the colour, body_uv() the look.
+static func body_material() -> ShaderMaterial:
+	if _body == null:
+		_body = ShaderMaterial.new()
+		_body.shader = load("res://assets/materials/creature.gdshader")
+		dress(_body)
+		var none := PackedColorArray()
+		none.resize(16)
+		none.fill(Color(0, 0, 0, 0))
+		_body.set_shader_parameter("recolor", none)
+	return _body
+
+
+## UV of a vertex for body_material(); the slot is the one of wood, never recoloured.
+static func body_uv(kind: String, shade := 0.9) -> Vector2:
+	if not _body_index.has(kind):
+		var found := 0
+		for i in looks().size():
+			if looks()[i]["name"] == kind:
+				found = i
+		_body_index[kind] = found
+	return Vector2((12.0 + (float(_body_index[kind]) + 0.5) / MOST_KINDS) / 16.0, shade * 0.8)
+
+
+## Dusty version of a colour, the same rule as grim() in tools/blender/kit.py.
+static func grim(color: Color, keep := 0.44, top := 0.54) -> Color:
+	var grey := 0.35 * color.r + 0.5 * color.g + 0.15 * color.b
+	var made := Color(grey, grey, grey).lerp(color, keep)
+	var k := minf(1.0, top / maxf(maxf(made.r, made.g), maxf(made.b, 0.01))) * 0.92
+	return Color(made.r * k * 1.02, made.g * k, made.b * k * 0.95, color.a)
+
+
+## Gives a material of assets/materials/creature*.gdshader the atlas. Such models
+## pack the number of the look into UV.x, see tools/blender/kit.py.
+static func dress(body: ShaderMaterial) -> void:
+	if _body_looks.is_empty():
+		for entry: Dictionary in looks():
+			_body_looks.append(Vector4(
+				_layers.find(entry["layer"]), entry["metres"], entry["relief"],
+				1.0 if entry["name"] in METALS else 0.0
+			))
+		_body_looks.resize(MOST_KINDS)
+	body.set_shader_parameter("albedo_atlas", load(COLOUR))
+	body.set_shader_parameter("normal_atlas", load(RELIEF))
+	body.set_shader_parameter("look", _body_looks)
 
 
 static func ground() -> ShaderMaterial:

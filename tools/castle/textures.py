@@ -321,7 +321,68 @@ def hide():
     save("hide", tone[..., None] * np.array([1., .85, .68]), b * .3 + f * .12 - crease * .5, 5., .78)
 
 
+def skin():
+    """Living hide of people and beasts: pores, veins, dirt in the creases."""
+    n = 1024
+    a = noise(n, 5, seed=181); b = noise(n, 22, octaves=4, seed=182); f = noise(n, 150, octaves=2, seed=183)
+    vein = step(.07, .0, np.abs(noise(n, 7, octaves=4, seed=184))) * step(-.1, .6, noise(n, 4, octaves=2, seed=185))
+    crease = step(.80, 1., 1 - np.abs(noise(n, 18, 30, octaves=3, seed=186)) * 2)
+    tone = .58 + a * .09 + b * .07 + f * .04 - vein * .08 - crease * .08
+    rgb = tone[..., None] * np.array([1., .93, .87]) + (a * .04)[..., None] * np.array([1., -.2, -.3])
+    save("skin", rgb, b * .25 + f * .12 + vein * .2 - crease * .35, 4., .74 - a * .08)
+
+
+def fur():
+    """Matted fur and hair, strands along u."""
+    n = 1024
+    bend = noise(n, 5, seed=191) * 26
+    y, x = np.mgrid[0:n, 0:n]
+    def strands(k, seed):
+        g = noise(n, 7, k, octaves=2, seed=seed)
+        return g[(y + bend.astype(int)) % n, x]
+    g = strands(110, 192) * .6 + strands(230, 193) * .4; k = strands(26, 194); a = noise(n, 6, seed=195)
+    tone = .44 + g * .24 + k * .15 + a * .05
+    save("fur", tone[..., None] * np.array([1., .93, .84]), g * .5 + k * .6, 7., .93)
+
+
+def scales():
+    """Overlapping horn plates, tips towards +u."""
+    n = 1024; rows, cols = 16, 16
+    y, x = np.mgrid[0:n, 0:n].astype(np.float32) / n
+    x = x + noise(n, 14, seed=201) * .006; y = y + noise(n, 14, seed=202) * .006
+    height, ident = np.full((n, n), -1., np.float32), np.zeros((n, n), np.int64)
+    for back in (2, 1, 0):      # rows further along lie underneath
+        r = np.floor(x * cols) - back + 1; u = x * cols - r
+        c = np.floor(y * rows + (r % 2) * .5); v = y * rows + (r % 2) * .5 - c - .5
+        shape = 1 - (np.abs(v) / .5) ** 2.2 - np.clip(u - .9, 0, 9) / .75
+        inside = (shape > 0) & (u > 0)
+        h = .25 + .45 * u + .3 * np.clip(shape, 0, 1) ** .5
+        up = inside & (h > height)
+        height = np.where(up, h, height); ident = np.where(up, ((r % cols) * 61 + (c % rows)).astype(np.int64), ident)
+    tint = np.random.default_rng(203).uniform(-.07, .07, 4096)[ident]
+    height = np.clip(height, 0, 1.2); f = noise(n, 90, octaves=3, seed=204)
+    tone = .30 + .28 * height + tint + f * .06
+    save("scales", tone[..., None] * np.array([1., .97, .9]), blur(height, 1.2) * .9 + f * .06, 7., .60 + f * .08)
+
+
+def mail():
+    """Riveted rings, four in one."""
+    n = 1024; k = 22
+    y, x = np.mgrid[0:n, 0:n].astype(np.float32) / n * k
+    height = np.zeros((n, n), np.float32)
+    for row, lean in ((0, 1), (1, -1)):
+        for ox in (-1, 0, 1):
+            for oy in (-1, 0, 1):
+                cy = np.floor((y - row * .5)) + oy; cx = np.floor(x - row * .5) + ox
+                dx, dy = x - row * .5 - cx - .5, y - row * .5 - cy - .5
+                r = np.hypot(dx, dy); ring = np.clip(1 - ((r - .52) / .15) ** 2, 0, 1) ** .5
+                height = np.maximum(height, ring * (.75 + .25 * lean * dy / .52))
+    f = noise(n, 60, octaves=3, seed=211); rust = step(.2, .7, noise(n, 5, seed=212))[..., None]
+    tone = (.10 + .52 * height + f * .05)[..., None]
+    save("mail", tone * np.array([.98, 1., 1.03]) * (1 - rust) + tone * np.array([1.08, .84, .64]) * rust, height * .9, 7., .5 + rust[..., 0] * .3)
+
+
 if __name__ == "__main__":
-    for f in (ashlar, flags, grain, rock, swirl, grass, litter, wood, bark, cloth, leaves, iron, plaster, thatch, hide):
+    for f in (ashlar, flags, grain, rock, swirl, grass, litter, wood, bark, cloth, leaves, iron, plaster, thatch, hide, skin, fur, scales, mail):
         if len(sys.argv) < 2 or f.__name__ in sys.argv[1:]:
             f()

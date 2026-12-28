@@ -6,6 +6,7 @@ I = W('x')
 
 def dummy(b):
     """Straw training dummy, 2.3 m tall on a wooden cross."""
+    b.looks.update({SKIN: 'thatch', SKIN2: 'thatch', CLOTH: 'cloth', WHITE: 'cloth'})
     for a in (0, 90):
         b.box((0, 0, .06), (1.05, .15, .12), WOOD, I, rot=Matrix.Rotation(math.radians(a), 3, 'Z'), bevel=.12)
     b.tube([(0, 0, .06), (0, 0, 1.9)], [.075, .065], WOOD, I, n=9); b.tube([(-.80, 0, 1.52), (-.3, 0, 1.55), (.3, 0, 1.55), (.80, 0, 1.52)], [.045, .055, .055, .045], WOOD, I, n=8)
@@ -29,7 +30,7 @@ def dummy(b):
     b.tube([(0, 0, 2.16), (0, 0, 2.19), (0, 0, 2.20)], [.36, .35, .20], LEATHER, I, n=16, caps=('flat', 'flat')); b.tube([(0, 0, 2.18), (0, 0, 2.38)], [.20, .15], LEATHER, I, n=14); b.torus((0, 0, 2.215), .197, .197, .02, CLOTH, I, seg=16, n=5)
 
 
-DUMMY_PAL = pal(skin='#c9a24e', skin2='#e0be6e', wood='#6d4727', leather='#7d5a34', leather2='#4a3220', cloth='#a8322c', white='#efe6d0', dark='#231811')
+DUMMY_PAL = pal(skin='#96814f', skin2='#ab9560', wood='#574232', leather='#7d5a34', leather2='#4a3220', cloth='#6e2f28', white='#b3a88f', dark='#231811')
 
 # name -> (builder, palette, ambient occlusion distance, sharp edge angle)
 WORLD = dict(dummy=(dummy, DUMMY_PAL, .3, 42))

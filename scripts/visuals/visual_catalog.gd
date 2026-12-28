@@ -110,7 +110,7 @@ const SUMMONS := {
 	},
 	&"figurine_of_wondrous_power_serpentine_owl": {"model": "owl"},
 	&"figurine_of_wondrous_power_silver_raven": {
-		"model": "raven", "colors": {Slot.SKIN: Color("9aa4b3"), Slot.SKIN2: Color("c3ccd8")},
+		"model": "raven", "colors": {Slot.SKIN: Color("7c838d"), Slot.SKIN2: Color("9ba2aa")},
 	},
 	&"mysterious_deck": {"model": "knight", "right": "greatsword"},
 	&"ring_of_djinni_summoning": {"model": "djinni"},
@@ -119,7 +119,7 @@ const SUMMONS := {
 }
 const SUMMON_NAMES := {
 	"крыса": {"model": "rat"},
-	"ласка": {"model": "rat", "scale": 0.7, "colors": {Slot.SKIN: Color("8a5a35")}},
+	"ласка": {"model": "rat", "scale": 0.7, "colors": {Slot.SKIN: Color("6b4c36")}},
 	"барсук": {"model": "bear", "scale": 0.55, "colors": {Slot.SKIN: Color("6d6a68")}},
 	"кабан": {"model": "boar"},
 	"пантера": {"model": "lion", "scale": 0.9, "colors": {
@@ -127,9 +127,9 @@ const SUMMON_NAMES := {
 	}},
 	"волк": {"model": "wolf"},
 	"лось": {"model": "goat", "scale": 1.25, "colors": {Slot.SKIN: Color("6b4a30")}},
-	"воздушн": {"model": "djinni", "colors": {Slot.SKIN: Color("bcdcf0")}, "alpha": 0.75},
-	"водян": {"model": "djinni", "colors": {Slot.SKIN: Color("2f7fd0")}, "alpha": 0.8},
-	"огненн": {"model": "djinni", "colors": {Slot.SKIN: Color("ff7a1f")}},
+	"воздушн": {"model": "djinni", "colors": {Slot.SKIN: Color("9fb4c0")}, "alpha": 0.75},
+	"водян": {"model": "djinni", "colors": {Slot.SKIN: Color("3a668c")}, "alpha": 0.8},
+	"огненн": {"model": "djinni", "colors": {Slot.SKIN: Color("b8541f")}},
 	"землян": {"model": "shambling_mound", "colors": {
 		Slot.SKIN: Color("7a6248"), Slot.SKIN2: Color("5d4a37"), Slot.HAIR: Color("6a5a48"),
 	}},
@@ -150,46 +150,59 @@ const BEASTS := {
 	&"wolf": {"model": "wolf"},
 }
 
+## `wear` names the groups of hero.glb a class puts over the common coat, `second`
+## is the colour of hood, stole, surcoat and trousers.
 const CLASS_LOOK := {
-	"barbarian": {"shirt": "a45538", "hair": "994728", "scale": Vector3(1.16, 1.05, 1.12), "beard": "BeardLong"},
-	"bard": {"shirt": "953f51", "hair": "40271f"},
-	"cleric": {"shirt": "e2c599", "hair": "291e1b", "skin": "945a41", "beard": "Beard"},
-	"druid": {"shirt": "707744", "hair": "644331", "beard": "BeardLong"},
-	"fighter": {"shirt": "778493", "hair": "573629", "scale": Vector3(1.07, 1.02, 1.05)},
-	"monk": {"shirt": "cc8436", "hair": "38251e", "skin": "ba7951"},
-	"paladin": {"shirt": "c19a57", "hair": "d1a366", "scale": Vector3(1.08, 1.03, 1.06)},
-	"ranger": {"shirt": "516447", "hair": "503327", "beard": "Beard"},
-	"rogue": {"shirt": "474151", "hair": "30221f", "scale": Vector3(.94, .98, .95)},
-	"sorcerer": {"shirt": "963934", "hair": "a44726"},
-	"warlock": {"shirt": "643e68", "hair": "281e29"},
-	"wizard": {"shirt": "49588a", "hair": "d6c8b2", "beard": "BeardLong"},
+	"barbarian": {"shirt": "5a3a2c", "second": "4a3f34", "hair": "4c3328", "scale": Vector3(1.16, 1.05, 1.12),
+		"beard": "BeardLong", "wear": ["Mantle", "Harness"]},
+	"bard": {"shirt": "5c2f36", "second": "6a5a3e", "hair": "33211a", "wear": ["Cowl", "Harness"]},
+	"cleric": {"shirt": "8a7d68", "second": "4c2d2b", "hair": "241b18", "skin": "8f7864", "beard": "Beard",
+		"wear": ["Robe"]},
+	"druid": {"shirt": "4a4c34", "second": "54432f", "hair": "4d392b", "beard": "BeardLong",
+		"wear": ["Robe", "Mantle"]},
+	"fighter": {"shirt": "50555a", "second": "3a3430", "hair": "42302a", "scale": Vector3(1.07, 1.02, 1.05),
+		"wear": ["Vest", "Shoulders"]},
+	"monk": {"shirt": "62503c", "second": "5e3a2a", "hair": "2c1f1a", "skin": "a89078", "wear": ["Beads"]},
+	"paladin": {"shirt": "5b564c", "second": "8c8068", "hair": "80735e", "scale": Vector3(1.08, 1.03, 1.06),
+		"wear": ["Tabard", "Shoulders"]},
+	"ranger": {"shirt": "46493a", "second": "39402e", "hair": "3e2b22", "beard": "Beard",
+		"wear": ["Vest", "Cowl"]},
+	"rogue": {"shirt": "35333a", "second": "2a272c", "hair": "241b1a", "scale": Vector3(.94, .98, .95),
+		"wear": ["Cowl", "Harness", "Vest"]},
+	"sorcerer": {"shirt": "4c2d2b", "second": "33282c", "hair": "52382c", "wear": ["Robe", "Harness"]},
+	"warlock": {"shirt": "3a2c3e", "second": "4a2230", "hair": "221c24", "wear": ["Robe", "Cowl"]},
+	"wizard": {"shirt": "343c52", "second": "6f6449", "hair": "a09a8c", "beard": "BeardLong",
+		"wear": ["Robe", "Cowl"]},
 }
+## Clothes of the class make room for what the hero puts on.
+const UNDER_ARMOR := ["Vest", "Robe", "Tabard", "Shoulders", "Harness", "Beads"]
+const UNDER_CLOAK := ["Cowl", "Mantle"]
 
 const SPECIES := {
 	&"human": {"show": ["Hair"]},
 	&"aasimar": {"show": ["Hair"], "colors": {
-		Slot.SKIN: Color("e6c3a0"), Slot.HAIR: Color("ead9a0"),
+		Slot.SKIN: Color("c9b09a"), Slot.HAIR: Color("b5a884"),
 	}},
 	&"dragonborn": {"scale": Vector3(1.08, 1.05, 1.08), "show": ["Snout"], "colors": {
-		Slot.SKIN: Color("a8573a"),
+		Slot.SKIN: Color("70503f"),
 	}},
 	&"dwarf": {"scale": Vector3(1.0, 0.78, 1.0), "show": ["Hair", "BeardLong"], "colors": {
-		Slot.HAIR: Color("8a4a22"),
+		Slot.HAIR: Color("523a2d"),
 	}},
 	&"elf": {"show": ["Hair", "Ears"], "colors": {
-		Slot.SKIN: Color("e2bd9b"), Slot.HAIR: Color("c9a662"),
+		Slot.SKIN: Color("c2a48c"), Slot.HAIR: Color("9a8258"),
 	}},
 	&"gnome": {"scale": Vector3(0.74, 0.66, 0.74), "show": ["Hair", "Beard", "Ears"],
-		"colors": {Slot.HAIR: Color("b9b4ac")}},
+		"colors": {Slot.HAIR: Color("96918a")}},
 	&"goliath": {"scale": Vector3(1.16, 1.12, 1.16), "show": [], "colors": {
-		Slot.SKIN: Color("9a9aa0"),
+		Slot.SKIN: Color("84848a"),
 	}},
 	&"halfling": {"scale": Vector3(0.74, 0.66, 0.74), "show": ["Hair"]},
 	&"orc": {"scale": Vector3(1.1, 1.04, 1.1), "show": ["Hair", "Tusks", "Ears"], "colors": {
-		Slot.SKIN: Color("6f8c4e"), Slot.HAIR: Color("1d1a1c"),
+		Slot.SKIN: Color("5f6c48"), Slot.HAIR: Color("1d1a1c"),
 	}},
 	&"tiefling": {"show": ["Hair", "Horns", "Ears"], "colors": {
-		Slot.SKIN: Color("b34a48"), Slot.HAIR: Color("231a2a"), Slot.BONE: Color("3a2c34"),
+		Slot.SKIN: Color("7a4a47"), Slot.HAIR: Color("231a2a"), Slot.BONE: Color("3a2c34"),
 	}},
 }
 
@@ -280,14 +293,15 @@ static func _player_look(player: PlayerCharacter) -> Dictionary:
 	var base_scale: Vector3 = species.get("scale", Vector3.ONE)
 	look["scale"] = base_scale * Vector3(style.get("scale", Vector3.ONE))
 	var colors: Dictionary = (species.get("colors", {}) as Dictionary).duplicate()
-	colors[Slot.CLOTH] = Color(style.get("shirt", "bda27d"))
+	colors[Slot.CLOTH] = Color(style.get("shirt", "6e6250"))
+	colors[Slot.CLOTH2] = Color(style.get("second", "4a4038"))
 	if not colors.has(Slot.HAIR):
 		colors[Slot.HAIR] = Color(style.get("hair", "33251d"))
 	if style.has("skin") and not colors.has(Slot.SKIN):
 		colors[Slot.SKIN] = Color(style.skin)
 	# The belt carries the player's multiplayer colour.
 	var hue := fposmod(float(player.get_multiplayer_authority()) * PlayerCharacter.HUE_STEP, 1.0)
-	colors[Slot.ACCENT] = Color.from_hsv(hue, 0.55, 0.55)
+	colors[Slot.ACCENT] = Color.from_hsv(hue, 0.5, 0.42)
 	look["colors"] = colors
 	var shown: Array = (species.get("show", []) as Array).duplicate()
 	if female:
@@ -301,6 +315,11 @@ static func _player_look(player: PlayerCharacter) -> Dictionary:
 	shown.append("Body")
 	if class_id == "fighter":
 		shown.append("Scar")
+	for part: String in style.get("wear", []):
+		var covered := part in UNDER_ARMOR and not (player.armor_id.is_empty() and player.clothing_id.is_empty()) \
+			or part in UNDER_CLOAK and not player.cloak_id.is_empty()
+		if not covered:
+			shown.append(part)
 	look["wear"] = {
 		"head": player.head_id, "cloak": player.cloak_id, "armor": player.armor_id,
 		"gloves": player.gloves_id, "boots": player.boots_id, "neck": player.necklace_id,

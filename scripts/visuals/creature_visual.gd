@@ -284,6 +284,7 @@ func _is_loop(clip: String) -> bool:
 func _new_material() -> ShaderMaterial:
 	var material := ShaderMaterial.new()
 	material.shader = OPAQUE
+	CastleAtlas.dress(material)
 	_paint(material, {})
 	return material
 

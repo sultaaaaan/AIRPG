@@ -115,13 +115,36 @@ static func model_for(id: String) -> String:
 	return MODELS.get(id, "")
 
 
+## Average of the texture, so that a part keeps the colour asked for.
+const IRON := preload("res://assets/castle/textures/iron.png")
+const IRON_TONE := 0.44
+const HIDE := preload("res://assets/castle/textures/hide.png")
+const HIDE_TONE := 0.42
+const BRASS := Color("8a6d3e")
+const STEEL := Color("6f7276")
+const LEATHER := Color("4e3527")
+
+
+## Metal and leather parts carry the texture of the atlas, magic ones glow a little.
 static func _mesh(parent: Node3D, shape: Mesh, center: Vector3, color: Color) -> MeshInstance3D:
 	var part := MeshInstance3D.new()
 	part.mesh = shape
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = color
-	mat.metallic = 0.24
-	mat.roughness = 0.67
+	if color in [BRASS, STEEL, LEATHER]:
+		var hide := color == LEATHER
+		mat.albedo_texture = HIDE if hide else IRON
+		mat.albedo_color = color / (HIDE_TONE if hide else IRON_TONE)
+		mat.albedo_color.a = 1.0
+		mat.uv1_triplanar = true
+		mat.uv1_scale = Vector3.ONE * 4.0
+		mat.metallic = 0.0 if hide else 0.35
+		mat.roughness = 0.85 if hide else 0.6
+	else:
+		mat.albedo_color = color
+		mat.roughness = 0.35
+		mat.emission_enabled = true
+		mat.emission = color
+		mat.emission_energy_multiplier = 0.45
 	part.material_override = mat
 	parent.add_child(part)
 	part.position = center
@@ -153,58 +176,37 @@ static func _hide_base(prop: Node3D) -> void:
 		mesh.hide()
 
 
-# Slightly convex kite shield with a separate rim, rear grip and painted face.
+## The model is a battered heater. Magic shields get a mark on the boss and nails
+## of the same colour, one for every point of the bonus.
 static func _shield(prop: Node3D, id: String) -> void:
-	_hide_base(prop)
-	var edge := PackedVector2Array([
-		Vector2(0, .33), Vector2(.235, .25), Vector2(.215, .01),
-		Vector2(.15, -.17), Vector2(0, -.34), Vector2(-.15, -.17),
-		Vector2(-.215, .01), Vector2(-.235, .25)])
-	var brass := Color("bf9558") if id not in ["shield_plus_1", "arrow_catching_shield"] else Color("aab5bd")
-	var paint := SurfaceTool.new()
-	paint.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in edge.size():
-		var a := Vector3(edge[i].x, edge[i].y, -.08)
-		var b := Vector3(edge[i - 1].x, edge[i - 1].y, -.08)
-		_rod(prop, a, b, .017, brass)
-		for p: Vector3 in [a, b, Vector3(0, 0, -.145)]:
-			paint.set_uv(Vector2(.5 + p.x * 1.36, .5 - p.y * 1.22))
-			paint.add_vertex(p)
-	paint.generate_normals()
-	var front := _mesh(prop, paint.commit(), Vector3.ZERO, Color.WHITE)
-	var mat := front.material_override as StandardMaterial3D
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	var path := "res://assets/items/icons/" + id + ".png"
-	if ResourceLoader.exists(path):
-		mat.albedo_texture = load(path)
-	else:
-		mat.albedo_color = Color("4a5364")
-	var back := front.duplicate() as MeshInstance3D
-	prop.add_child(back)
-	back.position.z = .022
-	back.material_override = StandardMaterial3D.new()
-	back.material_override.albedo_color = Color("593d2e")
-	back.material_override.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_rod(prop, Vector3.DOWN*.102, Vector3.UP*.102, .019, Color("623726"))
-	for s in [-1.0, 1.0]:
-		_rod(prop, Vector3.UP*.102*s, Vector3.UP*.102*s + Vector3.FORWARD*.108, .016, brass)
+	if id == "shield":
+		return
+	var c := _accent(id)
+	var boss := Vector3(0, 0.085, -0.150)
+	_gem(prop, boss, Vector3(0.024, 0.032, 0.012), c)
+	var marks := int(id.right(1)) if id.contains("_plus_") else 4
+	for i in marks:
+		var turn := PI / 2 + TAU * i / marks
+		var way := Vector3(cos(turn), sin(turn), 0)
+		_rod(prop, Vector3(0, 0.085, -0.104) + way * 0.075, Vector3(0, 0.085, -0.098) + way * 0.150, 0.014, BRASS, 0.2)
+		_gem(prop, Vector3(0, 0.085, -0.112) + way * 0.090, Vector3(0.011, 0.011, 0.009), c)
 	if id == "arrow_catching_shield":
 		for i in 3:
-			var anchor := Vector3(0, .14 - i*.115, -.115)
-			_rod(prop, anchor, anchor + Vector3(.16, .045, -.24), .007, Color("865035"))
+			var anchor := Vector3(0.05 * i - 0.07, 0.21 - i * 0.13, -0.09)
+			_rod(prop, anchor, anchor + Vector3(0.16, 0.045, -0.24), 0.007, LEATHER)
 
 
 # Colour families sampled from the illustrated equipment, grouped by motif.
 static func _accent(id: String) -> Color:
 	for token in ["venom", "woodlands", "luck", "wand_of_healing", "fish_command"]:
-		if id.contains(token): return Color("98c755")
+		if id.contains(token): return Color("748f45")
 	for token in ["flame", "fire", "wounding", "vicious", "vorpal", "enemy", "power", "dragon", "berserker", "acrobat", "life_stealing", "lordly"]:
-		if id.contains(token): return Color("e23f27")
+		if id.contains(token): return Color("a8351f")
 	for token in ["frost", "lightning", "speed", "dancing", "paralysis", "thunderous", "magic_detection", "defender"]:
-		if id.contains(token): return Color("7fbbff")
+		if id.contains(token): return Color("6a94bd")
 	for token in ["terror", "energy", "fear", "insect", "nine_lives", "withering", "the_magi", "magic_missiles"]:
-		if id.contains(token): return Color("b064d2")
-	return Color("f8cb69")
+		if id.contains(token): return Color("7c4b96")
+	return Color("b8924a")
 
 
 static func _focus(prop: Node3D, id: String, wand: bool, c: Color) -> void:
@@ -212,15 +214,15 @@ static func _focus(prop: Node3D, id: String, wand: bool, c: Color) -> void:
 	prop.add_child(crown)
 	crown.position.y = .272 if wand else .84
 	crown.scale = Vector3.ONE * (.052 if wand else .105)
-	var gold := Color("dca24e")
+	var gold := BRASS
 	if id.contains("frost") or id.contains("web") or id.contains("lightning"):
-		gold = Color("b5cfda")
+		gold = STEEL
 	var spikes := id.contains("striking") or id.contains("frost") or id.contains("war_mage") or id.contains("web")
 	var count := 8 if spikes else 2
 	if id.contains("war_mage"):
 		count = 2 + int(id.right(1)) * 2
-		if id.ends_with("_1"): gold = Color("c6b8b5")
-		if id.ends_with("_3"): c = Color("759bef")
+		if id.ends_with("_1"): gold = STEEL
+		if id.ends_with("_3"): c = Color("5a76b0")
 	for i in count:
 		var axis := Vector3.RIGHT.rotated(Vector3.BACK, TAU*i/count)
 		if spikes:
@@ -230,7 +232,7 @@ static func _focus(prop: Node3D, id: String, wand: bool, c: Color) -> void:
 			_rod(crown, axis*.65, axis*.43 + Vector3.UP*.75, .11, gold, 0.0)
 	_gem(crown, Vector3.ZERO, Vector3(.47, .64, .43), c)
 	if id.contains("enemy") or id.contains("secrets"):
-		_gem(crown, Vector3.FORWARD*.41, Vector3(.09, .33, .09), Color("291529"))
+		_gem(crown, Vector3.FORWARD*.41, Vector3(.09, .33, .09), Color("180d18"))
 	if id.contains("woodlands") or id.contains("withering"):
 		for i in 5:
 			var point := Vector3(.82, 0, 0).rotated(Vector3.BACK, TAU*i/5)
@@ -238,7 +240,7 @@ static func _focus(prop: Node3D, id: String, wand: bool, c: Color) -> void:
 
 	if id.ends_with("binding") or id.ends_with("paralysis") or id.ends_with("wonder"):
 		var last := Vector3(0, -.76, .59)
-		var rainbow := [Color("dc6043"), Color("f6c451"), Color("88c46e"), Color("6388cf"), Color("aa62bf")]
+		var rainbow := [Color("9c4a36"), Color("ab8a40"), Color("62864f"), Color("4c6796"), Color("774888")]
 		for i in range(1, 25):
 			var phase := float(i) / 24.0
 			var pt := Vector3(.59*sin(phase*TAU*2), phase*1.52-.76, .59*cos(phase*TAU*2))
@@ -263,16 +265,16 @@ static func _focus(prop: Node3D, id: String, wand: bool, c: Color) -> void:
 	elif id.contains("the_magi"):
 		for i in 6:
 			var a := Vector3(.65,0,0).rotated(Vector3.BACK, TAU*i/6)
-			_gem(crown, a, Vector3.ONE*.18, Color.from_hsv(i/6.0, .72, .88))
+			_gem(crown, a, Vector3.ONE*.18, Color.from_hsv(i/6.0, .55, .6))
 
 
 static func decorate(prop: Node3D, id: String, model: String) -> void:
 	if id.is_empty() or model != model_for(id) or model.is_empty():
 		return
 	var c := _accent(id)
-	var brass := Color("c69348")
-	var hide := Color("703c25")
-	var steel := Color("99959a")
+	var brass := BRASS
+	var hide := LEATHER
+	var steel := STEEL
 	match model:
 		"shield":
 			_shield(prop, id)
@@ -328,10 +330,10 @@ static func decorate(prop: Node3D, id: String, model: String) -> void:
 			if id == "dart": prop.scale *= .38
 			if id == "pike": prop.scale.y *= 1.32
 			if id == "lance": _rod(prop, Vector3.UP*.23, Vector3.UP*1.51, .089, brass, .0)
-			if id == "glaive": _gem(prop, Vector3.UP*1.04, Vector3(.022,.21,.071), steel)
+			if id == "glaive": _gem(prop, Vector3.UP*1.16, Vector3(.014,.24,.085), steel)
 			if id in ["javelin", "spear", "glaive", "javelin_of_lightning"]:
 				var tip := .43 if model == "javelin" else .78
-				_rod(prop, Vector3.UP*tip, Vector3(.05,tip-.23,.13), .025, Color("ab3121") if id != "javelin_of_lightning" else c, .0)
+				_rod(prop, Vector3.UP*tip, Vector3(.05,tip-.23,.13), .025, LEATHER if id != "javelin_of_lightning" else c, .0)
 		"hammer", "maul", "mace", "battleaxe", "greataxe", "trident", "greatclub":
 			var h := .5
 			if model == "maul": h = .8

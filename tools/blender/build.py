@@ -58,11 +58,26 @@ CRITTERS = {
 }
 
 
+# Slots whose surface differs from kit.LOOKS, by model.
+HAIRY = {SKIN: 'fur', SKIN2: 'fur', HAIR: 'fur'}
+SCALY = {SKIN: 'scales', SKIN2: 'scales', HAIR: 'scales', ACCENT: 'skin'}
+MODEL_LOOKS = {
+    'skeleton': {SKIN: 'bone', WHITE: 'bone'}, 'knight': {LEATHER2: 'mail'}, 'berserker': {BONE: 'fur'},
+    'orc': {BONE: 'fur'}, 'ogre': {BONE: 'fur'}, 'hill_giant': {BONE: 'fur'}, 'ettin': {BONE: 'fur'}, 'elder': {BONE: 'fur'},
+    'harpy': {SKIN2: 'fur'}, 'kobold': SCALY, 'troll': {SKIN2: 'hide'}, 'shambling_mound': {SKIN: 'thatch', SKIN2: 'thatch', ACCENT: 'bark'},
+    'elephant': {SKIN: 'hide', SKIN2: 'hide'}, 'bat': HAIRY | {ACCENT: 'skin'}, 'griffon': HAIRY, 'manticore': HAIRY | {ACCENT: 'skin'},
+    'horse': {HAIR: 'fur'}, 'spider': {SKIN: 'fur', SKIN2: 'fur'}, 'wight': {DMETAL: 'steel', CLOTH: 'mail'},
+    **{n: HAIRY for n in ('bugbear', 'werewolf', 'wereboar', 'wererat', 'giant_ape', 'wolf', 'hyena', 'bear', 'owlbear', 'boar', 'rat', 'lion', 'goat', 'owl', 'raven')},
+    **{n: SCALY for n in ('dragon_red', 'dragon_black', 'trex', 'bulette', 'python', 'scorpion', 'fire_beetle', 'stirge')},
+}
+
+
 def do_critter(name):
     fn, palette, kw = CRITTERS[name]
     reset(); s = fn()
     if hasattr(s, 'build'):
         s.build()
+    s.b.looks.update(MODEL_LOOKS.get(name, {}))
     s.rig.build(); s.b.realize(palette, s.rig.ob); sp = s.clips(**kw)
     if not NOEXP:
         export(os.path.join(OUT, 'creatures', name + '.glb')); save_speeds(name, sp)
@@ -97,6 +112,7 @@ def do_biped(name):
     s = fn()
     if hook:
         hook(s)
+    s.b.looks.update(MODEL_LOOKS.get(name, {}))
     s.rig.build()
     s.b.realize(palette, s.rig.ob)
     sp = s.clips(**kw)

@@ -2,6 +2,7 @@ extends RefCounted
 ## Hero wearables, built in the rest frame of tools/blender/biped.py.
 ## Each icon supplies a body colour, a trim and a cut. Meshes are shared,
 ## while bone attachments belong exclusively to the wearing creature.
+## Colours pass CastleAtlas.grim(), surfaces are looks of the common atlas.
 const PATTERNS := {
 	"belt_of_giant_strength_hill": ["belt", 0x663d24, 0xe8af50, 0],
 	"leather_armor": ["armor", 0x864429, 0xc18440, 0],
@@ -126,12 +127,15 @@ class Tailor:
 	var item: String
 	var pieces := {}
 	var surface: SurfaceTool
+	var cloth_look := "leather"
+	var trim_look := "brass"
 
 	func sew(id: String, recipe: Array) -> Dictionary:
 		item = id
 		cloth = recipe[1]
 		trim = recipe[2]
 		cut = recipe[3]
+		choose_looks(recipe[0])
 		match recipe[0]:
 			"armor", "clothing": torso(recipe[0] == "clothing")
 			"head": head()
@@ -155,11 +159,7 @@ class Tailor:
 						boot(side, sign_x)
 					else:
 						glove(side, sign_x)
-		var mat := StandardMaterial3D.new()
-		mat.vertex_color_use_as_albedo = true
-		mat.vertex_color_is_srgb = true
-		mat.roughness = 0.79
-		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		var mat := CastleAtlas.body_material()
 		var meshes := {}
 		for key: String in pieces:
 			var st: SurfaceTool = pieces[key]
@@ -168,6 +168,38 @@ class Tailor:
 			st.index()
 			meshes[key] = st.commit()
 		return meshes
+
+	func choose_looks(kind: String) -> void:
+		match kind:
+			"armor":
+				match cut:
+					2: cloth_look = "mail"
+					3: cloth_look = "weave"
+					4: cloth_look = "fur"
+					5, 6, 8, 10, 12, 13, 14, 15: cloth_look = "steel"
+					11: cloth_look = "scales"
+			"clothing", "cloak":
+				cloth_look = "weave"
+			"head":
+				if item in ["chain_helm"]:
+					cloth_look = "mail"
+				elif item.contains("helm") or item.contains("circlet"):
+					cloth_look = "steel"
+		if item in ["gauntlets_of_ogre_power", "bracers_of_defense"]:
+			cloth_look = "steel"
+		if kind == "clothing" or item == "travelers_cloak":
+			trim_look = "weave"
+		elif cut in [1, 2, 5, 7]:
+			trim_look = "steel"
+		elif cut == 4:
+			trim_look = "leather"
+
+	func look_of(color: int) -> String:
+		if color == cloth:
+			return cloth_look
+		if color == trim:
+			return trim_look
+		return {GOLD: "brass", DARK: "leather", BELT: "leather"}.get(color, "weave")
 
 	func joint(key: String) -> void:
 		if not pieces.has(key):
@@ -178,14 +210,20 @@ class Tailor:
 		surface = pieces[key]
 
 	# Tapered elliptical sections. Dimensions below are in rig millimetres.
-	func tube(a: Vector3, b: Vector3, r: float, t: float, color: int, depth := 1.0, n := 10) -> void:
+	func tube(a: Vector3, b: Vector3, r: float, t: float, color: int, depth := 1.0, n := 14) -> void:
 		var axis := (b-a).normalized()
 		var u := axis.cross(Vector3.BACK)
 		if u.length_squared() < 0.01:
 			u = axis.cross(Vector3.UP)
 		u = u.normalized()
 		var v := axis.cross(u) * depth
-		surface.set_color(Color.hex((color << 8) | 255))
+		surface.set_color(CastleAtlas.grim(Color.hex((color << 8) | 255), 0.34, 0.38).srgb_to_linear())
+		surface.set_uv(CastleAtlas.body_uv(look_of(color), 0.85))
+		# Round parts are smooth, gems and plates keep their facets.
+		surface.set_smooth_group(0 if n >= 10 else -1)
+		var from := a.dot(axis)*SCALE
+		var to := b.dot(axis)*SCALE
+		var girth := (r+t)*0.5*(1.0+depth)*0.5*SCALE*TAU/n
 		var prev := u
 		for k in range(1, n+1):
 			var angle := k*TAU/n
@@ -194,8 +232,11 @@ class Tailor:
 			var q := b+prev*t
 			var h := a+curr*r
 			var j := b+curr*t
-			for vertex: Vector3 in [p,q,h,h,q,j,a,p,h,b,j,q]:
-				surface.add_vertex(vertex*SCALE)
+			var spots := [p,q,h,h,q,j,a,p,h,b,j,q]
+			for i in spots.size():
+				var last: Vector3 = spots[i]
+				surface.set_uv2(Vector2(to if i in [1,4,5,9,10,11] else from, girth*(k if i in [2,3,5,8,10] else k-1)))
+				surface.add_vertex(last*SCALE)
 			prev = curr
 
 	func gem(p: Vector3, r: float, h: float, color: int, n := 5) -> void:
@@ -203,7 +244,7 @@ class Tailor:
 		tube(p,p+Vector3.UP*h,r,0.5,color,0.68,n)
 
 	func band(y: float, h: float, r: float, t: float, depth: float, color: int, z := 0.0) -> void:
-		tube(Vector3(0,y,z),Vector3(0,y+h,z),r,t,color,depth,16)
+		tube(Vector3(0,y,z),Vector3(0,y+h,z),r,t,color,depth,28)
 
 	func star(p: Vector3, size: float, color: int) -> void:
 		for i in 8:
@@ -237,22 +278,19 @@ class Tailor:
 					tube(Vector3(-65,77+i*45,z-6),Vector3(65,77+i*45+x*108,z-6),11,11,trim,1,4)
 			if cut in [0,3,6,7,9] or robe:
 				tube(Vector3(x*5,-32,z+15),Vector3(x*4,110,z-4),8,6,trim)
-		if cut in [1,2,3,7,11,16]:
-			var spacing := 37 if cut == 2 else 52
+		if cut in [1,3,7,11,16]:
+			var spacing := 52
 			for col in range(-3,4):
 				var dx: int = col*spacing
 				var dz := z + dx*dx*0.0021
 				if cut == 7:
 					tube(Vector3(dx,-49,dz+17),Vector3(dx,182,dz+12),25,25,trim,0.51,6)
 					continue
-				for row in range(5 if cut == 2 else 4):
+				for row in 4:
 					var p := Vector3(dx,20+row*spacing+(absi(col)%2)*14,dz)
 					p.z += absf(p.y-94)*0.13
 					match cut:
 						1: gem(p,10,11,trim)
-						2:
-							gem(p,17,19,trim,7)
-							gem(p+Vector3.FORWARD*5,10,12,DARK,7)
 						3,11,16:
 							gem(p,27,36,trim if (row+col)%2 == 0 else (0x354366 if cut == 16 else cloth),4)
 		match cut:
@@ -286,6 +324,9 @@ class Tailor:
 		var hem := -380 if robe else (-154 if cut == 2 else -75)
 		band(hem,119-hem,236 if robe else 199-inset,174-inset,0.78,cloth)
 		band(hem,17,238 if robe else 201-inset,236 if robe else 199-inset,0.79,trim)
+		if cut in [6,8,10,12,13,14,15]:
+			for i in 3:
+				band(-60-i*42,58,214+i*9,196+i*9,0.80,cloth)
 		for x: int in [-1,1]:
 			joint("UpperArm.R" if x > 0 else "UpperArm.L")
 			var rad := 112-inset
@@ -293,6 +334,12 @@ class Tailor:
 			band(-101,125,rad,rad-8,0.97,sleeve)
 			band(24,58,rad-8,43,0.97,sleeve)
 			band(-108,16,rad+1,rad,1,trim)
+			# Lames over the shoulder: plate is worn in layers, one side heavier.
+			if cut in [6,8,10,12,13,14,15]:
+				for i in (4 if x > 0 else 3):
+					var top := Vector3(x*(12+i*5),46-i*40,0)
+					tube(top,top+Vector3(x*10,-50,0),rad-14+i*3,rad+13+i*2,cloth,1.02,20)
+					tube(top+Vector3(x*10,-50,0),top+Vector3(x*11,-57,0),rad+14+i*2,rad+12+i*2,trim if i == 0 else cloth,1.02,20)
 			if cut in [5,6,7,8,10,11,12,13,14,15] or under:
 				tube(Vector3(29*x,-186,0),Vector3(0,-46,0),88-inset*0.45,94, sleeve)
 				tube(Vector3(29*x,-196,0),Vector3(28*x,-180,0),91-inset*0.45,88-inset*0.45,trim)
