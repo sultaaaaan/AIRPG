@@ -65,6 +65,38 @@ func _check(hero: PlayerCharacter) -> void:
 	expect(hero.is_on_floor() and game.is_in_camp(hero.global_position), "a bed in the tavern")
 	expect(game._window > 8.0, "the roof opens over the hero")
 	expect(home.things != null and home.next == 0, "the tavern is furnished")
+	# A talk with the landlord and his goods.
+	game.get_node("DayNight").set_hour(18.0)
+	await wait(1.5)
+	var landlord := -1
+	for id: int in game.people.shown:
+		if game.people.folk[id].role == "Хозяин таверны":
+			landlord = id
+	expect(landlord >= 0, "the landlord is at work")
+	if landlord >= 0:
+		hero.global_position = game.people.shown[landlord].host.position + home.node.global_basis.z * 1.2 + Vector3.UP * 0.2
+		await wait(0.6)
+		game.talk.begin(landlord)
+		expect(game.dialogue_panel.visible and game.dialogue_panel.option_count() == 5, "he talks and trades")
+		print("TOWN he says: ", game.dialogue_panel.current_text())
+		game.dialogue_panel._on_option_pressed(2)
+		print("TOWN rumour: ", game.dialogue_panel.current_text())
+		game.dialogue_panel._on_option_pressed(3)
+		expect(game.dialogue_panel.option_count() == 9, "he knows the way to eight places")
+		game.dialogue_panel._on_option_pressed(3)
+		print("TOWN way: ", game.dialogue_panel.current_text())
+		game.dialogue_panel._on_option_pressed(0)
+		expect(game.inventory_panel.visible and not game.dialogue_panel.visible, "the goods are open")
+		var shop: Merchant = game.talk.shops[77]
+		hero.inventory.balance_cp = 100000
+		var had: int = shop.inventory.slots.size()
+		var first: ItemInstance = shop.inventory.slots[0]
+		var stock: int = first.quantity
+		shop.request_buy(first.uid, 1)
+		expect(had > 0 and first.quantity == stock - 1 and hero.inventory.balance_cp < 100000, "a purchase goes through")
+		game.inventory_panel.close()
+		await wait(0.3)
+		expect(game.people.held == -1, "he goes back to work")
 	hero.global_position = game.city.at([773, 851]) + Vector3.UP * 0.5
 	await wait(2.0)
 	expect(game._window < 0.5, "the roofs close again")

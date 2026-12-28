@@ -18,6 +18,7 @@ const HOUR_SYNC := 5.0
 var city := Layout.new()
 var lift := preload("res://scripts/world/valroche_lift.gd").new()
 var people := preload("res://scripts/world/valroche_people.gd").new()
+var talk := ValrocheTalk.new()
 var start := Vector3.ZERO
 var _window := 0.0
 var _opened := false
@@ -78,6 +79,10 @@ func _ready() -> void:
 	start = city.at([64, 565]) + Vector3.UP * 0.2
 	_occluder_fade = NoFade.new()
 	super()
+	talk.name = "Talk"
+	talk.game = self
+	add_child(talk)
+	dialogue_panel.bind(talk)
 	# Prepared encounters are placed for the arena and would start in these streets.
 	encounter_service.set_process(false)
 	# Face the gate.
@@ -219,6 +224,12 @@ func _update_interaction_prompt() -> void:
 	if lift.station(here):
 		interact_hint.text = lift.status().replace("F  ", "E — ")
 		return
+	var neighbour: int = people.neighbour(here)
+	if neighbour >= 0:
+		var one: Dictionary = people.folk[neighbour]
+		var who: String = one.role if one.role else ("Горожанка" if one.female else "Горожанин")
+		interact_hint.text = "E — %s: %s" % ["торговать и поговорить" if talk.shop_of(neighbour) else "поговорить", who]
+		return
 	var nearest := 5.0
 	for b: Dictionary in city.data.buildings:
 		var away: float = here.distance_to(city.at(b.entry))
@@ -229,8 +240,15 @@ func _update_interaction_prompt() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("interact") and _nearest_interactable == null and not master_mode \
-			and not inventory_panel.visible and is_instance_valid(_local_player) \
-			and lift.station(_local_player.global_position):
+			and not inventory_panel.visible and is_instance_valid(_local_player) and not _local_player.in_combat \
+			and not dialogue_panel.visible:
+		var here := _local_player.global_position
+		if not lift.station(here):
+			var neighbour: int = people.neighbour(here)
+			if neighbour >= 0:
+				talk.begin(neighbour)
+				get_viewport().set_input_as_handled()
+			return
 		_ask_lift.rpc_id(1) if NetworkManager.is_online() and not multiplayer.is_server() else _ask_lift()
 		get_viewport().set_input_as_handled()
 		return

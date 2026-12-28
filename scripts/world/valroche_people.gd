@@ -18,6 +18,9 @@ var city: Node3D
 var hour := 8.5
 ## The hero in the game. Without one people gather around the camera.
 var viewer: Node3D
+## Who is talking to the hero and stands still for it. Afterwards they catch up with their day.
+var held := -1
+var lag := {}
 var folk: Array[Dictionary] = []
 ## Index in `folk` -> {host, visual, strike}
 var shown := {}
@@ -503,9 +506,19 @@ func tick(delta: float,all: bool=false) -> void:
 	reach=clampf(reach+(delta*8 if shown.size()<MOST-8 else -delta*20),25,SEE)
 	for id: int in shown.keys():
 		var at := state(folk[id])
+		if at and id==held:
+			var host: Node3D=shown[id].host
+			lag[id]=host.position-at.p
+			if not at.lies:host.basis=Basis(Vector3.UP,lerp_angle(host.basis.get_euler().y,atan2(host.position.x-p.x,host.position.z-p.z),minf(1,delta*6)))
+			continue
+		if at and lag.has(id):
+			lag[id]=lag[id].move_toward(Vector3.ZERO,delta*3.5)
+			at.p+=lag[id]
+			if lag[id]==Vector3.ZERO:lag.erase(id)
 		if at.is_empty() or not (wanted(at,p) or (at.b==0 and at.p.distance_to(p)<reach+8)):
 			shown[id].host.queue_free()
 			shown.erase(id)
+			lag.erase(id)
 			continue
 		move(folk[id],shown[id],at,p,delta)
 
@@ -529,6 +542,16 @@ func move(one: Dictionary,body: Dictionary,at: Dictionary,eye: Vector3,delta: fl
 	if at.get("works",false) and body.strike<0 and DATA.data.looks.get(one.role,{}).has("strike"):
 		body.strike=randf_range(1.6,3.4)
 		body.visual.play_action(&"slam",Vector3.INF)
+
+## Who can be spoken to: the closest one awake, -1 when nobody is near.
+func neighbour(p: Vector3,limit: float=2.6) -> int:
+	var best := -1
+	for id: int in shown:
+		var d: float=shown[id].host.position.distance_to(p)
+		if d<limit and shown[id].host.visible and not state(folk[id]).get("lies",false):
+			limit=d
+			best=id
+	return best
 
 ## Who stands closest, for the caption on the screen.
 func nearest(p: Vector3,limit: float=3.0) -> String:
