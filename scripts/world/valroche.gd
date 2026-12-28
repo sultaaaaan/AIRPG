@@ -43,7 +43,8 @@ func _ready() -> void:
 	camera.near=.1
 	camera.fov=62
 	add_child(sun)
-	sun.rotation_degrees=Vector3(-42,-35,0)
+	# Low autumn sun over the bay: long shadows, the western gate half in light.
+	sun.rotation_degrees=Vector3(-27,-48,0)
 	sun.shadow_enabled=true
 	sun.directional_shadow_max_distance=640
 	env.background_mode=Environment.BG_COLOR
@@ -59,7 +60,8 @@ func _ready() -> void:
 	label.add_theme_font_size_override("font_size",16)
 	label.add_theme_constant_override("outline_size",6)
 	label.add_theme_color_override("font_outline_color",Color("#141310"))
-	stops=[city.at([130,565]),city.at([750,865]),city.at([750,715]),city.at([725,1250]),city.at([1430,407])]
+	# Players come to life on the road outside the gate and walk in by themselves.
+	stops=[city.at([64,565]),city.at([750,865]),city.at([750,715]),city.at([725,1250]),city.at([1430,407])]
 	stops.append(lift.position+Vector3(4.8,0,7.6))
 	stops.append(city.at([764,1083]))
 	spawn(stops[0])
@@ -100,13 +102,14 @@ func check_lift() -> void:
 	if not ok:failures+=1
 
 func lighting() -> void:
-	sun.light_color=Color("#fff0d1") if not night else Color("#86aeef")
-	sun.light_energy=1.55 if not night else .24
-	env.ambient_light_color=Color("#e0e3f5") if not night else Color("#7a93cb")
-	env.ambient_light_energy=.36 if not night else .23
-	env.background_color=Color("#8896a2") if not night else Color("#1f2734")
+	city.town_wall.night(night)
+	sun.light_color=Color("#ffdcae") if not night else Color("#86aeef")
+	sun.light_energy=1.45 if not night else .24
+	env.ambient_light_color=Color("#aab8d6") if not night else Color("#7a93cb")
+	env.ambient_light_energy=.30 if not night else .23
+	env.background_color=Color("#6f7780") if not night else Color("#1f2734")
 	env.fog_light_color=env.background_color
-	env.fog_density=.000087 if not night else .00045
+	env.fog_density=.0003 if not night else .0009
 
 func overview() -> void:
 	free=true
@@ -222,6 +225,10 @@ func _physics_process(delta: float) -> void:
 
 func capture(folder: String) -> void:
 	label.hide()
+	var gate: Vector3=city.polar(530,PI)
+	var only := PackedStringArray()
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("only="):only=arg.get_slice("=",1).split(",")
 	for shot in [
 		["overview",Vector3(0,357,386),Vector3(0,18,91)],
 		["harbour",Vector3(0,135,355),Vector3(0,10,174)],
@@ -230,7 +237,12 @@ func capture(folder: String) -> void:
 		["market",Vector3(30,56,132),Vector3(0,34,79)],
 		["walk",Vector3(-17,33.3,104),Vector3(1,35,81)],
 		["lift",lift.position+Vector3(16,19,30),lift.position+Vector3(0,15,0)],
-		["landing",lift.position+Vector3(-3,28,-13),lift.position+Vector3(0,23,-3)]]:
+		["landing",lift.position+Vector3(-3,28,-13),lift.position+Vector3(0,23,-3)],
+		["gate",gate+Vector3(-27,9.5,15),gate+Vector3(0,5.5,0)],
+		["gate-night",gate+Vector3(-24,3.2,7),gate+Vector3(0,5,0)],
+		["gate-town",gate+Vector3(15,6.2,-3.4),gate+Vector3(0,3.6,1.6)],
+		["wall",city.polar(530,2.62)+Vector3(-34,15,30),city.polar(530,2.7)+Vector3(0,3,0)]]:
+		if only and not shot[0] in only:continue
 		if shot[0]=="lift":
 			lift.operate(stops[5])
 			lift.tick(lift.TRANSFER)
@@ -238,6 +250,9 @@ func capture(folder: String) -> void:
 		if shot[0]=="landing":
 			lift.tick(lift.TRAVEL*.5)
 			lift.tick(lift.TRANSFER)
+		if night!=(shot[0]=="gate-night"):
+			night=not night
+			lighting()
 		camera.position=shot[1]
 		camera.look_at(shot[2])
 		for i in 6:await get_tree().process_frame

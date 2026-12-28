@@ -4,8 +4,11 @@ const PLAN = preload("res://data/valroche.json")
 var data: Dictionary = PLAN.data
 var atlas: ShaderMaterial
 var surface := SurfaceTool.new()
+## Grass and fallen leaves, in the ground material of the castle maps.
+var soil := SurfaceTool.new()
 var faces := PackedVector3Array()
 var kinds := {}
+var town_wall := preload("res://scripts/world/valroche_wall.gd").new()
 var unit: float = data.scale
 var rng := RandomNumberGenerator.new()
 var stone := Color(.51,.49,.46)
@@ -39,6 +42,16 @@ func tri(a: Vector3,b: Vector3,c: Vector3,kind: String,col: Color,solid: bool=fa
 		surface.add_vertex(v)
 		if solid: faces.append(v)
 
+func turf(a: Vector3,b: Vector3,c: Vector3,d: Vector3) -> void:
+	for v in [a,b,c,a,c,d]:
+		var worn := sin(v.x*.031+2.0)*sin(v.z*.027)
+		# Red is grass, green is litter. Bare and leafy patches drift over the fields.
+		soil.set_color(Color(.72+.2*worn,.42-.16*worn,.5))
+		soil.set_uv(Vector2(v.x,v.z))
+		soil.set_normal(Vector3.UP)
+		soil.add_vertex(v)
+		faces.append(v)
+
 func quad(a: Vector3,b: Vector3,c: Vector3,d: Vector3,kind: String,col: Color,solid: bool=false) -> void:
 	tri(a,b,c,kind,col,solid)
 	tri(a,c,d,kind,col,solid)
@@ -52,26 +65,35 @@ func slab(p: Vector3,u: Vector3,v: Vector3,h: float,kind: String,col: Color,soli
 		var b: Vector3 = corners[(i+1)%4]
 		quad(a,b,b+up,a+up,kind,col,solid)
 
+## Collision without a picture, for the parts made in Blender.
+func block(p: Vector3,u: Vector3,v: Vector3,h: float) -> void:
+	var up := Vector3.UP*h
+	var c := [p-u-v,p+u-v,p+u+v,p-u+v]
+	faces.append_array(PackedVector3Array([c[0]+up,c[1]+up,c[2]+up,c[0]+up,c[2]+up,c[3]+up]))
+	for i in 4:
+		var a: Vector3 = c[i]
+		var b: Vector3 = c[(i+1)%4]
+		faces.append_array(PackedVector3Array([a,b,b+up,a,b+up,a+up]))
+
 func box(p: Vector3,w: float,d: float,h: float,kind: String,col: Color,solid: bool=false) -> void:
 	slab(p,Vector3.RIGHT*w*.5,Vector3.BACK*d*.5,h,kind,col,solid)
 
 func landscape() -> void:
 	# Northern fields, upper plateau and southern rock face. The cliff follows
 	# the ellipse between the two stairheads, then continues east and west.
-	var earth := Color(.31,.34,.19)
 	var steps := 180
 	for k in steps:
 		var a := TAU*k/steps
 		var b := TAU*(k+1)/steps
 		for r in [0,100,200,300,400,500,517]:
 			var end := 517 if r==500 else mini(530,r+100)
-			quad(polar(r,a),polar(end,a),polar(end,b),polar(r,b),"clod",earth,true)
+			turf(polar(r,a),polar(end,a),polar(end,b),polar(r,b))
 		var e := polar(530,a)
 		var f := polar(530,b)
 		if k<30 or k>=60:
 			var u := Vector3(cos(a)*435,24,minf(435*sin(a),530*sin(PI/3)*unit))
 			var v := Vector3(cos(b)*435,24,minf(435*sin(b),530*sin(PI/3)*unit))
-			quad(e,u,v,f,"clod",earth,true)
+			turf(e,u,v,f)
 			if k==60:cliff(e,u)
 			if k==29:cliff(f,v)
 			e = u
@@ -271,14 +293,6 @@ func sites() -> void:
 		var r := Vector2(p.x/1.14,p.z).length()
 		if r>185 and absf(p.z)>14 and p.x<201 and (p.x>0 or i%3==0):
 			tree(p,rng.randf_range(6,15))
-	# A few tall standards mark the two gateway approaches.
-	for side in [-1,1]:
-		for a in [0,PI]:
-			var tower: Vector3 = polar(530,a)+Vector3.BACK*8*side
-			box(tower,8,6,12,"ashlar",stone,true)
-			box(tower+Vector3.UP*12,8.5,6.5,.68,"trim",stone)
-			for s in [-1,1]:
-				box(tower+Vector3(s*3,12.6,0),1.5,6.5,1,"ashlar",stone)
 	for x in [520,980]:
 		for z in [1250,1368]:
 			for side in [-1,1]:
@@ -314,8 +328,15 @@ func build() -> void:
 	for item in CastleAtlas.looks():
 		kinds[item.name]=kinds.size()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	soil.begin(Mesh.PRIMITIVE_TRIANGLES)
 	landscape()
-	for w in data.walls:wall(w[0],w[1]*unit)
+	town_wall.city=self
+	add_child(town_wall)
+	for w in data.walls:
+		# The outer wall is modelled, the inner one is still a row of blocks.
+		if w[1]>14:town_wall.arc(w[0])
+		else:wall(w[0],w[1]*unit)
+	for side in [-1,1]:town_wall.gate(polar(530,PI if side<0 else 0.0),Vector3.RIGHT*side)
 	for i in data.roads.size():
 		if float(i) in data.stair_roads:continue
 		var road: Array = data.roads[i]
@@ -332,6 +353,12 @@ func build() -> void:
 	atlas.set_shader_parameter("light_map",null)
 	visual.material_override=atlas
 	add_child(visual)
+	soil.generate_tangents()
+	var land := MeshInstance3D.new()
+	land.mesh=soil.commit()
+	land.material_override=town_wall.look("ground")
+	land.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(land)
 	var body := StaticBody3D.new()
 	var col := CollisionShape3D.new()
 	var shape := ConcavePolygonShape3D.new()
