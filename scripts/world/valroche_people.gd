@@ -16,6 +16,8 @@ const DRAW := {77:130.0,40:90.0,115:60.0,72:60.0}
 const ROUTES_PER_FRAME := 5
 var city: Node3D
 var hour := 8.5
+## The hero in the game. Without one people gather around the camera.
+var viewer: Node3D
 var folk: Array[Dictionary] = []
 ## Index in `folk` -> {host, visual, strike}
 var shown := {}
@@ -490,9 +492,9 @@ func _process(delta: float) -> void:
 	tick(delta)
 
 func tick(delta: float,all: bool=false) -> void:
-	var eye := get_viewport().get_camera_3d()
+	var eye: Node3D=viewer if is_instance_valid(viewer) else get_viewport().get_camera_3d()
 	if not eye or folk.is_empty():return
-	var p := eye.global_position
+	var p := eye.global_position+(Vector3.UP*1.6 if eye==viewer else Vector3.ZERO)
 	budget=ROUTES_PER_FRAME if not all else 1000000
 	for i in SCAN if not all else folk.size():
 		next=(next+1)%folk.size()

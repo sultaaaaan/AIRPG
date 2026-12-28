@@ -1,0 +1,86 @@
+extends Node
+## Check of the town as a map of the game. Arguments of scenes/ValrocheGame.tscn after --:
+##   town-check             walks a hero from the road through the gate, then looks into a tavern
+##   town-shot=<folder>     pictures of the game camera
+
+var game: Node
+var failures := 0
+
+
+func expect(ok: bool, what: String) -> void:
+	print("TOWN ", "ok    " if ok else "FAILED ", what)
+	if not ok:
+		failures += 1
+
+
+func wait(seconds: float) -> void:
+	await get_tree().create_timer(seconds, true, true).timeout
+
+
+func run(owner_: Node) -> void:
+	game = owner_
+	await wait(1.0)
+	var hero: PlayerCharacter = game._find_local_player()
+	var folder := ""
+	for flag in OS.get_cmdline_user_args():
+		if flag.begins_with("town-shot="):
+			folder = flag.get_slice("=", 1)
+	if folder:
+		await _shots(hero, folder)
+	else:
+		await _check(hero)
+	print("TOWN failures=", failures)
+	get_tree().quit(1 if failures else 0)
+
+
+func _shots(hero: PlayerCharacter, folder: String) -> void:
+	var city: Node3D = game.city
+	var tavern: Node3D = city.houses.homes[77].node
+	var places := [
+		["road", game.start, 9.0], ["gate", city.polar(543, PI), 9.0], ["market", city.at([765, 850]), 12.0],
+		["tavern", tavern.to_global(Vector3(-1, 0.3, 2)), 19.0], ["street-night", city.polar(330, 1.32), 23.0],
+	]
+	for place: Array in places:
+		hero.global_position = place[1] + Vector3.UP * 0.3
+		hero.velocity = Vector3.ZERO
+		game.get_node("DayNight").set_hour(place[2])
+		await wait(4.0)
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png(folder.path_join("town-%s.png" % place[0]))
+
+
+func _check(hero: PlayerCharacter) -> void:
+	expect(hero != null and hero.is_on_floor(), "the hero stands on the road")
+	expect(hero.global_position.x < -205.0, "outside the gate")
+	Input.action_press("move_forward")
+	await wait(16.0)
+	Input.action_release("move_forward")
+	print("TOWN at ", hero.global_position)
+	expect(hero.global_position.x > -190.0, "walked in through the gate")
+	expect(not hero.in_combat and not game.dialogue_panel.visible, "nothing happens on entry")
+	expect(not game.is_in_camp(hero.global_position), "no long rest in the street")
+	var home: Dictionary = game.city.houses.homes[77]
+	hero.global_position = home.node.to_global(Vector3(-1, 0.4, 2))
+	await wait(3.0)
+	expect(hero.is_on_floor() and game.is_in_camp(hero.global_position), "a bed in the tavern")
+	expect(game._window > 8.0, "the roof opens over the hero")
+	expect(home.things != null and home.next == 0, "the tavern is furnished")
+	hero.global_position = game.city.at([765, 850]) + Vector3.UP * 0.5
+	await wait(2.0)
+	expect(game._window < 0.5, "the roofs close again")
+	expect(game._nearest_interactable is Merchant, "the merchant is on the square")
+	hero.global_position = game.lift.position + Vector3(2.7, 0.3, 5.6)
+	await wait(1.0)
+	expect(game.interact_hint.text.begins_with("E — "), "the lift can be started")
+	game._ask_lift()
+	expect(game.lift.phase == game.lift.Phase.LOADING, "the lift moves")
+	SessionSaveService.save_dir = "user://town_smoke_sessions"
+	game.get_node("DayNight").set_hour(21.0)
+	expect(game.session_save.save_session("t").ok, "session saved")
+	game.get_node("DayNight").set_hour(3.0)
+	expect(game.session_save.load_session("t").ok and absf(game.get_node("DayNight").time_hours - 21.0) < 0.1, "the hour comes back")
+	# The harbour: into the water and out again.
+	hero.global_position = game.city.at([780, 1440]) + Vector3(0, 1.5, 0)
+	hero.global_position.y = 0.5
+	await wait(3.0)
+	expect(hero.is_swimming(), "the bay is for swimming")

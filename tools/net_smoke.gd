@@ -47,6 +47,7 @@ func _ready() -> void:
 # --- host -------------------------------------------------------------------
 
 func _run_host() -> void:
+	NetworkManager.map = "arena"
 	var error := NetworkManager.host_game("Хост")
 	if error != OK:
 		_fail("cannot host on port %d (error %d); is a match open?" % [NetworkManager.PORT, error])

@@ -16,6 +16,8 @@ const YARD_FAR := 170.0
 const DOOR_REACH := 2.6
 const PER_FRAME := 10
 var city: Node3D
+## The hero in the game. Without one the rooms follow the camera.
+var viewer: Node3D
 ## number: {node, half, door, hinge, open, things, lights, ready, next}
 var homes := {}
 ## Panes that show the day from inside.
@@ -67,18 +69,19 @@ func night(on: bool) -> void:
 	for pane in days:pane.visible=not on
 
 func _process(delta: float) -> void:
-	var eye := get_viewport().get_camera_3d()
+	var eye: Node3D=viewer if is_instance_valid(viewer) else get_viewport().get_camera_3d()
 	if not eye:return
+	var seen := eye.global_position+(Vector3.UP*1.6 if eye==viewer else Vector3.ZERO)
 	wait-=delta
 	for number: int in homes:
 		var home: Dictionary=homes[number]
 		if home.next>0:furnish(home,PER_FRAME)
 	if wait<=0:
 		wait=.25
-		for number: int in homes:follow(homes[number],eye.global_position)
+		for number: int in homes:follow(homes[number],seen)
 	for number: int in homes:
 		var home: Dictionary=homes[number]
-		if home.things or home.open>0:swing(home,eye.global_position,delta)
+		if home.things or home.open>0:swing(home,seen,delta)
 
 func gap(home: Dictionary,p: Vector3) -> float:
 	var q: Vector3=home.node.to_local(p)

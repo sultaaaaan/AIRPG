@@ -124,7 +124,7 @@ func _spawn_player_node(data: Dictionary) -> Node:
 
 
 ## The scene can be started from the editor, without the lobby.
-func _default_hero(nickname: String) -> Dictionary:
+static func _default_hero(nickname: String) -> Dictionary:
 	var draft := CharacterDraft.new()
 	draft.character_name = nickname
 	draft.class_data = ClassRepository.find(&"fighter")

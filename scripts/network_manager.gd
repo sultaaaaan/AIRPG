@@ -14,7 +14,14 @@ signal disconnected
 const PORT: int = 7777
 const MAX_CLIENTS: int = 8
 const MENU_SCENE: String = "res://scenes/MainMenu.tscn"
-const GAME_SCENE: String = "res://scenes/Game.tscn"
+## Maps the host can choose in the lobby: key -> [title, scene].
+const MAPS: Dictionary = {
+	"valroche": ["Город Вальрош", "res://scenes/ValrocheGame.tscn"],
+	"arena": ["Лагерь у старых стен", "res://scenes/Game.tscn"],
+}
+
+## Key of MAPS the next match starts on.
+var map: String = "valroche"
 
 var nickname: String = ""
 var players: Dictionary = {}
@@ -251,8 +258,9 @@ func _sync_characters(new_characters: Dictionary) -> void:
 
 
 @rpc("authority", "reliable", "call_local")
-func _load_game() -> void:
-	get_tree().change_scene_to_file(GAME_SCENE)
+func _load_game(chosen: String) -> void:
+	map = chosen if MAPS.has(chosen) else "arena"
+	get_tree().change_scene_to_file(MAPS[map][1])
 
 
 @rpc("authority", "reliable")

@@ -16,7 +16,33 @@ extends Control
 const CHARACTER_SCENE: String = "res://scenes/CharacterCreation.tscn"
 
 
+var _map_row := HBoxContainer.new()
+
+
+## The host chooses where the match begins.
+func _add_map_row() -> void:
+	var title := Label.new()
+	title.text = "Карта"
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var choice := OptionButton.new()
+	for key: String in NetworkManager.MAPS:
+		choice.add_item(NetworkManager.MAPS[key][0])
+		choice.set_item_metadata(-1, key)
+		if key == NetworkManager.map:
+			choice.select(choice.item_count - 1)
+	choice.item_selected.connect(func(index: int) -> void:
+		NetworkManager.map = str(choice.get_item_metadata(index))
+	)
+	_map_row.add_child(title)
+	_map_row.add_child(choice)
+	_map_row.visible = false
+	var buttons := start_button.get_parent()
+	buttons.add_sibling(_map_row)
+	buttons.get_parent().move_child(_map_row, buttons.get_index())
+
+
 func _ready() -> void:
+	_add_map_row()
 	host_button.pressed.connect(_on_host_pressed)
 	join_button.pressed.connect(_on_join_pressed)
 	start_button.pressed.connect(_on_start_pressed)
@@ -152,6 +178,7 @@ func _on_lobby_joined() -> void:
 	nickname_edit.editable = false
 	address_edit.editable = false
 	start_button.visible = NetworkManager.is_host()
+	_map_row.visible = NetworkManager.is_host()
 	start_button.disabled = false
 
 	if NetworkManager.is_host():
@@ -182,6 +209,7 @@ func _reset_buttons() -> void:
 	host_button.disabled = false
 	join_button.disabled = false
 	start_button.visible = false
+	_map_row.visible = false
 	start_button.disabled = false
 	nickname_edit.editable = true
 	address_edit.editable = true
