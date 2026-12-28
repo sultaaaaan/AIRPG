@@ -362,6 +362,16 @@ func capture(folder: String) -> void:
 		["signal-top",city.houses.homes[120].node.to_global(Vector3(-7.9,26.2,-1.2)),city.houses.homes[120].node.to_global(Vector3(30,16,-60))],
 		["signal",Vector3(160,8,277),Vector3(177,14,248)],
 		["wall",city.polar(530,2.62)+Vector3(-34,15,30),city.polar(530,2.7)+Vector3(0,3,0)]]
+	var sentry: Node3D=city.town_wall.rooms[0].room
+	shots.append(["sentry",sentry.to_global(Vector3(-2.6,8.95,-.5)),sentry.to_global(Vector3(.6,8.1,.6))])
+	# watch-<n> stands on the outer wall behind one of the watchmen.
+	for name in only:
+		if name.begins_with("watch-"):
+			people.hour=11.0
+			people.budget=1000000
+			var at: Dictionary=people.state(people.folk.filter(func(one):return one.has("high"))[int(name.get_slice("-",1))])
+			var ahead := Basis(Vector3.UP,at.yaw)*Vector3.FORWARD
+			shots.append([name,at.p-ahead*4+Vector3.UP*2.2,at.p+ahead*3+Vector3.UP])
 	# house-<number> looks at one building from the street, plain or with the light of the night.
 	for name in only:
 		if not name.begins_with("house-"):continue

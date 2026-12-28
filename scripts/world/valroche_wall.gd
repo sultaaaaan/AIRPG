@@ -12,6 +12,8 @@ const STAIRS := [[2,17,28,43],[2,12],[2,12]]
 var arcs := 0
 ## Ways up one flight, along the walk through the towers and down another.
 var walks := []
+## Towers with a sentry: {way: from the town up to the tower, room: the tower}.
+var rooms := []
 var city: Node3D
 var looks := {}
 var fires: Array[Node3D] = []
@@ -125,6 +127,8 @@ func arc(path: Array) -> void:
 	var steps: Array=STAIRS[arcs]
 	arcs+=1
 	var way := PackedVector3Array()
+	# The same way as far as the first tower.
+	var climbed := PackedVector3Array()
 	for k in count:
 		var a := joints[k]
 		var b := joints[k+1]
@@ -146,17 +150,19 @@ func arc(path: Array) -> void:
 				way.append_array(climb)
 				walks.append(way.duplicate())
 		elif way:way.append(middle+Vector3.UP*HIGH)
+		if k==4:climbed=way.duplicate()
 		city.block(middle+Vector3.UP*HIGH-outside*(FACE-.2)+side*(opened-6.0)*.5*stretch,side*(opened+6.0)*.5*stretch,outside*.17,.95)
 		city.block((a+b)*.5-Vector3.UP*1.6,dir*(a.distance_to(b)*.5),outside*FACE,HIGH+1.6)
 		# Nobody climbs over the battlements.
 		city.block((a+b)*.5+Vector3.UP*HIGH+outside*(FACE+.08),dir*(a.distance_to(b)*.5),outside*.28,1.6)
 	for k in range(0,count+1,5):
 		var last := k+5>count
-		tower(joints[count] if last else joints[k],k/5)
+		var node := tower(joints[count] if last else joints[k],k/5)
+		if node and k==5 and climbed.size():rooms.append({"way":climbed,"room":node})
 	
-func tower(p: Vector3,number: int) -> void:
+func tower(p: Vector3,number: int) -> Node3D:
 	# The gatehouses have towers of their own.
-	if absf(p.z)<16:return
+	if absf(p.z)<16:return null
 	var outside: Vector3=city.flat(p/Vector3(1.14*1.14,1,1)).normalized()
 	var node := place("tower_b" if number%3==1 else "tower_a",p,outside)
 	fires.append_array(node.find_children("Flame*","MeshInstance3D",true,false))
@@ -167,3 +173,4 @@ func tower(p: Vector3,number: int) -> void:
 	torch.position=Vector3(0,HIGH+1.8,.5)
 	node.add_child(torch)
 	fires.append(torch)
+	return node

@@ -139,7 +139,7 @@
 
 [Улица](../art/city/valroche-street-high.png), [скала порта](../art/city/valroche-cliff-foot.png), [лестница к огню](../art/city/valroche-signal-stairs.png). Свободную землю дают `vacant()` и `take()` в [valroche_map.gd](../../scripts/world/valroche_map.gd). По порядку место занимают скала, предметы улиц и растения.
 
-На наружную стену ведут восемь лестниц, клавиша **8** ставит у первой. `valroche-check=wall,signal` проверяет только маршруты с такими именами.
+На наружную стену ведут восемь лестниц, клавиша **8** ставит у первой. По стене ходит [дозор](../art/city/valroche-watch.png), кадр `watch-<номер>` снимает дозорного. `valroche-check=wall,signal` проверяет только маршруты с такими именами.
 
 ### Чердаки
 

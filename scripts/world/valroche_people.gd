@@ -156,6 +156,7 @@ func employ() -> void:
 		taken[number]=n
 	guards(free)
 	haulers(free)
+	watchmen(free)
 
 func building(number: int) -> Dictionary:
 	if venues.is_empty():
@@ -197,6 +198,31 @@ func guards(free: Array) -> void:
 		var one := hire(free,turn[0],"Стражник")
 		one.shift=[[7.0 if i<3 else 19.0,{"beat":turn}]]
 		one.off=19.0 if i<3 else 7.0
+
+## The outer wall: two pairs walk every arc from stairs to stairs, one more stands in a tower.
+func watchmen(free: Array) -> void:
+	for walk: PackedVector3Array in city.town_wall.walks:
+		var turn := walk.duplicate()
+		var back := walk.duplicate()
+		back.reverse()
+		turn.append_array(back.slice(1,back.size()-1))
+		for i in 4:
+			var one := hire(free,walk[0],"Стражник")
+			var from: float=(6.0 if i<2 else 18.0)+i%2*.9
+			one.shift=[[from,{"beat":turn,"feet":[walk.size()-1,turn.size()]}]]
+			one.off=fposmod(from+11.0,24.0)
+			one.side=-.35 if i%2 else .35
+			one.high=true
+	for item: Dictionary in city.town_wall.rooms:
+		for night in 2:
+			var one := hire(free,item.way[0],"Стражник")
+			var room: Node3D=item.room
+			var via: PackedVector3Array=item.way.duplicate()
+			via.append(room.to_global(Vector3(0,city.town_wall.HIGH,.05)))
+			one.shift=[[18.0 if night else 6.0,{"out":room.to_global(Vector3(.55,city.town_wall.HIGH,.88)),"yaw":room.global_rotation.y,"via":via}]]
+			one.off=6.0 if night else 18.0
+			one.side=.3
+			one.high=true
 
 func haulers(free: Array) -> void:
 	for pair in DATA.data.haul:
@@ -322,7 +348,7 @@ func outside(where: Dictionary) -> bool:
 
 func node_of(where: Dictionary) -> int:
 	if where.has("node"):return where.node
-	where.node=gates[where.b] if where.has("b") else graph.get_closest_point(where.out if where.has("out") else where.beat[0])
+	where.node=gates[where.b] if where.has("b") else graph.get_closest_point(where.via[0] if where.has("via") else where.out if where.has("out") else where.beat[0])
 	return where.node
 
 ## From a spot out to the street, in scene coordinates.
@@ -338,7 +364,12 @@ func way_out(where: Dictionary) -> PackedVector3Array:
 		for k in range(mini(first,home.plan.walk.size())-1,-1,-1):
 			var p: Array=home.plan.walk[k]
 			out.append(node.to_global(Vector3(p[0],p[1],p[2])))
-	elif where.has("out"):out.append(where.out)
+	elif where.has("out"):
+		out.append(where.out)
+		if where.has("via"):
+			var via: PackedVector3Array=where.via.duplicate()
+			via.reverse()
+			out.append_array(via)
 	return out
 
 func route(one: Dictionary,k: int) -> Dictionary:
@@ -368,8 +399,14 @@ func route(one: Dictionary,k: int) -> Dictionary:
 			if before.is_empty():return {}
 			var stand := on_beat(from,maxf(0,hours*HOUR*SPEED-before.long))
 			points.append(stand[0])
-			out_a=1
-			points.append_array(road(graph.get_closest_point(stand[0]),node_of(to)))
+			if from.has("feet"):
+				# Nobody leaves the wall but by the stairs ahead.
+				var s := fposmod(maxf(0,hours*HOUR*SPEED-before.long),from.marks[-1])
+				var i := clampi(from.marks.bsearch(s),1,from.marks.size()-1)
+				var foot: int=from.feet[0] if i<=from.feet[0] else from.feet[1]
+				for n in range(i,foot+1):points.append(from.beat[n%from.beat.size()])
+			out_a=points.size()
+			points.append_array(road(graph.get_closest_point(points[-1]),node_of(to)))
 		else:
 			out_a=points.size()
 			points.append_array(road(node_of(from),node_of(to)))
@@ -596,7 +633,7 @@ func check() -> int:
 			else:rests+=1
 			if not at.p.is_finite():faults+=1
 			var ground: float=city.ground(at.p.x,at.p.z) if at.p.z<150 else at.p.y
-			if at.b==0 and absf(at.p.y-ground)>.7:
+			if at.b==0 and absf(at.p.y-ground)>.7 and not one.has("high"):
 				faults+=1
 				if faults<14:print("height: ",one.role," of ",one.home," at ",at.p," ground ",ground," hour ",hour)
 			if not at.walks:
