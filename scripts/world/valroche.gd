@@ -189,7 +189,7 @@ func finish_walk(ok: bool) -> void:
 	print("VALROCHE ",current,"  ",ok,"  seconds=%.2f metres=%.2f "%[elapsed,distance],actor.position," waypoint ",index)
 	if not ok and actor.get_slide_collision_count():
 		var bump := actor.get_last_slide_collision()
-		print("VALROCHE stopped by ",(bump.get_collider() as Node).get_path()," at ",bump.get_position()-actor.position)
+		print("VALROCHE stopped by ",(bump.get_collider() as Node).get_path()," at ",bump.get_position()-actor.position," short of the point by ",auto_path[index]-actor.position," normal ",bump.get_normal())
 	auto_path.clear()
 	if testing and current=="gates":
 		if elapsed<180 or elapsed>300:failures+=1
@@ -378,6 +378,13 @@ func capture(folder: String) -> void:
 		var turn := name.ends_with("-b")
 		var from := Vector3(room[1]+.5 if turn else room[2]-.5,room[5]+1.9,room[4]-.5)
 		var to := Vector3(room[2]-.5 if turn else room[1]+.5,room[5]+.7,room[3]+.5)
+		# Under a roof the corners are too low to look from.
+		if str(room[0]).begins_with("loft"):
+			var long: bool=room[2]-room[1]>room[4]-room[3]
+			var middle := Vector3((room[1]+room[2])*.5,room[5]+1.9,(room[3]+room[4])*.5)
+			var along := Vector3((room[2]-room[1])*.5-.4,0,0) if long else Vector3(0,0,(room[4]-room[3])*.5-.4)
+			from=middle+along*(1 if turn else -1)
+			to=middle-along*(1 if turn else -1)+Vector3.DOWN*.9
 		if name.ends_with("-f"):
 			from=Vector3((room[1]+room[2])*.5-1.5,room[5]+1.7,room[3]+.6)
 			to=Vector3((room[1]+room[2])*.5,room[5]+1.3,room[4])

@@ -425,7 +425,7 @@ def house(b, up="timber", ground="stone", ridge="side", roof="slate", rise=None,
         floors = [(.12, eave, base, False)]
     else:
         floors = [(.12, G, base, ground != "stone")] + [(G + STOREY * (j - 1), G + STOREY * j, sides(w, d, jet * j) if soft else base, soft) for j in range(1, n)]
-    ROOMS[b["id"]] = city_rooms.fill(b, b["id"], inside, floors, list(OPEN), dict(lime=lime, up=up, G=G, ends=[(g, r.top(g, eave)) for g in ends], ridge=lambda z: eave + rise * (1 - abs(z) / half)))
+    ROOMS[b["id"]] = city_rooms.fill(b, b["id"], inside, floors, list(OPEN), dict(lime=lime, up=up, G=G, ends=[(g, r.top(g, eave)) for g in ends], ridge=lambda z: eave + rise * (1 - abs(z) / half), roof=dict(axis=ridge, half=half, rise=rise, mid=float(mid[2]) if ridge == "side" else 0.)))
     W.chunk = "house"
     if extra:
         W.chunk = "yard"; extra(f, ds, eave)

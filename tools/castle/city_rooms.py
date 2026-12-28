@@ -18,6 +18,7 @@ X, Z = np.array([1., 0, 0]), np.array([0, 0, 1.])
 PALE = (.8, .78, .72)
 STONE, SOFT = .5, .24       # thickness of the walls
 RUN = 4.4                   # length of a flight of stairs
+STEEP = 3.55                # the same up to an attic
 WAY = .42                   # half of a grown man with his elbows
 SIZES = {}
 
@@ -214,7 +215,7 @@ def ceiling(x0, x1, z0, z1, y, hole=None):
             W.beam("wood", at(p, y + .08), at(q, y + .08), .1, DARKWOOD, .34)
 
 
-def flight(xs, way, z0, z1, y0, y1, closet):
+def flight(xs, way, z0, z1, y0, y1, closet, RUN=RUN):
     n = round((y1 - y0) / .185); rise = (y1 - y0) / n; g = RUN / n
     for i in range(n):
         x = xs + way * g * i; W.box("wood", v(min(x, x + way * g), y0 + rise * i - (.0 if i else 0), z0), X * g, Z * (z1 - z0), UP * rise, tone((.5, .41, .31), .92, 1.06), bottom=True)
@@ -320,7 +321,7 @@ def fill(b, number, plan, floors, openings, look):
                 W.beam("wood", v(x, y0, z), v(x, top, z), .2, DARKWOOD)
         cut = hole if j else None; above = hole if j + 1 < len(floors) else None; kind = program[0]
         flat = open_hall or (j == 0 and kind in STONE_FLOOR); deck(x0, x1, z0, z1, y0, cut, "flags" if flat else "wood", (.8, .77, .7) if flat else (.52, .43, .33))
-        if not open_hall:
+        if not open_hall and j == 0:
             ceiling(x0, x1, z0, z1, y1 - .22, above)
         blocks = []; doors = []; hard = []
         for a, c in plan["stacks"]:
@@ -355,12 +356,19 @@ def fill(b, number, plan, floors, openings, look):
         line = zb + 2.5; parts = sorted((p, q)); gaps = []; rooms = []; xs3 = [x0, parts[0], parts[1], x1]; names = program[3][(j - 1) * 3:(j - 1) * 3 + 3]
         for i in range(3):
             a, c = xs3[i] + (.08 if i else 0), xs3[i + 1] - (.08 if i < 2 else 0); m = (a + c) / 2; gaps.append(m); rooms.append((names[i % len(names)], a, c, line + .08, z1, y0, y1, j)); blocks.append((m - .6, m + .6, line - .95, line + 1.05)); doors += [(m, line - .6), (m, line + .7)]
+        last = j + 1 == len(floors); loft = None
+        if last and look.get("roof"):
+            loft = Attic(look["roof"], y1, x0, x1, z0, z1); up = loft.rise > 3.9 and loft.stairs(rooms, line, hard); loft = loft if up else None
+        if loft:        # the doorway of that room moves to the foot of the flight
+            i, sx, sway, door = up; m = gaps[i]; gaps[i] = door; doors = [(door, c) if a == m else (a, c) for a, c in doors]; k = next(k for k, q in enumerate(blocks) if abs(q[0] - m + .6) < 1e-6 and abs(q[2] - line + .95) < 1e-6); blocks[k] = (door - .6, door + .6, line - .95, line + 2.)
+            sz = line + .7; send = sx + sway * STEEP; well = (*sorted((sx + sway * .9, send)), line + .1, line + 1.27); flight(sx, sway, line + .12, line + 1.22, y0, y1, True, STEEP); hard.append((min(sx, send), max(sx, send), line, line + 1.27)); blocks.append(hard[-1])
+        ceiling(x0, x1, z0, z1, y1 - .22, well if loft else above)
         inner = mat if mat != "ashlar" else "plaster"; partition(v(x0, 0, line), v(x1, 0, line), y0, y1 - .2, [g - x0 for g in gaps], col, inner); walls = []
         for a, c in zip([x0] + [g + .58 for g in gaps], [g - .58 for g in gaps] + [x1]):
             walls.append((a, c, line - .1, line + .1))
         for a in parts:
             partition(v(a, 0, line), v(a, 0, z1), y0, y1 - .2, [], col, inner); walls.append((a - .1, a + .1, line, z1))
-        hard.append((hole[0], hole[1], z0, stair[3] + .05)); blocks.append(hard[-1]); last = j + 1 == len(floors); end = (xs + way * (RUN + .5), (stair[2] + stair[3]) / 2); blocks.append((end[0] - .55, end[0] + .55, z0, stair[3] + .9)); doors.append(end)
+        hard.append((hole[0], hole[1], z0, stair[3] + .05)); blocks.append(hard[-1]); end = (xs + way * (RUN + .5), (stair[2] + stair[3]) / 2); blocks.append((end[0] - .55, end[0] + .55, z0, stair[3] + .9)); doors.append(end)
         a, c = hole[0], hole[1]; rail = v(a, y0, stair[3] + .06), v(c, y0, stair[3] + .06); near = hole[0] if way > 0 else hole[1]
         W.beam("wood", rail[0] + UP, rail[1] + UP, .09, DARKWOOD); W.solid([rail[0], rail[1], rail[1] + UP, rail[0] + UP], [(0, 1, 2, 3)])
         for i in range(10):
@@ -369,11 +377,87 @@ def fill(b, number, plan, floors, openings, look):
             W.beam("wood", v(near, y0 + 1, z0), v(near, y0 + 1, stair[3]), .09, DARKWOOD); W.solid([v(near, y0, z0), v(near, y0, stair[3]), v(near, y0 + 1, stair[3]), v(near, y0 + 1, z0)], [(0, 1, 2, 3)])
         else:
             flight(xs, way, stair[2], stair[3], y0, floors[j + 1][0], False); hard.append((stair[0], stair[1], z0, stair[3] + .05)); blocks.append(hard[-1]); foot = (xs - way * .55, (stair[2] + stair[3]) / 2); blocks.append((foot[0] - .5, foot[0] + .5, z0, stair[3] + .9)); doors.append(foot)
-        rooms.append(("hallway", x0, x1, z0, line - .08, y0, y1, j)); path = place_rooms(rooms, blocks, hard, tall, doors, out, rnd, (x0, x1, z0, z1), y0, walls, start=end, goal=doors[-1] if not last else doors[1])
+        rooms.append(("hallway", x0, x1, z0, line - .08, y0, y1, j)); path = place_rooms(rooms, blocks, hard, tall, doors, out, rnd, (x0, x1, z0, z1), y0, walls, start=end, goal=(up[3], line + .7) if loft else doors[-1] if not last else doors[1])
         out["walk"] += [[a, y0, c] for a, c in path]
         if not last:
             out["walk"] += [[xs, y0, foot[1]], [xs + way * RUN, floors[j + 1][0], foot[1]], [xs + way * (RUN + .35), floors[j + 1][0], foot[1]]]
+        if loft:
+            out["walk"] += [[sx, y0, sz], [send, y1, sz], [send + sway * .5, y1, sz]]; stood = len(out["spots"]); blocks, hard, tall = [], [], []
+            loft.shell(well, look["ends"], openings, mat, col, T, back, plan["stacks"], tall, hard, blocks); a, c = well[:2]; near, r0, r1 = (a if sway > 0 else c), well[2] - .05, well[3] + .05
+            for q in ((v(a, y1, r0), v(c, y1, r0)), (v(a, y1, r1), v(c, y1, r1)), (v(near, y1, r0), v(near, y1, r1))):
+                W.beam("wood", q[0] + UP, q[1] + UP, .09, DARKWOOD); W.solid([q[0], q[1], q[1] + UP, q[0] + UP], [(0, 1, 2, 3)]); m = max(1, round(np.linalg.norm(q[1] - q[0]) / .5))
+                for i in range(m + 1):
+                    k = q[0] + (q[1] - q[0]) * i / m; W.beam("wood", k, k + UP, .1 if i in (0, m) else .05, DARKWOOD)
+            hard.append((a - .1, c + .1, r0, r1 + .08)); blocks += [hard[-1], (send - .7 + sway * .5, send + .7 + sway * .5, r0 - .3, r1 + .3)]; end = (send + sway * .55, sz)
+            # The walk ends by the window of a gable.
+            goals = [(s * (loft.area[1] - .9), loft.mid) for s in (-1, 1)] if loft.side else [(0., loft.area[3] - .9), (0., loft.area[2] + .9)]; goal = max(goals, key=lambda k: math.dist(k, end))
+            path = place_rooms([(("loft", "loft_beds", "loft_store")[number % 3], *loft.area, y1, y1 + 3.1, j + 1)], blocks, hard, tall, [end, goal], out, rnd, loft.area, y1, start=end, goal=goal); out["walk"] += [[a, y1, c] for a, c in path]; del out["spots"][stood:]
+            out["lights"] += [[t[1], y1 + 1.3, t[3], 1.3, 7.5] for t in out["things"] if t[2] == y1 and t[0] in ("round_table", "dining_stools")]
     return out
+
+
+# --- attics ---------------------------------------------------------------------------------
+class Attic:
+    """Room under the slopes. c is the distance from the ridge, along x or z."""
+    HEAD, KNEE, LOW, UNDER = 2.88, 1.05, 1.8, .38      # ceiling, low walls, a man upright, thickness of the roof
+
+    def __init__(self, roof, y0, x0, x1, z0, z1):
+        self.half, self.rise, self.mid, self.side, self.y0 = roof["half"], roof["rise"], roof["mid"], roof["axis"] == "side", y0; self.x0, self.x1, self.z0, self.z1 = x0, x1, z0, z1
+        self.knee, self.stand = self.reach(self.KNEE), self.reach(self.LOW); k = self.knee; self.area = (x0, x1, self.mid - k, self.mid + k) if self.side else (-k, k, z0, z1)
+
+    def reach(self, h):
+        return self.half * (1 - (h + self.UNDER) / self.rise)
+
+    def head(self, x, z):
+        return self.rise * (1 - abs(z - self.mid if self.side else x) / self.half) - self.UNDER
+
+    def stairs(self, rooms, line, hard):
+        """(room, start, direction, middle of the doorway) of the widest room that takes the flight."""
+        best = None
+        for i, (_, a, c, *_) in enumerate(rooms):
+            for way in (1, -1):
+                door = a + .68 if way > 0 else c - .68; xs = door + way * .5; end = xs + way * STEEP; rect = (min(xs, end), max(xs, end), line, line + 1.3); out = end + way * .6
+                fits = a + .02 < end < c - .02 and self.x0 + .5 < out < self.x1 - .5 and min(self.head(end, line + .65), self.head(out, line + .65), self.head(xs + way * 1.9, line + .65)) > 2.05
+                if fits and not any(hit(rect, k, .1) or hit((min(door, xs) - .5, max(door, xs) + .5, line, line + 1.9), k) for k in hard) and (best is None or c - a > best[0] + .3):
+                    best = (c - a, i, xs, way, door)
+        return best and best[1:]
+
+    def shell(self, hole, ends, openings, mat, col, T, back, stacks, tall, hard, blocks):
+        y0, yc = self.y0, self.y0 + self.HEAD; x0, x1, z0, z1 = self.area; lo, hi = (x0, x1) if self.side else (z0, z1); flat = self.reach(self.HEAD); deck(*self.area, y0, hole, "wood", (.46, .39, .31))
+        at_ = lambda s, c, y: v(s, y, self.mid + c) if self.side else v(c, y, s); wood = (.44, .36, .28); n = max(2, round((hi - lo) / 1.7)); top = max(flat, 0.); peak = min(yc, y0 + self.rise - self.UNDER)
+        for k in (-1, 1):
+            a, b, c = (k * self.knee, y0), (k * self.knee, y0 + self.KNEE), (k * top, peak); inward = -(Z if self.side else X) * k
+            for (c0, h0), (c1, h1), m in ((a, b, 4), (b, c, max(4, round(math.hypot(self.knee - top, peak - y0 - self.KNEE) / .3)))):
+                up = inward if c0 == c1 else unit(inward * (h1 - h0) - UP * abs(c1 - c0)); W.quad("dark", [at_(s, *q) - up * .012 for s, q in ((lo, (c0, h0)), (hi, (c0, h0)), (hi, (c1, h1)), (lo, (c1, h1)))], [(0, 0)] * 4, (1, 1, 1), up)
+                for i in range(m):
+                    s = lo - R.random() * 3; e0, e1 = i / m, (i + 1) / m
+                    while s < hi:
+                        e = s + R.uniform(2.4, 3.6); p, q = max(lo, s), min(hi, e); s = e; u, w = R.random() * 5, R.random() * 5
+                        if q - p > .03:
+                            W.quad("wood", [at_(g, c0 + (c1 - c0) * t, h0 + (h1 - h0) * t) for g, t in ((p + .006, e0 + .02), (q - .006, e0 + .02), (q - .006, e1 - .02), (p + .006, e1 - .02))], [(u, w), (u + q - p, w), (u + q - p, w + .27), (u, w + .27)], tone(wood, .72, 1.12), up)
+                W.solid([at_(lo, c0, h0), at_(hi, c0, h0), at_(hi, c1, h1), at_(lo, c1, h1)], [(0, 1, 2, 3)])
+            for i in range(n + 1):      # rafters
+                s = lo + .12 + (hi - lo - .24) * i / n; W.beam("wood", at_(s, *a), at_(s, *b), .15, tone(DARKWOOD), .15); W.beam("wood", at_(s, b[0], b[1] - .06), at_(s, c[0], c[1] - .06), .16, tone(DARKWOOD, .9, 1.15), .18)
+            W.beam("wood", at_(lo, b[0] - k * .04, b[1]), at_(hi, b[0] - k * .04, b[1]), .17, DARKWOOD, .17); s = k * self.stand
+            W.solid([at_(lo, s, y0), at_(hi, s, y0), at_(hi, s, peak), at_(lo, s, peak)], [(0, 1, 2, 3)]); w = sorted((s, k * self.half)); q = sorted((k * self.reach(2.15), k * self.half)); strip = lambda e: (x0, x1, self.mid + e[0], self.mid + e[1]) if self.side else (e[0], e[1], z0, z1); hard.append(strip(w)); tall.append(strip(q))
+        if flat > .1:
+            (lambda q: boards(*q, yc, wood, -UP, .3, 3.))((lo, hi, self.mid - flat, self.mid + flat) if self.side else (-flat, flat, lo, hi)); W.solid([at_(lo, -flat, yc), at_(hi, -flat, yc), at_(hi, flat, yc), at_(lo, flat, yc)], [(0, 1, 2, 3)])
+        for i in range(n + 1):          # collars
+            s = lo + .12 + (hi - lo - .24) * i / n; g = max(flat, 0) + .25; W.beam("wood", at_(s, -g, yc - .14), at_(s, g, yc - .14), .17, tone(DARKWOOD, .95, 1.15), .2)
+        for g, slope in ends:
+            hs = [(s0, s1, h0, h1, "window") for o, s0, s1, h0, h1, _ in openings if o is g and h0 > y0]; lining(g, T, y0, y0, hs, mat, col, back, slope); W.solid([g.at(0, y0, -T), g.at(g.l, y0, -T), g.at(g.l, yc, -T), g.at(0, yc, -T)], [(0, 1, 2, 3)])
+            for s0, s1, *_ in hs:
+                a, b = g.at(s0, 0, -T), g.at(s1, 0, -T); e = g.n * -.75; q = np.array([a, b, a + e, b + e]); tall.append((q[:, 0].min(), q[:, 0].max(), q[:, 2].min(), q[:, 2].max()))
+        for a, c in stacks:
+            h = self.head(a, c)
+            if h > .3:
+                breast(a, c, y0, y0 + h, .52); hard.append((a - .48, a + .48, c - .52, c + .52)); blocks.append(hard[-1])
+
+
+# What is kept under the roof.
+KINDS["loft"] = "sconce sconce chest crates sacks shelf_boxes barrels spinning tools chest | dining_stools"
+KINDS["loft_beds"] = "sconce sconce bed bed_red chest shelf_boots washstand crates bed | round_table rug_green"
+KINDS["loft_store"] = "sconce sconce sacks shelf_jars crates barrels herbs ropes washing sacks | sawhorse round_table"
 
 
 # --- furniture ------------------------------------------------------------------------------
@@ -480,9 +564,9 @@ def place_rooms(rooms, blocks, hard, tall, doors, out, rnd, area, y0, walls=(), 
         print("  no way through floor", y0, [grid_path(area, solid, start, [g]) is not None for g in goals], goals)
     for kind, x0, x1, z0, z1, _, y1, j in rooms:
         out["rooms"].append([kind, x0, x1, z0, z1, y0])
-        wall, _, middle = KINDS[kind].partition("|"); sconces = kind != "hallway" and (x1 - x0) * (z1 - z0) < 45; names = ([] if not sconces else ["sconce"]) + wall.split(); big = (x1 - x0) * (z1 - z0) > 60
+        wall, _, middle = KINDS[kind].partition("|"); sconces = kind != "hallway" and not kind.startswith("loft") and (x1 - x0) * (z1 - z0) < 45; names = ([] if not sconces else ["sconce"]) + wall.split(); big = (x1 - x0) * (z1 - z0) > 60
         tall_hall = y1 - y0 > 3.4
-        if not sconces and kind != "hallway":
+        if not sconces and kind != "hallway" and not kind.startswith("loft"):
             for k in ((.0,) if not big or (x1 - x0) < 9 else (-.27, .27)):
                 c = ((x0 + x1) / 2 + k * (x1 - x0), (z0 + z1) / 2 + .6); out["things"].append(["chandelier", c[0], y1 - .3, c[1], 0]); out["lights"].append([c[0], y1 - 1.55, c[1], 2.8 if tall_hall else 1.7, 14. if tall_hall else 9.5])
         if big:
