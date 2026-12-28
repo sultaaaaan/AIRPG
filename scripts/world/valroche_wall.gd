@@ -7,6 +7,11 @@ const HIGH := 7.2
 const FACE := 1.7
 ## One stretch out of six is under the timber gallery, one is crumbling.
 const ORDER := ["wall_a","wall_c","wall_a","wall_b","wall_a","wall_a"]
+## Stretches of every arc with stairs up from the town.
+const STAIRS := [[2,17,28,43],[2,12],[2,12]]
+var arcs := 0
+## Ways up one flight, along the walk through the towers and down another.
+var walks := []
 var city: Node3D
 var looks := {}
 var fires: Array[Node3D] = []
@@ -31,7 +36,7 @@ func place(part: String,p: Vector3,outside: Vector3,stretch: float=1.0) -> Node3
 
 func gate(p: Vector3,outside: Vector3,part: String="gate") -> void:
 	var node := place(part,p,outside)
-	var spot := Vector3(3.18,3.5,3.6) if part=="gate" else Vector3(3.05,3.3,2.5)
+	var spot := Vector3(3.18,3.5,3.6) if part!="crown_gate" else Vector3(3.05,3.3,2.5)
 	fires.append_array(node.find_children("Flame*","MeshInstance3D",true,false))
 	for side in [-1,1]:
 		var lamp := OmniLight3D.new()
@@ -108,15 +113,33 @@ func crown(path: Array) -> void:
 func arc(path: Array) -> void:
 	var joints := joints_of(path,STRETCH)
 	var count := joints.size()-1
+	var steps: Array=STAIRS[arcs]
+	arcs+=1
+	var way := PackedVector3Array()
 	for k in count:
 		var a := joints[k]
 		var b := joints[k+1]
 		var dir: Vector3=city.flat(b-a).normalized()
 		var outside := dir.cross(Vector3.UP)
 		if outside.dot(city.flat(a))<0:outside=-outside
-		place(ORDER[(k*5+count)%ORDER.size()],(a+b)*.5,outside,a.distance_to(b)/STRETCH)
+		var middle := (a+b)*.5
+		var side := Vector3.UP.cross(outside)
+		var stretch := a.distance_to(b)/STRETCH
+		var opened := 6.0
+		place("wall_d" if k in steps else ORDER[(k*5+count)%ORDER.size()],middle,outside,stretch)
+		if k in steps:
+			opened=4.4
+			var climb := PackedVector3Array([Vector3(-6.4,.2,-2.5),Vector3(-5.2,0,-2.5),Vector3(5.2,HIGH,-2.5),Vector3(5.2,HIGH,0)])
+			for i in climb.size():climb[i]=middle+side*climb[i].x*stretch+Vector3.UP*climb[i].y+outside*climb[i].z
+			if way.is_empty():way=climb
+			elif k==steps[-1]:
+				climb.reverse()
+				way.append_array(climb)
+				walks.append(way.duplicate())
+		elif way:way.append(middle+Vector3.UP*HIGH)
+		city.block(middle+Vector3.UP*HIGH-outside*(FACE-.2)+side*(opened-6.0)*.5*stretch,side*(opened+6.0)*.5*stretch,outside*.17,.95)
 		city.block((a+b)*.5-Vector3.UP*1.6,dir*(a.distance_to(b)*.5),outside*FACE,HIGH+1.6)
-		# Kept off the parapets, nobody climbs up here yet.
+		# Nobody climbs over the battlements.
 		city.block((a+b)*.5+Vector3.UP*HIGH+outside*(FACE+.08),dir*(a.distance_to(b)*.5),outside*.28,1.6)
 	for k in range(0,count+1,5):
 		var last := k+5>count
@@ -126,5 +149,12 @@ func tower(p: Vector3,number: int) -> void:
 	# The gatehouses have towers of their own.
 	if absf(p.z)<16:return
 	var outside: Vector3=city.flat(p/Vector3(1.14*1.14,1,1)).normalized()
-	place("tower_b" if number%3==1 else "tower_a",p,outside)
-	city.block(p+outside*.5-Vector3.UP*1.6,Vector3.UP.cross(outside)*3.0,outside*3.0,12.2)
+	var node := place("tower_b" if number%3==1 else "tower_a",p,outside)
+	fires.append_array(node.find_children("Flame*","MeshInstance3D",true,false))
+	var torch := OmniLight3D.new()
+	torch.light_color=Color(1.0,.60,.26)
+	torch.light_energy=1.5
+	torch.omni_range=5
+	torch.position=Vector3(0,HIGH+1.8,.5)
+	node.add_child(torch)
+	fires.append(torch)

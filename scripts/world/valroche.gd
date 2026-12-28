@@ -69,6 +69,7 @@ func _ready() -> void:
 	stops=[city.at([64,565]),city.at([750,865]),city.at([750,715]),city.at([725,1250]),city.at([1430,407])]
 	stops.append(lift.position+Vector3(4.8,0,7.6))
 	stops.append(city.at([764,1083]))
+	stops.append(city.town_wall.walks[0][0])
 	spawn(stops[0])
 	overview()
 	var args := OS.get_cmdline_user_args()
@@ -82,6 +83,7 @@ func _ready() -> void:
 			cases.append(["descent%d"%j,path.duplicate()])
 			path.reverse()
 			cases.append(["ascent%d"%j,path])
+		for i in city.town_wall.walks.size():cases.append(["wall walk %d"%i,city.town_wall.walks[i]])
 		cases.append(["bridges",city.path_points([[160,1250],[1330,1250],[1365,1250],[1365,1368],[160,1368]])])
 		cases.append(["lower dock",PackedVector3Array([city.at([788,1250]),city.at([788,1148]),stops[5]])])
 		cases.append(["upper dock",PackedVector3Array([city.at([750,986]),city.at([750,1067]),stops[6]])])
@@ -201,7 +203,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				camera.rotation=Vector3(-.09,-PI/2,0)
 			else:overview()
 		if key==KEY_F and not free:lift.operate(actor.position)
-		if key>=KEY_1 and key<=KEY_7:
+		if key>=KEY_1 and key<=KEY_8:
 			auto_path.clear()
 			spawn(stops[key-KEY_1])
 			if key!=KEY_1:camera.rotation.y=0
@@ -253,7 +255,7 @@ func _physics_process(delta: float) -> void:
 		if not free:camera.position=actor.position+Vector3.UP*1.65
 	if not testing:
 		var state := "Обзор  ·  WASD, Q/E высота" if free else "Пешком  ·  WASD, Shift бег"
-		label.text="ВАЛЬРОШ   %02d:%02d   /   %s    ·    ПКМ обзор    ·    F4 режим    ·    F2 день/ночь    ·    T час вперёд\n1 Ворота    2 Рынок    3 Венец    4 Порт    5 Стрельбище    6/7 Подъёмник ↓/↑    R Маршрут\n%.1f м   ·   %.1f с   ·   отметка %+.1f м"%[int(people.hour),int(fmod(people.hour,1.0)*60),state,distance,elapsed,actor.position.y]
+		label.text="ВАЛЬРОШ   %02d:%02d   /   %s    ·    ПКМ обзор    ·    F4 режим    ·    F2 день/ночь    ·    T час вперёд\n1 Ворота    2 Рынок    3 Венец    4 Порт    5 Стрельбище    6/7 Подъёмник ↓/↑    8 Лестница на стену    R Маршрут\n%.1f м   ·   %.1f с   ·   отметка %+.1f м"%[int(people.hour),int(fmod(people.hour,1.0)*60),state,distance,elapsed,actor.position.y]
 
 		if not free:
 			if lift.station(actor.position):label.text+="\n"+lift.status()
@@ -319,6 +321,11 @@ func capture(folder: String) -> void:
 		["gate",gate+Vector3(-27,9.5,15),gate+Vector3(0,5.5,0)],
 		["gate-night",gate+Vector3(-24,3.2,7),gate+Vector3(0,5,0)],
 		["gate-town",gate+Vector3(15,6.2,-3.4),gate+Vector3(0,3.6,1.6)],
+		["forest-gate",city.polar(530,0)+Vector3(27,8,15),city.polar(530,0)+Vector3(0,6.5,0)],
+		["forest-gate-town",city.polar(530,0)+Vector3(-17,6.2,-5),city.polar(530,0)+Vector3(0,4.6,1)],
+		["wall-stairs",city.town_wall.walks[0][1].lerp(city.town_wall.walks[0][3],.4)*Vector3(.90,1,.90)+Vector3.UP*4,city.town_wall.walks[0][1].lerp(city.town_wall.walks[0][3],.55)],
+		["wall-walk",city.town_wall.walks[0][3]+Vector3.UP*1.7,city.town_wall.walks[0][5]+Vector3.UP*1.2],
+		["wall-tower",city.town_wall.walks[0][5].lerp(city.town_wall.walks[0][6],.3)+Vector3.UP*1.7,city.town_wall.walks[0][6].lerp(city.town_wall.walks[0][5],.3)+Vector3.UP*1.5],
 		["crown",crown+Vector3(-17,4.2,7),crown+Vector3(0,4.6,0)],
 		["crown-wall",city.polar(216,-2.45)+Vector3.UP*2.5,city.polar(198,-2.75)+Vector3(0,2.5,0)],
 		["cathedral",Vector3(-52,41.5,1),Vector3(-20,49,0)],

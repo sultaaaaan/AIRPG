@@ -1,10 +1,10 @@
-"""Walls of Valroche. The outer one: gatehouse, three stretches, two towers. The one around
+"""Walls of Valroche. The outer one: two gatehouses, three stretches, two towers. The one around
 the upper town, Venets: gate, two stretches, a turret, all lower and dressed with more care.
 
 blender --background --python tools/castle/city_wall.py [-- gate wall_a ...]   (or python with the bpy module)
 writes assets/castle/city/<name>.glb. The outer face looks to +Z, y = 0 is the ground by the
-wall. scripts/world/valroche_wall.gd puts the parts along the plan of the town. Only the
-gatehouse carries its own collision, stretches and towers get plain blocks in Godot.
+wall. scripts/world/valroche_wall.gd puts the parts along the plan of the town. Gatehouses,
+outer towers and the stairs carry their own collision, the rest gets plain blocks in Godot.
 """
 import math
 import sys
@@ -13,7 +13,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from kit import BOARD, DARKWOOD, IRON, R, ROOT, UP, W, at, bucket, castle, door, export, fresh, tone, unit, window  # noqa: E402
+from kit import BOARD, DARKWOOD, IRON, R, ROOT, UP, W, at, bucket, castle, door, export, fresh, log, tone, unit, window  # noqa: E402
 from props import flame, lathe  # noqa: E402
 
 X, Z = np.array([1., 0, 0]), np.array([0, 0, 1.])
@@ -60,12 +60,16 @@ def spire(c, ap, y, rise, lost=.02):
     W.spike(at(c, y + rise * .97), 1.7, .16)
 
 
-def drum(c, ap, top, slits, roof=0., seed=1, ruin=.35, open_side=None):
-    """Eight-sided tower with a sloped foot, brackets and battlements."""
+def drum(c, ap, top, slits, roof=0., seed=1, ruin=.35, open_side=None, walk=False):
+    """Eight-sided tower with a sloped foot, brackets and battlements. walk lets the wall walk pass through."""
     foot, head = castle.octagon(c, ap), castle.octagon(c, ap + .42)
     W.prism(foot, DEEP, 1.5, "ashlar", None, batter=.32, solid=False); W.band(foot, 1.42, .13, .22, True, PALE)
-    W.prism(foot, 1.5, top - .9, "ashlar", None, solid=False); W.prism(head, top - .9, top, "ashlar", "flags", solid=False)
-    W.band(foot, top * .55, .1, .2, True); W.band(castle.octagon(c, ap + .2), top - 1.12, .22, .24, True, PALE); W.band(head, top - .16, .12, .2, True)
+    if walk:
+        passage(c, ap, foot, top)
+    else:
+        W.prism(foot, 1.5, top - .9, "ashlar", None, solid=False)
+    W.prism(head, top - .9, top, "ashlar", "flags", solid=False)
+    W.band(foot, 6.2 if walk else top * .55, .1, .2, True); W.band(castle.octagon(c, ap + .2), top - 1.12, .22, .24, True, PALE); W.band(head, top - .16, .12, .2, True)
     for i in range(8):
         a, b = head[i], head[(i + 1) % 8]; out = unit((a + b) / 2 - at(c, 0))
         W.brackets([a, b], top - .5, 1 if np.dot(np.cross(unit(b - a), UP), out) > 0 else -1, .1, .85)
@@ -80,6 +84,31 @@ def drum(c, ap, top, slits, roof=0., seed=1, ruin=.35, open_side=None):
             W.beam("wood", at(p, top), at(p, top + 2.3), .24, DARKWOOD)
         inner = castle.octagon(c, ap - .5); W.prism(inner, top, top + 2.25, "dark", None, solid=False)
         spire(c, ap + .85, top + 2.15, roof)
+
+
+def passage(c, ap, foot, top):
+    """Upper half of a wall tower: two arched doorways and a corridor between them at the height of the walk."""
+    W.prism(foot, 1.5, HIGH, "ashlar", None, solid=False); y1 = top - .9; near, far = v(0, 0, -1.15), v(0, 0, 1.25); end = ap - .5
+    for i in range(8):
+        a, b = foot[i], foot[(i + 1) % 8]; m = (a + b) / 2 - at(c, 0); out = unit(m); t = unit(b - a); l = np.linalg.norm(b - a)
+        if abs(out[0]) < .9:
+            W.quad("ashlar", [at(a, HIGH), at(b, HIGH), at(b, y1), at(a, y1)], [(0, HIGH), (l, HIGH), (l, y1), (0, y1)], (1, 1, 1), out); continue
+        s = np.dot(v(0, 0, .05) - v(0, 0, a[2]), t); W.arches(a, b, HIGH, y1, [(s - .62, s + .62, HIGH + 1.55, HIGH + 2.15, .5)], .5, back=True, n=out)
+        for z in (-.57 - 0, .67):      # the jambs, so that nobody slips past the opening
+            e = 1 if z > 0 else -1; x = c[0] + out[0] * ap
+            W.solid([v(x, HIGH, z), v(x, y1, z), v(x, y1, z + e * 1.1), v(x, HIGH, z + e * 1.1)], [(0, 1, 2, 3)]); W.solid([v(x, HIGH, z), v(x, y1, z), v(x - out[0] * .55, y1, z), v(x - out[0] * .55, HIGH, z)], [(0, 1, 2, 3)])
+    for o, n in ((near, Z), (far, -Z)):
+        q = [o - X * end + UP * HIGH, o + X * end + UP * HIGH, o + X * end + UP * y1, o - X * end + UP * y1]
+        W.quad("ashlar", q, [(0, 0), (2 * end, 0), (2 * end, y1 - HIGH), (0, y1 - HIGH)], (.9, .9, .88), n); W.solid(q, [(0, 1, 2, 3)])
+    W.quad("flags", [v(-ap, HIGH + .015, -1.15), v(ap, HIGH + .015, -1.15), v(ap, HIGH + .015, 1.25), v(-ap, HIGH + .015, 1.25)], [(0, 0), (6, 0), (6, 2.4), (0, 2.4)], (.9, .9, .88), UP)
+    W.quad("wood", [v(-end, y1 - .02, -1.15), v(end, y1 - .02, -1.15), v(end, y1 - .02, 1.25), v(-end, y1 - .02, 1.25)], [(0, 0), (6, 0), (6, 2.4), (0, 2.4)], (.3, .26, .22), -UP)
+    for i in range(5):
+        x = -end + 2 * end * (i + .5) / 5; W.beam("wood", v(x, y1 - .12, -1.15), v(x, y1 - .12, 1.25), .2, tone(DARKWOOD))
+    W.beam("wood", v(-1.9, HIGH + 1.15, -1.), v(-.1, HIGH + 1.15, -1.), .08, DARKWOOD)     # spears on a rack, a torch opposite
+    for i in range(4):
+        x = -1.7 + i * .45; W.beam("wood", v(x, HIGH, -.82), v(x, HIGH + 1.75, -1.05), .035, BOARD); W.beam("iron", v(x, HIGH + 1.75, -1.05), v(x, HIGH + 2.02, -1.08), .05, (1.4, 1.4, 1.4), .02)
+    torch(v(0, HIGH + 1.5, 1.25), -Z * .7)
+    o8 = castle.octagon(c, ap + .05); W.solid([at(p, DEEP) for p in o8] + [at(p, HIGH) for p in o8], [(i, (i + 1) % 8, (i + 1) % 8 + 8, i + 8) for i in range(8)] + [tuple(range(8, 16))])
 
 
 def torch(p, n):
@@ -168,14 +197,14 @@ def gate():
 
 
 def wall(kind):
-    """Twelve metres of the outer wall. a is sound, b wears a timber gallery, c is crumbling."""
-    W.chunk = "wall"; e = LONG / 2; seed = "abc".index(kind) + 1; ruin = (.15, .3, .9)[seed - 1]
+    """Twelve metres of the outer wall. a is sound, b wears a timber gallery, c is crumbling, d has stairs from the town."""
+    W.chunk = "wall"; e = LONG / 2; seed = "abcd".index(kind) + 1; ruin = (.15, .3, .9, .1)[seed - 1]
     W.box("ashlar", v(-e, DEEP, -FACE), X * LONG, Z * FACE * 2, UP * (HIGH - DEEP), uv=(R.random() * 8,), top="flags")
     a, b = v(-e, 0, FACE), v(e, 0, FACE)
     W.quad("ashlar", [v(-e, DEEP, FACE + .45), v(e, DEEP, FACE + .45), v(e, 1.5, FACE), v(-e, 1.5, FACE)], [(0, DEEP), (LONG, DEEP), (LONG, 1.5), (0, 1.5)], (.95, .94, .9), Z)
     W.band([a, b], 1.42, .12, .22, col=PALE); W.band([a, b], HIGH - 2.2, .08, .16)
     W.parapet([v(-e, 0, FACE + .08), v(e, 0, FACE + .08)], HIGH, .85, 1.75, .55, ruin, 1.5, .95, 20 + seed, solid=False, corbels=1)
-    W.parapet([v(-e, 0, -FACE + .2), v(e, 0, -FACE + .2)], HIGH, .4, .55, .35, ruin, 2.4, .8, 30 + seed, solid=False)
+    W.parapet([v(-e, 0, -FACE + .2), v(4.4 if kind == "d" else e, 0, -FACE + .2)], HIGH, .4, .55, .35, ruin, 2.4, .8, 30 + seed, solid=False)
     # The pier at one end covers the joint with the next stretch.
     castle.buttress(v(e, 0, FACE), X, Z, 1.3, DEEP, ((1.05, 2.9), (.6, 5.3))); castle.buttress(v(0, 0, FACE), X, Z, .9, DEEP, ((.75, 2.3), (.4, 4.3)))
     castle.buttress(v(e, 0, -FACE), X, -Z, 1.2, DEEP, ((.55, 4.9),))
@@ -198,6 +227,16 @@ def wall(kind):
     if kind == "c":
         castle.rubble([v(-4, 0, FACE + 1.3), v(3, 0, FACE + 1.3)], .0, 90, .8, 8, (.12, .5))
         W.chunk = "leaves"; castle.ivy(v(2.9, .1, FACE + .05), X, UP, 2.4, 7.6, 460, castle.IVY + castle.RUST[:2], .36, Z); castle.ivy(v(-3.6, 0, -FACE - .03), X, UP, 1.8, 5.2, 260, castle.IVY + castle.OLIVE[:2], .34, -Z)
+    if kind == "d":
+        W.col.clear(); z0, z1, x0, x1 = -FACE - 1.65, -FACE, -5.3, 4.6
+        W.stair(v(x1, HIGH, z0), v(x1, HIGH, z1), v(x0, 0, z1), v(x0, 0, z0), 40)
+        W.box("ashlar", v(x1, DEEP, z0), X * (e - x1), Z * (z1 - z0), UP * (HIGH - DEEP), top="flags", solid=True); W.band([v(x1, 0, z0), v(e, 0, z0)], HIGH - .3, .1, .22, col=PALE)
+        W.parapet([v(x1 - .1, 0, z0 + .16), v(e - .15, 0, z0 + .16), v(e - .15, 0, z1)], HIGH, .75, .75, .3, 0, 9., .1, 44, solid=False)
+        W.solid([v(x1, HIGH, z0 + .1), v(e - .1, HIGH, z0 + .1), v(e - .1, HIGH + 1.1, z0 + .1), v(x1, HIGH + 1.1, z0 + .1)], [(0, 1, 2, 3)]); W.solid([v(e - .1, HIGH, z0), v(e - .1, HIGH, z1), v(e - .1, HIGH + 1.1, z1), v(e - .1, HIGH + 1.1, z0)], [(0, 1, 2, 3)])
+        W.solid([v(x0, 0, z0 + .06), v(x1, HIGH, z0 + .06), v(x1, HIGH + 1., z0 + .06), v(x0, 1., z0 + .06)], [(0, 1, 2, 3)])
+        for i in range(5):      # iron rail over the drop
+            f = (i + .4) / 5; q = v(x0 + (x1 - x0) * f, HIGH * f, z0 + .02); W.beam("iron", q, q + UP * 1.05, .06, (1.1, 1.1, 1.1))
+        W.beam("iron", v(x0 + .8, HIGH * .08 + 1.05, z0 + .02), v(x1, HIGH + 1.0, z0 + .02), .055, (1.2, 1.2, 1.2))
     if kind == "a":
         castle.rubble([v(-5, 0, FACE + 1.), v(5, 0, FACE + 1.)], .0, 22, .4, 9, (.08, .22))
 
@@ -205,11 +244,11 @@ def wall(kind):
 def tower(kind):
     W.chunk = "tower"; c = v(0, 0, .5)
     if kind == "a":
-        drum(c, 3.3, 10.6, {1: (3.2, 7.4), 0: (5.4,), 2: (5.4,)}, 0, 7, .5)
+        drum(c, 3.3, 10.6, {1: (3.2, 7.4), 0: (5.4,), 2: (5.4,)}, 0, 7, .5, walk=True)
         W.barrel(v(-1.3, 10.6, -.4), .9, .36); W.crate(v(1.2, 10.6, -.6), .7, .3)
         W.chunk = "leaves"; castle.ivy(v(2.6, .1, 2.9), unit(v(1, 0, -1)), UP, 1.7, 7., 340, castle.IVY + castle.RUST[:2], .34, unit(v(1, 0, 1)))
     else:
-        drum(c, 3.3, 10.9, {1: (3.2, 7.6), 0: (5.4,), 2: (5.4,)}, 7., 8, .25)
+        drum(c, 3.3, 10.9, {1: (3.2, 7.6), 0: (5.4,), 2: (5.4,)}, 7., 8, .25, walk=True)
 
 
 def pinnacle(p, y, w=.34, h=2.):
@@ -294,7 +333,129 @@ def crown_gate():
     W.chunk = "leaves"; castle.ivy(v(5.9, .1, 1.3), X, UP, 1.1, 5.2, 260, castle.IVY + castle.RUST[:2], .32, Z)
 
 
-PARTS = {"gate": gate, "wall_a": lambda: wall("a"), "wall_b": lambda: wall("b"), "wall_c": lambda: wall("c"), "tower_a": lambda: tower("a"), "tower_b": lambda: tower("b"),
+def antlers(p, w, n=Z):
+    """Skull with branching horns, w wide, on a board."""
+    W.cbox("wood", p - UP * .35 + n * .04, (.5, .9, .08), 0, DARKWOOD)
+    W.box("trim", p + n * .08 - X * .13 - UP * .3, X * .26, n * .22, UP * .55, (1.1, 1.04, .88), bottom=True); W.box("trim", p + n * .1 - X * .08 - UP * .55, X * .16, n * .2, UP * .3, (1.05, .98, .82), bottom=True)
+    for s in (-1, 1):
+        W.quad("dark", [p + n * .305 + X * (s * .08 + a) + UP * b for a, b in ((-.04, -.02), (.04, -.02), (.04, .07), (-.04, .07))], [(0, 0)] * 4, (1, 1, 1), n)
+        path = [p + n * .2 + X * s * w * x + UP * w * y + n * z for x, y, z in ((.04, .1, 0), (.2, .22, .1), (.38, .42, .16), (.47, .68, .12), (.46, .9, 0))]
+        for a, b, k in zip(path, path[1:], (.1, .085, .07, .05)):
+            W.beam("trim", a, b, k, (.95, .87, .7))
+        for q, d in ((path[1], v(s * .05, .3, .2)), (path[2], v(s * .28, .16, .1)), (path[2], v(-s * .04, .34, .1)), (path[3], v(s * .26, .2, 0)), (path[3], v(-s * .16, .24, .08))):
+            W.beam("trim", q, q + d * w * .75, .045, (.98, .9, .74))
+
+
+def forest_gate():
+    """The way to the Black Forest: a squat stone base, a hall of black timber hung out over it,
+    a steep board roof and the trophies of the hunters. Passage as wide as in the other gate."""
+    W.chunk = "gate"; half, front, back, top, wide = 2.6, 2.2, -2.7, 7.2, 8.6
+    W.arches(v(-wide, 0, front), v(wide, 0, front), DEEP, top, [(wide - half, wide + half, 3.1, 5.4, .5)], front - back, back=True, n=Z)
+    W.arches(v(-3.6, 0, front + .4), v(3.6, 0, front + .4), DEEP, 6.5, [(.65, 6.55, 3.1, 5.85, .5)], .42, n=Z)
+    W.box("trim", v(-3.6, 6.5, front), X * 7.2, Z * .52, UP * .2, PALE, bottom=True)
+    for s in (-1, 1):
+        W.box("ashlar", v(s * wide - .2, DEEP, back), X * .4, Z * (front - back), UP * (top - DEEP), uv=(R.random() * 8,))
+        for x in (4.6, 8.3):    # stepped piers carry the hall
+            castle.buttress(v(s * x, 0, front), X, Z, 1.2, DEEP, ((1.15, 3.), (.7, 6.1)))
+        slit(v(s * 6.45, 0, front), X, Z, 3.4, 1.5)
+        castle.buttress(v(s * 8.2, 0, back), X, -Z, 1.1, DEEP, ((.55, 5.),))
+        W.solid([v(s * half, DEEP, front + .4), v(s * half, DEEP, back), v(s * half, 5.5, back), v(s * half, 5.5, front + .4)], [(0, 1, 2, 3)])
+        W.solid([v(s * half, DEEP, front + .4), v(s * 9.2, DEEP, front + .9), v(s * 9.2, 12, front + .9), v(s * half, 5.5, front + .4)], [(0, 1, 2, 3)])
+        W.solid([v(s * half, DEEP, back), v(s * 9.2, DEEP, back), v(s * 9.2, 12, back), v(s * half, 5.5, back)], [(0, 1, 2, 3)])
+        W.solid([v(s * 9.2, DEEP, back), v(s * 9.2, DEEP, front + .9), v(s * 9.2, 12, front + .9), v(s * 9.2, 12, back)], [(0, 1, 2, 3)])
+    W.band([v(-wide, 0, front), v(wide, 0, front)], top - .28, .12, .26, col=PALE); W.band([v(-wide, 0, back), v(wide, 0, back)], top - .28, .12, .26, col=PALE)
+    # Hall of the watch. Joists reach out over the stone, braces under them.
+    y0, y1, a, z0, z1 = top + .1, top + 3.1, 9.2, back - .7, front + 1.
+    for i in range(12):
+        x = -8.9 + 17.8 * i / 11
+        W.beam("wood", v(x, y0, z0 - .25), v(x, y0, z1 + .25), .3, tone(DARKWOOD))
+        for z, n in ((front, 1), (back, -1)):
+            W.beam("wood", v(x, y0 - 1.15, z + n * .02), v(x, y0 - .1, z + n * (.9 if n > 0 else .6)), .19, tone(DARKWOOD))
+    W.box("wood", v(-a, y0 + .1, z0), X * 2 * a, Z * (z1 - z0), UP * .1, tone(BOARD), bottom=True)
+    for z, n in ((z1, 1.), (z0, -1.)):
+        W.quad("dark", [v(-a, y0, z - n * .14), v(a, y0, z - n * .14), v(a, y1, z - n * .14), v(-a, y1, z - n * .14)], [(0, 0)] * 4, (1, 1, 1), Z * n)
+        for i in range(60):     # upright planks, loopholes left between the posts
+            x = -a + 2 * a * (i + .5) / 60; hole = i % 10 in (4, 5)
+            for lo, hi in (((y0 + .1, y0 + 1.15), (y0 + 2.2, y1)) if hole else ((y0 + .1, y1),)):
+                W.beam("wood", v(x, lo - R.uniform(0, .1) * (lo < y0 + 1), z), v(x, hi, z), 2 * a / 60 * .96, tone(BOARD, .55, .95), .07)
+        for i in range(7):
+            x = -a + 2 * a * i / 6; W.beam("wood", v(x, y0 - .3, z + n * .08), v(x, y1 + .1, z + n * .08), .3, DARKWOOD)
+            if i < 6:
+                m = x + a / 3; W.beam("wood", v(x, y0 + .2, z + n * .07), v(x + .85, y0 + 1.1, z + n * .07), .15, DARKWOOD); W.beam("wood", v(x + a / 3, y0 + .2, z + n * .07), v(x + a / 3 - .85, y0 + 1.1, z + n * .07), .15, DARKWOOD)
+                W.beam("wood", v(m - .55, y0 + 2.22, z + n * .1), v(m + .55, y0 + 2.22, z + n * .1), .12, DARKWOOD)
+                q = v(m, y0 + 2.2, z + n * .1); W.quad("wood", [q - X * .42, q + X * .42, q + X * .42 + v(0, -.55, n * .75), q - X * .42 + v(0, -.55, n * .75)], [(0, 0), (.8, 0), (.8, .9), (0, .9)], (.4, .34, .27), v(0, 1, n * .6)); W.quad("wood", [q - X * .42, q + X * .42, q + X * .42 + v(0, -.55, n * .75), q - X * .42 + v(0, -.55, n * .75)], [(0, 0), (.8, 0), (.8, .9), (0, .9)], (.25, .21, .17), v(0, -1, -n * .6))
+        for y in (y0 + 1.15, y1):
+            W.beam("wood", v(-a - .1, y, z + n * .08), v(a + .1, y, z + n * .08), .2, DARKWOOD)
+    mid, peak = (z0 + z1) / 2, y1 + 4.9
+    for s in (-1, 1):
+        W.quad("dark", [v(s * (a - .12), y0, z0), v(s * (a - .12), y0, z1), v(s * (a - .12), y1, z1), v(s * (a - .12), peak, mid), v(s * (a - .12), y1, z0)], [(0, 0)] * 5, (1, 1, 1), X * s)
+        for i in range(19):
+            z = z0 + (z1 - z0) * (i + .5) / 19; W.beam("wood", v(s * a, y0 - R.uniform(0, .12), z), v(s * a, y1 + (peak - y1) * (1 - abs(z - mid) / ((z1 - z0) / 2)), z), (z1 - z0) / 19 * .95, tone(BOARD, .55, .95), .07)
+        W.beam("wood", v(s * (a + .08), y1, z0 - .1), v(s * (a + .08), y1, z1 + .1), .24, DARKWOOD); W.beam("wood", v(s * (a + .08), y1, mid), v(s * (a + .08), peak, mid), .22, DARKWOOD)
+        for z in (z0, z1):      # rafters cross above the ridge like horns
+            d = v(0, peak - y1, mid - z); W.beam("wood", v(s * (a + .5), y1, z) - d * .13, v(s * (a + .5), y1, z) + d * 1.2, .24, DARKWOOD, .3)
+    over = .13; low = lambda z: v(0, y1 - (peak - y1) * over, z + (z - mid) * over)
+    for z in (z0, z1):
+        W.tiles(v(-a - .5, peak, mid), v(a + .5, peak, mid), low(z) + X * (a + .5), low(z) - X * (a + .5), "board", .03, solid=False)
+    W.beam("wood", v(-a - .6, peak + .06, mid), v(a + .6, peak + .06, mid), .26, DARKWOOD)
+    # A louvre with a cold bell on the ridge, a gable for the hoist above the way in.
+    for x in (-.6, .6):
+        for z in (mid - .6, mid + .6):
+            W.beam("wood", v(x, peak - 1.1, z), v(x, peak + 1.7, z), .18, DARKWOOD)
+    c = v(0, 0, mid); W.quad("dark", [v(-.5, peak - .4, mid), v(.5, peak - .4, mid), v(.5, peak + .1, mid), v(-.5, peak + .1, mid)], [(0, 0)] * 4, (1, 1, 1), Z)
+    lathe("iron", at(c, peak + .55), [(0, .36), (.14, .3), (.5, .2), (.62, .05)], (1.1, 1., .8), 10); W.beam("wood", v(-.6, peak + 1.3, mid), v(.6, peak + 1.3, mid), .14, DARKWOOD)
+    r = [v(-1, peak + 1.6, mid - 1), v(1, peak + 1.6, mid - 1), v(1, peak + 1.6, mid + 1), v(-1, peak + 1.6, mid + 1)]; tip = v(0, peak + 4.1, mid)
+    for i in range(4):
+        W.tiles(tip, tip + (r[(i + 1) % 4] - r[i]) * .02, r[(i + 1) % 4], r[i], "board", .0, solid=False)
+    W.spike(tip - UP * .15, 1.3, .13)
+    g = z1 + .75; ridge, eave = y1 + 3.0, y1 + .2
+    for s in (-1, 1):
+        W.tiles(v(0, ridge, g + .3), v(0, ridge, mid + 1.), v(s * 2.2, eave - .2, mid + 1.), v(s * 2.2, eave - .2, g + .3), "board", .02, solid=False)
+        W.beam("wood", v(s * 2.25, eave - .3, g + .2), v(-s * .18, ridge + .25, g + .2), .22, DARKWOOD, .26); W.beam("wood", v(s * 1.8, y0 - .1, g - .1), v(s * 1.8, eave, g - .1), .28, DARKWOOD); W.beam("wood", v(s * 1.8, y0 - 1.2, front + .5), v(s * 1.8, y0, g), .22, DARKWOOD)
+    W.quad("dark", [v(-1.8, y0, g - .16), v(1.8, y0, g - .16), v(1.8, eave, g - .16), v(0, ridge - .1, g - .16), v(-1.8, eave, g - .16)], [(0, 0)] * 5, (1, 1, 1), Z)
+    for i in range(12):
+        x = -1.8 + 3.6 * (i + .5) / 12; W.beam("wood", v(x, y0 - R.uniform(0, .15), g - .1), v(x, eave + (ridge - eave) * (1 - abs(x) / 1.95), g - .1), .285, tone(BOARD, .55, .95), .07)
+    for x in (-1.8, 1.8):
+        W.quad("wood", [v(x, y0, z1), v(x, y0, g), v(x, eave, g), v(x, eave, z1)], [(0, 0), (.8, 0), (.8, 3), (0, 3)], (.35, .3, .25), X * x)
+    antlers(v(0, y0 + 1.7, g), 2.5)
+    for s in (-1, 1):
+        window(v(s * 1.18 - .3, 0, g - .02), X, Z, (.05, .55, y0 + .5, y0 + 1.25, y0 + 1.45), True, (0, 0))
+        antlers(v(s * 4.6, 5.4, front + .72), 1.25)
+        o = v(s * 6.45, y0 - .55, z1 + .2)      # hides hung to dry under the hall
+        W.beam("wood", o - X * .95, o + X * .95, .08, DARKWOOD); W.cloth(o - X * .75, o + X * .75, o + X * .5 - UP * 1.9, o - X * .5 - UP * 1.7, .06, (.30, .20, .13) if s > 0 else (.24, .22, .2), .7, 10)
+        torch(v(s * 3.18, 2.75, front + .42), Z)
+        # Sharpened logs lean out along the foot of the wall.
+        for i in range(9):
+            x = s * (5.4 + i * .42 + R.uniform(-.06, .06)); W.beam("wood", v(x, -.5, front + 1.5), v(x + R.uniform(-.1, .1), 1.75 + R.uniform(-.25, .2), front + 2.35), .21, tone(DARKWOOD, .9, 1.7)); W.spike(v(x, 1.7, front + 2.33), .45, .1)
+        W.beam("wood", v(s * 5.2, .75, front + 1.85), v(s * 9.1, .75, front + 1.85), .16, DARKWOOD)
+        # Oak leaves thrown open into the town.
+        p = v(s * (half - .05), 0, back - .05); d = unit(v(s * .16, 0, -1)); n = v(-s, 0, 0); k = 8
+        for i in range(k):
+            q = p + d * 2.5 * (i + .5) / k; W.beam("wood", q + UP * (.06 + R.uniform(0, .05)), q + UP * (3.0 + 1.8 * math.sqrt((i + .5) / k)), 2.5 / k * .95, tone((.34, .27, .2), .7, 1.1), .12)
+        for y in (.55, 1.8, 2.9):
+            W.beam("iron", p + n * .08 + UP * y, p + d * 2.45 + n * .08 + UP * y, .04, (1.2, 1.15, 1.1), .13)
+        W.solid([p, p + d * 2.5, p + d * 2.5 + UP * 4, p + UP * 4], [(0, 1, 2, 3)])
+        o = v(s * 5.6, 0, back - .3)       # guards' door
+        for m in (-1, 1):
+            W.box("trim", o + X * (.6 if m > 0 else -.95) + UP * -.4, X * .35, Z * .4, UP * 3.2, (1., .97, .87))
+        W.box("trim", o - X * 1.1 + UP * 2.8 - Z * .1, X * 2.2, Z * .5, UP * .34, (1., .97, .87), bottom=True); door(o - X * .6, X, -Z, (0, 1.2, .3, 2.5, 2.8)); W.cbox("trim", o + UP * -.15 - Z * .3, (1.7, .45, .75), 0, PALE)
+    for i in range(9):      # portcullis of logs, drawn up
+        x = -2.4 + i * .6; W.beam("wood", v(x, 3.75, 1.35), v(x, 5.6, 1.35), .17, tone(DARKWOOD)); W.beam("iron", v(x, 3.4, 1.35), v(x, 3.8, 1.35), .08, (1.1, 1.1, 1.1))
+    for y in (4.0, 4.7):
+        W.beam("wood", v(-half, y, 1.35), v(half, y, 1.35), .14, tone(DARKWOOD))
+    # Firewood, a chopping block and a sledge by the guards' wall.
+    W.chunk = "watch"
+    for row in range(4):
+        for i in range(8 - row):
+            q = v(7.0 + (i + row / 2) * .27 - 0, .32 + row * .235, back - .5); log(q - Z * .55, q + Z * .4, .125, tone((.6, .5, .4)))
+    W.cbox("wood", v(-7.2, 0, back - 1.), (.6, .75, .6), .3, tone(BOARD)); W.beam("wood", v(-7.15, .72, back - 1.), v(-6.75, 1.35, back - 1.1), .05, BOARD); W.beam("iron", v(-7.25, .85, back - 1.), v(-7.0, .7, back - 1.), .06, (1.4, 1.4, 1.4), .2)
+    W.barrel(v(-8.2, .2, back - .6), 1.0, .4)
+    castle.rubble([v(-9, 0, 4.4), v(-4, 0, 4.7)], 0, 24, .5, 6, (.08, .24)); castle.rubble([v(4, 0, 4.7), v(9, 0, 4.4)], 0, 24, .5, 7, (.08, .24))
+    W.chunk = "leaves"
+    castle.ivy(v(-6.4, .1, front + .05), X, UP, 1.5, 6.2, 300, castle.IVY + castle.OLIVE[:2], .34, Z); castle.ivy(v(7.2, .1, back - .05), X, UP, 1.4, 5.4, 220, castle.IVY, .32, -Z)
+
+
+PARTS = {"gate": gate, "forest_gate": forest_gate, "wall_a": lambda: wall("a"), "wall_b": lambda: wall("b"), "wall_c": lambda: wall("c"), "wall_d": lambda: wall("d"), "tower_a": lambda: tower("a"), "tower_b": lambda: tower("b"),
          "crown_gate": crown_gate, "crown_a": lambda: crown_wall("a"), "crown_b": lambda: crown_wall("b"), "crown_tower": crown_tower}
 
 if __name__ == "__main__":
@@ -302,6 +463,6 @@ if __name__ == "__main__":
     asked = [k for k in sys.argv[1:] if k in PARTS] or list(PARTS)
     for name in asked:
         fresh(sum(map(ord, name))); PARTS[name]()
-        if not name.endswith("gate"):
+        if name[:6] in ("wall_a", "wall_b", "wall_c", "crown_") and name != "crown_gate":
             W.col.clear()
         export(name, folder="assets/castle/city")

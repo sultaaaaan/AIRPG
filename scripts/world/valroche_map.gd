@@ -444,7 +444,7 @@ func build() -> void:
 		if w[1]>14:town_wall.arc(w[0])
 		else:town_wall.crown(w[0])
 	for side in [-1,1]:
-		town_wall.gate(polar(530,PI if side<0 else 0.0),Vector3.RIGHT*side)
+		town_wall.gate(polar(530,PI if side<0 else 0.0),Vector3.RIGHT*side,"gate" if side<0 else "forest_gate")
 		town_wall.gate(polar(CROWN,PI if side<0 else 0.0),Vector3.RIGHT*side,"crown_gate")
 	for i in data.roads.size():
 		if float(i) in data.stair_roads:continue
