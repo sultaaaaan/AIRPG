@@ -9,6 +9,10 @@ const ROOMS = preload("res://data/valroche_rooms.json")
 const NEAR := 16.0
 const FAR := 28.0
 const LIT := 9.0
+## Rooms behind doors that always stand open are seen from this far.
+const OPEN_FAR := 90.0
+## Yards and ivy are small, they fade out behind the next street.
+const YARD_FAR := 170.0
 const DOOR_REACH := 2.6
 const PER_FRAME := 10
 var city: Node3D
@@ -45,7 +49,10 @@ func build(b: Dictionary) -> void:
 		var plan: Dictionary=ROOMS.data[str(number)]
 		var doors: Array=node.find_children("Door*","MeshInstance3D",true,false)
 		homes[number]={"node":node,"plan":plan,"half":Vector2(city.at(poly[0],0).distance_to(city.at(poly[1],0)),city.at(poly[1],0).distance_to(city.at(poly[2],0)))*.5,
-			"doors":doors,"open":0.0,"things":null,"lights":null,"next":0}
+			"rooms":node.find_children("inside*","MeshInstance3D",true,false),"doors":doors,"open":0.0,"things":null,"lights":null,"next":0}
+		for mesh: MeshInstance3D in homes[number].rooms:mesh.visible=false
+	for part in ["yard*","leaves*"]:
+		for mesh: MeshInstance3D in node.find_children(part,"MeshInstance3D",true,false):mesh.visibility_range_end=YARD_FAR
 	if number==120:
 		# The harbour light is seen from the whole bay.
 		var beacon := OmniLight3D.new()
@@ -80,6 +87,7 @@ func gap(home: Dictionary,p: Vector3) -> float:
 
 func follow(home: Dictionary,p: Vector3) -> void:
 	var away := gap(home,p)
+	for mesh: MeshInstance3D in home.rooms:mesh.visible=away<(FAR if home.plan.door!=null else OPEN_FAR)
 	if away>FAR and home.things:
 		home.things.queue_free()
 		home.things=null

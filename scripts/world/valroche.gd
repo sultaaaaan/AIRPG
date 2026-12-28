@@ -93,6 +93,9 @@ func _ready() -> void:
 				for p in home.plan.walk:path.append(home.node.to_global(Vector3(p[0],p[1],p[2])))
 				cases.append(["house %d"%number,path])
 			next_case()
+		if arg=="valroche-fps":
+			shooting=true
+			measure()
 		if arg.begins_with("valroche-shot="):
 			shooting=true
 			capture(arg.get_slice("=",1))
@@ -235,6 +238,37 @@ func _physics_process(delta: float) -> void:
 					nearest=d
 					place="№ %03d · %s · %.0f м до входа"%[b.id,b.name,d]
 			if place:label.text+="\n"+place
+
+## Frame time at places players stand and look from. Needs a real graphics card.
+func measure() -> void:
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	label.hide()
+	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(),true)
+	print("VALROCHE fps on ",RenderingServer.get_video_adapter_name()," at ",get_viewport().size)
+	var tavern: Node3D=city.houses.homes[77].node
+	var views := [["road",stops[0],Vector3(0,40,0)],["gate",city.polar(505,PI),Vector3(0,42,0)],["ring",city.polar(330,1.32),city.polar(326,1.9)],
+		["market",stops[1],Vector3(0,50,0)],["crown",city.polar(240,2.2),Vector3(-15,50,0)],["dock",stops[3],Vector3(0,40,0)],
+		["tavern",tavern.to_global(Vector3(-1,.2,4)),tavern.to_global(Vector3(-6,1.5,-5))],["overview",Vector3(0,355,386),Vector3(0,18,91)]]
+	for view in views:
+		camera.position=view[1]+Vector3.UP*1.7
+		camera.look_at(view[2])
+		await get_tree().create_timer(1.5).timeout
+		var begun := Time.get_ticks_usec()
+		var count := 0
+		var worst := 0.0
+		var last := begun
+		var gpu := 0.0
+		while last-begun<2000000:
+			await get_tree().process_frame
+			var now := Time.get_ticks_usec()
+			worst=maxf(worst,(now-last)/1000.0)
+			last=now
+			count+=1
+			gpu+=RenderingServer.viewport_get_measured_render_time_gpu(get_viewport().get_viewport_rid())
+		print("VALROCHE fps %-9s %4d   worst frame %.1f ms   gpu %.1f ms   draws %d   triangles %.2f M"%[view[0],count*1000000/(last-begun),worst,gpu/count,
+			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)/1000000.0])
+	print("VALROCHE video memory %.0f MB"%(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED)/1048576.0))
+	get_tree().quit()
 
 func capture(folder: String) -> void:
 	label.hide()
