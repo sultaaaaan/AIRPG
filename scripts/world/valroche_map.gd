@@ -1,6 +1,8 @@
 extends Node3D
 ## One metre per Godot unit. Plan south is +Z. All surfaces share the castle atlas.
 const PLAN = preload("res://data/valroche.json")
+## Radius of the wall around the upper town on the plan.
+const CROWN := 198.0
 var data: Dictionary = PLAN.data
 var atlas: ShaderMaterial
 var surface := SurfaceTool.new()
@@ -9,6 +11,7 @@ var soil := SurfaceTool.new()
 var faces := PackedVector3Array()
 var kinds := {}
 var town_wall := preload("res://scripts/world/valroche_wall.gd").new()
+var houses := preload("res://scripts/world/valroche_houses.gd").new()
 var unit: float = data.scale
 var rng := RandomNumberGenerator.new()
 var stone := Color(.51,.49,.46)
@@ -216,18 +219,20 @@ func strip(path: Array,width: float,number: int,quay: bool=false) -> void:
 			for k in 4:quad(last[k],last[k+1],row[k+1],row[k],"flags",stone)
 		last=row
 
-func wall(path: Array,width: float) -> void:
-	for i in range(1,path.size()):
-		var a := at(path[i-1])
-		var b := at(path[i])
-		var dir := flat(b-a).normalized()
-		var p := (a+b)*.5
-		slab(p-Vector3.UP,dir*(a.distance_to(b)*.51),dir.cross(Vector3.UP)*width*.5,7,"ashlar",stone,true)
-		slab(p+Vector3.UP*6,dir*(a.distance_to(b)*.51),dir.cross(Vector3.UP)*(width*.5+.15),.38,"trim",stone)
-		if i%10==1 or i==path.size()-1:
-			box(p-Vector3.UP,width+2,width+2,10,"ashlar",stone,true)
-			box(p+Vector3.UP*9,width+2.4,width+2.4,.55,"trim",stone)
-
+## Paved way from a door to the nearest street.
+func doorstep(b: Dictionary) -> void:
+	var entry := Vector2(b.entry[0],b.entry[1])
+	var best := entry
+	var near := 17.0/unit
+	for i in data.roads.size():
+		if float(i) in data.stair_roads:continue
+		var road: Array=data.roads[i][0]
+		for k in range(1,road.size()):
+			var q := Geometry2D.get_closest_point_to_segment(entry,Vector2(road[k-1][0],road[k-1][1]),Vector2(road[k][0],road[k][1]))
+			if q.distance_to(entry)<near:
+				near=q.distance_to(entry)
+				best=q
+	if best!=entry:strip([[entry.x,entry.y],[best.x,best.y]],1.9,-3,entry.y>1132)
 
 func building(b: Dictionary) -> void:
 	var poly: Array=b.polygon
@@ -341,18 +346,24 @@ func build() -> void:
 	landscape()
 	town_wall.city=self
 	add_child(town_wall)
+	houses.city=self
+	add_child(houses)
 	for w in data.walls:
-		# The outer wall is modelled, the inner one is still a row of blocks.
 		if w[1]>14:town_wall.arc(w[0])
-		else:wall(w[0],w[1]*unit)
-	for side in [-1,1]:town_wall.gate(polar(530,PI if side<0 else 0.0),Vector3.RIGHT*side)
+		else:town_wall.crown(w[0])
+	for side in [-1,1]:
+		town_wall.gate(polar(530,PI if side<0 else 0.0),Vector3.RIGHT*side)
+		town_wall.gate(polar(CROWN,PI if side<0 else 0.0),Vector3.RIGHT*side,"crown_gate")
 	for i in data.roads.size():
 		if float(i) in data.stair_roads:continue
 		var road: Array = data.roads[i]
 		strip(road[0],road[1]*unit,i,float(i) in data.quay_roads)
 	for plan in data.stairs:port_stairs(plan)
 	for b in data.buildings:
-		if b.floors:building(b)
+		if not b.floors:continue
+		doorstep(b)
+		if houses.has(int(b.id)):houses.build(b)
+		else:building(b)
 	sites()
 	surface.generate_tangents()
 	var visual := MeshInstance3D.new()

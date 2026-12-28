@@ -1,4 +1,5 @@
-"""Outer wall of Valroche: the gatehouse, three stretches of wall and two towers.
+"""Walls of Valroche. The outer one: gatehouse, three stretches, two towers. The one around
+the upper town, Venets: gate, two stretches, a turret, all lower and dressed with more care.
 
 blender --background --python tools/castle/city_wall.py [-- gate wall_a ...]   (or python with the bpy module)
 writes assets/castle/city/<name>.glb. The outer face looks to +Z, y = 0 is the ground by the
@@ -211,13 +212,96 @@ def tower(kind):
         drum(c, 3.3, 10.9, {1: (3.2, 7.6), 0: (5.4,), 2: (5.4,)}, 7., 8, .25)
 
 
-PARTS = {"gate": gate, "wall_a": lambda: wall("a"), "wall_b": lambda: wall("b"), "wall_c": lambda: wall("c"), "tower_a": lambda: tower("a"), "tower_b": lambda: tower("b")}
+def pinnacle(p, y, w=.34, h=2.):
+    """Slim stone needle on a square foot."""
+    W.cbox("trim", at(p, y), (w * 1.9, .5, w * 1.9), 0, PALE); W.cbox("trim", at(p, y + .5), (w * 2.3, .12, w * 2.3), 0, (.95, .92, .84))
+    W.spike(at(p, y + .6), h, w)
+
+
+def grille(a, d, w, n):
+    """Leaf of an iron gate, a is the hinge at the ground, d the way it hangs."""
+    k = 9; top = lambda i: 3.0 + 1.3 * i / k
+    for i in range(k + 1):
+        q = a + d * w * i / k; W.beam("iron", q + UP * .12, q + UP * top(i), .055, (1.2, 1.2, 1.2)); W.beam("iron", q + UP * top(i), q + UP * (top(i) + .3), .1, (1.4, 1.4, 1.4), .03)
+    for y in (.2, 1.5, 2.75):
+        W.beam("iron", a + UP * y, a + d * w + UP * y, .07, (1.1, 1.1, 1.1), .1)
+    for i in range(k):      # rings between the bars
+        q = a + d * w * (i + .5) / k + UP * 1.68; r = w / k * .42
+        for j in range(8):
+            g, m = math.pi / 4 * j, math.pi / 4 * (j + 1); W.beam("iron", q + (d * math.cos(g) + UP * math.sin(g)) * r, q + (d * math.cos(m) + UP * math.sin(m)) * r, .03, (1.4, 1.4, 1.4))
+    W.solid([a, a + d * w, a + d * w + UP * 4, a + UP * 4], [(0, 1, 2, 3)])
+
+
+def crown_wall(kind):
+    """Eight metres of the inner wall: blind pointed niches between piers with needles."""
+    W.chunk = "wall"; e, face, top = 4., 1.05, 5.2; seed = "ab".index(kind)
+    W.box("ashlar", v(-e, DEEP, -face - .2), X * 8, Z * (2 * face + .2), UP * (top - DEEP), uv=(R.random() * 8,), top="flags")
+    a, b = v(-e, 0, face + .28), v(e, 0, face + .28)
+    W.box("ashlar", v(-e, DEEP, face), X * 8, Z * .45, UP * (1.1 - DEEP), uv=(R.random() * 8,)); W.band([v(-e, 0, face + .4), v(e, 0, face + .4)], 1.05, .09, .18, col=PALE)
+    W.arches(a, b, 1.2, top, [(s, s + 1.75, 2.9, 4.35, .8) for s in (.72, 3.12, 5.52)], .28, n=Z)
+    if kind == "b":
+        W.statue(v(0, 1.2, face + .14), 1.7); W.col.clear()
+    W.band([a, b], top - .3, .14, .3, col=PALE); W.band([v(-e, 0, -face - .2), v(e, 0, -face - .2)], top - .3, .1, .22, col=PALE); W.band([v(-e, 0, -face - .2), v(e, 0, -face - .2)], .3, .12, .2, col=PALE)
+    W.parapet([a - Z * .1, b - Z * .1], top, .55, 1.15, .42, (.12, .5)[seed], .85, .6, 40 + seed, solid=False)
+    castle.buttress(v(e, 0, face), X, Z, .8, DEEP, ((1.0, 2.6), (.62, 4.7))); castle.buttress(v(e, 0, -face - .2), X, -Z, .8, DEEP, ((.5, 4.4),))
+    W.cbox("ashlar", v(e, top - .4, face + .1), (.8, 1.5, .8), 0, (.95, .95, .92)); pinnacle(v(e, 0, face + .1), top + 1.1)
+    if kind == "b":
+        W.chunk = "leaves"; castle.ivy(v(2.9, .1, face + .32), X, UP, 1.3, 5., 260, castle.IVY + castle.RUST[:2], .32, Z)
+
+
+def crown_tower():
+    """Slim turret of the inner wall."""
+    W.chunk = "tower"; c = v(0, 0, .1)
+    drum(c, 1.75, 7.6, {1: (2.6, 5.4), 0: (4.,), 2: (4.,)}, 5.2, 9, .1)
+
+
+def crown_gate():
+    """The way into the upper town: one pointed arch under a steep gable between two turrets."""
+    W.chunk = "gate"; half, front, back = 2.55, 1.15, -1.25; top = 7.
+    W.arches(v(-3.3, 0, front), v(3.3, 0, front), DEEP, top, [(.75, 5.85, 3., 5.75, .85)], front - back, back=True, n=Z)
+    W.arches(v(-3.3, 0, front + .35), v(3.3, 0, front + .35), DEEP, 6.5, [(.4, 6.2, 3., 6.05, .85)], .37, n=Z)
+    W.quad("flags", [v(-3.3, top, back), v(3.3, top, back), v(3.3, top, front), v(-3.3, top, front)], [(0, 0), (6.6, 0), (6.6, 2.4), (0, 2.4)], (1, 1, 1), UP)
+    # Gable of ashlar with a round eye, needles climbing its edges.
+    peak = v(0, 11.6, 0); z0, z1 = front - .55, front + .1
+    for z, n in ((z1, Z), (z0, -Z)):
+        W.quad("ashlar", [v(-3.1, top, z), v(3.1, top, z), v(0, 11.4, z)], [(0, 0), (6.2, 0), (3.1, 4.4)], (1, 1, 1), n)
+    for s in (-1, 1):
+        a, b = v(s * 3.25, top - .1, (z0 + z1) / 2), v(0, 11.5, (z0 + z1) / 2)
+        for i in range(8):
+            W.beam("trim", a + (b - a) * i / 8, a + (b - a) * (i + .96) / 8, .82, tone(PALE), .24)
+            if 0 < i < 8:
+                W.spike(a + (b - a) * i / 8 + UP * .1, .62, .1)
+    W.spike(peak - UP * .1 + Z * (z0 + z1) / 2, 2.2, .2)
+    o = v(0, 8.75, z1 + .02); ring = lambda r, i: o + (X * math.cos(math.pi * i / 10) + UP * math.sin(math.pi * i / 10)) * r
+    W.quad("lamp", [ring(.95, i) for i in range(20)], [(0, 0)] * 20, (1, 1, 1), Z)
+    for i in range(20):
+        W.beam("trim", ring(1.03, i), ring(1.03, i + 1), .2, tone((1., .97, .87)), .26)
+        if i % 2 == 0:      # tracery: six petals would be too thin here, spokes and a heart read well
+            W.beam("trim", ring(.36, i), ring(.97, i), .07, PALE); W.beam("trim", ring(.36, i), ring(.36, i + 2), .08, PALE)
+    W.band([v(-3.3, 0, front + .4), v(3.3, 0, front + .4)], 6.5, .1, .24, col=PALE)
+    for s in (-1, 1):
+        c = v(s * 4.55, 0, 0)
+        drum(c, 1.55, 9.6, {1: (6.9,)}, 6.4, 11 + s, .05)
+        o8 = castle.octagon(c, 1.6); W.solid([at(p, DEEP) for p in o8] + [at(p, 9.5) for p in o8], [(i, (i + 1) % 8, (i + 1) % 8 + 8, i + 8) for i in range(8)])
+        W.box("ashlar", v(s * 6.1 - .6, DEEP, -1.25), X * 1.2, Z * 2.5, UP * (5.3 - DEEP), uv=(R.random() * 8,), top="flags"); W.solid([v(s * 5.4, DEEP, z) for z in (-1.3, 1.3)] + [v(s * 6.8, DEEP, z) for z in (1.3, -1.3)] + [v(s * 5.4, 5.3, z) for z in (-1.3, 1.3)] + [v(s * 6.8, 5.3, z) for z in (1.3, -1.3)], [(0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
+        # A mourner on a bracket at the height of the eyes of a rider, a torch below the arch.
+        q = v(s * 4.55, 3.1, 1.62); W.cbox("trim", q - UP * .3 + Z * .3, (1.0, .3, .85), 0, PALE, bottom=True); W.cbox("trim", q - UP * .6 + Z * .15, (.6, .3, .5), 0, PALE, bottom=True)
+        W.statue(q + Z * .28, 1.9)
+        W.beam("trim", q + UP * 2.5, q + UP * 2.5 + Z * .85, .95, PALE, .16); W.spike(q + UP * 2.55 + Z * .45, 1.2, .3)
+        torch(v(s * 3.05, 2.6, front + .36), Z)
+        W.solid([v(s * half, DEEP, front + .4), v(s * half, DEEP, back), v(s * half, 5.5, back), v(s * half, 5.5, front + .4)], [(0, 1, 2, 3)])
+        grille(v(s * (half - .02), 0, back - .05), unit(v(s * .12, 0, -1)), 2.35, v(-s, 0, 0))
+    W.chunk = "leaves"; castle.ivy(v(5.9, .1, 1.3), X, UP, 1.1, 5.2, 260, castle.IVY + castle.RUST[:2], .32, Z)
+
+
+PARTS = {"gate": gate, "wall_a": lambda: wall("a"), "wall_b": lambda: wall("b"), "wall_c": lambda: wall("c"), "tower_a": lambda: tower("a"), "tower_b": lambda: tower("b"),
+         "crown_gate": crown_gate, "crown_a": lambda: crown_wall("a"), "crown_b": lambda: crown_wall("b"), "crown_tower": crown_tower}
 
 if __name__ == "__main__":
     (ROOT / "assets/castle/city").mkdir(exist_ok=True)
     asked = [k for k in sys.argv[1:] if k in PARTS] or list(PARTS)
     for name in asked:
         fresh(sum(map(ord, name))); PARTS[name]()
-        if name != "gate":
+        if not name.endswith("gate"):
             W.col.clear()
         export(name, folder="assets/castle/city")

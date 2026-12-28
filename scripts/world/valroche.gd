@@ -226,10 +226,11 @@ func _physics_process(delta: float) -> void:
 func capture(folder: String) -> void:
 	label.hide()
 	var gate: Vector3=city.polar(530,PI)
+	var crown: Vector3=city.polar(198,PI)
 	var only := PackedStringArray()
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("only="):only=arg.get_slice("=",1).split(",")
-	for shot in [
+	var shots := [
 		["overview",Vector3(0,357,386),Vector3(0,18,91)],
 		["harbour",Vector3(0,135,355),Vector3(0,10,174)],
 		["stairs",Vector3(83,42,211),Vector3(92,12,173)],
@@ -241,7 +242,18 @@ func capture(folder: String) -> void:
 		["gate",gate+Vector3(-27,9.5,15),gate+Vector3(0,5.5,0)],
 		["gate-night",gate+Vector3(-24,3.2,7),gate+Vector3(0,5,0)],
 		["gate-town",gate+Vector3(15,6.2,-3.4),gate+Vector3(0,3.6,1.6)],
-		["wall",city.polar(530,2.62)+Vector3(-34,15,30),city.polar(530,2.7)+Vector3(0,3,0)]]:
+		["crown",crown+Vector3(-17,4.2,7),crown+Vector3(0,4.6,0)],
+		["crown-wall",city.polar(216,-2.45)+Vector3.UP*2.5,city.polar(198,-2.75)+Vector3(0,2.5,0)],
+		["wall",city.polar(530,2.62)+Vector3(-34,15,30),city.polar(530,2.7)+Vector3(0,3,0)]]
+	# house-<number> looks at one building from the street, plain or with the light of the night.
+	for name in only:
+		if not name.begins_with("house-"):continue
+		var b: Dictionary=city.data.buildings.filter(func(k):return int(k.id)==int(name.get_slice("-",1)))[0]
+		var centre: Vector3=city.at([b.x,b.y])
+		var out: Vector3=city.flat(city.at(b.entry)-centre).normalized()
+		var side := out.cross(Vector3.UP)*(-1 if name.ends_with("-left") else 1)
+		shots.append([name,city.at(b.entry)+out*12+side*11+Vector3.UP*5.5,centre+Vector3.UP*4.2])
+	for shot in shots:
 		if only and not shot[0] in only:continue
 		if shot[0]=="lift":
 			lift.operate(stops[5])
