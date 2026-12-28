@@ -1,0 +1,248 @@
+extends Node3D
+## Standalone scale study. No network, combat, inventory or save files.
+const Layout = preload("res://scripts/world/valroche_map.gd")
+const SPEED := 2.0
+var lift := preload("res://scripts/world/valroche_lift.gd").new()
+var city := Layout.new()
+var actor := CharacterBody3D.new()
+var camera := Camera3D.new()
+var label := Label.new()
+var free := true
+var elapsed := 0.0
+var distance := 0.0
+var auto_path := PackedVector3Array()
+var index := 0
+var cases := []
+var testing := false
+var failures := 0
+var current := ""
+var frames := 0
+var sun := DirectionalLight3D.new()
+var env := Environment.new()
+var night := false
+var stops := []
+var shooting := false
+
+func _ready() -> void:
+	add_child(city)
+	city.build()
+	add_child(lift)
+	lift.build(city)
+	add_child(actor)
+	var col := CollisionShape3D.new()
+	var capsule := CapsuleShape3D.new()
+	capsule.radius=.4
+	capsule.height=1.8
+	col.shape=capsule
+	actor.add_child(col)
+	col.position.y=.9
+	actor.floor_snap_length=.42
+	actor.floor_constant_speed=true
+	add_child(camera)
+	camera.far=1700
+	camera.near=.1
+	camera.fov=62
+	add_child(sun)
+	sun.rotation_degrees=Vector3(-42,-35,0)
+	sun.shadow_enabled=true
+	sun.directional_shadow_max_distance=640
+	env.background_mode=Environment.BG_COLOR
+	env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
+	env.tonemap_mode=Environment.TONE_MAPPER_FILMIC
+	env.fog_enabled=true
+	camera.environment=env
+	lighting()
+	var hud := CanvasLayer.new()
+	add_child(hud)
+	hud.add_child(label)
+	label.position=Vector2(18,16)
+	label.add_theme_font_size_override("font_size",16)
+	label.add_theme_constant_override("outline_size",6)
+	label.add_theme_color_override("font_outline_color",Color("#141310"))
+	stops=[city.at([130,565]),city.at([750,865]),city.at([750,715]),city.at([725,1250]),city.at([1430,407])]
+	stops.append(lift.position+Vector3(4.8,0,7.6))
+	stops.append(city.at([764,1083]))
+	spawn(stops[0])
+	overview()
+	var args := OS.get_cmdline_user_args()
+	if "valroche-check" in args:
+		testing=true
+		check_lift()
+		cases=[["gates",city.path_points(city.data.route)]]
+		for j in 2:
+			var path := city.stair_path(city.data.stairs[j])
+			path.insert(0,city.polar(510,deg_to_rad(120 if j==0 else 60)))
+			cases.append(["descent%d"%j,path.duplicate()])
+			path.reverse()
+			cases.append(["ascent%d"%j,path])
+		cases.append(["bridges",city.path_points([[160,1250],[1330,1250],[1365,1250],[1365,1368],[160,1368]])])
+		cases.append(["lower dock",PackedVector3Array([city.at([788,1250]),city.at([788,1148]),stops[5]])])
+		cases.append(["upper dock",PackedVector3Array([city.at([750,986]),city.at([750,1067]),stops[6]])])
+		next_case()
+	for arg in args:
+		if arg.begins_with("valroche-shot="):
+			shooting=true
+			capture(arg.get_slice("=",1))
+
+func check_lift() -> void:
+	var ok := not lift.operate(stops[0])
+	for i in 2:
+		ok=lift.operate(stops[5]) and not lift.operate(stops[5]) and ok
+		for frame in 1080:
+			lift.tick(1.0/60)
+			if lift.phase==lift.Phase.RAISING:
+				ok=ok and absf(lift.cargo.position.y-lift.deck.position.y-.13)<.01
+		ok=ok and lift.delivered==i+1 and lift.cargo.position.z< -5 and lift.cargo.position.y>21
+		ok=lift.operate(stops[6]) and ok
+		for frame in 750:lift.tick(1.0/60)
+		ok=ok and lift.phase==lift.Phase.READY and lift.cargo.position.z>5
+	print("VALROCHE cargo cycles ",lift.delivered," success=",ok)
+	if not ok:failures+=1
+
+func lighting() -> void:
+	sun.light_color=Color("#fff0d1") if not night else Color("#86aeef")
+	sun.light_energy=1.55 if not night else .24
+	env.ambient_light_color=Color("#e0e3f5") if not night else Color("#7a93cb")
+	env.ambient_light_energy=.36 if not night else .23
+	env.background_color=Color("#8896a2") if not night else Color("#1f2734")
+	env.fog_light_color=env.background_color
+	env.fog_density=.000087 if not night else .00045
+
+func overview() -> void:
+	free=true
+	camera.position=Vector3(0,357,386)
+	camera.look_at(Vector3(0,18,91))
+
+func spawn(p: Vector3) -> void:
+	actor.position=p+Vector3.UP*.24
+	actor.velocity=Vector3.ZERO
+	elapsed=0
+	distance=0
+	frames=0
+	index=1
+	free=false
+	camera.rotation=Vector3(-.08,-PI/2,0)
+	camera.position=actor.position+Vector3.UP*1.65
+
+func next_case() -> void:
+	if cases.is_empty():
+		print("VALROCHE failures=",failures)
+		get_tree().quit(1 if failures else 0)
+		testing=false
+		return
+	var task: Array=cases.pop_front()
+	current=task[0]
+	auto_path=task[1]
+	spawn(auto_path[0])
+
+func finish_walk(ok: bool) -> void:
+	print("VALROCHE ",current,"  ",ok,"  seconds=%.2f metres=%.2f "%[elapsed,distance],actor.position," waypoint ",index)
+	auto_path.clear()
+	if testing and current=="gates":
+		if elapsed<180 or elapsed>300:failures+=1
+	if not ok:failures+=1
+	if testing:next_case()
+
+func _unhandled_input(event: InputEvent) -> void:
+	if testing or shooting:return
+	if event is InputEventKey and event.pressed and not event.echo:
+		var key: int = event.keycode
+		if key==KEY_F2:
+			night=not night
+			lighting()
+		if key==KEY_F4:
+			if free:
+				free=false
+				camera.rotation=Vector3(-.09,-PI/2,0)
+			else:overview()
+		if key==KEY_F and not free:lift.operate(actor.position)
+		if key>=KEY_1 and key<=KEY_7:
+			auto_path.clear()
+			spawn(stops[key-KEY_1])
+			if key!=KEY_1:camera.rotation.y=0
+		if key==KEY_6 or key==KEY_7:
+				camera.look_at(lift.position+Vector3(0,2 if key==KEY_6 else 22,0))
+		if key==KEY_R:
+			if auto_path.size():auto_path.clear()
+			else:
+				current="gates"
+				auto_path=city.path_points(city.data.route)
+				spawn(auto_path[0])
+	if event is InputEventMouseMotion and event.button_mask&MOUSE_BUTTON_MASK_RIGHT:
+		camera.rotation.y-=event.relative.x*.004
+		camera.rotation.x=clampf(camera.rotation.x-event.relative.y*.004,-1.54,1.45)
+
+func _physics_process(delta: float) -> void:
+	if shooting:return
+	lift.tick(delta)
+	var input := Vector3(float(Input.is_physical_key_pressed(KEY_D))-float(Input.is_physical_key_pressed(KEY_A)),0,float(Input.is_physical_key_pressed(KEY_S))-float(Input.is_physical_key_pressed(KEY_W)))
+	var fast := Input.is_key_pressed(KEY_SHIFT)
+	var dir := input.rotated(Vector3.UP,camera.rotation.y).normalized()
+	if free and not testing:
+		dir.y=float(Input.is_physical_key_pressed(KEY_E))-float(Input.is_physical_key_pressed(KEY_Q))
+		camera.position+=dir*delta*(100 if fast else 38)
+	if not free or testing or auto_path.size():
+		frames+=1
+		if auto_path.size():
+			dir=Vector3.ZERO
+			if frames>15:
+				while index<auto_path.size() and city.flat(actor.position-auto_path[index]).length()<.08:
+					index+=1
+				if index==auto_path.size():
+					finish_walk(actor.is_on_floor() and absf(actor.position.y-auto_path[-1].y)<.28)
+					return
+				dir=city.flat(auto_path[index]-actor.position).normalized()
+				if not free:camera.rotation.y=atan2(-dir.x,-dir.z)
+				if elapsed>500 or absf(actor.position.y-auto_path[index].y)>14:
+					finish_walk(false)
+					return
+		var speed := 6.0 if fast and auto_path.is_empty() else SPEED
+		actor.velocity=dir*speed+Vector3.UP*minf(0,actor.velocity.y-20*delta)
+		var origin := actor.position
+		actor.move_and_slide()
+		if dir!=Vector3.ZERO:
+			elapsed+=delta
+			distance+=actor.position.distance_to(origin)
+		if actor.position.y<-.5 and not testing:spawn(stops[0])
+		if not free:camera.position=actor.position+Vector3.UP*1.65
+	if not testing:
+		var state := "Обзор  ·  WASD, Q/E высота" if free else "Пешком  ·  WASD, Shift бег"
+		label.text="ВАЛЬРОШ   /   %s    ·    ПКМ обзор    ·    F4 режим    ·    F2 свет\n1 Ворота    2 Рынок    3 Венец    4 Порт    5 Стрельбище    6/7 Подъёмник ↓/↑    R Маршрут\n%.1f м   ·   %.1f с   ·   отметка %+.1f м"%[state,distance,elapsed,actor.position.y]
+
+		if not free:
+			if lift.station(actor.position):label.text+="\n"+lift.status()
+			var nearest := 17.0
+			var place := ""
+			for b in city.data.buildings:
+				var d := actor.position.distance_to(city.at(b.entry))
+				if d<nearest:
+					nearest=d
+					place="№ %03d · %s · %.0f м до входа"%[b.id,b.name,d]
+			if place:label.text+="\n"+place
+
+func capture(folder: String) -> void:
+	label.hide()
+	for shot in [
+		["overview",Vector3(0,357,386),Vector3(0,18,91)],
+		["harbour",Vector3(0,135,355),Vector3(0,10,174)],
+		["stairs",Vector3(83,42,211),Vector3(92,12,173)],
+		["dock",lift.position+Vector3(8,5,13),lift.position+Vector3(0,2,1)],
+		["market",Vector3(30,56,132),Vector3(0,34,79)],
+		["walk",Vector3(-17,33.3,104),Vector3(1,35,81)],
+		["lift",lift.position+Vector3(16,19,30),lift.position+Vector3(0,15,0)],
+		["landing",lift.position+Vector3(-3,28,-13),lift.position+Vector3(0,23,-3)]]:
+		if shot[0]=="lift":
+			lift.operate(stops[5])
+			lift.tick(lift.TRANSFER)
+			lift.tick(lift.TRAVEL*.5)
+		if shot[0]=="landing":
+			lift.tick(lift.TRAVEL*.5)
+			lift.tick(lift.TRANSFER)
+		camera.position=shot[1]
+		camera.look_at(shot[2])
+		for i in 6:await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		var file := folder.path_join("valroche-"+shot[0]+".png")
+		if get_viewport().get_texture().get_image().save_png(file)!=OK:failures+=1
+	get_tree().quit(1 if failures else 0)
+

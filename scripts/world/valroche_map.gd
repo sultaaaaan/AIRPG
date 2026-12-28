@@ -1,0 +1,343 @@
+extends Node3D
+## One metre per Godot unit. Plan south is +Z. All surfaces share the castle atlas.
+const PLAN = preload("res://data/valroche.json")
+var data: Dictionary = PLAN.data
+var atlas: ShaderMaterial
+var surface := SurfaceTool.new()
+var faces := PackedVector3Array()
+var kinds := {}
+var unit: float = data.scale
+var rng := RandomNumberGenerator.new()
+var stone := Color(.51,.49,.46)
+var timber := Color(.38,.31,.24)
+
+func height(x: float,z: float) -> float:
+	if z>=1132: return 3.0
+	var r := Vector2((x-750)/1.14,z-565).length()
+	var level := 38.0-14.0*clampf((r-100.0)/430.0,0,1)
+	if z>1065:
+		level=lerpf(level,24.0,smoothstep(1065,1082,z)*(1.0-smoothstep(10,24,absf(x-750))))
+	return level
+
+func at(p, h: float = -99.0) -> Vector3:
+	return Vector3((p[0]-750)*unit, height(p[0],p[1]) if h==-99 else h,(p[1]-565)*unit)
+
+func polar(r: float,a: float) -> Vector3:
+	return at([750+1.14*r*cos(a),565+r*sin(a)])
+
+func tri(a: Vector3,b: Vector3,c: Vector3,kind: String,col: Color,solid: bool=false) -> void:
+	var n := (c-a).cross(b-a).normalized()
+	if n.length_squared()<.1: return
+	for v in [a,b,c]:
+		var uv := Vector2(v.x,v.z)
+		if absf(n.y)<.65:
+			uv = Vector2(v.z,-v.y) if absf(n.x)>.7 else Vector2(v.x,-v.y)
+		surface.set_color(col)
+		surface.set_uv(uv)
+		surface.set_uv2(Vector2(kinds[kind],0))
+		surface.set_normal(n)
+		surface.add_vertex(v)
+		if solid: faces.append(v)
+
+func quad(a: Vector3,b: Vector3,c: Vector3,d: Vector3,kind: String,col: Color,solid: bool=false) -> void:
+	tri(a,b,c,kind,col,solid)
+	tri(a,c,d,kind,col,solid)
+
+func slab(p: Vector3,u: Vector3,v: Vector3,h: float,kind: String,col: Color,solid: bool=false) -> void:
+	var up := Vector3.UP*h
+	var corners := [p-u-v,p+u-v,p+u+v,p-u+v]
+	quad(corners[0]+up,corners[1]+up,corners[2]+up,corners[3]+up,kind,col,solid)
+	for i in 4:
+		var a: Vector3 = corners[i]
+		var b: Vector3 = corners[(i+1)%4]
+		quad(a,b,b+up,a+up,kind,col,solid)
+
+func box(p: Vector3,w: float,d: float,h: float,kind: String,col: Color,solid: bool=false) -> void:
+	slab(p,Vector3.RIGHT*w*.5,Vector3.BACK*d*.5,h,kind,col,solid)
+
+func landscape() -> void:
+	# Northern fields, upper plateau and southern rock face. The cliff follows
+	# the ellipse between the two stairheads, then continues east and west.
+	var earth := Color(.31,.34,.19)
+	var steps := 180
+	for k in steps:
+		var a := TAU*k/steps
+		var b := TAU*(k+1)/steps
+		for r in [0,100,200,300,400,500,517]:
+			var end := 517 if r==500 else mini(530,r+100)
+			quad(polar(r,a),polar(end,a),polar(end,b),polar(r,b),"clod",earth,true)
+		var e := polar(530,a)
+		var f := polar(530,b)
+		if k<30 or k>=60:
+			var u := Vector3(cos(a)*435,24,minf(435*sin(a),530*sin(PI/3)*unit))
+			var v := Vector3(cos(b)*435,24,minf(435*sin(b),530*sin(PI/3)*unit))
+			quad(e,u,v,f,"clod",earth,true)
+			if k==60:cliff(e,u)
+			if k==29:cliff(f,v)
+			e = u
+			f = v
+		cliff(e,f)
+	# Low shelf at +3 extends beneath the stairs. Two canal basins stay open.
+	box(at([750,1071],-2),1280*unit,180*unit,5,"flags",stone*.55,true)
+	for span in [[110,490],[550,950],[1010,1390]]:
+		box(at([(span[0]+span[1])*.5,1279],-2),(span[1]-span[0])*unit,236*unit,5,"flags",stone*.55,true)
+	for x in [520,980]:
+		for z in [1250,1368]:
+			box(at([x,z],2.25),61*unit,7.92,.75,"wood",timber,true)
+			for sign_z in [-1,1]:
+				box(at([x,z+sign_z*11.5],3),60*unit,.23,.87,"wood",timber,true)
+	for x in [170,370,555,945,1130,1330]:
+		box(at([x,1423],2.18),7.92,53*unit,.82,"wood",timber,true)
+	var water := MeshInstance3D.new()
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(1500,1500)
+	water.mesh = plane
+	var water_mat := CastleAtlas.shared("water").duplicate() as ShaderMaterial
+	water_mat.set_shader_parameter("deep",Color("#142f39"))
+	water_mat.set_shader_parameter("shallow",Color("#265363"))
+	water.material_override=water_mat
+	box(Vector3(0,-7,0),1500,1500,1,"dark",stone)
+	add_child(water)
+
+func cliff(a: Vector3,b: Vector3) -> void:
+	quad(a,a-Vector3.UP*27,b-Vector3.UP*27,b,"rock",stone,true)
+
+func path_points(path: Array) -> PackedVector3Array:
+	var points := PackedVector3Array()
+	for p in path: points.append(at(p))
+	return points
+
+# Individual stone treads share a smooth collision plane so the camera stays level.
+func flight(a: Vector3,b: Vector3,width: float) -> void:
+	var along := flat(b-a)
+	var side := along.normalized().cross(Vector3.UP)
+	var w := side*width*.5
+	faces.append_array(PackedVector3Array([a-w,b-w,b+w,a-w,b+w,a+w]))
+	var steps := 60
+	for i in steps:
+		var start := a.lerp(b,float(i)/steps)
+		var end := a.lerp(b,float(i+1)/steps)
+		var top := Vector3(end.x,start.y,end.z)
+		quad(start-w,top-w,top+w,start+w,"flags",Color(.65,.61,.53))
+		quad(top-w,end-w,end+w,top+w,"trim",stone*.62)
+		var lip := top-along.normalized()*.055+Vector3.UP*.006
+		quad(lip-w,top-w,top+w,lip+w,"trim",stone*1.55)
+	for sign_side in [-1,1]:
+		var outer: Vector3 = w*sign_side
+		var inner: Vector3 = outer-side*sign_side*.42
+		var up := Vector3.UP
+		var low_a := Vector3(a.x,2.9,a.z)
+		var low_b := Vector3(b.x,2.9,b.z)
+		quad(low_a+outer,low_b+outer,b+outer+up,a+outer+up,"ashlar",stone,true)
+		quad(a+inner,b+inner,b+inner+up,a+inner+up,"ashlar",stone,true)
+		quad(a+outer+up,b+outer+up,b+inner+up,a+inner+up,"trim",stone*1.22,true)
+		for point in [a,b]:
+			var post: Vector3 = point+(outer+inner)*.5
+			box(post-up*.3,.64,.64,1.56,"ashlar",stone,true)
+			box(post+up*1.26,.8,.8,.16,"trim",stone*1.2)
+	quad(a-w,a+w,Vector3(a.x,2.9,a.z)+w,Vector3(a.x,2.9,a.z)-w,"ashlar",stone,true)
+
+func flat(v: Vector3) -> Vector3:
+	return Vector3(v.x,0,v.z)
+
+func port_stairs(plan: Dictionary) -> void:
+	var x: float = plan.x
+	var centre := at([x,1106],13.5)
+	var width := 24*unit
+	# Level threshold overlaps the curved cliff edge.
+	box(at([x,1024],2.9),width,20*unit,21.1,"ashlar",stone,true)
+	flight(at([x,1034],24),at([x,1094],13.5),width)
+	box(centre-Vector3.UP*10.6,width,width,10.6,"ashlar",stone,true)
+	box(centre-Vector3.UP*.2,width,width,.2,"flags",stone)
+	box(centre+Vector3.BACK*(width*.5-.2),width,.4,1,"trim",stone,true)
+	var side: int = plan.side
+	box(centre-Vector3.RIGHT*side*(width*.5-.2),.4,width,1,"trim",stone,true)
+	flight(at([x+side*12,1106],13.5),at([x+side*72,1106],3),16*unit)
+	for k in [-1,1]:
+		box(at([x+side*11.4,1106+k*10],13.5),.4,4*unit,1,"trim",stone,true)
+
+func stair_path(plan: Dictionary) -> PackedVector3Array:
+	var x: float = plan.x
+	var side: int = plan.side
+	var end := x+side*80
+	return PackedVector3Array([at([x,plan.y],24),at([x,1034],24),at([x,1094],13.5),
+		at([x,1106],13.5),at([x+side*12,1106],13.5),at([x+side*72,1106],3),at([end,1106],3),
+		at([end,1149],3),at([plan.dock,1149],3),at([plan.dock,1250],3)])
+
+func strip(path: Array,width: float,quay: bool=false) -> void:
+	var points := path_points(path)
+	if quay:
+		for k in points.size():points[k].y=3
+	var prev_l: Vector3
+	var prev_r: Vector3
+	var closed := points[0].distance_to(points[-1])<.01
+	for i in points.size():
+		var p := points[i]+Vector3.UP*.06
+		var before := points[i-1] if i else (points[-2] if closed else points[0])
+		var after := points[i+1] if i+1<points.size() else (points[1] if closed else points[-1])
+		var tangent := flat(points[i]-before).normalized()+flat(after-points[i]).normalized()
+		var off := tangent.normalized().cross(Vector3.UP)*width*.5
+		var l := p-off
+		var r := p+off
+		if i:
+			# Lines radiating out from the centre and the ring courses.
+			quad(prev_l,l,r,prev_r,"flags",stone)
+		prev_l=l
+		prev_r=r
+
+func wall(path: Array,width: float) -> void:
+	for i in range(1,path.size()):
+		var a := at(path[i-1])
+		var b := at(path[i])
+		var dir := flat(b-a).normalized()
+		var p := (a+b)*.5
+		slab(p-Vector3.UP,dir*(a.distance_to(b)*.51),dir.cross(Vector3.UP)*width*.5,7,"ashlar",stone,true)
+		slab(p+Vector3.UP*6,dir*(a.distance_to(b)*.51),dir.cross(Vector3.UP)*(width*.5+.15),.38,"trim",stone)
+		if i%10==1 or i==path.size()-1:
+			box(p-Vector3.UP,width+2,width+2,10,"ashlar",stone,true)
+			box(p+Vector3.UP*9,width+2.4,width+2.4,.55,"trim",stone)
+
+
+func building(b: Dictionary) -> void:
+	var poly: Array=b.polygon
+	var center := at([b.x,b.y])
+	var u := flat(at(poly[1])-at(poly[0]))*.5
+	var v := flat(at(poly[2])-at(poly[1]))*.5
+	var roof_color := [Color(.26,.24,.23),Color(.32,.24,.20),Color(.27,.26,.25),Color(.36,.27,.23)][int(b.id)%4] as Color
+	var h := float(b.floors)*3.2
+	if b.id==1:h=15
+	if b.id==72:h=7
+	var eave := center+Vector3.UP*h
+	var ridge := eave+Vector3.UP*minf(6,v.length()*.78)
+	slab(center-Vector3.UP*1.8,u,v,h+1.8,"ashlar" if b.id<15 or b.id==72 else "plaster",stone*rng.randf_range(.52,.86),true)
+	for s in [-1,1]:
+		var side := v*float(s)
+		if s==1:
+			quad(eave+side+u,eave+side-u,ridge-u,ridge+u,"grain",roof_color*.16)
+		else:
+			quad(eave+side-u,eave+side+u,ridge+u,ridge-u,"grain",roof_color*.16)
+		if b.id!=1 and b.id!=72:
+			for edge in [-1,1]:
+				var pillar: Vector3=center+u*.96*edge+side
+				slab(pillar-Vector3.UP*.8,u.normalized()*.15,side.normalized()*.19,h+.8,"wood",timber)
+		tri(eave+u*s-v,eave+u*s+v,ridge+u*s,"plaster",stone)
+		slab(eave+side,u,side.normalized()*.17,.29,"wood",timber)
+		for j in int(b.floors):
+			for k in [-.68,-.35,.35,.68]:
+				var pt: Vector3 = center+side+u*k+Vector3.UP*(j*3.2+1.16)
+				slab(pt,u.normalized()*.41,side.normalized()*.12,1.25,"lamp" if rng.randf()<.19 else "dark",stone)
+	for j in int(b.floors):
+		slab(center+Vector3.UP*(j*3.2+3.08),u*1.02,v*1.02,.18,"wood",timber)
+	if b.id!=1 and b.id!=72:
+		box(eave+u*.56+Vector3.UP*.3,1.15,1.1,ridge.y-eave.y+1.35,"ashlar",stone)
+	var door := at(b.entry)
+	slab(door-Vector3.UP*.18,u.normalized()*.88,v.normalized()*.19,2.72,"wood",timber)
+	if b.id==1:
+		for s in [-1,1]:
+			var tower: Vector3 = center+u*.72*s
+			var top := 30 if s<0 else 20
+			box(tower,7,8,top,"ashlar",stone)
+			box(tower+Vector3.UP*top,7.5,8.5,.7,"trim",stone)
+			for k in [-1,1]:
+				box(tower+Vector3(k*1.6,top-6,4),1,.25,4.8,"dark",stone)
+		for i in range(-4,5):
+			for s in [-1,1]:
+				box(center+Vector3(i*3,0,s*9.25),1.35,2.45,14,"trim",stone,true)
+	if b.id==72:
+		for k in range(-4,5):
+			var c := center+v+u*k*.21
+			slab(c,u.normalized()*.85,v.normalized()*.25,4.6,"dark",stone)
+			slab(c+Vector3.UP*4.56,u.normalized()*.65,v.normalized()*.25,.56,"dark",stone)
+			slab(c+Vector3.UP*5.06,u.normalized()*.35,v.normalized()*.25,.45,"dark",stone)
+			slab(c+Vector3.UP*3.4+v.normalized()*.65,u.normalized()*.98,v.normalized()*.92,.2,"cloth",Color(.22,.07,.04))
+			slab(c+v.normalized(),u.normalized()*.88,v.normalized()*.41,1,"wood",timber)
+	if b.id in [3,11,120]:
+		box(center,4.8,4.8,h+6,"ashlar",stone)
+
+func tree(p: Vector3, size: float) -> void:
+	box(p,.45,.45,size*.7,"wood",timber)
+	var color := Color(.25,.16,.056) if rng.randf()<.36 else Color(.10,.135,.062)
+	var pts := PackedVector3Array()
+	for k in 7:
+		var angle := TAU*k/7
+		pts.append(p+Vector3(cos(angle)*.34,.62,sin(angle)*.34)*size)
+	for k in 7:
+		tri(pts[k-1],p+Vector3.UP*size,pts[k],"grain",color)
+		tri(pts[k],p+Vector3.UP*(size*.31),pts[k-1],"grain",color)
+
+func sites() -> void:
+	for i in 520:
+		var p := Vector3(rng.randf_range(-310,310),24,rng.randf_range(-300,143))
+		var r := Vector2(p.x/1.14,p.z).length()
+		if r>185 and absf(p.z)>14 and p.x<201 and (p.x>0 or i%3==0):
+			tree(p,rng.randf_range(6,15))
+	# A few tall standards mark the two gateway approaches.
+	for side in [-1,1]:
+		for a in [0,PI]:
+			var tower: Vector3 = polar(530,a)+Vector3.BACK*8*side
+			box(tower,8,6,12,"ashlar",stone,true)
+			box(tower+Vector3.UP*12,8.5,6.5,.68,"trim",stone)
+			for s in [-1,1]:
+				box(tower+Vector3(s*3,12.6,0),1.5,6.5,1,"ashlar",stone)
+	for x in [520,980]:
+		for z in [1250,1368]:
+			for side in [-1,1]:
+				for side_z in [-1,1]:
+					box(at([x+28*side,z+11*side_z],3),.6,.6,1.6,"wood",timber)
+	for p in data.wells:
+		box(at(p)-Vector3.UP*.22,2.4,2.4,1.1,"trim",stone,true)
+		box(at(p)+Vector3.UP*.88,1.85,1.85,.04,"dark",stone)
+	for p in data.lights:
+		var point := at(p)
+		if p[1]==1118:point.y=13.5
+		box(point,.22,.22,3.35,"wood",timber)
+		box(point+Vector3.UP*3.3,.58,.58,.8,"lamp",stone)
+	for i in range(16):
+		var point := polar(226 if i%2 else 267,deg_to_rad(308+i*1.9))
+		tree(point,7.5)
+	var fountain := at([data.buildings[43].x,data.buildings[43].y])
+	box(fountain-Vector3.UP*.4,6,6,1.2,"trim",stone,true)
+	box(fountain,.8,.8,2.5,"trim",stone)
+	var arena: Dictionary=data.buildings[74]
+	for k in range(1,32):
+		var a := TAU*k/32
+		var dir := Vector3(cos(a),0,sin(a))
+		var p := at([arena.x+31*sin(a),arena.y-31*cos(a)])
+		slab(p-Vector3.UP*.32,dir*1.01,dir.cross(Vector3.UP)*1.1,1.8,"wood",timber,true)
+	for x in [1394,1421,1448]:
+		box(at([x,249]),2.6,.35,2.8,"wood",timber,true)
+		box(at([x,250]),1.3,.35,1.8,"cloth",stone)
+	box(at([1421,231]),31,4,4,"clod",stone,true)
+
+func build() -> void:
+	rng.seed=28
+	for item in CastleAtlas.looks():
+		kinds[item.name]=kinds.size()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	landscape()
+	for w in data.walls:wall(w[0],w[1]*unit)
+	for i in data.roads.size():
+		if float(i) in data.stair_roads:continue
+		var road: Array = data.roads[i]
+		strip(road[0],road[1]*unit,float(i) in data.quay_roads)
+	for plan in data.stairs:port_stairs(plan)
+	for b in data.buildings:
+		if b.floors:building(b)
+	sites()
+	surface.generate_tangents()
+	var visual := MeshInstance3D.new()
+	visual.mesh=surface.commit()
+	# The castle cloud map covers one courtyard. Avoid stretched border pixels on the coast.
+	atlas = CastleAtlas.shared("castle_atlas").duplicate() as ShaderMaterial
+	atlas.set_shader_parameter("light_map",null)
+	visual.material_override=atlas
+	add_child(visual)
+	var body := StaticBody3D.new()
+	var col := CollisionShape3D.new()
+	var shape := ConcavePolygonShape3D.new()
+	shape.backface_collision=true
+	shape.set_faces(faces)
+	col.shape=shape
+	body.add_child(col)
+	add_child(body)
+

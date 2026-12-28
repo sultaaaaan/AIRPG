@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/valroche.gd" id="1"]
+
+[node name="Valroche" type="Node3D"]
+script = ExtResource("1")
+
