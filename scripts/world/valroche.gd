@@ -244,6 +244,18 @@ func capture(folder: String) -> void:
 		["gate-town",gate+Vector3(15,6.2,-3.4),gate+Vector3(0,3.6,1.6)],
 		["crown",crown+Vector3(-17,4.2,7),crown+Vector3(0,4.6,0)],
 		["crown-wall",city.polar(216,-2.45)+Vector3.UP*2.5,city.polar(198,-2.75)+Vector3(0,2.5,0)],
+		["cathedral",Vector3(-52,41.5,1),Vector3(-20,49,0)],
+		["cathedral-south",Vector3(8,42,29),Vector3(-8,47,0)],
+		["park",city.polar(300,-.6)+Vector3.UP*5,city.polar(244,-.8)+Vector3.UP],
+		["arena",city.at([870,870],37.5),city.at([832,914],31)],
+		["cliff",Vector3(-60,16,250),Vector3(-40,16,165)],
+		["range",city.at([1385,440],33),city.at([1425,310],25)],
+		["forest",city.at([1490,610],28),city.at([1640,440],28)],
+		["well",city.at([764,980],32.5),city.at([749,958],30.2)],
+		["street-night",city.polar(330,1.32)+Vector3.UP*2.2,city.polar(326,1.7)+Vector3.UP*2.4],
+		["harbour-night",Vector3(100,20,300),Vector3(150,10,235)],
+		["market-hall",Vector3(17,37,113),Vector3(0,36,84)],
+		["signal",Vector3(160,8,277),Vector3(177,14,248)],
 		["wall",city.polar(530,2.62)+Vector3(-34,15,30),city.polar(530,2.7)+Vector3(0,3,0)]]
 	# house-<number> looks at one building from the street, plain or with the light of the night.
 	for name in only:
@@ -262,7 +274,7 @@ func capture(folder: String) -> void:
 		if shot[0]=="landing":
 			lift.tick(lift.TRAVEL*.5)
 			lift.tick(lift.TRANSFER)
-		if night!=(shot[0]=="gate-night"):
+		if night!=shot[0].ends_with("night"):
 			night=not night
 			lighting()
 		camera.position=shot[1]

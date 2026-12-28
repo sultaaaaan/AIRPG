@@ -42,6 +42,35 @@ func gate(p: Vector3,outside: Vector3,part: String="gate") -> void:
 		node.add_child(lamp)
 		fires.append(lamp)
 
+func lamp(p: Vector3) -> void:
+	# The arm reaches out over the street, towards the middle of the town.
+	var node := place("lamp",p,(-city.flat(p)).normalized() if city.flat(p).length()>1 else Vector3.BACK)
+	fires.append_array(node.find_children("Flame*","MeshInstance3D",true,false))
+	var light := OmniLight3D.new()
+	light.light_color=Color(1.0,.66,.32)
+	light.light_energy=1.9
+	light.omni_range=10
+	light.position=Vector3(.68,2.9,0)
+	node.add_child(light)
+	fires.append(light)
+
+## Many copies of one model without collision.
+func scatter(part: String,spots: Array) -> void:
+	var node: Node3D=(load(PARTS%part) as PackedScene).instantiate()
+	for source: MeshInstance3D in node.find_children("*","MeshInstance3D",true,false):
+		var mesh: Mesh=source.mesh.duplicate()
+		for surface in mesh.get_surface_count():
+			mesh.surface_set_material(surface,look(mesh.surface_get_material(surface).resource_name))
+		var many := MultiMesh.new()
+		many.transform_format=MultiMesh.TRANSFORM_3D
+		many.mesh=mesh
+		many.instance_count=spots.size()
+		for i in spots.size():many.set_instance_transform(i,spots[i]*source.transform)
+		var holder := MultiMeshInstance3D.new()
+		holder.multimesh=many
+		add_child(holder)
+	node.free()
+
 func night(on: bool) -> void:
 	for fire in fires:fire.visible=on
 

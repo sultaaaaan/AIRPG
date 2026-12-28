@@ -113,7 +113,9 @@
 
 Стена Венца ниже и наряднее наружной: высота 5,2 м, слепые стрельчатые ниши, узкие башенки. Двое одинаковых ворот стоят на западе и востоке, проход 5,1 м.
 
-У каждого готового дома своя модель `assets/castle/city/house_<номер>.glb`. Размер, этажи и место двери генератор [city_houses.py](../../tools/castle/city_houses.py) берёт из [данных макета](../../data/valroche.json), внешний вид задан в списке `HOUSES`. Расставляет [valroche_houses.gd](../../scripts/world/valroche_houses.gd). Номер без модели остаётся простым объёмом. От каждой двери к улице ведёт мощёная дорожка. Внутрь домов войти пока нельзя.
+Модели есть у всех 117 зданий и у четырёх открытых мест. [Собор](../art/city/valroche-cathedral-south.png) · [Рынок](../art/city/valroche-market-hall.png) · [Парк](../art/city/valroche-park.png) · [Арена](../art/city/valroche-arena.png) · [Сигнальная башня](../art/city/valroche-signal.png) · [Город сверху](../art/city/valroche-overview.png)
+
+Модель здания лежит в `assets/castle/city/house_<номер>.glb`. Размер, этажи и место двери генераторы берут из [данных макета](../../data/valroche.json). Обычные дома собирает [city_houses.py](../../tools/castle/city_houses.py): одна строка списка `HOUSES` задаёт стены, крышу, вывеску, лавку или ворота и вещи во дворе. Собор 001, святыню 002, рынок 072, часовню 086 и башню 120 собирает [city_landmarks.py](../../tools/castle/city_landmarks.py). Парк, фонтан, арену, стрельбище, колодцы, фонари и деревья — [city_yard.py](../../tools/castle/city_yard.py). Дома расставляет [valroche_houses.gd](../../scripts/world/valroche_houses.gd). От каждой двери к улице ведёт мощёная дорожка. Внутрь домов войти пока нельзя, кроме открытого рынка 072.
 
 ### Грузовой подъёмник
 

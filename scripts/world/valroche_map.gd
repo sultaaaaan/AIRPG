@@ -124,8 +124,29 @@ func landscape() -> void:
 	box(Vector3(0,-7,0),1500,1500,1,"dark",stone)
 	add_child(water)
 
+## Broken rock face. Ledges push out over the harbour, except beside the stairs and the lift.
 func cliff(a: Vector3,b: Vector3) -> void:
-	quad(a,a-Vector3.UP*27,b-Vector3.UP*27,b,"rock",stone,true)
+	var down := Vector3.DOWN*27
+	faces.append_array(PackedVector3Array([a,a+down,b+down,a,b+down,b]))
+	var wide := maxi(1,ceili(a.distance_to(b)/2.6))
+	var rows := []
+	for i in 10:
+		var row := PackedVector3Array()
+		for k in wide+1:
+			var p := a.lerp(b,float(k)/wide)
+			var calm := 1.0
+			for x in [-81.5,0.0,81.5]:calm=minf(calm,smoothstep(15.0,24.0,absf(p.x-x)) if p.z>100 else 1.0)
+			var bulge := .5+.5*sin(p.x*.41+i*1.9)*sin(p.z*.37+i*2.7)+.5*sin(p.x*1.13+p.z*.9+i*4.1)
+			# Beds of stone: every other one stands forward.
+			bulge=(maxf(0,bulge)*1.5+(1.1 if i%3==1 else 0.0))*calm*(1.0 if i else 0.0)
+			var y := -3.0*i+(sin(p.x*.7+p.z*.5+i*3.0)*.8*calm if i and i<9 else 0.0)
+			row.append(p+flat(p).normalized()*bulge+Vector3.UP*y)
+		rows.append(row)
+	for i in 9:
+		for k in wide:
+			var tone := stone*(.78+.34*absf(sin(rows[i][k].x*3.1+i*7.7+rows[i][k].z)))
+			tone.a=1
+			quad(rows[i][k],rows[i+1][k],rows[i+1][k+1],rows[i][k+1],"rock",tone)
 
 func path_points(path: Array) -> PackedVector3Array:
 	var points := PackedVector3Array()
@@ -223,7 +244,8 @@ func strip(path: Array,width: float,number: int,quay: bool=false) -> void:
 func doorstep(b: Dictionary) -> void:
 	var entry := Vector2(b.entry[0],b.entry[1])
 	var best := entry
-	var near := 17.0/unit
+	# The two holy places stand far back from the ring of the upper town.
+	var near := (45.0 if int(b.id)<3 else 17.0)/unit
 	for i in data.roads.size():
 		if float(i) in data.stair_roads:continue
 		var road: Array=data.roads[i][0]
@@ -290,52 +312,39 @@ func building(b: Dictionary) -> void:
 	if b.id in [3,11,120]:
 		box(center,4.8,4.8,h+6,"ashlar",stone)
 
-func tree(p: Vector3, size: float) -> void:
-	box(p,.45,.45,size*.7,"wood",timber)
-	var color := Color(.25,.16,.056) if rng.randf()<.36 else Color(.10,.135,.062)
-	var pts := PackedVector3Array()
-	for k in 7:
-		var angle := TAU*k/7
-		pts.append(p+Vector3(cos(angle)*.34,.62,sin(angle)*.34)*size)
-	for k in 7:
-		tri(pts[k-1],p+Vector3.UP*size,pts[k],"grain",color)
-		tri(pts[k],p+Vector3.UP*(size*.31),pts[k-1],"grain",color)
+## Forest outside the wall and on the open ground inside, drawn in eight sectors.
+func woods() -> void:
+	var stands := {}
+	for i in 1300:
+		var p := Vector3(rng.randf_range(-330,330),24,rng.randf_range(-320,143))
+		var r := Vector2(p.x/1.14,p.z).length()
+		if p.x<40 and i>620:continue
+		var range_ground := p.x>200 and p.x<242 and p.z>-122 and p.z<-40
+		if r<187 or absf(p.z)<14 or range_ground or (p.x<0 and i%3):continue
+		# The Black Forest stands thick to the east and north, the fields keep single trees.
+		var part := "fir" if p.x>40 and rng.randf()<.78 else ["tree_a","tree_b","tree_b","tree_bare"][rng.randi()%4] as String
+		var size := rng.randf_range(.75,1.45)
+		var key := "%s|%d"%[part,int((atan2(p.z,p.x)+PI)/TAU*7.99)]
+		if not stands.has(key):stands[key]=[]
+		stands[key].append(Transform3D(Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3(size,size*rng.randf_range(.9,1.15),size)),p))
+		block(p-Vector3.UP*.5,Vector3.RIGHT*.3,Vector3.BACK*.3,4)
+	for key: String in stands:town_wall.scatter(key.get_slice("|",0),stands[key])
 
 func sites() -> void:
-	for i in 520:
-		var p := Vector3(rng.randf_range(-310,310),24,rng.randf_range(-300,143))
-		var r := Vector2(p.x/1.14,p.z).length()
-		if r>185 and absf(p.z)>14 and p.x<201 and (p.x>0 or i%3==0):
-			tree(p,rng.randf_range(6,15))
+	woods()
 	for x in [520,980]:
 		for z in [1250,1368]:
 			for side in [-1,1]:
 				for side_z in [-1,1]:
 					box(at([x+28*side,z+11*side_z],3),.6,.6,1.6,"wood",timber)
-	for p in data.wells:
-		box(at(p)-Vector3.UP*.22,2.4,2.4,1.1,"trim",stone,true)
-		box(at(p)+Vector3.UP*.88,1.85,1.85,.04,"dark",stone)
+	for p in data.wells:town_wall.place("well",at(p),flat(at(p)).normalized())
 	for p in data.lights:
 		var point := at(p)
 		if p[1]==1118:point.y=13.5
-		box(point,.22,.22,3.35,"wood",timber)
-		box(point+Vector3.UP*3.3,.58,.58,.8,"lamp",stone)
-	for i in range(16):
-		var point := polar(226 if i%2 else 267,deg_to_rad(308+i*1.9))
-		tree(point,7.5)
-	var fountain := at([data.buildings[43].x,data.buildings[43].y])
-	box(fountain-Vector3.UP*.4,6,6,1.2,"trim",stone,true)
-	box(fountain,.8,.8,2.5,"trim",stone)
-	var arena: Dictionary=data.buildings[74]
-	for k in range(1,32):
-		var a := TAU*k/32
-		var dir := Vector3(cos(a),0,sin(a))
-		var p := at([arena.x+31*sin(a),arena.y-31*cos(a)])
-		slab(p-Vector3.UP*.32,dir*1.01,dir.cross(Vector3.UP)*1.1,1.8,"wood",timber,true)
-	for x in [1394,1421,1448]:
-		box(at([x,249]),2.6,.35,2.8,"wood",timber,true)
-		box(at([x,250]),1.3,.35,1.8,"cloth",stone)
-	box(at([1421,231]),31,4,4,"clod",stone,true)
+		town_wall.lamp(point)
+	for item in [[43,"park"],[44,"fountain"],[75,"arena"],[121,"range"]]:
+		var b: Dictionary=data.buildings.filter(func(k):return int(k.id)==item[0])[0]
+		town_wall.fires.append_array(town_wall.place(item[1],at([b.x,b.y]),Vector3.BACK).find_children("Flame*","MeshInstance3D",true,false))
 
 func build() -> void:
 	rng.seed=28
