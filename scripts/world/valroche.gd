@@ -82,6 +82,17 @@ func _ready() -> void:
 		cases.append(["upper dock",PackedVector3Array([city.at([750,986]),city.at([750,1067]),stops[6]])])
 		next_case()
 	for arg in args:
+		# Through every door, across the hall and up all the stairs. valroche-rooms=28,77 takes these houses only.
+		if arg.begins_with("valroche-rooms"):
+			testing=true
+			var asked := arg.get_slice("=",1).split(",") if "=" in arg else PackedStringArray()
+			for number: int in city.houses.homes:
+				if asked and not str(number) in asked:continue
+				var home: Dictionary=city.houses.homes[number]
+				var path := PackedVector3Array()
+				for p in home.plan.walk:path.append(home.node.to_global(Vector3(p[0],p[1],p[2])))
+				cases.append(["house %d"%number,path])
+			next_case()
 		if arg.begins_with("valroche-shot="):
 			shooting=true
 			capture(arg.get_slice("=",1))
@@ -103,6 +114,7 @@ func check_lift() -> void:
 
 func lighting() -> void:
 	city.town_wall.night(night)
+	city.houses.night(night)
 	sun.light_color=Color("#ffdcae") if not night else Color("#86aeef")
 	sun.light_energy=1.45 if not night else .24
 	env.ambient_light_color=Color("#aab8d6") if not night else Color("#7a93cb")
@@ -137,6 +149,7 @@ func next_case() -> void:
 	current=task[0]
 	auto_path=task[1]
 	spawn(auto_path[0])
+	if current.begins_with("house"):city.houses.show_now(int(current.get_slice(" ",1)),actor.position)
 
 func finish_walk(ok: bool) -> void:
 	print("VALROCHE ",current,"  ",ok,"  seconds=%.2f metres=%.2f "%[elapsed,distance],actor.position," waypoint ",index)
@@ -196,7 +209,7 @@ func _physics_process(delta: float) -> void:
 					return
 				dir=city.flat(auto_path[index]-actor.position).normalized()
 				if not free:camera.rotation.y=atan2(-dir.x,-dir.z)
-				if elapsed>500 or absf(actor.position.y-auto_path[index].y)>14:
+				if elapsed>(60 if current.begins_with("house") else 500) or absf(actor.position.y-auto_path[index].y)>14:
 					finish_walk(false)
 					return
 		var speed := 6.0 if fast and auto_path.is_empty() else SPEED
@@ -265,6 +278,18 @@ func capture(folder: String) -> void:
 		var out: Vector3=city.flat(city.at(b.entry)-centre).normalized()
 		var side := out.cross(Vector3.UP)*(-1 if name.ends_with("-left") else 1)
 		shots.append([name,city.at(b.entry)+out*12+side*11+Vector3.UP*5.5,centre+Vector3.UP*4.2])
+	# inside-<number>-<room> looks through a room from one corner to the other, -b from the next corner, -f towards the street.
+	for name in only:
+		if not name.begins_with("inside-"):continue
+		var home: Dictionary=city.houses.homes[int(name.get_slice("-",1))]
+		var room: Array=home.plan.rooms[int(name.get_slice("-",2))]
+		var turn := name.ends_with("-b")
+		var from := Vector3(room[1]+.5 if turn else room[2]-.5,room[5]+1.9,room[4]-.5)
+		var to := Vector3(room[2]-.5 if turn else room[1]+.5,room[5]+.7,room[3]+.5)
+		if name.ends_with("-f"):
+			from=Vector3((room[1]+room[2])*.5-1.5,room[5]+1.7,room[3]+.6)
+			to=Vector3((room[1]+room[2])*.5,room[5]+1.3,room[4])
+		shots.append([name,home.node.to_global(from),home.node.to_global(to)])
 	for shot in shots:
 		if only and not shot[0] in only:continue
 		if shot[0]=="lift":
@@ -279,6 +304,8 @@ func capture(folder: String) -> void:
 			lighting()
 		camera.position=shot[1]
 		camera.look_at(shot[2])
+		if shot[0].begins_with("inside-") or shot[0].begins_with("house-"):city.houses.show_now(int(shot[0].get_slice("-",1)),shot[1])
+		camera.fov=78 if shot[0].begins_with("inside-") else 62
 		for i in 3:await get_tree().process_frame
 		await RenderingServer.frame_post_draw
 		var file := folder.path_join("valroche-"+shot[0]+".png")

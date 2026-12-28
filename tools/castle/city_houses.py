@@ -13,7 +13,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from kit import BOARD, DARKWOOD, IRON, R, ROOT, UP, W, at, bucket, castle, door, export, fresh, log, tone, unit, wall, wheel, window  # noqa: E402
+from kit import BOARD, DARKWOOD, IRON, R, ROOT, UP, W, at, bucket, castle, export, fresh, log, tone, unit, wall, wheel, window  # noqa: E402
 from props import lathe  # noqa: E402
 
 X, Z = np.array([1., 0, 0]), np.array([0, 0, 1.])
@@ -94,7 +94,7 @@ def framed(f, y0, y1, windows, lime, lit=.35, top=None, bay=1.45, shutters=.5, w
     for s in spots:
         h = 1.25 if not top else 1.0
         if roof(s + w / 2) > y0 + .9 + h and roof(s - w / 2) > y0 + .9 + h:
-            pane(f, s, y0 + .95, w, h, R.random() < lit, R.random() < shutters)
+            pane(f, s, y0 + .95, w, h, R.random() < lit, R.random() < shutters); OPEN.append((f, s - w / 2, s + w / 2, y0 + .95, y0 + .95 + h, "window"))
 
 
 def clad(f, y0, y1, windows, lime, lit=.35, top=None, bay=1.45, shutters=.5, w=.95):
@@ -111,7 +111,7 @@ def clad(f, y0, y1, windows, lime, lit=.35, top=None, bay=1.45, shutters=.5, w=.
     for s in windows:
         h = 1.15 if not top else .95
         if 0 < s < f.l and min(roof(s + w / 2), roof(s - w / 2)) > y0 + .9 + h:
-            pane(f, s, y0 + .95, w, h, R.random() < lit, R.random() < shutters)
+            pane(f, s, y0 + .95, w, h, R.random() < lit, R.random() < shutters); OPEN.append((f, s - w / 2, s + w / 2, y0 + .95, y0 + .95 + h, "window"))
 
 
 def masonry(f, y0, y1, windows, lit=.35, top=None, w=.8, sill=1.05, h=1.15, holes=(), base=None):
@@ -119,7 +119,7 @@ def masonry(f, y0, y1, windows, lit=.35, top=None, w=.8, sill=1.05, h=1.15, hole
     hs = [(s - w / 2, s + w / 2, y0 + sill, y0 + sill + h * .8, y0 + sill + h) for s in windows if .3 < s - w / 2 and s + w / 2 < f.l - .3]
     p, t = wall(f.p, f.q, f.n, top or (lambda s: y1), tuple(hs) + tuple(holes), y0 if base is None else base)
     for k in hs:
-        window(p, t, f.n, k, R.random() < lit, (R.uniform(1.8, 2.7), R.uniform(1.8, 2.7)) if R.random() < .5 else (0, 0))
+        OPEN.append((f, k[0], k[1], k[2], k[4], "window")); window(p, t, f.n, k, R.random() < lit, (R.uniform(1.8, 2.7), R.uniform(1.8, 2.7)) if R.random() < .5 else (0, 0))
 
 
 def even(f, n, gap=1.4):
@@ -315,23 +315,42 @@ def sign(f, s, y, name, size=.9):
 
 
 SMOKE = []
+OPEN = []       # every window of the house, so the rooms behind get the same ones
+ROOMS = {}      # what city_rooms.py put into the finished houses
+
+
+def leaf(f, h):
+    """Plank door that follows the arch. Its own chunk: the game swings it open."""
+    chunk, W.chunk = W.chunk, "Door"; a, b, y0, spring, crown = h; m, half, k = (a + b) / 2, (b - a) / 2, 7; w = (b - a) / k; o = -.24
+    for i in range(k):
+        s = a + w * (i + .5); W.beam("wood", f.at(s, y0 + R.uniform(.01, .04), o), f.at(s, spring + (crown - spring) * math.sqrt(max(0, 1 - ((s - m) / half) ** 2)) - .01, o), w * .96, tone((.47, .37, .27), .72, 1.1), .06)
+    for e in (.045, -.045):
+        for y in (.42, 1.5):
+            W.beam("trim", f.at(a + .04, y0 + y, o + e), f.at(b - .16, y0 + y, o + e), .025, IRON, .07)
+        c = f.at(b - .17, y0 + 1.02, o + e * 1.7); q = [c + f.t * .075 * math.cos(g) + UP * .075 * math.sin(g) for g in np.linspace(0, 2 * math.pi, 9)]
+        for i in range(8):
+            W.beam("trim", q[i], q[i + 1], .022, (.34, .31, .28))
+    W.beam("wood", f.at(a + .1, y0 + .5, o - .05), f.at(b - .1, y0 + 1.45, o - .05), .1, DARKWOOD, .04); W.chunk = chunk
 
 
 def house(b, up="timber", ground="stone", ridge="side", roof="slate", rise=None, jetty=.45, front=None, wings=(), dormers=(), stacks=((.3, .1),), emblem=None, sign_at=None, lime=None, gables=None, lit=.35, ivy=0, extra=None, hooded=True, storey=STOREY, sill=1.05):
     """Everything up to the chimney. front(f, holes) adds openings of the ground floor before the wall is laid."""
-    W.chunk = "house"; w, d, n = b["w"], b["d"], int(b["floors"]); lime = lime or R.choice(LIME); G = storey + .15; eave = G + STOREY * (n - 1); soft = up != "stone"; skin = clad if up == "boards" else framed; jet = jetty if soft and n > 1 else 0.
+    import city_rooms
+    OPEN.clear(); W.chunk = "house"; w, d, n = b["w"], b["d"], int(b["floors"]); lime = lime or R.choice(LIME); G = storey + .15; eave = G + STOREY * (n - 1); soft = up != "stone"; skin = clad if up == "boards" else framed; jet = jetty if soft and n > 1 else 0.
     base, high = sides(w, d), sides(w, d, jet * (n - 1), 0.)
     ds = b["door"] + w / 2; way = (ds - .6, ds + .6, .12, 1.95, 2.35); f = base[0]
     # Ground floor. Openings may bring their own dressing, it is built after the wall.
-    holes, later = [way], []
+    holes, later = [way], []; program = city_rooms.PROGRAMS[b["id"]]; inside = city_rooms.plan_house(b, [(s - w / 2, .48) for s in (even(sides(w, d)[0], max(2, round(w / 2.4)), 1.3) if soft else even(f, max(2, round(w / 2.6))))] if n > 1 else [], b.get("side") or (1 if b["id"] % 2 else -1), len(stacks)); b["plan"] = inside
     if front:
         for h, dress in front(f, ds):
-            holes.append(h); later.append((h, dress))
+            holes.append(h); later.append((h, dress)); OPEN.append((f, h[0], h[1], h[2], h[4], "gate" if h[2] < .4 else "window"))
+    OPEN.append((f, way[0], way[1], way[2], way[4], "door"))
     busy = lambda s: any(h[0] - .9 < s < h[1] + .9 for h in holes); k = max(2, round(w / 2.6))
-    masonry(f, 0, G, [s for s in even(f, k) if not busy(s)], lit, holes=holes, base=DEEP, sill=sill)
+    between = lambda s: len(program) > 1 and abs(s - w / 2 - inside["p"]) < .6
+    masonry(f, 0, G, [s for s in even(f, k) if not busy(s) and not between(s)], lit, holes=holes, base=DEEP, sill=sill)
     for h, dress in later:
         dress(f, h)
-    door(f.p, f.t, f.n, way); threshold(f, ds)
+    leaf(f, way); threshold(f, ds)
     if hooded:
         hood(f, ds)
     for i, g in enumerate(base[1:]):
@@ -350,7 +369,7 @@ def house(b, up="timber", ground="stone", ridge="side", roof="slate", rise=None,
         y0, y1 = G + STOREY * (j - 1), G + STOREY * j
         if soft:
             lay = sides(w, d, jet * j); k = max(2, round(w / 2.4)); hold = even(lay[0], k, 1.3)
-            skin(lay[0], y0, y1, hold, lime, lit); skin(lay[1], y0, y1, even(lay[1], 3, 2.2), lime, lit * .7); skin(lay[2], y0, y1, even(lay[2], 3, 2.2), lime, lit * .7); skin(lay[3], y0, y1, even(lay[3], 3, 2.2), lime, lit * .7)
+            skin(lay[0], y0, y1, [s for s in hold if not (j == 1 and "bay" in b and abs(s - b["bay"]) < 1.7)], lime, lit); skin(lay[1], y0, y1, even(lay[1], 3, 2.2), lime, lit * .7); skin(lay[2], y0, y1, even(lay[2], 3, 2.2), lime, lit * .7); skin(lay[3], y0, y1, even(lay[3], 3, 2.2), lime, lit * .7)
             W.quad("wood", [lay[0].at(0, y0 + .02), lay[0].at(w, y0 + .02), lay[0].at(w, y0 + .02, -jet - .05), lay[0].at(0, y0 + .02, -jet - .05)], [(0, 0), (w, 0), (w, jet), (0, jet)], (.3, .26, .22), -UP)
             m = round(w / .9)
             for i in range(m + 1):      # beam ends and brackets carry the overhang
@@ -360,7 +379,7 @@ def house(b, up="timber", ground="stone", ridge="side", roof="slate", rise=None,
         else:
             k = max(2, round(w / 2.6))
             for i, g in enumerate(base):
-                masonry(g, y0, y1, even(g, k if i in (0,) else 3, 1.4 if i == 0 else 2.4), lit * (1 if i == 0 else .6))
+                masonry(g, y0, y1, [s for s in even(g, k if i in (0,) else 3, 1.4 if i == 0 else 2.4) if not (i == 0 and j == 1 and "bay" in b and abs(s - b["bay"]) < 1.7)], lit * (1 if i == 0 else .6))
             W.band([base[0].p, base[0].q], y0 - .1, .1, .2, col=PALE)
     # Roof.
     full = d + jet * (n - 1); mid = v(0, eave, jet * (n - 1) / 2); stone = (gables or ("steps" if up == "stone" else "wood")) == "steps"
@@ -392,17 +411,26 @@ def house(b, up="timber", ground="stone", ridge="side", roof="slate", rise=None,
             if stone:
                 steps(g, y, h2, True)
     for s, k in dormers:
+        if any(k * (c if ridge == "side" else a) > 0 and abs(s - (a if ridge == "side" else -c)) < 1.7 for a, c in inside["stacks"]):
+            continue
         dormer(r, s, k, lit=R.random() < lit + .1, lime=lime)
-    for a, c in stacks:     # shares of the width and depth
-        x, z = a * w, c * d; reach = eave + rise * (1 - abs((z - mid[2]) if ridge == "side" else x) / half); chimney(x, z, reach - .8, max(reach + 1.3, eave + rise * .78 + 1.))
+    for x, z in inside["stacks"]:     # above the hearths
+        reach = eave + rise * (1 - abs((z - mid[2]) if ridge == "side" else x) / half); chimney(x, z, reach - .8, max(reach + 1.3, eave + rise * .78 + 1.))
     if emblem:
         s = (sign_at if sign_at is not None else ds + (1.9 if ds < w / 2 else -1.9)); sign(f, s, 2.55 if jet else 3., emblem)
-    x, z = w / 2, d / 2
-    W.solid([v(a, y, c) for y in (DEEP, eave + .5) for a, c in ((-x, -z), (x, -z), (x, z), (-x, z))], [(0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7), (4, 5, 6, 7)])
+    if "bay" in b and n > 1:
+        g = high[0] if not soft else sides(w, d, jet)[0]; OPEN.append((g, b["bay"] - .9, b["bay"] + .9, STOREY + 1.05, STOREY + 2.5, "bay"))
+    hall = len(program) == 1
+    if hall:        # the stores are open up to the roof
+        floors = [(.12, eave, base, False)]
+    else:
+        floors = [(.12, G, base, ground != "stone")] + [(G + STOREY * (j - 1), G + STOREY * j, sides(w, d, jet * j) if soft else base, soft) for j in range(1, n)]
+    ROOMS[b["id"]] = city_rooms.fill(b, b["id"], inside, floors, list(OPEN), dict(lime=lime, up=up, G=G, ends=[(g, r.top(g, eave)) for g in ends], ridge=lambda z: eave + rise * (1 - abs(z) / half)))
+    W.chunk = "house"
     if extra:
         W.chunk = "yard"; extra(f, ds, eave)
     if ivy:
-        W.chunk = "leaves"; castle.ivy(v(ivy * (x - .7), .1, z + .03), X, UP, 1.5, eave * .85, 340, castle.IVY + castle.RUST[:2], .32, Z)
+        W.chunk = "leaves"; castle.ivy(v(ivy * (w / 2 - .7), .1, d / 2 + .03), X, UP, 1.5, eave * .85, 340, castle.IVY + castle.RUST[:2], .32, Z)
     return r
 
 
@@ -955,11 +983,18 @@ def spread(things, ds, w, taken):
 def make(b, up="timber", roof="slate", ridge="side", lime=None, front="", yard="", wings=0, dorm=2, stacks=1, emblem=None, turrets=(), bay=0, balcony=False, lean=0, stores=False, big=None, **o):
     """House from one line of the table. front: g gate, s shop, b barred office window, - nothing, left and right of the door."""
     w, n = b["w"], int(b["floors"]); jet = o.get("jetty", .45) if up != "stone" and n > 1 else 0.; b["jet"] = jet; b["z"] = b["d"] / 2 + jet; lime = lime if isinstance(lime, tuple) else LIME[lime] if lime is not None else R.choice(LIME); taken = []
+    if front and not stores:       # the shop or the office lies behind its own window, a cart gate leads into the hall
+        rank = [{"s": 3, "b": 2, "g": 0}.get(k, 1) for k in front.ljust(2, "-")]; b["side"] = 0 if rank[0] == rank[1] else -1 if rank[0] > rank[1] else 1
+    if bay and n > 1:
+        b["bay"] = w * (.5 + .27 * bay)
 
     def fronts(f, ds):
         out = []
         for i, k in enumerate(front):
-            room = (.5, ds - 1.2) if i == 0 else (ds + 1.2, f.l - .5); m = (room[0] + room[1]) / 2; g = min(room[1] - room[0], big or 3.2)
+            room = (.75, ds - 1.2) if i == 0 else (ds + 1.2, f.l - .75); p = b["plan"]["p"] + w / 2
+            if not stores and k in "gsb" and (p < ds) == (i == 0):     # the shop window belongs to one room
+                room = (room[0], p - .4) if i == 0 else (p + .4, room[1])
+            m = (room[0] + room[1]) / 2; g = min(room[1] - room[0], big or 3.2)
             if k == "g":
                 out.append(gatehole(m, g, min(3.05, o.get("storey", STOREY) - .15), R.choice((0., .0, .9)))); taken.append((m - g / 2, m + g / 2, 2))
             elif k == "s":
@@ -980,7 +1015,7 @@ def make(b, up="timber", roof="slate", ridge="side", lime=None, front="", yard="
         if stores:
             piers(b)
         for fn, s, row in spread(yard.split(), ds, w, taken):
-            z = .75 if row == 1 else 3.; fn(f.at(s, b["slope"] * z, z))
+            z = .75 if row == 1 else 3.; fn(f.at(s, b["slope"] * z * .2 * (row - 1), z))
     spots = [w * (.5 + .29 * k) - w / 2 for k in (-1, 1)]; wide = 4.4 if ridge == "side" else 0
     ws = {0: (), 1: ((spots[1], wide),), -1: ((spots[0], wide),), 2: ((spots[0], wide), (spots[1], wide)), 3: ((0., wide + .8),)}[wings] if ridge == "side" else ()
     long = w if ridge == "side" else b["d"]; ds = [(long * k, s) for k, s in ((-.3, 1), (.06, 1), (.3, 1), (-.12, -1), (.24, -1), (-.32, -1))]
@@ -1133,6 +1168,10 @@ def plan():
 
 if __name__ == "__main__":
     known = plan(); asked = [int(k) for k in sys.argv[1:] if k.isdigit()] or list(HOUSES)
+    import city_rooms
     for number in asked:
+        if number not in HOUSES:
+            continue
         fresh(number * 7 + 1); SMOKE.clear(); look = HOUSES[number]; look(known[number]) if callable(look) else make(known[number], **look)
         export(f"house_{number:03d}", folder="assets/castle/city", marks={f"smoke_{i}": p for i, p in enumerate(SMOKE)})
+    city_rooms.save(ROOMS)

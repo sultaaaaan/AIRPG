@@ -17,7 +17,50 @@ var rng := RandomNumberGenerator.new()
 var stone := Color(.51,.49,.46)
 var timber := Color(.38,.31,.24)
 
+## Level places under the houses: number, centre, half sizes and height, found by squares of 20 m.
+var pads := {}
+const PAD_FLAT := 2.2
+const PAD_EDGE := 5.4
+
+## The hill with a level place under every house.
 func height(x: float,z: float) -> float:
+	var slope := natural(x,z)
+	if z>=1132 or pads.is_empty():return slope
+	var p := Vector2((x-750)*unit,(z-565)*unit)
+	var total := 0.0
+	var level := 0.0
+	var strongest := 0.0
+	for pad in pads.get(Vector2i((p/20).floor()),[]):
+		var d: Vector2=p-pad.centre
+		var out := Vector2(maxf(0,absf(d.dot(pad.u))-pad.half.x),maxf(0,absf(d.dot(pad.v))-pad.half.y)).length()
+		if out>=PAD_EDGE:continue
+		var w := 1.0-smoothstep(PAD_FLAT,PAD_EDGE,out)
+		# Where two places meet, each keeps its own floor.
+		var pull := w/(.02+out)
+		total+=pull
+		level+=pull*pad.level
+		strongest=maxf(strongest,w)
+	return lerpf(slope,level/total,strongest) if total>0 else slope
+
+func level_ground() -> void:
+	for b in data.buildings:
+		if not b.floors:continue
+		var spot: Dictionary=houses.spot(b)
+		var out: Vector3=spot.outside
+		var poly: Array=b.polygon
+		var v := Vector2(out.x,out.z)
+		var wide: float=at(poly[0],0).distance_to(at(poly[1],0))
+		var deep: float=at(poly[1],0).distance_to(at(poly[2],0))
+		var pad := {"centre":Vector2(spot.centre.x,spot.centre.z),"u":Vector2(-v.y,v.x),"v":v,"half":Vector2(wide,deep)*.5,"level":spot.level}
+		var reach: float=pad.half.length()+PAD_EDGE
+		var a := Vector2i(((pad.centre-Vector2.ONE*reach)/20).floor())
+		var c := Vector2i(((pad.centre+Vector2.ONE*reach)/20).floor())
+		for i in range(a.x,c.x+1):
+			for k in range(a.y,c.y+1):
+				if not pads.has(Vector2i(i,k)):pads[Vector2i(i,k)]=[]
+				pads[Vector2i(i,k)].append(pad)
+
+func natural(x: float,z: float) -> float:
 	if z>=1132: return 3.0
 	var r := Vector2((x-750)/1.14,z-565).length()
 	var level := 38.0-14.0*clampf((r-100.0)/430.0,0,1)
@@ -81,14 +124,54 @@ func block(p: Vector3,u: Vector3,v: Vector3,h: float) -> void:
 func box(p: Vector3,w: float,d: float,h: float,kind: String,col: Color,solid: bool=false) -> void:
 	slab(p,Vector3.RIGHT*w*.5,Vector3.BACK*d*.5,h,kind,col,solid)
 
+const CELL := 1.5
+var cells := []
+
+## Height of the drawn ground in metres of the scene, for paving that lies on it.
+func ground(x: float,z: float) -> float:
+	if cells.is_empty() or Vector2(x/1.14,z).length()>500*unit:return height(x/unit+750,z/unit+565)
+	var u: float=x/CELL+(cells[0].size()-1)*.5
+	var v: float=z/CELL+(cells.size()-1)*.5
+	var i := int(u)
+	var k := int(v)
+	var a: float=cells[k][i].y
+	var b: float=cells[k][i+1].y
+	var c: float=cells[k+1][i+1].y
+	var d: float=cells[k+1][i].y
+	u-=i
+	v-=k
+	return a+(b-a)*u+(c-b)*v if u>v else a+(d-a)*v+(c-d)*u
+
+## Ground inside the wall, fine enough to lie level under the houses.
+func town_ground() -> void:
+	var wide := ceili(504*1.14*unit/CELL)
+	var deep := ceili(504*unit/CELL)
+	var rows := cells
+	for k in range(-deep,deep+1):
+		var row := PackedVector3Array()
+		for i in range(-wide,wide+1):
+			var p := Vector2(i*CELL,k*CELL)
+			row.append(Vector3(p.x,height(p.x/unit+750,p.y/unit+565),p.y))
+		rows.append(row)
+	var inside := func(v: Vector3) -> bool: return Vector2(v.x/1.14,v.z).length()<502*unit
+	for k in rows.size()-1:
+		for i in wide*2:
+			var a: Vector3=rows[k][i]
+			var b: Vector3=rows[k][i+1]
+			var c: Vector3=rows[k+1][i+1]
+			var d: Vector3=rows[k+1][i]
+			if inside.call(a) or inside.call(b) or inside.call(c) or inside.call(d):turf(a,b,c,d)
+
 func landscape() -> void:
+	level_ground()
+	town_ground()
 	# Northern fields, upper plateau and southern rock face. The cliff follows
 	# the ellipse between the two stairheads, then continues east and west.
 	var steps := 180
 	for k in steps:
 		var a := TAU*k/steps
 		var b := TAU*(k+1)/steps
-		for r in [0,100,200,300,400,500,517]:
+		for r in [500,517]:
 			var end := 517 if r==500 else mini(530,r+100)
 			turf(polar(r,a),polar(end,a),polar(end,b),polar(r,b))
 		var e := polar(530,a)
@@ -217,12 +300,12 @@ func strip(path: Array,width: float,number: int,quay: bool=false) -> void:
 		var p := Vector2((path[k][0]-750)*unit,(path[k][1]-565)*unit)
 		if k:
 			var from := line[-1]
-			var steps := maxi(1,ceili(from.distance_to(p)/2.5))
+			var steps := maxi(1,ceili(from.distance_to(p)/1.0))
 			for s in range(1,steps+1):line.append(from.lerp(p,float(s)/steps))
 		else:line.append(p)
 	var closed := line[0].distance_to(line[-1])<.01
 	# Crossing roads lie a hair apart, so they do not flicker.
-	var lift := .05+.003*number
+	var lift := .07+.003*number
 	var last := PackedVector3Array()
 	for i in line.size():
 		var before := line[i-1] if i else (line[-2] if closed else line[0])
@@ -230,14 +313,14 @@ func strip(path: Array,width: float,number: int,quay: bool=false) -> void:
 		var tangent := ((line[i]-before).normalized()+(after-line[i]).normalized()).normalized()
 		var side := Vector2(-tangent.y,tangent.x)*width*.5
 		var row := PackedVector3Array()
-		for k in 5:
-			var across := (k-2)*.5
+		for k in 9:
+			var across := (k-4)*.25
 			# Stones are missing here and there along the verge.
-			if absf(across)==1.0 and not quay and i and i<line.size()-1:across*=1.0-.07*absf(sin(i*2.3+k)+sin(i*.9))
+			if absf(across)==1.0 and not quay and i and i<line.size()-1:across*=1.0-.03*absf(sin(i*2.3+k)+sin(i*.9))
 			var q := line[i]+side*across
-			row.append(Vector3(q.x,(3.0 if quay else height(q.x/unit+750,q.y/unit+565))+lift,q.y))
+			row.append(Vector3(q.x,(3.0 if quay else ground(q.x,q.y))+lift,q.y))
 		if i:
-			for k in 4:quad(last[k],last[k+1],row[k+1],row[k],"flags",stone)
+			for k in 8:quad(last[k],last[k+1],row[k+1],row[k],"flags",stone)
 		last=row
 
 ## Paved way from a door to the nearest street.
@@ -352,10 +435,10 @@ func build() -> void:
 		kinds[item.name]=kinds.size()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	soil.begin(Mesh.PRIMITIVE_TRIANGLES)
+	houses.city=self
 	landscape()
 	town_wall.city=self
 	add_child(town_wall)
-	houses.city=self
 	add_child(houses)
 	for w in data.walls:
 		if w[1]>14:town_wall.arc(w[0])
