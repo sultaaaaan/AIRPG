@@ -267,7 +267,7 @@ func survey() -> void:
 var ways: Array[PackedVector2Array] = []
 
 ## Is a circle clear of streets, houses, walls, doorsteps and of everything placed so far?
-func free(p: Vector3,r: float) -> bool:
+func vacant(p: Vector3,r: float) -> bool:
 	var q := Vector2(p.x,p.z)
 	for item in plots.get(Vector2i((q/10).floor()),[]):
 		var shape: PackedVector2Array=item[0]
