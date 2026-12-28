@@ -11,6 +11,9 @@ var soil := SurfaceTool.new()
 var faces := PackedVector3Array()
 var kinds := {}
 var town_wall := preload("res://scripts/world/valroche_wall.gd").new()
+var rocks := preload("res://scripts/world/valroche_rocks.gd").new()
+var streets := preload("res://scripts/world/valroche_streets.gd").new()
+var green := preload("res://scripts/world/valroche_green.gd").new()
 var houses := preload("res://scripts/world/valroche_houses.gd").new()
 var unit: float = data.scale
 var rng := RandomNumberGenerator.new()
@@ -231,6 +234,59 @@ func cliff(a: Vector3,b: Vector3) -> void:
 			tone.a=1
 			quad(rows[i][k],rows[i+1][k],rows[i+1][k+1],rows[i][k+1],"rock",tone)
 
+## What stands where, in cells of ten metres: [polygon or segment, half width].
+var plots := {}
+var taken := {}
+
+func survey() -> void:
+	var note := func(shape: PackedVector2Array,half: float) -> void:
+		var low := shape[0]
+		var high := shape[0]
+		for p in shape:
+			low=low.min(p)
+			high=high.max(p)
+		for x in range(floori((low.x-half-4)/10),floori((high.x+half+4)/10)+1):
+			for z in range(floori((low.y-half-4)/10),floori((high.y+half+4)/10)+1):
+				var cell := Vector2i(x,z)
+				if not plots.has(cell):plots[cell]=[]
+				plots[cell].append([shape,half])
+	var spot := func(p) -> Vector2: return Vector2((p[0]-750)*unit,(p[1]-565)*unit)
+	for i in data.roads.size():
+		var line: Array=data.roads[i][0]
+		for k in range(1,line.size()):note.call(PackedVector2Array([spot.call(line[k-1]),spot.call(line[k])]),data.roads[i][1]*unit*.5)
+	for w in data.walls:
+		for k in range(1,w[0].size()):note.call(PackedVector2Array([spot.call(w[0][k-1]),spot.call(w[0][k])]),3.8)
+	for b in data.buildings:
+		var poly := PackedVector2Array()
+		for p in b.polygon:poly.append(spot.call(p))
+		note.call(poly,.6)
+	for way in ways:note.call(way,1.2)
+	for p in data.lights+data.wells:take(at(p),.9)
+
+## Ways from the doors to the streets, filled by doorstep().
+var ways: Array[PackedVector2Array] = []
+
+## Is a circle clear of streets, houses, walls, doorsteps and of everything placed so far?
+func free(p: Vector3,r: float) -> bool:
+	var q := Vector2(p.x,p.z)
+	for item in plots.get(Vector2i((q/10).floor()),[]):
+		var shape: PackedVector2Array=item[0]
+		if shape.size()>2 and Geometry2D.is_point_in_polygon(q,shape):return false
+		for k in shape.size() if shape.size()>2 else 1:
+			if Geometry2D.get_closest_point_to_segment(q,shape[k],shape[(k+1)%shape.size()]).distance_to(q)<r+item[1]:return false
+	var cell := Vector2i((q/10).floor())
+	for x in range(-1,2):
+		for z in range(-1,2):
+			for other: Vector3 in taken.get(cell+Vector2i(x,z),[]):
+				if Vector2(other.x,other.y).distance_to(q)<r+other.z:return false
+	return true
+
+## Marks a circle as occupied, r up to 5 m.
+func take(p: Vector3,r: float) -> void:
+	var cell := Vector2i((Vector2(p.x,p.z)/10).floor())
+	if not taken.has(cell):taken[cell]=[]
+	taken[cell].append(Vector3(p.x,p.z,r))
+
 func path_points(path: Array) -> PackedVector3Array:
 	var points := PackedVector3Array()
 	for p in path: points.append(at(p))
@@ -337,6 +393,7 @@ func doorstep(b: Dictionary) -> void:
 			if q.distance_to(entry)<near:
 				near=q.distance_to(entry)
 				best=q
+	if best!=entry:ways.append(PackedVector2Array([(entry-Vector2(750,565))*unit,(best-Vector2(750,565))*unit]))
 	if best!=entry:strip([[entry.x,entry.y],[best.x,best.y]],1.9,-3,entry.y>1132)
 
 func building(b: Dictionary) -> void:
@@ -457,6 +514,12 @@ func build() -> void:
 		if houses.has(int(b.id)):houses.build(b)
 		else:building(b)
 	sites()
+	survey()
+	# The order matters: rocks, then what people put in the streets, then what grows between.
+	for part: Node3D in [rocks,streets,green]:
+		part.city=self
+		add_child(part)
+		part.build()
 	surface.generate_tangents()
 	var visual := MeshInstance3D.new()
 	visual.mesh=surface.commit()

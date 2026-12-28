@@ -104,7 +104,7 @@ func start_game() -> String:
 			return "У игрока «%s» нет готового персонажа." % str(players[peer_id])
 
 	game_started = true
-	_load_game.rpc()
+	_load_game.rpc(map)
 	return ""
 
 
