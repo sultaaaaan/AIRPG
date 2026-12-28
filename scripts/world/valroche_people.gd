@@ -1,0 +1,585 @@
+extends Node3D
+## Townsfolk of Valroche. Where a person is follows from the hour alone, so nobody has to be
+## simulated: only people near the player get a body. Jobs and looks: data/valroche_people.json,
+## places to stand, work and sleep: "spots" in data/valroche_rooms.json.
+const DATA = preload("res://data/valroche_people.json")
+const Slot := VisualCatalog.Slot
+const SPEED := 1.35
+## Real seconds in one hour of the town. The day takes one hour of play.
+const HOUR := 150.0
+const SEE := 70.0
+const INDOORS := 14.0
+const MOST := 44
+const SCAN := 60
+## Places people like better than others.
+const DRAW := {77:130.0,40:90.0,115:60.0,72:60.0}
+const ROUTES_PER_FRAME := 5
+var city: Node3D
+var hour := 8.5
+var folk: Array[Dictionary] = []
+## Index in `folk` -> {host, visual, strike}
+var shown := {}
+var graph := AStar3D.new()
+var gates := {}
+var road_cache := {}
+var venues := {}
+## Spots of workers and visitors, the family keeps to the others.
+var reserved := {}
+var next := 0
+var budget := 0
+var reach := SEE
+var rng := RandomNumberGenerator.new()
+
+func build() -> void:
+	rng.seed=1207
+	lay_roads()
+	settle()
+	employ()
+	leisure()
+	budget=1000000000
+	for one in folk:mend(one)
+
+# --- roads ----------------------------------------------------------------------------------
+func lay_roads() -> void:
+	var lines: Array[PackedVector3Array]=[]
+	for i in city.data.roads.size():
+		if not float(i) in city.data.stair_roads:lines.append(city.path_points(city.data.roads[i][0]))
+	for plan in city.data.stairs:lines.append(city.stair_path(plan))
+	var ends := []
+	var owner_of := {}
+	for n in lines.size():
+		var line := lines[n]
+		var last := -1
+		for k in range(1,line.size()):
+			var steps := maxi(1,ceili(line[k-1].distance_to(line[k])/3.0))
+			for s in range(0 if k==1 else 1,steps+1):
+				var p := line[k-1].lerp(line[k],float(s)/steps)
+				if n<lines.size()-city.data.stairs.size():p.y=city.ground(p.x,p.z)
+				var id := graph.get_available_point_id()
+				graph.add_point(id,p+Vector3.UP*.08)
+				owner_of[id]=n
+				if last>=0:graph.connect_points(last,id)
+				else:ends.append(id)
+				last=id
+		ends.append(last)
+	# Roads meet where they cross or where one ends beside another.
+	var cells := {}
+	for id in graph.get_point_ids():
+		var p := graph.get_point_position(id)
+		var cell := Vector2i(int(floorf(p.x/8)),int(floorf(p.z/8)))
+		if not cells.has(cell):cells[cell]=[]
+		cells[cell].append(id)
+	for id in graph.get_point_ids():
+		var p := graph.get_point_position(id)
+		var cell := Vector2i(int(floorf(p.x/8)),int(floorf(p.z/8)))
+		var limit := 8.0 if id in ends else 2.4
+		var best := {}
+		for x in range(-1,2):
+			for z in range(-1,2):
+				for other in cells.get(cell+Vector2i(x,z),[]):
+					if owner_of[other]==owner_of[id]:continue
+					var d := p.distance_to(graph.get_point_position(other))
+					if d<limit and (not best.has(owner_of[other]) or d<best[owner_of[other]][0]):best[owner_of[other]]=[d,other]
+		for key in best:graph.connect_points(id,best[key][1])
+	for b in city.data.buildings:gates[int(b.id)]=graph.get_closest_point(city.at(b.entry))
+
+func road(from: int,to: int) -> PackedVector3Array:
+	var key := Vector2i(from,to)
+	if not road_cache.has(key):road_cache[key]=graph.get_point_path(from,to)
+	return road_cache[key]
+
+# --- who lives where ------------------------------------------------------------------------
+func home_of(number: int) -> Dictionary:
+	return city.houses.homes.get(number,{})
+
+func spots(number: int,uses: Array) -> Array:
+	var home := home_of(number)
+	var out := []
+	if home:
+		for use in uses:
+			for spot in home.plan.spots:
+				if spot[0]==use:out.append(spot)
+	return out
+
+func settle() -> void:
+	for b in city.data.buildings:
+		var number := int(b.id)
+		if not homes_known(number):continue
+		var beds := spots(number,["bed"])
+		for i in int(b.people):
+			folk.append({"home":number,"bed":beds[i] if i<beds.size() else null,"nth":i,"role":"","job":0,"late":rng.randf_range(-.6,.6),
+				"side":rng.randf_range(-1.6,1.6),"female":rng.randf()<.5,"stops":[],"routes":{}})
+
+func homes_known(number: int) -> bool:
+	return city.houses.homes.has(number)
+
+func employ() -> void:
+	var taken := {}
+	var free: Array=range(folk.size())
+	for key: String in DATA.data.work:
+		var number := int(key)
+		var seats := spots(number,["counter","work","rest"])
+		var here := city.at(building(number).entry) as Vector3
+		var staff := 0
+		for job in DATA.data.work[key]:staff+=int(job.count)
+		seats=seats.slice(0,mini(seats.size(),maxi(staff*2,3)))
+		for seat in seats:reserved[seat]=true
+		var n := 0
+		for job in DATA.data.work[key]:
+			for i in int(job.count):
+				# People of the house come first, then the nearest neighbours.
+				var best := -1
+				var near := INF
+				for id in free:
+					var d: float=0.0 if folk[id].home==number else 20.0+here.distance_to(city.at(building(folk[id].home).entry))
+					if d<near:
+						near=d
+						best=id
+				if best<0:return
+				free.erase(best)
+				var one := folk[best]
+				one.role=job.role
+				one.job=number
+				var shift := []
+				var hours := fposmod(float(job.to)-float(job.from),24.0)
+				var parts := maxi(1,int(hours/3))
+				for p in parts:
+					shift.append([fposmod(float(job.from)+hours*p/parts+(0.0 if p else one.late*.5),24.0),place(number,seats[(n+p*staff)%seats.size()] if seats and n<seats.size() else null)])
+				one.shift=shift
+				one.off=fposmod(float(job.to)+one.late*.5,24.0)
+				n+=1
+		taken[number]=n
+	guards(free)
+	haulers(free)
+
+func building(number: int) -> Dictionary:
+	if venues.is_empty():
+		for b in city.data.buildings:venues[int(b.id)]=b
+	return venues[number]
+
+func hire(free: Array,near: Vector3,role: String) -> Dictionary:
+	var best := -1
+	var least := INF
+	for id in free:
+		var d: float=near.distance_to(city.at(building(folk[id].home).entry))
+		if d<least:
+			least=d
+			best=id
+	free.erase(best)
+	folk[best].role=role
+	return folk[best]
+
+## Two at every gate by day and by night, six on the rings.
+func guards(free: Array) -> void:
+	for r in [city.data.scale*530.0,city.data.scale*198.0]:
+		for side in [-1,1]:
+			for k in [-1,1]:
+				for night in 2:
+					var p := Vector3(side*(r*1.14+(3.8 if r>100 else 3.0)),0,k*(4.1 if r>100 else 3.7))
+					p.y=city.ground(p.x,p.z)
+					var one := hire(free,p,"Стражник")
+					one.shift=[[6.0 if night==0 else 18.0,{"out":p,"yaw":-side*PI/2}]]
+					one.off=18.0 if night==0 else 6.0
+	for i in 6:
+		var ring: Array=city.data.roads[i%3][0]
+		var points: PackedVector3Array=city.path_points(ring)
+		points.remove_at(points.size()-1)
+		var turn := PackedVector3Array()
+		for k in points.size():
+			var p := points[(k*(1 if i%2 else -1)+i*31+points.size()*4)%points.size()]
+			p.y=city.ground(p.x,p.z)+.08
+			turn.append(p)
+		var one := hire(free,turn[0],"Стражник")
+		one.shift=[[7.0 if i<3 else 19.0,{"beat":turn}]]
+		one.off=19.0 if i<3 else 7.0
+
+func haulers(free: Array) -> void:
+	for pair in DATA.data.haul:
+		var way := road(gates[int(pair[0])],gates[int(pair[1])])
+		if way.size()<2:continue
+		var turn := way.duplicate()
+		var back := way.duplicate()
+		back.reverse()
+		turn.append_array(back)
+		for i in 2:
+			var one := hire(free,way[0],"Носильщик")
+			one.shift=[[7.0+i*.7,{"beat":turn}]]
+			one.off=18.0+i*.5
+
+func place(number: int,spot) -> Dictionary:
+	return {"b":number,"spot":spot}
+
+## Free hours: every place takes one visitor at a time.
+func leisure() -> void:
+	var offers := []
+	for item in [[72,["rest"],9.0,17.0,1.0],[77,["rest"],17.0,23.0,1.5],[40,["rest"],17.0,23.0,1.5],[115,["rest"],17.0,23.0,1.5],[1,["rest"],7.0,20.0,1.3],[86,["rest"],10.0,17.0,1.0],
+			[2,["rest"],8.0,19.0,1.0],[91,["rest"],10.0,21.0,1.5],[59,["rest"],10.0,18.0,1.0],[74,["rest"],7.0,14.0,.6],[96,["rest"],7.0,16.0,.6],[46,["rest"],10.0,20.0,1.5],[9,["rest"],10.0,17.0,.7]]:
+		var list := spots(item[0],item[1])
+		list=list.filter(func(spot):return not reserved.has(spot))
+		for spot in list:reserved[spot]=true
+		var t: float=item[2]
+		while t<item[3]:
+			for spot in list:offers.append({"at":t,"long":item[4],"where":place(item[0],spot),"p":city.at(building(item[0]).entry),"used":false,"draw":DRAW.get(item[0],0.0)})
+			t+=item[4]+.9
+	for p in city.data.wells:
+		var middle: Vector3=city.at(p)
+		for t in range(7,20):
+			for k in 2:
+				var a := t*1.3+k*PI
+				var q := middle+Vector3(sin(a),0,cos(a))*1.75
+				q.y=city.ground(q.x,q.z)
+				offers.append({"at":t+.1,"long":.45,"where":{"out":q,"yaw":a},"p":q,"used":false})
+	var fountain: Vector3=city.at([building(44).x,building(44).y])
+	for t in range(9,20):
+		for k in 6:
+			var a := k*TAU/6+t*.2
+			var q := fountain+Vector3(sin(a),0,cos(a))*5.2
+			q.y=city.ground(q.x,q.z)
+			offers.append({"at":float(t),"long":.8,"where":{"out":q,"yaw":a},"p":q,"used":false})
+	var order := range(folk.size())
+	for i in range(order.size()-1,0,-1):
+		var k := rng.randi_range(0,i)
+		var keep: int=order[i]
+		order[i]=order[k]
+		order[k]=keep
+	for id: int in order:
+		var one := folk[id]
+		var here: Vector3=city.at(building(one.home).entry)
+		var rest := spots(one.home,["rest","work"]).filter(func(spot):return not reserved.has(spot))
+		var own := place(one.home,rest[one.nth%rest.size()] if rest and one.nth<rest.size() else null)
+		var bed := place(one.home,one.bed)
+		var stops := []
+		var busy_from := 24.0
+		var busy_to := 0.0
+		if one.has("shift"):
+			stops.append_array(one.shift)
+			busy_from=one.shift[0][0]
+			busy_to=one.off
+		var night_work: bool=one.has("shift") and busy_to<busy_from
+		if night_work:
+			stops.append([busy_to,bed])
+			stops.append([fposmod(busy_to+8.0,24.0),own])
+		else:
+			if one.has("shift"):
+				stops.append([maxf(4.0,busy_from-1.2),own])
+				if busy_to<24.0:stops.append([busy_to,own])
+			else:stops.append([7.0+one.late,own])
+			stops.append([22.6+one.late,bed] if busy_to<22.0 else [0.4+one.late*.5,bed])
+		# One outing after work, up to three for those who stay at home.
+		var outings := 1 if one.has("shift") else 3
+		var after := busy_to+.4 if one.has("shift") else 8.3+rng.randf()*2.0
+		if night_work or after>21:outings=0
+		for go in outings:
+			var best := {}
+			var least := INF
+			for offer in offers:
+				if offer.used or offer.at<after or offer.at>after+5.0:continue
+				var d: float=here.distance_to(offer.p)
+				if d>230:continue
+				var cost: float=d*.6+(offer.at-after)*22.0+rng.randf()*70.0-offer.get("draw",0.0)
+				if cost<least:
+					least=cost
+					best=offer
+			if best.is_empty():break
+			best.used=true
+			stops.append([best.at,best.where])
+			var done: float=best.at+best.long+here.distance_to(best.p)*1.3/SPEED/HOUR
+			if done>22.4:break
+			stops.append([done,own])
+			after=done+1.0
+		stops.sort_custom(func(a,b):return a[0]<b[0])
+		one.stops=stops
+
+## Nobody plans a trip he has no time for: such stops are left out.
+func mend(one: Dictionary) -> void:
+	var k := 0
+	while k<one.stops.size() and one.stops.size()>1:
+		var free: float=fposmod(one.stops[(k+1)%one.stops.size()][0]-one.stops[k][0],24.0)*HOUR*SPEED
+		if route(one,k).long<=free:
+			k+=1
+			continue
+		# Work and the bed stay, whatever lies before them goes.
+		var where: Dictionary=one.stops[k][1]
+		var fixed: bool=not where.has("spot") or where.b==one.job and one.job!=0 or where.spot is Array and is_same(where.spot,one.bed)
+		var drop: int=k if not fixed else (k+1)%one.stops.size()
+		# A visit without the way home would never end, so both go.
+		var before: int=posmod(drop-1,one.stops.size())
+		var visit: Dictionary=one.stops[before][1]
+		var both: bool=one.stops.size()>2 and visit.get("spot",0)!=null and not visit.has("beat") and (visit.get("b",0)!=one.home or reserved.has(visit.spot)) and (one.job==0 or visit.get("b",0)!=one.job) and not (one.has("shift") and is_same(visit,one.shift[0][1]))
+		one.stops.remove_at(drop)
+		if both:one.stops.remove_at(before-(1 if before>drop else 0))
+		one.routes.clear()
+		k=0
+
+# --- where somebody is ----------------------------------------------------------------------
+func outside(where: Dictionary) -> bool:
+	return not where.has("b")
+
+func node_of(where: Dictionary) -> int:
+	if where.has("node"):return where.node
+	where.node=gates[where.b] if where.has("b") else graph.get_closest_point(where.out if where.has("out") else where.beat[0])
+	return where.node
+
+## From a spot out to the street, in scene coordinates.
+func way_out(where: Dictionary) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	if where.has("b"):
+		var home := home_of(where.b)
+		var node: Node3D=home.node
+		var spot = where.spot
+		if spot:
+			for k in range(spot[6].size()-1,-1,-1):out.append(node.to_global(Vector3(spot[6][k][0],spot[2] if spot[0]!="bed" else spot[2]-.55,spot[6][k][1])))
+		var first: int=spot[5] if spot else 2
+		for k in range(mini(first,home.plan.walk.size())-1,-1,-1):
+			var p: Array=home.plan.walk[k]
+			out.append(node.to_global(Vector3(p[0],p[1],p[2])))
+	elif where.has("out"):out.append(where.out)
+	return out
+
+func route(one: Dictionary,k: int) -> Dictionary:
+	if one.routes.has(k):return one.routes[k]
+	if budget<=0:return {}
+	budget-=1
+	var from: Dictionary=one.stops[k-1][1]
+	var to: Dictionary=one.stops[k][1]
+	var points := PackedVector3Array()
+	var out_a := 0
+	var out_b := 0
+	if from.has("b") and to.has("b") and from.b==to.b:
+		# Staying in the house: along the common way between the two floors.
+		if from.spot and to.spot and from.spot!=to.spot:
+			var a := way_out(from)
+			var b := way_out(to)
+			var same := 0
+			while same<mini(a.size(),b.size()) and a[a.size()-1-same].is_equal_approx(b[b.size()-1-same]):same+=1
+			points=a.slice(0,a.size()-same+1)
+			b.reverse()
+			points.append_array(b.slice(same))
+	else:
+		points=way_out(from)
+		if from.has("beat"):
+			var hours := fposmod(one.stops[k][0]-one.stops[k-1][0],24.0)
+			var before := route(one,posmod(k-1,one.stops.size()))
+			if before.is_empty():return {}
+			var stand := on_beat(from,maxf(0,hours*HOUR*SPEED-before.long))
+			points.append(stand[0])
+			out_a=1
+			points.append_array(road(graph.get_closest_point(stand[0]),node_of(to)))
+		else:
+			out_a=points.size()
+			points.append_array(road(node_of(from),node_of(to)))
+		out_b=points.size()-1
+		if to.has("beat"):points.append(to.beat[0])
+		else:
+			var b := way_out(to)
+			b.reverse()
+			points.append_array(b)
+	var marks := PackedFloat32Array()
+	var long := 0.0
+	for i in points.size():
+		if i:long+=points[i].distance_to(points[i-1])
+		marks.append(long)
+	one.routes[k]={"points":points,"marks":marks,"long":long,"a":marks[out_a] if out_b else 0.0,"b":marks[out_b] if out_b else 0.0}
+	return one.routes[k]
+
+func on_beat(where: Dictionary,s: float) -> Array:
+	if not where.has("marks"):
+		var marks := PackedFloat32Array([0.0])
+		for i in range(1,where.beat.size()+1):marks.append(marks[-1]+where.beat[i%where.beat.size()].distance_to(where.beat[i-1]))
+		where.marks=marks
+	return along(where.beat,where.marks,fposmod(s,where.marks[-1]))
+
+func along(points: PackedVector3Array,marks: PackedFloat32Array,s: float) -> Array:
+	var i := clampi(marks.bsearch(s),1,marks.size()-1)
+	var a := points[i-1]
+	var b := points[i%points.size()]
+	return [a.lerp(b,clampf((s-marks[i-1])/maxf(.001,marks[i]-marks[i-1]),0,1)),b-a]
+
+## {p, yaw, walks, lies, b (house) or 0}; empty while the way is not known yet or nobody is seen.
+func state(one: Dictionary) -> Dictionary:
+	var stops: Array=one.stops
+	var k := stops.size()-1
+	for i in stops.size():
+		if stops[i][0]<=hour:k=i
+		else:break
+	if hour<stops[0][0]:k=stops.size()-1
+	var where: Dictionary=stops[k][1]
+	var gone: float=fposmod(hour-stops[k][0],24.0)*HOUR*SPEED
+	var way := route(one,k)
+	if way.is_empty():return {}
+	if gone<way.long:
+		var at := along(way.points,way.marks,gone)
+		var step: Vector3=at[1]
+		var p: Vector3=at[0]
+		var edge: float=minf(gone-way.a,way.b-gone)
+		if edge>0:p+=step.cross(Vector3.UP).normalized()*one.side*minf(1,edge/5.0)
+		return {"p":p,"yaw":atan2(-step.x,-step.z),"walks":true,"lies":false,"b":0 if edge>-3.5 and way.b>0 else (where.b if where.has("b") and (gone>way.b or way.b==0) else stops[k-1][1].get("b",0))}
+	if where.has("beat"):
+		var at := on_beat(where,gone-way.long)
+		var step: Vector3=at[1]
+		return {"p":at[0]+step.cross(Vector3.UP).normalized()*one.side,"yaw":atan2(-step.x,-step.z),"walks":true,"lies":false,"b":0}
+	if where.has("out"):return {"p":where.out,"yaw":where.yaw,"walks":false,"lies":false,"b":0}
+	if not where.spot:return {}
+	var node: Node3D=home_of(where.b).node
+	var spot: Array=where.spot
+	return {"p":node.to_global(Vector3(spot[1],spot[2],spot[3])),"yaw":node.global_rotation.y+deg_to_rad(spot[4]),"walks":false,"lies":spot[0]=="bed","b":where.b,"works":spot[0]!="rest" and where.b==one.job}
+
+# --- bodies ---------------------------------------------------------------------------------
+func wanted(at: Dictionary,eye: Vector3) -> bool:
+	if at.is_empty():return false
+	var d: float=at.p.distance_to(eye)
+	if at.b==0:return d<reach
+	var home := home_of(at.b)
+	return home.things!=null and home.next==0 and city.houses.gap(home,eye)<INDOORS
+
+func look_of(one: Dictionary) -> Dictionary:
+	var dice := RandomNumberGenerator.new()
+	dice.seed=one.home*977+one.nth*31+7
+	var style: Dictionary=DATA.data.looks.get(one.role,DATA.data.looks["Горожанин"])
+	if style.has("model"):
+		var ready := {"model":style.model}
+		for hand in ["right","left","shield"]:
+			if style.has(hand):ready[hand]=style[hand]
+		return ready
+	var female: bool=(one.female or style.has("female")) and not style.has("male")
+	one.female=female
+	var pick := func(list: Array): return list[dice.randi()%list.size()]
+	var old: bool=style.has("old") or dice.randf()<.18
+	var tall := dice.randf_range(.94,1.04)*(.86 if style.has("small") else 1.0)
+	var wide := tall*dice.randf_range(.95,1.06)*(1.09 if style.has("big") else 1.0)
+	var parts: Array=["Body","Hair"]
+	if style.has("any"):
+		var worn: String=pick.call(style.wear+["",""])
+		if worn:parts.append(worn)
+	else:parts.append_array(style.wear)
+	if not female and not style.has("small"):
+		var beard: String=pick.call(["","Beard","Beard","BeardLong" if old else ""])
+		if beard:parts.append(beard)
+	var colors := {Slot.CLOTH:Color(pick.call(style.shirt)),Slot.CLOTH2:Color(pick.call(style.second)),Slot.ACCENT:Color("4a3a2c"),
+		Slot.SKIN:Color(pick.call(["b39178","a3826a","c0a088","8f7059","9d8470"])),Slot.HAIR:Color("9a948a") if old else Color(pick.call(["33251d","241b18","4c3328","5e4630","6e5236"]))}
+	var look := {"model":"heroine" if female else "hero","scale":Vector3(wide,tall,wide),"show":parts,"colors":colors}
+	for hand in ["right","left"]:
+		if style.has(hand):look[hand]=style[hand]
+	return look
+
+func appear(id: int) -> void:
+	var one := folk[id]
+	if not one.has("look"):one.look=look_of(one)
+	var host := Node3D.new()
+	host.name="Townsman%d"%id
+	host.set_meta(&"look",one.look)
+	add_child(host)
+	var visual := CreatureVisual.new()
+	visual.name=CreatureVisual.NODE_NAME
+	host.add_child(visual)
+	# Standing people cannot be walked through, passers-by give way.
+	var body := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	var capsule := CapsuleShape3D.new()
+	capsule.radius=.28
+	capsule.height=1.7
+	shape.shape=capsule
+	shape.position.y=.85
+	shape.disabled=true
+	body.add_child(shape)
+	host.add_child(body)
+	shown[id]={"host":host,"visual":visual,"shape":shape,"strike":randf()*3,"fresh":true}
+
+func _process(delta: float) -> void:
+	hour=fposmod(hour+delta/HOUR,24.0)
+	tick(delta)
+
+func tick(delta: float,all: bool=false) -> void:
+	var eye := get_viewport().get_camera_3d()
+	if not eye or folk.is_empty():return
+	var p := eye.global_position
+	budget=ROUTES_PER_FRAME if not all else 1000000
+	for i in SCAN if not all else folk.size():
+		next=(next+1)%folk.size()
+		if shown.has(next) or shown.size()>=MOST:continue
+		if wanted(state(folk[next]),p):appear(next)
+	reach=clampf(reach+(delta*8 if shown.size()<MOST-8 else -delta*20),25,SEE)
+	for id: int in shown.keys():
+		var at := state(folk[id])
+		if at.is_empty() or not (wanted(at,p) or (at.b==0 and at.p.distance_to(p)<reach+8)):
+			shown[id].host.queue_free()
+			shown.erase(id)
+			continue
+		move(folk[id],shown[id],at,p,delta)
+
+func move(one: Dictionary,body: Dictionary,at: Dictionary,eye: Vector3,delta: float) -> void:
+	var host: Node3D=body.host
+	var jump: bool=body.fresh or host.position.distance_to(at.p)>3.0
+	body.fresh=false
+	host.position=at.p
+	body.shape.disabled=at.walks or at.lies
+	if at.lies:
+		# On the back, head on the pillow.
+		var bed := Basis(Vector3.UP,at.yaw)
+		host.basis=bed*Basis(Vector3.LEFT,Vector3.FORWARD,Vector3.DOWN)
+		host.position+=bed.z*.86
+		return
+	var yaw: float=at.yaw
+	var to := eye-at.p as Vector3
+	if not at.walks and not at.get("works",false) and Vector2(to.x,to.z).length()<2.6 and absf(to.y)<2.5:yaw=atan2(-to.x,-to.z)
+	host.basis=Basis(Vector3.UP,yaw if jump else lerp_angle(host.basis.get_euler().y,yaw,minf(1,delta*6)))
+	body.strike-=delta
+	if at.get("works",false) and body.strike<0 and DATA.data.looks.get(one.role,{}).has("strike"):
+		body.strike=randf_range(1.6,3.4)
+		body.visual.play_action(&"slam",Vector3.INF)
+
+## Who stands closest, for the caption on the screen.
+func nearest(p: Vector3,limit: float=3.0) -> String:
+	var best := ""
+	for id: int in shown:
+		var d: float=shown[id].host.position.distance_to(p)
+		if d<limit:
+			limit=d
+			var one := folk[id]
+			best=one.role if one.role else ("Горожанка" if one.female else "Горожанин")
+	return best
+
+## A whole day, half an hour at a time: is everybody somewhere sensible? Returns the number of faults.
+func check() -> int:
+	var faults := 0
+	budget=1000000000
+	var longest := 0.0
+	for one in folk:
+		for k in one.stops.size():
+			var way := route(one,k)
+			var free: float=fposmod(one.stops[(k+1)%one.stops.size()][0]-one.stops[k][0],24.0)*HOUR*SPEED
+			longest=maxf(longest,way.long)
+			if way.long>free and one.stops.size()>1:
+				faults+=1
+				if faults<9:print("late: ",one.role," of ",one.home," stop ",one.stops[k][0]," way ",way.long," time ",free)
+	for step in 48:
+		hour=step*.5
+		var walks := 0
+		var works := 0
+		var rests := 0
+		var sleeps := 0
+		var unseen := 0
+		var cells := {}
+		for one in folk:
+			var at := state(one)
+			if at.is_empty():
+				unseen+=1
+				continue
+			if at.walks:walks+=1
+			elif at.lies:sleeps+=1
+			elif at.get("works",false):works+=1
+			else:rests+=1
+			if not at.p.is_finite():faults+=1
+			var ground: float=city.ground(at.p.x,at.p.z) if at.p.z<150 else at.p.y
+			if at.b==0 and absf(at.p.y-ground)>.7:
+				faults+=1
+				if faults<14:print("height: ",one.role," of ",one.home," at ",at.p," ground ",ground," hour ",hour)
+			if not at.walks:
+				var cell := Vector3i((at.p*4).round())
+				if cells.has(cell):
+					faults+=1
+					if faults<30:print("together: ",one.role," of ",one.home," and ",cells[cell]," at ",hour)
+				cells[cell]="%s of %d"%[one.role,one.home]
+		if step%2==0:print("VALROCHE %02d:00  walk %d  work %d  rest %d  sleep %d  out of sight %d"%[step/2,walks,works,rests,sleeps,unseen])
+	print("VALROCHE people ",folk.size()," longest way %.0f m"%longest)
+	return faults

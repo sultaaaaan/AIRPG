@@ -97,7 +97,7 @@ def paving(x0, x1, z0, z1, y):
 class Hall:
     """Things, lights and the way through a great room, for data/valroche_rooms.json."""
     def __init__(self, kind, x0, x1, z0, z1, y=FLOOR):
-        self.y = y; self.out = dict(rooms=[[kind, x0, x1, z0, z1, y]], things=[], lights=[], walk=[], door=None)
+        self.y = y; self.out = dict(spots=[], rooms=[[kind, x0, x1, z0, z1, y]], things=[], lights=[], walk=[], door=None)
 
     def put(self, name, x, z, yaw=0, y=0., light=0.):
         self.out["things"].append([name, x, self.y + y, z, yaw])
@@ -106,6 +106,10 @@ class Hall:
 
     def hang(self, x, z, y, top):
         W.beam("iron", v(x, y - .05, z), v(x, top, z), .035, (1.2, 1.2, 1.2)); self.out["things"].append(["chandelier", x, y, z, 0]); self.out["lights"].append([x, y - 1.1, z, 3.4, 16.])
+
+    def stand(self, use, x, z, yaw, *path):
+        """A place for the townsfolk, reached from the first two points of the way."""
+        self.out["spots"].append([use, x, self.y, z, yaw, 2, list(path) + [(x, z)]])
 
     def way(self, *points):
         self.out["walk"] = [list(p) for p in points]
@@ -228,7 +232,7 @@ def nave_inside(x0, x1, z, nave, aisle, high, rise, back):
     h.put("altar", 14.9, 0, 270, .32, 2.2); h.put("candles", 14.2, 2.7, 270, .32, 1.6); h.put("candles", 14.2, -2.7, 270, .32, 1.6)
     for x in (-6.2, -3.6, 2.6, 5.2, 7.8, 10.2):
         for k in (-2.35, 2.35):
-            h.put("pews", x, k, 90)
+            h.put("pews", x, k, 270)
     for x in (-4.6, 3.6, 10.4):
         h.hang(x, 0, 7.6, high - .1)
     for x, k, yaw in ((-6., -8.1, 0), (3.9, -8.1, 0), (9.1, -8.1, 0), (6.6, 8.1, 180), (11.8, 8.1, 180)):
@@ -238,7 +242,16 @@ def nave_inside(x0, x1, z, nave, aisle, high, rise, back):
     h.put("shelf_candles", back + .35, 2.2, 90); h.put("coffins", back + 1.1, -6.9, 90); h.put("board", back + .8, 6.8, 90)
     for i, (x, k) in enumerate(((-1., -6.9), (14., -6.9), (14., 6.9))):     # tombs of the first families
         W.cbox("trim", v(x, FLOOR, k), (2.3, .85, 1.05), 0, PALE, solid=True); W.cbox("ashlar", v(x, FLOOR + .85, k), (2.5, .16, 1.25), 0, (1, 1, 1), bottom=True); W.boulder(v(x, FLOOR + 1.12, k), .75, i, (.9, .87, .8), "trim", False)
-    h.way((-.1, -.05, z + 3.4), (-.1, FLOOR, z - 1.2), (-.95, FLOOR, 4.), (-.95, FLOOR, 0), (11.2, FLOOR, 0)); homes.ROOMS[1] = h.out
+    h.way((-.1, -.05, z + 3.4), (-.1, FLOOR, z - 1.2), (-.95, FLOOR, 4.), (-.95, FLOOR, 0), (11.2, FLOOR, 0)); homes.ROOMS[1] = h.out; mid = (-.95, 3.6); aisle_, choir = (-.95, 0.), (11.3, 0.)
+    h.stand("work", 13.4, 0, 270, mid, aisle_, choir); h.stand("work", 13.4, 2.6, 270, mid, aisle_, choir); h.stand("work", -7., -6.4, 90, mid, (-.95, -6.9)); h.stand("work", 6.6, -7., 0, mid, (-.95, -6.4), (6.6, -6.4)); h.stand("work", 9.1, 7.2, 180, (-.1, 7.)); h.stand("work", 3.9, -7.2, 0, mid, (-.95, -6.4))
+    for x in (-6.2, -3.6, 2.6, 5.2, 7.8, 10.2):
+        for k in (-1, 1):
+            h.stand("rest", x + .46, 1.95 * k, 270, mid, aisle_, (x + .46, 0))
+    for x, k in ((3.9, 6.6), (11.8, 6.6), (11.8, -6.6), (-6., -7.1), (1.6, 6.9), (9.1, -7.)):
+        h.stand("rest", x, k, 180 if k > 0 else 0, *(((-.1, 7.),) if k > 0 else (mid, (-.95, -6.4))))
+    for i in range(len(h.out["spots"])):       # the first step up to the altar
+        if h.out["spots"][i][1] > 12.6 and abs(h.out["spots"][i][3]) < 3.6:
+            h.out["spots"][i][2] += .32
 
 
 def cathedral(b):
@@ -354,6 +367,7 @@ def grove(b):
     for a, e in (((0, .2), (0, 1.3)), ((0, 1.3), (.24, .95)), ((0, .9), (-.24, .6)), ((-.2, .2), (.2, .2))):
         W.beam("rune", c + v(a[0], 1.1 + a[1], .74), c + v(e[0], 1.1 + e[1], .74 - e[1] * .06), .05, (.8, .8, .8))
     h.put("candles", -2.2, -2.2, 45, 0, 1.4); h.put("candles", 2.2, -2.2, 315, 0, 1.4); h.put("bench", -2.95, -.6, 90); h.put("bench", 2.95, -.6, 270); h.put("herbs", 0, -3.45, 0); h.out["lights"].append([0, 2.4, .9, 1.2, 6.]); h.way((0, -.05, 7.6), (0, .45, 1.5), (-1.7, .45, .6)); homes.ROOMS[2] = h.out
+    h.stand("work", 1.75, -1.6, 45, (1.7, .8)); h.stand("rest", -1.9, .4, 300); h.stand("rest", 1.9, .6, 60); h.stand("rest", -1.8, -1.7, 235, (-1.9, .4))
     # Standing stones with worn signs, bowls of light between them.
     for i in range(9):
         g = math.pi * (.62 + i * .22); p = v(math.cos(g) * 7., -.4, -.6 + math.sin(g) * 5.9); h = R.uniform(2., 3.3); W.rock(p, h, .75, (R.uniform(-.1, .1), R.uniform(-.1, .1)), i, (1., 1., .95), taper=.6)
@@ -412,8 +426,15 @@ def market(b):
     n = max(1, round((floor + .2) / .17)); fr = Face(v(-x, 0, z), v(x, 0, z), Z)
     for i in range(n):      # stair along the whole front
         W.box("trim", v(-x + .4, -.6, z), X * (w - .8), Z * (.3 * (n - i)), UP * (.6 + floor * (i + 1) / n - .0), tone((.86, .84, .76), .95, 1.04))
-    W.solid([v(-x + .4, floor, z - .1), v(x - .4, floor, z - .1), v(x - .4, -.25, z + .3 * n + .5), v(-x + .4, -.25, z + .3 * n + .5)], [(0, 1, 2, 3)])
-    W.chunk = "stalls"
+    W.solid([v(-x + .4, floor, z + .03), v(x - .4, floor, z + .03), v(x - .4, -.25, z + .3 * n + .5), v(-x + .4, -.25, z + .3 * n + .5)], [(0, 1, 2, 3)])
+    W.chunk = "stalls"; h = Hall("market", -x + .5, x - .5, -z + .5, z - .5, floor); front = -.25; h.way((0, -.05, z + .3 * n + 1.6), (0, front + .2, z + .3 * n + .4), (0, floor, z - .4), (0, floor, 1.6)); homes.ROOMS[72] = h.out
+    for sx, sz in ((-7.6, -4.6), (-3.6, -5.), (3.6, -5.), (7.6, -4.6), (-7.8, 1.4), (7.8, 1.4)):
+        s = 1 if sx > 0 else -1; side = sx - s * 1.65; h.out["spots"].append(["counter", sx, floor, sz - 1.15, 180, 3, [(0, 1.6), (side, sz + 1.3), (side, sz - 1.15), (sx, sz - 1.15)]])
+        for e in (-.75, .75):
+            h.out["spots"].append(["rest", sx + e, floor, sz + 1.35, 0, 3, [(0, 1.6), (sx + e, sz + 1.35)]])
+    for px, pz, yaw in ((-1.4, .2, 270), (.4, .4, 90), (1.6, 3.4, 45), (-2., 4., 200), (-5.4, 4.4, 90), (5.2, 4., 300)):
+        h.out["spots"].append(["rest", px, floor, pz, yaw, 3, [(px, pz)]])
+    h.out["spots"].append(["work", .9, floor, -2.6, 180, 3, [(0, 1.6), (1.9, -.4), (1.9, -2.6), (.9, -2.6)]])
     for i, (sx, sz, col, goods) in enumerate(((-7.6, -4.6, (.42, .12, .09), "pots"), (-3.6, -5., (.18, .24, .14), "bread"), (3.6, -5., (.4, .3, .12), "cheese"), (7.6, -4.6, (.16, .2, .28), "kettles"), (-7.8, 1.4, (.4, .3, .12), "candles"), (7.8, 1.4, (.42, .12, .09), "books"))):
         stall(v(sx, floor, sz), col, goods)
     for name, p in (("sacks", v(-7.8, floor, 5.)), ("barrels", v(7.6, floor, 5.)), ("scale", v(0, floor, -1.4)), ("crates", v(0, floor, -5.4))):
@@ -455,7 +476,7 @@ def chapel(b):
     h.put("altar", x - 1.7, 0, 270, 0, 2.); h.put("candles", x - 1.9, 2.6, 270, 0, 1.4); h.put("candles", x - 1.9, -2.6, 270, 0, 1.4)
     for px in (2.9, 5.7):
         for k in (-1.75, 1.75):
-            h.put("pews", px, k, 90)
+            h.put("pews", px, k, 270)
     for px, k, yaw in ((-3., -z + .9, 0), (3., -z + .9, 0), (7.4, -z + .9, 0)):      # the dead wait for the ground to thaw
         h.put("coffins", px, k + .4, yaw)
     W.cbox("trim", v(-6.6, FLOOR, 0), (2.6, .75, 1.2), 0, PALE, solid=True); W.cbox("ashlar", v(-6.6, FLOOR + .75, 0), (2.8, .14, 1.4), 0, (1, 1, 1), bottom=True); W.cloth(v(-7.7, 1.3, -.8), v(-5.5, 1.3, -.8), v(-5.5, 1.3, .8), v(-7.7, 1.3, .8), .03, (.24, .22, .22), .05, 5)
@@ -464,7 +485,8 @@ def chapel(b):
         h.hang(px, 0, 5.6, eave + 4.4)
     for px in (-9., 9.):
         W.statue(v(px, FLOOR, -5.6), 1.9, 0.)
-    h.way((0, -.05, z + 3.4), (0, FLOOR, z - 1.4), (0, FLOOR, 0), (7.4, FLOOR, 0), (0, FLOOR, 0), (-4.4, FLOOR, 0)); homes.ROOMS[86] = h.out
+    h.way((0, -.05, z + 3.4), (0, FLOOR, z - 1.4), (0, FLOOR, 0), (5.8, FLOOR, 0), (0, FLOOR, 0), (-4.4, FLOOR, 0)); homes.ROOMS[86] = h.out
+    h.stand("work", x - 3.3, 0, 270, (0, 0)); h.stand("work", -4.6, 1.3, 90, (0, 0)); h.stand("work", 0, -5.4, 0, (0, -1.)); h.stand("rest", 3.36, 1.4, 270, (0, 0), (3.36, 0)); h.stand("rest", 3.36, -1.9, 270, (0, 0), (3.36, 0)); h.stand("rest", 6.16, 1.8, 270, (0, 0), (6.16, 0)); h.stand("rest", -5., -1.5, 90, (0, 0))
     W.chunk = "yard"; s = -b["slope"]; low = lambda k: b["slope"] * k
     q = v(x - 3.4, low(2.) - .1, z + 2.4)      # way down, closed with a grate
     W.gable(q + v(-1.5, 1.7, 1.2), q + v(1.5, 1.7, 1.2), v(0, 0, -2.6), 1.5, -1., "slate", "ashlar", .15, (1, 1, 1), False); W.quad("dark", [q + v(a, c, 1.32) for a, c in ((-.8, 0), (.8, 0), (.8, 1.3), (0, 1.9), (-.8, 1.3))], [(0, 0)] * 5, (1, 1, 1), Z); W.cbox_solid(q, 2.6, 3)

@@ -286,7 +286,7 @@ def plan_house(b, windows, side, stacks):
 
 def fill(b, number, plan, floors, openings, look):
     """floors = (y of the floor, y of the ceiling, four Faces, soft?)."""
-    program = PROGRAMS[number]; w, d = b["w"], b["d"]; out = dict(rooms=[], things=[], lights=[], walk=[], door=None); rnd = random.Random(number * 31 + 5); open_hall = len(program) == 1; W.chunk = "inside"
+    program = PROGRAMS[number]; w, d = b["w"], b["d"]; out = dict(rooms=[], spots=[], things=[], lights=[], walk=[], door=None); rnd = random.Random(number * 31 + 5); open_hall = len(program) == 1; W.chunk = "inside"
     p, q, zc, side = plan["p"], plan["q"], plan["z"], plan["side"]; xs, way = p - side * 1.38, -side; zb = -d / 2 + STONE; stair = (min(xs, xs + way * RUN), max(xs, xs + way * RUN), zb + .02, zb + 1.17); hole = (min(xs + way * 1.2, xs + way * (RUN + .02)), max(xs + way * 1.2, xs + way * (RUN + .02)), zb - .26, zb + 1.2)
     lime = look["lime"]; rooms = []
     for j, (y0, y1, faces, soft) in enumerate(floors):
@@ -339,7 +339,7 @@ def fill(b, number, plan, floors, openings, look):
                 W.beam("wood", v(x0, y1 + .5, i * d * .21), v(x1, y1 + .5, i * d * .21), .26, DARKWOOD, .32)
             for k in range(5):
                 x = x0 + .4 + (x1 - x0 - .8) * k / 4; W.beam("wood", v(x, y1 - .1, z0), v(x, y1 - .1, z1), .26, DARKWOOD, .32)
-            blocks.append((door_x - .8, door_x + .8, z1 - 1.7, z1 + .1)); rooms.append((program[0], x0, x1, z0, z1, y0, y1, j)); doors.append((door_x, z1 - .7)); path = place_rooms(rooms, blocks, hard, tall, doors, out, rnd, (x0, x1, z0, z1), y0, goal=(door_x, 0.)); out["walk"] = [[door_x, 0., d / 2 + 2.4], [door_x, y0, z1 - .7]] + [[a, y0, c] for a, c in path]; continue
+            blocks.append((door_x - .8, door_x + .8, z1 - 1.7, z1 + .1)); rooms.append((program[0], x0, x1, z0, z1, y0, y1, j)); doors.append((door_x, z1 - .7)); out["walk"] = [[door_x, 0., d / 2 + 2.4], [door_x, y0, z1 - .7]]; path = place_rooms(rooms, blocks, hard, tall, doors, out, rnd, (x0, x1, z0, z1), y0, goal=(door_x, 0.)); out["walk"] += [[a, y0, c] for a, c in path]; continue
         if j == 0:
             split = -.15; zf = (zc + .75 + z1) / 2 + .05; zk = (zb + 1.35 + split) / 2; partition(v(p, 0, z0), v(p, 0, z1), y0, y1 - .2, [zf - z0, zk - z0], col, mat if mat != "ashlar" else "plaster"); a, c = sorted((p, side * x1)); partition(v(a, 0, split), v(c, 0, split), y0, y1 - .2, [], col, mat if mat != "ashlar" else "plaster")
             hall = sorted((p - side * .08, -side * x1)); rooms = [(program[0], *hall, z0, z1, y0, y1, j), (program[1], *sorted((p + side * .08, side * x1)), split + .08, z1, y0, y1, j), (program[2], *sorted((p + side * .08, side * x1)), z0, split - .08, y0, y1, j)]
@@ -350,7 +350,7 @@ def fill(b, number, plan, floors, openings, look):
             path = place_rooms(rooms, blocks, hard, tall, doors, out, rnd, (x0, x1, z0, z1), y0, walls, goal=doors[-1])
             out["walk"] += [[a, y0, c] for a, c in path]
             if len(floors) > 1:
-                out["walk"] += [[xs + way * (RUN + .35), floors[1][0], foot[1]]]
+                out["walk"] += [[xs, y0, foot[1]], [xs + way * RUN, floors[1][0], foot[1]], [xs + way * (RUN + .35), floors[1][0], foot[1]]]
             continue
         line = zb + 2.5; parts = sorted((p, q)); gaps = []; rooms = []; xs3 = [x0, parts[0], parts[1], x1]; names = program[3][(j - 1) * 3:(j - 1) * 3 + 3]
         for i in range(3):
@@ -372,7 +372,7 @@ def fill(b, number, plan, floors, openings, look):
         rooms.append(("hallway", x0, x1, z0, line - .08, y0, y1, j)); path = place_rooms(rooms, blocks, hard, tall, doors, out, rnd, (x0, x1, z0, z1), y0, walls, start=end, goal=doors[-1] if not last else doors[1])
         out["walk"] += [[a, y0, c] for a, c in path]
         if not last:
-            out["walk"] += [[xs + way * (RUN + .35), floors[j + 1][0], foot[1]]]
+            out["walk"] += [[xs, y0, foot[1]], [xs + way * RUN, floors[j + 1][0], foot[1]], [xs + way * (RUN + .35), floors[j + 1][0], foot[1]]]
     return out
 
 
@@ -393,44 +393,89 @@ def hit(a, b, g=0.):
     return a[0] - g < b[1] and b[0] < a[1] + g and a[2] - g < b[3] and b[2] < a[3] + g
 
 
-def grid_path(area, solid, start, goals):
-    """Walkable cells reached from start and the way to the last goal."""
-    x0, x1, z0, z1 = area; c = .15; nx, nz = int((x1 - x0) / c) + 1, int((z1 - z0) / c) + 1; free = np.ones((nx, nz), bool); xs, zs = x0 + np.arange(nx) * c, z0 + np.arange(nz) * c
-    free &= ((xs > x0 + WAY - .03) & (xs < x1 - WAY + .03))[:, None] & ((zs > z0 + WAY - .03) & (zs < z1 - WAY + .03))[None]
-    for a, b, d, e in solid:
-        free[np.ix_((xs > a - WAY) & (xs < b + WAY), (zs > d - WAY) & (zs < e + WAY))] = False
-    cell = lambda p: (int(round((p[0] - x0) / c)), int(round((p[1] - z0) / c)))
-    def snap(p):
-        i, j = cell(p); best = None
-        for a in range(max(0, i - 3), min(nx, i + 4)):
-            for b in range(max(0, j - 3), min(nz, j + 4)):
-                if free[a, b] and (best is None or (a - i) ** 2 + (b - j) ** 2 < best[0]):
+class Grid:
+    """Cells of one floor where a grown man fits."""
+    def __init__(self, area, solid, c=.15):
+        x0, x1, z0, z1 = area; self.c = c; self.x0, self.z0 = x0, z0; nx, nz = int((x1 - x0) / c) + 1, int((z1 - z0) / c) + 1; self.free = np.ones((nx, nz), bool); xs, zs = x0 + np.arange(nx) * c, z0 + np.arange(nz) * c
+        self.free &= ((xs > x0 + WAY - .03) & (xs < x1 - WAY + .03))[:, None] & ((zs > z0 + WAY - .03) & (zs < z1 - WAY + .03))[None]
+        for a, b, d, e in solid:
+            self.free[np.ix_((xs > a - WAY) & (xs < b + WAY), (zs > d - WAY) & (zs < e + WAY))] = False
+
+    def snap(self, p, known=None, near=3):
+        """Closest free cell, or the closest one that was reached."""
+        i, j = int(round((p[0] - self.x0) / self.c)), int(round((p[1] - self.z0) / self.c)); best = None
+        for a in range(max(0, i - near), min(self.free.shape[0], i + near + 1)):
+            for b in range(max(0, j - near), min(self.free.shape[1], j + near + 1)):
+                if self.free[a, b] and (known is None or (a, b) in known) and (best is None or (a - i) ** 2 + (b - j) ** 2 < best[0]):
                     best = ((a - i) ** 2 + (b - j) ** 2, (a, b))
         return best and best[1]
-    s = snap(start)
-    if s is None:
-        return None
-    seen = {s: None}; todo = [s]
-    for k in todo:
-        for q in ((k[0] + 1, k[1]), (k[0] - 1, k[1]), (k[0], k[1] + 1), (k[0], k[1] - 1)):
-            if 0 <= q[0] < nx and 0 <= q[1] < nz and free[q] and q not in seen:
-                seen[q] = k; todo.append(q)
-    ends = [snap(g) for g in goals]
-    if any(e is None or e not in seen for e in ends):
-        return None
-    k, way = ends[-1], []
-    while k:
-        way.append(k); k = seen[k]
-    way = way[::-1]; out = [way[0]]; i = 0
-    clear = lambda a, b: all(free[int(round(a[0] + (b[0] - a[0]) * t)), int(round(a[1] + (b[1] - a[1]) * t))] for t in np.linspace(0, 1, 2 + 2 * max(abs(a[0] - b[0]), abs(a[1] - b[1]))))
-    while i < len(way) - 1:
-        n = next(n for n in range(len(way) - 1, i, -1) if clear(way[i], way[n])); out.append(way[n]); i = n
-    return [(float(xs[a]), float(zs[b])) for a, b in out]
+
+    def flood(self, start):
+        s = self.snap(start)
+        if s is None:
+            return {}
+        seen = {s: None}; todo = [s]; nx, nz = self.free.shape
+        for k in todo:
+            for q in ((k[0] + 1, k[1]), (k[0] - 1, k[1]), (k[0], k[1] + 1), (k[0], k[1] - 1)):
+                if 0 <= q[0] < nx and 0 <= q[1] < nz and self.free[q] and q not in seen:
+                    seen[q] = k; todo.append(q)
+        return seen
+
+    def path(self, seen, k):
+        way = []
+        while k:
+            way.append(k); k = seen[k]
+        way = way[::-1]; out = [way[0]]; i = 0
+        clear = lambda a, b: all(self.free[int(round(a[0] + (b[0] - a[0]) * t)), int(round(a[1] + (b[1] - a[1]) * t))] for t in np.linspace(0, 1, 2 + 2 * max(abs(a[0] - b[0]), abs(a[1] - b[1]))))
+        while i < len(way) - 1:
+            n = next(n for n in range(len(way) - 1, i, -1) if clear(way[i], way[n])); out.append(way[n]); i = n
+        return [(float(self.x0 + a * self.c), float(self.z0 + b * self.c)) for a, b in out]
+
+
+def grid_path(area, solid, start, goals):
+    """The way to the last goal, None when any of them is cut off."""
+    g = Grid(area, solid); seen = g.flood(start); ends = [g.snap(k) for k in goals]
+    return None if not seen or any(e is None or e not in seen for e in ends) else g.path(seen, ends[-1])
+
+
+# Where people stand: thing -> (use, distance from its front edge).
+USES = {"work": "workbench forge anvil desk alchemy oven kitchen loom spinning copyists cauldron potter altar mapboard sawhorse shelf_tools shelf_scrolls shelf_boxes shelf_metal shelf_flasks shelf_cloth shelf_food crates barrels sacks salt ore ropes net catch fishrack stalls scale washing tubs boat carving pots kettles candles bread hay planks timber", "rest": "dining dining_stools feast round_table bench pews rug rug_green hearthfire bath", "bed": "bed bed_red bed_noble bunk"}
+USE = {n: k for k, names in USES.items() for n in names.split()}
+
+
+def people(out, area, solid, start, y0, things, posts, main):
+    """Places for the townsfolk with the way there: [use, x, y, z, yaw, points of out["walk"] to follow first, path]."""
+    g = Grid(area, solid); seen = g.flood(start); used = []; first = len(out["walk"]); main = [start] + main
+    clear = lambda e: all(np.linalg.norm(np.array(e) - a - (np.array(b) - a) * np.clip(np.dot(np.array(e) - a, np.array(b) - a) / max(1e-6, np.dot(np.array(b) - a, np.array(b) - a)), 0, 1)) > .78 for a, b in zip(map(np.array, main), main[1:]))      # nobody stands in the way through the house
+    for name, x, y, z, yaw in things:
+        kind = USE.get(name)
+        if not kind or not seen:
+            continue
+        a, b, c, d, h = size(name); r = math.radians(yaw); turn = lambda u, w: (x + u * math.cos(r) + w * math.sin(r), z - u * math.sin(r) + w * math.cos(r)); m = (a + b) / 2
+        if kind == "bed":
+            k = g.snap(turn(m, 0), seen, 9)
+            if k:
+                q = turn(m, 0); out["spots"].append(["bed", q[0], y0 + (.62 if name != "bunk" else .52), q[1], yaw, first, g.path(seen, k)])
+            continue
+        both = name in CENTRAL and name not in ("potter", "kitchen"); wide = (b - a) / 2 if b - a > 2 else 0
+        for side in ((1, -1) if both else (1,)):
+            for u in ((m - wide * .55, m + wide * .55) if wide else (m,)):
+                q = turn(u, (d if side > 0 else c) + side * (.47 if name not in FLAT else -.8)); k = g.snap(q, seen, 3)
+                if k is None:
+                    continue
+                e = (g.x0 + k[0] * g.c, g.z0 + k[1] * g.c)
+                if any(abs(e[0] - o[0]) + abs(e[1] - o[1]) < .8 for o in used) or not clear(e):
+                    continue
+                used.append(e); out["spots"].append([kind, e[0], y0, e[1], yaw if side > 0 else (yaw + 180) % 360, first, g.path(seen, k)])
+    for q, yaw in posts:        # behind the counters
+        k = g.snap(q, seen, 2)
+        if k:
+            out["spots"].append(["counter", g.x0 + k[0] * g.c, y0, g.z0 + k[1] * g.c, yaw, first, g.path(seen, k)])
 
 
 def place_rooms(rooms, blocks, hard, tall, doors, out, rnd, area, y0, walls=(), start=None, goal=None):
     """Furnishes rooms of one floor. A piece that would cut off a doorway is left out."""
-    taken = []; start = start or doors[0]; goals = [g for g in doors if g != start and g != goal] + ([goal] if goal else []); solid = list(walls) + list(hard)
+    taken = []; posts = []; before = len(out["things"]); start = start or doors[0]; goals = [g for g in doors if g != start and g != goal] + ([goal] if goal else []); solid = list(walls) + list(hard)
     if grid_path(area, solid, start, goals) is None:
         print("  no way through floor", y0, [grid_path(area, solid, start, [g]) is not None for g in goals], goals)
     for kind, x0, x1, z0, z1, _, y1, j in rooms:
@@ -444,7 +489,7 @@ def place_rooms(rooms, blocks, hard, tall, doors, out, rnd, area, y0, walls=(), 
             names += wall.split()[1:] + ["bench", "barrels" if kind not in ("noble", "council", "bank", "archive", "books") else "shelf_books", "sconce", "sconce"]; middle += " " + " ".join(k for k in middle.split() if k not in FLAT)
         if tall_hall:
             names += wall.split() * 2; middle += (" " + middle) * 2
-        for where, name in [(1, n) for n in middle.split() if n not in FLAT] + [(0, n) for n in names if not n.endswith("_")] + [(2, n) for n in middle.split() if n in FLAT]:
+        for where, name in [(0, "counter")] * (names.count("counter") > 0) + [(1, n) for n in middle.split() if n not in FLAT] + [(0, n) for i, n in enumerate(names) if n != "counter" or n in names[:i]] + [(2, n) for n in middle.split() if n in FLAT]:
             a, b, c, d, h = size(name); hung = name in HUNG
             for attempt in range(90):
                 yaw = rnd.choice((0, 90)) if where else rnd.choice((0, 90, 180, 270)); g = math.radians(yaw); e, s = (a + b) / 2, (c + d) / 2; hw, hd = (b - a) / 2, (d - c) / 2; w2, d2 = (hw, hd) if yaw % 180 == 0 else (hd, hw); m = CENTRE_GAP if where == 1 else .3 if where == 2 else .04
@@ -458,27 +503,32 @@ def place_rooms(rooms, blocks, hard, tall, doors, out, rnd, area, y0, walls=(), 
                     if yaw == 180: cz = z1 - d2 - m
                     if yaw == 90: cx = x0 + w2 + m
                     if yaw == 270: cx = x1 - w2 - m
-                rect = (cx - w2, cx + w2, cz - d2, cz + d2)
+                rect = (cx - w2, cx + w2, cz - d2, cz + d2); lane, post = rect, None
+                if name == "counter" and attempt < 70:      # the trader stands between the counter and the wall
+                    ux, uz = round(math.sin(g)), round(math.cos(g)); cx, cz = cx + ux * .98, cz + uz * .98; rect = (cx - w2, cx + w2, cz - d2, cz + d2); lane = (min(lane[0], rect[0]), max(lane[1], rect[1]), min(lane[2], rect[2]), max(lane[3], rect[3])); post = (cx - ux * (d2 if ux == 0 else w2) - ux * .47, cz - uz * (d2 if ux == 0 else w2) - uz * .47)
                 if where == 2:
                     if any(hit(rect, k) for k in blocks):
                         continue
                 elif hung:
                     if any(hit(rect, k, .15) for k in tall + blocks) or any(hit(rect, t[0], .1) and t[1] > 1.2 for t in taken):
                         continue
-                elif any(hit(rect, k) for k in blocks) or any(hit(rect, t[0], CENTRE_GAP if where or t[2] else .06) and t[1] > 0 for t in taken) or (h > 1.25 and any(hit(rect, k) for k in tall)):
+                elif any(hit(lane, k) for k in blocks) or any(hit(lane, t[0], CENTRE_GAP if where or t[2] else .06) and t[1] > 0 for t in taken) or (h > 1.25 and any(hit(rect, k) for k in tall)):
                     continue
-                elif grid_path(area, solid + [rect], start, goals) is None:
+                elif grid_path(area, solid + [rect], start, ([post] if post else []) + goals) is None:
                     continue
                 y = y0 + (HUNG[name] if hung else 0); ox, oz = e * math.cos(g) + s * math.sin(g), -e * math.sin(g) + s * math.cos(g); out["things"].append([name, cx - ox, y, cz - oz, yaw])
                 if name == "sconce":
                     out["lights"].append([cx + math.sin(g) * .25, y + .25, cz + math.cos(g) * .25, 1.15, 6.5])
                 if name in ("forge", "oven", "cauldron"):
                     out["lights"].append([cx + math.sin(g) * .6, y + 1.2, cz + math.cos(g) * .6, 1.6, 6.])
-                taken.append((rect, 0 if where == 2 else 1.3 if hung else h, where == 1))
+                taken.append((lane, 0 if where == 2 else 1.3 if hung else h, where == 1))
                 if not hung and where != 2:
                     solid.append(rect)
+                if post:
+                    goals = [post] + goals; posts.append((post, (yaw + 180) % 360))
                 break
-    return (grid_path(area, solid, start, goals) or [])[1:]
+    path = (grid_path(area, solid, start, goals) or [])[1:]; people(out, area, solid, start, y0, [t for t in out["things"][before:] if t[2] < y0 + 1.], posts, path)
+    return path
 
 
 def save(done):

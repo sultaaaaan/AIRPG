@@ -4,6 +4,7 @@ const Layout = preload("res://scripts/world/valroche_map.gd")
 const SPEED := 2.0
 var lift := preload("res://scripts/world/valroche_lift.gd").new()
 var city := Layout.new()
+var people := preload("res://scripts/world/valroche_people.gd").new()
 var actor := CharacterBody3D.new()
 var camera := Camera3D.new()
 var label := Label.new()
@@ -20,6 +21,7 @@ var frames := 0
 var sun := DirectionalLight3D.new()
 var env := Environment.new()
 var night := false
+var lit := false
 var stops := []
 var shooting := false
 
@@ -28,6 +30,9 @@ func _ready() -> void:
 	city.build()
 	add_child(lift)
 	lift.build(city)
+	people.city=city
+	add_child(people)
+	people.build()
 	add_child(actor)
 	var col := CollisionShape3D.new()
 	var capsule := CapsuleShape3D.new()
@@ -93,6 +98,11 @@ func _ready() -> void:
 				for p in home.plan.walk:path.append(home.node.to_global(Vector3(p[0],p[1],p[2])))
 				cases.append(["house %d"%number,path])
 			next_case()
+		if arg=="valroche-people":
+			testing=true
+			failures+=people.check()
+			print("VALROCHE failures=",failures)
+			get_tree().quit(1 if failures else 0)
 		if arg=="valroche-fps":
 			shooting=true
 			measure()
@@ -115,16 +125,26 @@ func check_lift() -> void:
 	print("VALROCHE cargo cycles ",lift.delivered," success=",ok)
 	if not ok:failures+=1
 
+## 0 in the dead of night, 1 in full day.
+func daylight() -> float:
+	return smoothstep(5.0,7.5,people.hour)*(1.0-smoothstep(18.0,20.5,people.hour))
+
 func lighting() -> void:
-	city.town_wall.night(night)
-	city.houses.night(night)
-	sun.light_color=Color("#ffdcae") if not night else Color("#86aeef")
-	sun.light_energy=1.45 if not night else .24
-	env.ambient_light_color=Color("#aab8d6") if not night else Color("#7a93cb")
-	env.ambient_light_energy=.30 if not night else .23
-	env.background_color=Color("#6f7780") if not night else Color("#1f2734")
+	var day := daylight()
+	if night!=(day<.4) or not lit:
+		night=day<.4
+		city.town_wall.night(night)
+		city.houses.night(night)
+	lit=true
+	# The sun reddens towards the evening, then the moon takes over from the same side.
+	var low := 1.0-absf(day*2.0-1.0)
+	sun.light_color=Color("#86aeef").lerp(Color("#ffdcae").lerp(Color("#ff9a5c"),low*.7),smoothstep(.0,.35,day))
+	sun.light_energy=lerpf(.24,1.45,day)
+	env.ambient_light_color=Color("#7a93cb").lerp(Color("#aab8d6"),day)
+	env.ambient_light_energy=lerpf(.23,.30,day)
+	env.background_color=Color("#1f2734").lerp(Color("#6f7780"),day).lerp(Color("#7a5a4c"),low*.35)
 	env.fog_light_color=env.background_color
-	env.fog_density=.0003 if not night else .0009
+	env.fog_density=lerpf(.0009,.0003,day)
 
 func overview() -> void:
 	free=true
@@ -156,6 +176,9 @@ func next_case() -> void:
 
 func finish_walk(ok: bool) -> void:
 	print("VALROCHE ",current,"  ",ok,"  seconds=%.2f metres=%.2f "%[elapsed,distance],actor.position," waypoint ",index)
+	if not ok and actor.get_slide_collision_count():
+		var bump := actor.get_last_slide_collision()
+		print("VALROCHE stopped by ",(bump.get_collider() as Node).get_path()," at ",bump.get_position()-actor.position)
 	auto_path.clear()
 	if testing and current=="gates":
 		if elapsed<180 or elapsed>300:failures+=1
@@ -167,7 +190,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		var key: int = event.keycode
 		if key==KEY_F2:
-			night=not night
+			people.hour=23.0 if daylight()>.5 else 11.0
+			lighting()
+		if key==KEY_T:
+			people.hour=fposmod(people.hour+1.0,24.0)
 			lighting()
 		if key==KEY_F4:
 			if free:
@@ -194,6 +220,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _physics_process(delta: float) -> void:
 	if shooting:return
 	lift.tick(delta)
+	if Engine.get_physics_frames()%20==0:lighting()
 	var input := Vector3(float(Input.is_physical_key_pressed(KEY_D))-float(Input.is_physical_key_pressed(KEY_A)),0,float(Input.is_physical_key_pressed(KEY_S))-float(Input.is_physical_key_pressed(KEY_W)))
 	var fast := Input.is_key_pressed(KEY_SHIFT)
 	var dir := input.rotated(Vector3.UP,camera.rotation.y).normalized()
@@ -226,7 +253,7 @@ func _physics_process(delta: float) -> void:
 		if not free:camera.position=actor.position+Vector3.UP*1.65
 	if not testing:
 		var state := "Обзор  ·  WASD, Q/E высота" if free else "Пешком  ·  WASD, Shift бег"
-		label.text="ВАЛЬРОШ   /   %s    ·    ПКМ обзор    ·    F4 режим    ·    F2 свет\n1 Ворота    2 Рынок    3 Венец    4 Порт    5 Стрельбище    6/7 Подъёмник ↓/↑    R Маршрут\n%.1f м   ·   %.1f с   ·   отметка %+.1f м"%[state,distance,elapsed,actor.position.y]
+		label.text="ВАЛЬРОШ   %02d:%02d   /   %s    ·    ПКМ обзор    ·    F4 режим    ·    F2 день/ночь    ·    T час вперёд\n1 Ворота    2 Рынок    3 Венец    4 Порт    5 Стрельбище    6/7 Подъёмник ↓/↑    R Маршрут\n%.1f м   ·   %.1f с   ·   отметка %+.1f м"%[int(people.hour),int(fmod(people.hour,1.0)*60),state,distance,elapsed,actor.position.y]
 
 		if not free:
 			if lift.station(actor.position):label.text+="\n"+lift.status()
@@ -238,6 +265,8 @@ func _physics_process(delta: float) -> void:
 					nearest=d
 					place="№ %03d · %s · %.0f м до входа"%[b.id,b.name,d]
 			if place:label.text+="\n"+place
+			var who: String=people.nearest(actor.position)
+			if who:label.text+="    ·    "+who
 
 ## Frame time at places players stand and look from. Needs a real graphics card.
 func measure() -> void:
@@ -252,7 +281,8 @@ func measure() -> void:
 	for view in views:
 		camera.position=view[1]+Vector3.UP*1.7
 		camera.look_at(view[2])
-		await get_tree().create_timer(1.5).timeout
+		people.hour=17.0 if view[0]=="tavern" else 11.0
+		await get_tree().create_timer(2.5).timeout
 		var begun := Time.get_ticks_usec()
 		var count := 0
 		var worst := 0.0
@@ -265,7 +295,7 @@ func measure() -> void:
 			last=now
 			count+=1
 			gpu+=RenderingServer.viewport_get_measured_render_time_gpu(get_viewport().get_viewport_rid())
-		print("VALROCHE fps %-9s %4d   worst frame %.1f ms   gpu %.1f ms   draws %d   triangles %.2f M"%[view[0],count*1000000/(last-begun),worst,gpu/count,
+		print("VALROCHE fps %-9s people %2d  %4d   worst frame %.1f ms   gpu %.1f ms   draws %d   triangles %.2f M"%[view[0],people.shown.size(),count*1000000/(last-begun),worst,gpu/count,
 			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)/1000000.0])
 	print("VALROCHE video memory %.0f MB"%(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED)/1048576.0))
 	get_tree().quit()
@@ -307,7 +337,7 @@ func capture(folder: String) -> void:
 	# house-<number> looks at one building from the street, plain or with the light of the night.
 	for name in only:
 		if not name.begins_with("house-"):continue
-		var b: Dictionary=city.data.buildings.filter(func(k):return int(k.id)==int(name.get_slice("-",1)))[0]
+		var b: Dictionary=city.data.buildings.filter(func(k):return int(k.id)==int(name.get_slice("-",1).get_slice("@",0)))[0]
 		var centre: Vector3=city.at([b.x,b.y])
 		var out: Vector3=city.flat(city.at(b.entry)-centre).normalized()
 		var side := out.cross(Vector3.UP)*(-1 if name.ends_with("-left") else 1)
@@ -316,7 +346,7 @@ func capture(folder: String) -> void:
 	for name in only:
 		if not name.begins_with("inside-"):continue
 		var home: Dictionary=city.houses.homes[int(name.get_slice("-",1))]
-		var room: Array=home.plan.rooms[int(name.get_slice("-",2))]
+		var room: Array=home.plan.rooms[int(name.get_slice("-",2).get_slice("@",0))]
 		var turn := name.ends_with("-b")
 		var from := Vector3(room[1]+.5 if turn else room[2]-.5,room[5]+1.9,room[4]-.5)
 		var to := Vector3(room[2]-.5 if turn else room[1]+.5,room[5]+.7,room[3]+.5)
@@ -324,6 +354,11 @@ func capture(folder: String) -> void:
 			from=Vector3((room[1]+room[2])*.5-1.5,room[5]+1.7,room[3]+.6)
 			to=Vector3((room[1]+room[2])*.5,room[5]+1.3,room[4])
 		shots.append([name,home.node.to_global(from),home.node.to_global(to)])
+	for name in only:
+		if "@" in name and not name.begins_with("inside-"):
+			for shot in shots.duplicate():
+				if shot[0]==name.get_slice("@",0):shots.append([name,shot[1],shot[2]])
+	people.set_process(false)
 	for shot in shots:
 		if only and not shot[0] in only:continue
 		if shot[0]=="lift":
@@ -333,13 +368,15 @@ func capture(folder: String) -> void:
 		if shot[0]=="landing":
 			lift.tick(lift.TRAVEL*.5)
 			lift.tick(lift.TRANSFER)
-		if night!=shot[0].ends_with("night"):
-			night=not night
-			lighting()
+		# A shot may name its hour: crown@8
+		people.hour=float(shot[0].get_slice("@",1).get_slice("-",0)) if "@" in shot[0] else (23.0 if shot[0].ends_with("night") else 11.0)
+		lighting()
 		camera.position=shot[1]
 		camera.look_at(shot[2])
-		if shot[0].begins_with("inside-") or shot[0].begins_with("house-"):city.houses.show_now(int(shot[0].get_slice("-",1)),shot[1])
+		if shot[0].begins_with("inside-") or shot[0].begins_with("house-"):city.houses.show_now(int(shot[0].get_slice("-",1).get_slice("@",0)),shot[1])
 		camera.fov=78 if shot[0].begins_with("inside-") else 62
+		people.tick(.016,true)
+		people.tick(.016,true)
 		for i in 3:await get_tree().process_frame
 		await RenderingServer.frame_post_draw
 		var file := folder.path_join("valroche-"+shot[0]+".png")

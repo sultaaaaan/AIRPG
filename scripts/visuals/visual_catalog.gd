@@ -252,6 +252,9 @@ const WEAPON_COLORS := {
 
 
 static func look_for(host: Node) -> Dictionary:
+	# Townsfolk of Valroche carry their looks with them.
+	if host.has_meta(&"look"):
+		return host.get_meta(&"look")
 	if host is PlayerCharacter:
 		return _player_look(host as PlayerCharacter)
 	if host is MonsterCreature:
