@@ -498,6 +498,56 @@ def chapel(b):
     THINGS["lantern"][0](v(2.4, low(3), z + 3.)); W.chunk = "leaves"; castle.ivy(v(x - 1.6, .1, z + .1), X, UP, 1.6, 6., 300, castle.IVY, .34, Z)
 
 
+def wooden_flight(a, b, c, d, rail=(False, True), rise=.19):
+    """Open stairs of planks from the edge a-b to the edge d-c, with strings, rails and collision. rail = (side a-d, side b-c)."""
+    n = max(1, round(abs(d[1] - a[1]) / rise)) if abs(d[1] - a[1]) > .05 else 0; m = n or max(2, round(np.linalg.norm(d - a) / .3))
+    for i in range(m):
+        f = (i + .5) / m; p, q = a + (d - a) * f, b + (c - b) * f; y = a[1] + (d[1] - a[1]) * (i + 1) / m if n else a[1]
+        W.beam("wood", at(p, y - .03), at(q, y - .03), min(.42, np.linalg.norm(at(d - a, 0)) / m * 1.12), tone(BOARD, .65, 1.05), .06)
+    for p, q, r in ((a, d, rail[0]), (b, c, rail[1])):
+        W.beam("wood", p - UP * .2, q - UP * .2, .1, DARKWOOD, .3)
+        if r:
+            k = max(1, round(np.linalg.norm(q - p) / 1.3))
+            for i in range(k + 1):
+                o = p + (q - p) * i / k; W.beam("wood", o - UP * .25, o + UP * 1.05, .1, DARKWOOD)
+            W.beam("wood", p + UP * 1.05, q + UP * 1.05, .1, DARKWOOD); W.beam("wood", p + UP * .55, q + UP * .55, .06, tone(BOARD, .6, .9)); W.solid([p - UP * .3, q - UP * .3, q + UP * 1.3, p + UP * 1.3], [(0, 1, 2, 3)])
+    W.solid([a, b, c, d], [(0, 1, 2, 3)])
+
+
+def climb(c, end, top):
+    """Watchman's way to the fire: two flights along the end wall of the house, then a gallery winding round the tower."""
+    W.chunk = "climb"; x0, x1 = end - .55, end - 1.75; high, bridge = 7.4, 11.2
+    wooden_flight(v(x0, -.05, 5.6), v(x1, -.05, 5.6), v(x1, high, -5.), v(x0, high, -5.), (True, True)); wooden_flight(v(x0, high, -5.), v(x1, high, -5.), v(x1, high, -6.4), v(x0, high, -6.4), (True, False)); W.solid([v(x0, high, -6.4), v(x1, high, -6.4), v(x1, high + 1.3, -6.4), v(x0, high + 1.3, -6.4)], [(0, 1, 2, 3)])
+    W.beam("wood", v(x0, high + 1.05, -6.4), v(x1, high + 1.05, -6.4), .1, DARKWOOD)
+    # The second flight turns back beside the first one.
+    x2 = x1 - 1.3; wooden_flight(v(x1 - .02, high, -6.4), v(x2, high, -6.4), v(x2, high, -5.), v(x1 - .02, high, -5.), (False, True)); W.beam("wood", v(x1, high + 1.05, -6.4), v(x2, high + 1.05, -6.4), .1, DARKWOOD); W.solid([v(x1, high, -6.4), v(x2, high, -6.4), v(x2, high + 1.3, -6.4), v(x1, high + 1.3, -6.4)], [(0, 1, 2, 3)])
+    wooden_flight(v(x1 - .02, high, -5.), v(x2, high, -5.), v(x2, bridge, .6), v(x1 - .02, bridge, .6), (True, True))
+    low, out = 3., 4.85; ring = lambda r, i, y: at(c, y) + v(math.cos(math.pi / 8 + math.pi / 4 * i), 0, math.sin(math.pi / 8 + math.pi / 4 * i)) * r / math.cos(math.pi / 8)
+    first = ring(out, 3, bridge); wooden_flight(v(first[0] + .6, bridge, .6), v(x2, bridge, .6), v(x2, bridge, 2.2), v(first[0] + .6, bridge, 2.2), (False, False)); wooden_flight(v(x2, bridge, 2.2), v(x2, bridge, 2.2) + UP * 0, v(first[0], bridge, 2.2), v(first[0], bridge, 2.2), (True, False), 9.)
+    W.beam("wood", v(x2, bridge + 1.05, .6), v(x2, bridge + 1.05, 2.2), .1, DARKWOOD); W.solid([v(x2, bridge, .6), v(x2, bridge, 2.2), v(x2, bridge + 1.3, 2.2), v(x2, bridge + 1.3, .6)], [(0, 1, 2, 3)])
+    for x in (x0, x1, x2):       # trestle
+        for z, y in ((-6.3, high), (-5., high)) + (((.6, bridge), (2.2, bridge)) if x == x2 else ()):
+            W.beam("wood", v(x, -.6, z), v(x, y, z), .22, tone(DARKWOOD)); W.solid([v(x - .11, 0, z - .11), v(x + .11, 0, z + .11), v(x + .11, y, z + .11), v(x - .11, y, z - .11)], [(0, 1, 2, 3)])
+    W.beam("wood", v(x2, .3, -5.), v(x2, 5.6, .6), .14, DARKWOOD); W.beam("wood", v(x2, 5.6, -5.), v(x2, .3, .6), .14, DARKWOOD); W.beam("wood", v(x2, 5.8, .6), v(x2, high, -4.9), .14, DARKWOOD); W.beam("wood", v(x0, .3, -6.3), v(x2, 5.4, -6.3), .13, DARKWOOD); W.beam("wood", v(x2, .3, -6.3), v(x0, 5.4, -6.3), .13, DARKWOOD)
+    steps = 6
+    for k in range(steps + 1):
+        i, j = 3 - k, 2 - k; y, z = (bridge + (top - bridge) * min(k + e, steps) / steps for e in (0, 1)); r = 3.72 if z > 21.6 else low
+        wooden_flight(ring(r, i, y), ring(out, i, y), ring(out, j, z), ring(r, j, z), (r != low and k < steps, True))
+        for e, h in ((i, y),) + (((j, z),) if k == steps else ()):
+            W.beam("wood", ring(2.6, e, h - .3), ring(out, e, h - .3), .2, DARKWOOD); W.beam("wood", ring(2.75, e, h - 2.), ring(out - .2, e, h - .35), .17, DARKWOOD)
+    q = [ring(3.6, 4, top), ring(out, 4, top)]; W.beam("wood", q[0] + UP * 1.05, q[1] + UP * 1.05, .1, DARKWOOD); W.solid([q[0], q[1], q[1] + UP * 1.3, q[0] + UP * 1.3], [(0, 1, 2, 3)])
+    # The tower itself, its platform and the hearth.
+    for lo, hi, r in ((3.35, 9., 3.3), (9., 17., 2.97), (17., top - .5, 2.75)):
+        W.solid([ring(r, i, lo) for i in range(8)] + [ring(r, i, hi) for i in range(8)], [(i, (i + 1) % 8, (i + 1) % 8 + 8, i + 8) for i in range(8)])
+    W.solid([ring(3.8, i, top) for i in range(8)], [tuple(range(8))])
+    for i in range(8):
+        if i != 4:
+            W.solid([ring(3.5, i, top), ring(3.5, i + 1, top), ring(3.5, i + 1, top + 1.5), ring(3.5, i, top + 1.5)], [(0, 1, 2, 3)])
+    W.solid([ring(1.4, i, top) for i in range(8)] + [ring(1.4, i, top + 2.) for i in range(8)], [(i, (i + 1) % 8, (i + 1) % 8 + 8, i + 8) for i in range(8)])
+    path = [v(end - 1.15, 0, 7.2), v(end - 1.15, 0, 5.6), v(end - 1.15, high, -5.7), v(x2 + .65, high, -5.7), v(x2 + .65, bridge, 1.4)] + [ring(4.2, 3 - k, bridge + (top - bridge) * k / steps) for k in range(steps + 1)] + [ring(3.85, 4.5, top), ring(2.2, 4.5, top)]
+    homes.ROOMS[120]["climb"] = [[round(float(e), 2) for e in p] for p in path]
+
+
 def signal(b):
     """Harbour light: keeper's house at the foot of a tall round-shouldered tower with an open fire."""
     look = dict(up="stone", gables="wood", roof="slate", emblem="star", yard="barrels firewood ropes", stacks=1, dorm=1, lit=.4, rise=5.); small = dict(b, floors=1, side=1); homes.make(small, **look); W.chunk = "tower"
@@ -511,7 +561,7 @@ def signal(b):
             W.beam("trim", f.at(1 + a, y - .1, .07), f.at(1 + a, y + .95, .07), .16, PALE); W.beam("trim", f.at(1 + a, y + .95, .07), f.at(1, y + 1.45, .07), .16, PALE)
         W.box("trim", f.at(.4, y - .24, 0), f.t * 1.2, n * .24, UP * .16, PALE, bottom=True)
     o = castle.octagon(c, 3.6)
-    W.prism(o, top, top + .5, "ashlar", "flags", solid=False); W.parapet(o + [o[0]], top + .5, .6, 1.1, .35, .2, .8, .6, 5, solid=False)
+    W.prism(o, top, top + .5, "ashlar", "flags", solid=False); W.parapet([o[(5 + i) % 8] for i in range(8)], top + .5, .6, 1.1, .35, .2, .8, .6, 5, solid=False)     # open where the stairs arrive
     for i in range(8):
         W.brackets([o[i], o[(i + 1) % 8]], top + .2, 1, .1, .85)
         if i % 2 == 0:
@@ -519,6 +569,7 @@ def signal(b):
     b0 = at(c, top + .5); lathe("ashlar", b0, [(0, .9), (.9, .7), (1., 1.3), (1.5, 1.5), (1.5, 1.2)], (1, 1, 1), 12); lathe("clod", b0 + UP * 1.3, [(.0, 1.3), (.35, .7), (.45, .02)], (.5, .5, .55), 10); homes.cone(c, 1.7, top + 5.3, 2.2, "dark")
     for a, r in (((0, 0), .42), ((.45, .2), .3), ((-.4, .3), .32), ((.1, -.45), .3)):
         flame(b0 + v(a[0], 1.45, a[1]), r, 1.9)
+    climb(c, -b["w"] / 2, top + .5)
 
 
 LANDMARKS = {1: cathedral, 2: grove, 72: market, 86: chapel, 120: signal}

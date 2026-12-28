@@ -73,7 +73,11 @@ func _ready() -> void:
 	spawn(stops[0])
 	overview()
 	var args := OS.get_cmdline_user_args()
-	if "valroche-check" in args:
+	# valroche-check=wall,signal walks only the ways whose names begin so.
+	var chosen := PackedStringArray()
+	for arg in args:
+		if arg.begins_with("valroche-check="):chosen=arg.get_slice("=",1).split(",")
+	if "valroche-check" in args or chosen:
 		testing=true
 		check_lift()
 		cases=[["gates",city.path_points(city.data.route)]]
@@ -84,9 +88,14 @@ func _ready() -> void:
 			path.reverse()
 			cases.append(["ascent%d"%j,path])
 		for i in city.town_wall.walks.size():cases.append(["wall walk %d"%i,city.town_wall.walks[i]])
+		var tower: Dictionary=city.houses.homes[120]
+		var climb := PackedVector3Array()
+		for p in tower.plan.climb:climb.append(tower.node.to_global(Vector3(p[0],p[1],p[2])))
+		cases.append(["signal tower",climb])
 		cases.append(["bridges",city.path_points([[160,1250],[1330,1250],[1365,1250],[1365,1368],[160,1368]])])
 		cases.append(["lower dock",PackedVector3Array([city.at([788,1250]),city.at([788,1148]),stops[5]])])
 		cases.append(["upper dock",PackedVector3Array([city.at([750,986]),city.at([750,1067]),stops[6]])])
+		if chosen:cases=cases.filter(func(c: Array) -> bool: return Array(chosen).any(func(k: String) -> bool: return c[0].begins_with(k)))
 		next_case()
 	for arg in args:
 		# Through every door, across the hall and up all the stairs. valroche-rooms=28,77 takes these houses only.
@@ -349,6 +358,8 @@ func capture(folder: String) -> void:
 		["street-graves",city.at([462,716])+Vector3.UP*6,city.at([506,696])+Vector3.UP],
 		["harbour-night",Vector3(100,20,300),Vector3(150,10,235)],
 		["market-hall",Vector3(17,37,113),Vector3(0,36,84)],
+		["signal-stairs",city.houses.homes[120].node.to_global(Vector3(-27,9,9)),city.houses.homes[120].node.to_global(Vector3(-6,12,0))],
+		["signal-top",city.houses.homes[120].node.to_global(Vector3(-7.9,26.2,-1.2)),city.houses.homes[120].node.to_global(Vector3(30,16,-60))],
 		["signal",Vector3(160,8,277),Vector3(177,14,248)],
 		["wall",city.polar(530,2.62)+Vector3(-34,15,30),city.polar(530,2.7)+Vector3(0,3,0)]]
 	# house-<number> looks at one building from the street, plain or with the light of the night.

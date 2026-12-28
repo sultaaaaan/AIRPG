@@ -37,6 +37,10 @@ func current_text() -> String:
 	return _text.text if _text != null else ""
 
 
+func show_portrait(picture: Texture2D) -> void:
+	_portrait.texture = picture
+
+
 func option_count() -> int:
 	return _options_box.get_child_count() if _options_box != null else 0
 

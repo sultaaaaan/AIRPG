@@ -1,7 +1,7 @@
 extends Node
 ## Check of the town as a map of the game. Arguments of scenes/ValrocheGame.tscn after --:
 ##   town-check             walks a hero from the road through the gate, then looks into a tavern
-##   town-shot=<folder>     pictures of the game camera
+##   town-shot=<folder>     pictures of the game camera, only=road,talk takes some of them
 
 var game: Node
 var failures := 0
@@ -19,12 +19,14 @@ func wait(seconds: float) -> void:
 
 func run(owner_: Node) -> void:
 	game = owner_
-	await wait(1.0)
-	var hero: PlayerCharacter = game._find_local_player()
 	var folder := ""
 	for flag in OS.get_cmdline_user_args():
 		if flag.begins_with("town-shot="):
 			folder = flag.get_slice("=", 1)
+	# Nothing is drawn while the hero settles. Run the pictures with --fixed-fps 60.
+	RenderingServer.render_loop_enabled = folder.is_empty()
+	await wait(1.0)
+	var hero: PlayerCharacter = game._find_local_player()
 	if folder:
 		await _shots(hero, folder)
 	else:
@@ -38,14 +40,27 @@ func _shots(hero: PlayerCharacter, folder: String) -> void:
 	var tavern: Node3D = city.houses.homes[77].node
 	var places := [
 		["road", game.start, 9.0], ["gate", city.polar(543, PI), 9.0], ["market", city.at([765, 850]), 12.0],
-		["tavern", tavern.to_global(Vector3(-1, 0.3, 2)), 19.0], ["street-night", city.polar(330, 1.32), 23.0],
+		["tavern", tavern.to_global(Vector3(-1, 0.3, 2)), 19.0], ["talk", tavern.to_global(Vector3(-1, 0.3, 2)), 18.0], ["street-night", city.polar(330, 1.32), 23.0],
 	]
+	var only := ""
+	for flag in OS.get_cmdline_user_args():
+		if flag.begins_with("only="):
+			only = flag.get_slice("=", 1)
 	for place: Array in places:
+		if only and not place[0] in only.split(","):
+			continue
 		hero.global_position = place[1] + Vector3.UP * 0.3
 		hero.velocity = Vector3.ZERO
 		game.get_node("DayNight").set_hour(place[2])
+		RenderingServer.render_loop_enabled = false
 		await wait(4.0)
-		await RenderingServer.frame_post_draw
+		if place[0] == "talk":
+			var near: int = game.people.neighbour(hero.global_position, 9.0)
+			if near >= 0:
+				game.talk.begin(near)
+		RenderingServer.render_loop_enabled = true
+		for i in 4:
+			await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png(folder.path_join("town-%s.png" % place[0]))
 
 

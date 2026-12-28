@@ -5,6 +5,17 @@ extends DialogueService
 ## it runs on the computer of the player who asked; only trade goes through the server.
 
 const DATA := preload("res://data/valroche_talk.json")
+const Art := preload("res://scripts/ui/gothic_art.gd")
+## Portraits by trade, everyone else wears a hood.
+const FACES := {
+	"guard": ["Стражник"],
+	"cleric": ["Священник", "Лекарь", "Служитель", "Ризничий"],
+	"druid": ["Хранитель рощи"],
+	"ranger": ["Следопыт", "Лесничий", "Зверолов", "Проводник"],
+	"wizard": ["Маг"],
+	"warlock": ["Колдун"],
+	"fighter": ["Авантюрист", "Распорядитель"],
+}
 const NPC := "townsman"
 const SIDES := ["на восток", "на юго-восток", "на юг", "на юго-запад", "на запад", "на северо-запад", "на север", "на северо-восток"]
 
@@ -120,6 +131,15 @@ func way_to(number: int) -> String:
 	return "Не знаю такого места."
 
 
+func _portrait() -> Texture2D:
+	var one: Dictionary = game.people.folk[_id]
+	for kind: String in FACES:
+		if one.role in FACES[kind]:
+			return Art.tile(Art.PORTRAITS, 4) if kind == "guard" else Art.portrait(kind, one.female)
+	# Hooded people of the street.
+	return Art.portrait("rogue", true) if one.female and _id % 2 else Art.tile(Art.PORTRAITS, 14 if one.female else [12, 8][_id % 2])
+
+
 func _trade() -> void:
 	var shop := shop_of(_id)
 	dialogue_closed.emit()
@@ -135,6 +155,7 @@ func _say(text: String, options: Array) -> void:
 		shown.append({"text": option[0]})
 		_choices.append(option[1])
 	dialogue_shown.emit(title(), text, shown, NPC, &"talk")
+	game.dialogue_panel.show_portrait(_portrait())
 
 
 func request_choice(npc_name: String, node_id: StringName, option_index: int) -> void:

@@ -8,6 +8,8 @@ extends Node
 @export var environment_path: NodePath = ^"../WorldEnvironment"
 ## Real seconds for a full 24-hour cycle.
 @export var cycle_seconds: float = 180.0
+## Below 1 the sky is overcast: less sun on open ground.
+@export_range(0.0, 1.0, 0.05) var sun_strength: float = 1.0
 @export_range(0.0, 24.0, 0.5) var start_hour: float = 9.0
 
 const DAY_BACKGROUND := Color(0.012, 0.012, 0.013, 1.0)
@@ -78,7 +80,7 @@ func _apply() -> void:
 	if _sun != null:
 		_sun.rotation_degrees.x = _light_pitch()
 		if light > 0.0:
-			_sun.light_energy = SUN_ENERGY * light
+			_sun.light_energy = SUN_ENERGY * sun_strength * light
 			_sun.light_color = DAY_LIGHT
 		else:
 			# The same lamp plays the moon; it takes over at zero energy.

@@ -60,6 +60,8 @@ func _enter_tree() -> void:
 			child.free()
 	$DayNight.cycle_seconds = DAY
 	$DayNight.start_hour = DAWN
+	# A pale autumn sun, as in the town by itself.
+	$DayNight.sun_strength = 0.55
 	if not NetworkManager.is_online():
 		NetworkManager.players[1] = "Путник"
 
