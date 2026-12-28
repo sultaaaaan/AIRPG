@@ -33,13 +33,30 @@ class TownSession extends SessionSaveService:
 	func _build_snapshot(game: Node) -> Dictionary:
 		var data := super(game)
 		data["world"]["hour"] = game.get_node("DayNight").time_hours
+		var stock := {}
+		for shop: Merchant in _traders(game):
+			stock[_key(shop)] = shop.inventory.to_payload()
+		data["world"]["shops"] = stock
 		return data
 
 	func _apply_snapshot(game: Node, data: Dictionary) -> Dictionary:
 		var result := super(game, data)
 		if bool(result.get("ok", false)):
 			game.get_node("DayNight").set_hour(float(data["world"].get("hour", DAWN)))
+			# A save made before the shops kept their stock leaves the goods as they are.
+			var stock: Variant = data["world"].get("shops", {})
+			for shop: Merchant in _traders(game):
+				if stock is Dictionary and stock.get(_key(shop)) is Dictionary:
+					shop.inventory.apply_payload(stock[_key(shop)])
+					ItemInstance.renumber(shop.inventory)
+					shop._broadcast()
 		return result
+
+	func _traders(game: Node) -> Array:
+		return game.talk.shops.values() + [game.get_node("Merchant")]
+
+	func _key(shop: Merchant) -> String:
+		return str(shop.number) if shop is ValrocheShop else "market"
 
 
 ## The faded copies of Game would open one mesh of a house at a time.

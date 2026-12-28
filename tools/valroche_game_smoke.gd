@@ -109,6 +109,20 @@ func _check(hero: PlayerCharacter) -> void:
 		var stock: int = first.quantity
 		shop.request_buy(first.uid, 1)
 		expect(had > 0 and first.quantity == stock - 1 and hero.inventory.balance_cp < 100000, "a purchase goes through")
+		# The save remembers what was sold.
+		SessionSaveService.save_dir = "user://test_sessions"
+		var trader: Merchant = game.get_node("Merchant")
+		var left: int = trader.inventory.get_item_count(&"rope")
+		var id := first.def_id
+		var kept: int = shop.inventory.get_item_count(id)
+		expect(bool(game.get_node("SessionSaveService").save_session("stock").ok), "the session is saved")
+		shop.inventory.remove_item(id, 1)
+		trader.inventory.remove_item(&"rope", 1)
+		game.get_node("SessionSaveService").load_session("stock")
+		expect(shop.inventory.get_item_count(id) == kept, "the stock of the tavern comes back")
+		expect(left > 0 and trader.inventory.get_item_count(&"rope") == left, "so does the stock on the square")
+		expect(shop.inventory.find_uid(first.uid) == null, "loaded goods get ids of this run")
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(game.get_node("SessionSaveService").path_for("stock")))
 		game.inventory_panel.close()
 		await wait(0.3)
 		expect(game.people.held == -1, "he goes back to work")
