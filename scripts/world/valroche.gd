@@ -267,7 +267,7 @@ func capture(folder: String) -> void:
 			lighting()
 		camera.position=shot[1]
 		camera.look_at(shot[2])
-		for i in 6:await get_tree().process_frame
+		for i in 3:await get_tree().process_frame
 		await RenderingServer.frame_post_draw
 		var file := folder.path_join("valroche-"+shot[0]+".png")
 		if get_viewport().get_texture().get_image().save_png(file)!=OK:failures+=1

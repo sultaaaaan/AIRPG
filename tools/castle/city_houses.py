@@ -97,6 +97,23 @@ def framed(f, y0, y1, windows, lime, lit=.35, top=None, bay=1.45, shutters=.5, w
             pane(f, s, y0 + .95, w, h, R.random() < lit, R.random() < shutters)
 
 
+def clad(f, y0, y1, windows, lime, lit=.35, top=None, bay=1.45, shutters=.5, w=.95):
+    """Upright weathered boards, the poor man's wall by the water."""
+    n = round(f.l / .32); roof = top or (lambda s: y1); step = f.l / n
+    for i in range(n):
+        a, b = i * step, (i + 1) * step; o = .03 if i % 2 else .06; k = tone(tuple(c * .56 for c in lime), .7, 1.15); e = R.uniform(0, .07)
+        pts = [f.at(a, y0 - e, o), f.at(b, y0 - e, o), f.at(b, roof(b), o), f.at(a, roof(a), o)]; W.quad("wood", pts, [(q[1], a * 1.7) if j in (0, 3) else (q[1], a * 1.7 + step) for j, q in enumerate(pts)], k, f.n)
+    for y in (y0 + .1,) + (() if top else (y1 - .1,)):
+        W.beam("wood", f.at(-.08, y, .07), f.at(f.l + .08, y, .07), .16, DARKWOOD, .22)
+    for s in (.05, f.l - .05):
+        if roof(s) > y0 + .4:
+            W.beam("wood", f.at(s, y0, .05), f.at(s, roof(s), .05), .2, DARKWOOD)
+    for s in windows:
+        h = 1.15 if not top else .95
+        if 0 < s < f.l and min(roof(s + w / 2), roof(s - w / 2)) > y0 + .9 + h:
+            pane(f, s, y0 + .95, w, h, R.random() < lit, R.random() < shutters)
+
+
 def masonry(f, y0, y1, windows, lit=.35, top=None, w=.8, sill=1.05, h=1.15, holes=(), base=None):
     """Ashlar side with windows set deep in the wall. holes are extra openings of kit.wall."""
     hs = [(s - w / 2, s + w / 2, y0 + sill, y0 + sill + h * .8, y0 + sill + h) for s in windows if .3 < s - w / 2 and s + w / 2 < f.l - .3]
@@ -302,7 +319,7 @@ SMOKE = []
 
 def house(b, up="timber", ground="stone", ridge="side", roof="slate", rise=None, jetty=.45, front=None, wings=(), dormers=(), stacks=((.3, .1),), emblem=None, sign_at=None, lime=None, gables=None, lit=.35, ivy=0, extra=None, hooded=True, storey=STOREY, sill=1.05):
     """Everything up to the chimney. front(f, holes) adds openings of the ground floor before the wall is laid."""
-    W.chunk = "house"; w, d, n = b["w"], b["d"], int(b["floors"]); lime = lime or R.choice(LIME); G = storey + .15; eave = G + STOREY * (n - 1); jet = jetty if up == "timber" and n > 1 else 0.
+    W.chunk = "house"; w, d, n = b["w"], b["d"], int(b["floors"]); lime = lime or R.choice(LIME); G = storey + .15; eave = G + STOREY * (n - 1); soft = up != "stone"; skin = clad if up == "boards" else framed; jet = jetty if soft and n > 1 else 0.
     base, high = sides(w, d), sides(w, d, jet * (n - 1), 0.)
     ds = b["door"] + w / 2; way = (ds - .6, ds + .6, .12, 1.95, 2.35); f = base[0]
     # Ground floor. Openings may bring their own dressing, it is built after the wall.
@@ -319,7 +336,7 @@ def house(b, up="timber", ground="stone", ridge="side", roof="slate", rise=None,
         hood(f, ds)
     for i, g in enumerate(base[1:]):
         flat = 2 if i != 1 else 3
-        masonry(g, 0, G, even(g, flat, 2.6), lit * .6, base=DEEP, sill=1.35 if i else 1.2, h=.95, w=.7) if ground == "stone" else framed(g, 0, G, even(g, flat, 2.6), lime, lit * .6)
+        masonry(g, 0, G, even(g, flat, 2.6), lit * .6, base=DEEP, sill=1.35 if i else 1.2, h=.95, w=.7) if ground == "stone" else skin(g, 0, G, even(g, flat, 2.6), lime, lit * .6)
         if ground != "stone":
             W.quad("ashlar", [g.at(0, DEEP, .08), g.at(g.l, DEEP, .08), g.at(g.l, .55, .08), g.at(0, .55, .08)], [(0, DEEP), (g.l, DEEP), (g.l, .55), (0, .55)], (1, 1, 1), g.n); W.band([g.p, g.q], .5, .12, .14, col=PALE)
     for i in range(4):
@@ -331,9 +348,9 @@ def house(b, up="timber", ground="stone", ridge="side", roof="slate", rise=None,
     # Upper floors.
     for j in range(1, n):
         y0, y1 = G + STOREY * (j - 1), G + STOREY * j
-        if up == "timber":
+        if soft:
             lay = sides(w, d, jet * j); k = max(2, round(w / 2.4)); hold = even(lay[0], k, 1.3)
-            framed(lay[0], y0, y1, hold, lime, lit); framed(lay[1], y0, y1, even(lay[1], 3, 2.2), lime, lit * .7); framed(lay[2], y0, y1, even(lay[2], 3, 2.2), lime, lit * .7); framed(lay[3], y0, y1, even(lay[3], 3, 2.2), lime, lit * .7)
+            skin(lay[0], y0, y1, hold, lime, lit); skin(lay[1], y0, y1, even(lay[1], 3, 2.2), lime, lit * .7); skin(lay[2], y0, y1, even(lay[2], 3, 2.2), lime, lit * .7); skin(lay[3], y0, y1, even(lay[3], 3, 2.2), lime, lit * .7)
             W.quad("wood", [lay[0].at(0, y0 + .02), lay[0].at(w, y0 + .02), lay[0].at(w, y0 + .02, -jet - .05), lay[0].at(0, y0 + .02, -jet - .05)], [(0, 0), (w, 0), (w, jet), (0, jet)], (.3, .26, .22), -UP)
             m = round(w / .9)
             for i in range(m + 1):      # beam ends and brackets carry the overhang
@@ -355,8 +372,8 @@ def house(b, up="timber", ground="stone", ridge="side", roof="slate", rise=None,
     r.build()
     for g in ends:
         t = r.top(g, eave)
-        if up == "timber":
-            framed(g, eave, eave + rise, [g.l / 2 - 1.4, g.l / 2 + 1.4] if rise > 4.5 else [g.l / 2], lime, lit, t)
+        if soft:
+            skin(g, eave, eave + rise, [g.l / 2 - 1.4, g.l / 2 + 1.4] if rise > 4.5 else [g.l / 2], lime, lit, t)
             if rise > 5.5:
                 y = eave + rise * .52; k = g.l * .21; pane(g, g.l / 2, y + .5, .8, .85, False, False); W.beam("wood", g.at(g.l / 2 - k, y, .04), g.at(g.l / 2 + k, y, .04), .2, DARKWOOD, .22)
         else:
@@ -369,9 +386,9 @@ def house(b, up="timber", ground="stone", ridge="side", roof="slate", rise=None,
             z1 = d / 2 + jet * (n - 1) + .12; h2 = ww * .56; lean = rise / half; deep = z1 - mid[2]
             g = Face(v(x - ww / 2, 0, z1), v(x + ww / 2, 0, z1), Z); y = eave + .55; back = (half - (rise - h2 - .55) / lean) + .3
             q = Roof(v(x, y, z1 - back / 2), Z, back, ww / 2, h2, roof, over=.35, verge=.4, stone=stone); q.build((0, 1), (back * .55, 0)); q_top = q.top(g, y)
-            (framed if up == "timber" else masonry)(g, y - .55, y + h2, [ww / 2], lime if up == "timber" else lit, **({"lit": lit, "top": q_top} if up == "timber" else {"top": q_top}))
+            (skin if soft else masonry)(g, y - .55, y + h2, [ww / 2], lime if soft else lit, **({"lit": lit, "top": q_top} if soft else {"top": q_top}))
             for s in (-1, 1):
-                W.quad("plaster" if up == "timber" else "ashlar", [v(x + s * ww / 2, eave - .1, z1), v(x + s * ww / 2, y, z1), v(x + s * ww / 2, y, z1 - 1.6), v(x + s * ww / 2, eave - .1, z1 - 1.6)], [(0, 0), (0, .6), (1.6, .6), (1.6, 0)], lime if up == "timber" else (1, 1, 1), X * s)
+                W.quad("plaster" if soft else "ashlar", [v(x + s * ww / 2, eave - .1, z1), v(x + s * ww / 2, y, z1), v(x + s * ww / 2, y, z1 - 1.6), v(x + s * ww / 2, eave - .1, z1 - 1.6)], [(0, 0), (0, .6), (1.6, .6), (1.6, 0)], lime if soft else (1, 1, 1), X * s)
             if stone:
                 steps(g, y, h2, True)
     for s, k in dormers:
@@ -390,7 +407,7 @@ def house(b, up="timber", ground="stone", ridge="side", roof="slate", rise=None,
 
 
 # --- the houses -----------------------------------------------------------------------------
-def cart(o, yaw, load=None):
+def wagon(o, yaw, load=None):
     """Four-wheeled wagon with ladder sides."""
     a = v(math.cos(yaw), 0, -math.sin(yaw)); c = v(math.sin(yaw), 0, math.cos(yaw)); up = .78
     for i in range(6):
@@ -476,61 +493,629 @@ def cone(c, ap, y, rise, kind):
     W.spike(tip - UP * .15, 1.4, .13)
 
 
-def carters(b):
-    def front(f, ds):
-        return [gatehole(f.l - 3.4, 3.4, 3.05, .9)]
+# Things that stand in front of the doors. Every one gets the middle of its place on the ground.
+def table(o, w=1.8, d=.75, h=.78):
+    W.box("wood", o + v(-w / 2, h, -d / 2), X * w, Z * d, UP * .07, tone((.5, .42, .33)), bottom=True)
+    for x in (-1, 1):
+        W.beam("wood", o + v(x * (w / 2 - .15), -.2, -d * .35), o + v(x * (w / 2 - .15), h, d * .25), .09, DARKWOOD); W.beam("wood", o + v(x * (w / 2 - .15), -.2, d * .35), o + v(x * (w / 2 - .15), h, -d * .25), .09, DARKWOOD)
+    W.cbox_solid(o, w * .8, h); return o + UP * (h + .07)
+
+
+def pile(o, w, r, rows, mat="bark", length=.45, col=(.95, .9, .85)):
+    """Round things stacked against the wall."""
+    n = int(w / (2.1 * r))
+    for j in range(rows):
+        for i in range(n - j % 2):
+            q = o + v(-w / 2 + r * 1.05 + (i + (j % 2) * .5) * 2.1 * r, r + j * r * 1.8, R.uniform(-.05, .05))
+            if mat == "bark":
+                log(q - Z * length, q + Z * length, r * R.uniform(.85, 1.05), col)
+            else:
+                W.barrel(q, length * 2, r, math.pi / 2)
+    W.cbox_solid(o, w * .8, rows * r * 1.8)
+
+
+def firewood(o): pile(o, 2.6, .12, 6)
+def timber(o):
+    for j in range(3):
+        for i in range(4 - j):
+            q = o + v(0, .17 + j * .31, (i - (3 - j) / 2) * .34); W.beam("wood", q - X * R.uniform(1.6, 1.9), q + X * R.uniform(1.6, 1.9), .28, tone((.55, .45, .33)))
+    W.cbox_solid(o, 1.3, 1.)
+def planks(o):
+    for i in range(9):
+        x = o + X * (i - 4) * .22; W.beam("wood", x + Z * R.uniform(.1, .35), x + UP * R.uniform(2.2, 3.) - Z * .55, .2, tone((.58, .47, .34)), .05)
+def barrels(o):
+    W.barrel(o - X * .55, 1.05, .4); W.barrel(o + X * .35 + Z * .1, .95, .37); W.barrel(o + X * 1.0 + v(0, .33, .25), .85, .33, 0.)
+def crates(o):
+    W.crate(o - X * .45, .8, .12); W.crate(o + X * .5, .65, -.2); W.crate(o + v(-.35, .8, 0), .5, .5)
+def sacks(o):
+    for i in range(7):
+        W.boulder(o + v((i % 4 - 1.5 + (i > 3) * .5) * .5, (i > 3) * .32, R.uniform(-.08, .1)), (.62, .5, .55), i, tone((.86, .76, .56)), "cloth", False)
+    W.cbox_solid(o, 1.3, .7)
+def salt(o):
+    sacks(o); W.boulder(o + v(.3, 0, .9), (1.1, .5, .9), 5, (1.5, 1.5, 1.5), "plaster", False)
+def coal(o):
+    for i in range(70):
+        g, r = R.random() * 6.3, R.random() * 1.1; W.cbox("clod", o + v(math.cos(g) * r, max(0, .75 * (1 - r / 1.15)) - .05, math.sin(g) * r * .8), (.26, .2, .22), R.random() * 3, (.35, .35, .38), R.uniform(-.3, .3))
+    W.boulder(o - UP * .1, (2., .75, 1.5), 3, (.3, .3, .32), "clod"); W.beam("haft", o + v(.9, .1, .5), o + v(1.2, 1.3, -.2), .04, BOARD)
+def ore(o):
+    crates(o - X * .3)
+    for i in range(16):
+        W.boulder(o + v(1.05 + R.gauss(0, .3), 0, R.gauss(.2, .25)), .32, i, R.choice(((1.2, .7, .45), (.8, .85, .95), (1., .95, .85))), "rock", False)
+def bench(o):
+    for x in (-.8, .8):
+        W.cbox("trim", o + v(x, -.2, -.2), (.24, .65, .36), 0, PALE)
+    W.beam("wood", o + v(-1.1, .47, -.2), o + v(1.1, .47, -.2), .4, (.5, .42, .33), .07); W.cbox_solid(o - Z * .2, .9, .5)
+def anvil(o):
+    log(o - UP * .1, o + UP * .55, .3); W.cbox("iron", o + UP * .55, (.3, .2, .2), 0, (1.4, 1.4, 1.4)); W.cbox("iron", o + UP * .74, (.72, .14, .26), 0, (1.7, 1.7, 1.7)); W.beam("iron", o + v(.34, .81, 0), o + v(.62, .84, 0), .1, (1.7, 1.7, 1.7)); W.beam("haft", o + v(-.35, .92, .2), o + v(.15, .92, -.05), .04, BOARD); W.cbox("iron", o + v(.13, .88, -.05), (.1, .1, .2), .3, (1.2, 1.2, 1.2)); W.cbox_solid(o, .7, .9)
+    b = o + X * 1.3; W.barrel(b, .6, .34); W.quad("dark", [b + v(math.cos(g) * .28, .58, math.sin(g) * .28) for g in np.linspace(0, 6.28, 9)[:-1]], [(0, 0)] * 8, (4, 5, 6), UP)
+def forge(o):
+    """Open hearth under its own hood."""
+    W.box("ashlar", o + v(-1, -.3, -.6), X * 2, Z * 1.2, UP * 1.1, (1, 1, 1), uv=(1.,)); W.quad("lamp", [o + v(x, .81, z) for x, z in ((-.7, -.4), (.7, -.4), (.7, .4), (-.7, .4))], [(0, 0), (1, 0), (1, 1), (0, 1)], (1.4, .7, .4), UP)
+    for i in range(40):
+        W.cbox("clod", o + v(R.gauss(0, .4), .8, R.gauss(0, .22)), (.14, .1, .12), R.random() * 3, (.4, .4, .45))
+    for x in (-.92, .92):
+        W.beam("wood", o + v(x, .7, .52), o + v(x, 2.3, .52), .14, DARKWOOD)
+    W.tiles(o + v(-1.2, 2.95, -.75), o + v(1.2, 2.95, -.75), o + v(1.25, 2.25, .85), o + v(-1.25, 2.25, .85), "board", .02, solid=False); W.cbox_solid(o, 1.8, 1.4)
+def grindstone(o):
+    c = o + UP * .75
+    for k in (-.18, .18):
+        W.beam("wood", o + v(-.45, -.1, k), c + Z * k, .1, DARKWOOD); W.beam("wood", o + v(.45, -.1, k), c + Z * k, .1, DARKWOOD)
+    q = [c + v(math.cos(g) * .42, math.sin(g) * .42, 0) for g in np.linspace(0, 2 * math.pi, 15)]
+    for s in (-1, 1):
+        W.quad("trim", [p + Z * .07 * s for p in q[:-1]], [(p[0], p[1]) for p in q[:-1]], (1, .98, .9), Z * s)
+    for a, b in zip(q, q[1:]):
+        W.quad("trim", [a - Z * .07, b - Z * .07, b + Z * .07, a + Z * .07], [(0, 0), (.2, 0), (.2, .14), (0, .14)], (1.1, 1.05, 1.), (a + b) / 2 - c)
+    W.beam("iron", c - Z * .3, c + Z * .35, .05); W.beam("iron", c + Z * .35, c + v(0, -.25, .35), .04)
+def tools(o):
+    for i, (h, w) in enumerate(((1.5, .3), (1.6, .22), (1.4, .4), (1.7, .16))):
+        x = o + X * (i - 1.5) * .4; W.beam("haft", x + Z * .1, x + UP * h - Z * .5, .045, BOARD); W.beam("iron", x + v(-w / 2, h, -.5), x + v(w / 2, h, -.5), .06, (1.3, 1.3, 1.3), .12)
+def pots(o):
+    for i in range(9):
+        k = R.uniform(.7, 1.3); c = tone(R.choice(((.52, .30, .2), (.62, .42, .28), (.35, .3, .27)))); lathe("grain", o + v((i % 5 - 2) * .42 + (i > 4) * .2, 0, (i > 4) * .42 - .1), [(0, .1 * k), (.12 * k, .2 * k), (.3 * k, .19 * k), (.42 * k, .1 * k), (.48 * k, .13 * k), (.46 * k, .08 * k)], c, 9)
+def kiln(o):
+    lathe("trim", o - UP * .3, [(0, 1.1), (1., 1.05), (1.6, .8), (2.1, .42), (2.5, .3), (2.9, .3), (2.9, .2)], (.95, .8, .68), 12); W.quad("lamp", [o + v(x, y, 1.1) for x, y in ((-.28, 0), (.28, 0), (.28, .5), (0, .72), (-.28, .5))], [(0, 0)] * 5, (1.2, .6, .35), Z)
+    for x in (-.4, .4):
+        W.cbox("trim", o + v(x, -.2, 1.05), (.22, .85, .3), 0, PALE)
+    W.cbox("trim", o + v(0, .62, 1.05), (1.05, .22, .32), 0, PALE); W.cbox_solid(o, 2., 2.); SMOKE.append(o + UP * 2.9)
+def kettles(o):
+    t = table(o)
+    for i, (x, k) in enumerate(((-.6, 1.), (0, .7), (.5, .9))):
+        lathe("brass", t + X * x, [(0, .12 * k), (.05 * k, .2 * k), (.2 * k, .22 * k), (.26 * k, .2 * k), (.27 * k, .23 * k), (.25 * k, .18 * k)], tone((.85, .75, .7)), 10)
+    lathe("iron", o + v(1.35, 0, .1), [(.1, .12), (.18, .3), (.45, .36), (.62, .3), (.64, .34), (.6, .26)], (1.1, 1.1, 1.1), 11)
+def cauldron(o):
+    """Wash or tar kettle over the coals."""
+    for g in (0, 2.1, 4.2):
+        W.beam("wood", o + v(math.cos(g) * .8, -.1, math.sin(g) * .8), o + UP * 1.9, .08, DARKWOOD)
+    W.beam("iron", o + UP * 1.8, o + UP * 1., .03, (1.2, 1.2, 1.2)); lathe("iron", o + UP * .35, [(0, .15), (.1, .36), (.35, .44), (.55, .38), (.58, .42), (.5, .34)], (1.1, 1.1, 1.1), 12); W.quad("dark", [o + v(math.cos(g) * .35, .86, math.sin(g) * .35) for g in np.linspace(0, 6.28, 11)[:-1]], [(0, 0)] * 10, (5, 5, 5), UP)
+    for i in range(6):
+        g = i * 1.05; log(o + v(math.cos(g) * .5, .05, math.sin(g) * .5), o + v(math.cos(g) * .08, .16, math.sin(g) * .08), .06)
+    W.quad("lamp", [o + v(math.cos(g) * .22, .1, math.sin(g) * .22) for g in np.linspace(0, 6.28, 8)[:-1]], [(0, 0)] * 7, (1.2, .6, .3), UP); W.cbox_solid(o, .8, 1.)
+def washing(o, cols=((.86, .83, .74), (.50, .40, .34), (.7, .68, .62), (.36, .38, .4)), w=3.4):
+    a, b = o - X * w / 2, o + X * w / 2
+    for p in (a, b):
+        W.beam("wood", p - UP * .4, p + UP * 2.1, .1, DARKWOOD); W.beam("wood", p + v(0, 1.95, -.25), p + v(0, 1.95, .25), .07, DARKWOOD)
+    line = lambda t: a + (b - a) * t + UP * (1.95 - .8 * t * (1 - t))
+    for i in range(8):
+        W.beam("cloth", line(i / 8), line((i + 1) / 8), .022, (.6, .55, .42))
+    t = .06
+    for c in cols:
+        k = R.uniform(.17, .23); h = R.uniform(.7, 1.15); W.cloth(line(t), line(t + k - .02), line(t + k - .02) - UP * h + Z * .08, line(t) - UP * h + Z * .05, .05, c, .1, 7); t += k + .01
+def dyed(o): washing(o, ((.42, .09, .07), (.62, .46, .12), (.12, .2, .3), (.2, .28, .13)))
+def cloaks(o): washing(o, ((.16, .2, .13), (.22, .16, .12), (.14, .15, .19), (.3, .12, .09)))
+def tubs(o):
+    for x, r in ((-.6, .45), (.5, .5)):
+        W.barrel(o + X * x, .55, r); W.quad("dark", [o + v(x + math.cos(g) * r * .82, .5, math.sin(g) * r * .82) for g in np.linspace(0, 6.28, 9)[:-1]], [(0, 0)] * 8, (6, 7, 8), UP)
+    bucket(o + v(-.05, 0, .6))
+def ropes(o):
+    for i in range(4):
+        k = R.uniform(.8, 1.1); lathe("cloth", o + v((i % 3 - 1) * .95, (i > 2) * .27, 0), [(0, .2), (.02, .42 * k), (.09, .45 * k), (.16, .42 * k), (.24, .4 * k), (.26, .22), (.1, .18)], tone((.62, .52, .36)), 12)
+def ropewalk(o):
+    for x in (-1.7, 1.7):
+        W.beam("wood", o + v(x, -.3, -.3), o + v(x, 1.4, -.3), .12, DARKWOOD); W.beam("wood", o + v(x, -.3, .3), o + v(x, 1.4, .3), .12, DARKWOOD); W.beam("wood", o + v(x, 1.2, -.4), o + v(x, 1.2, .4), .12, DARKWOOD)
+    for z in (-.25, 0, .25):
+        W.beam("cloth", o + v(-1.7, 1.27, z), o + v(1.7, 1.27, z), .045, (.66, .56, .38))
+def net(o, w=2.8, fish=False):
+    a, b = o - X * w / 2, o + X * w / 2
+    for p in (a, b):
+        W.beam("wood", p + Z * .4 - UP * .3, p + UP * 2.2, .1, DARKWOOD); W.beam("wood", p - Z * .4 - UP * .3, p + UP * 2.2, .1, DARKWOOD)
+    W.beam("wood", a + UP * 2.15 - X * .2, b + UP * 2.15 + X * .2, .09, DARKWOOD)
+    if fish:
+        for y in (1.3, 1.75):
+            W.beam("wood", a + UP * y, b + UP * y, .05, DARKWOOD)
+        for y in (2.1, 1.72, 1.27):
+            for i in range(9):
+                p = a + v(.3 + i * (w - .6) / 8, y, 0); W.beam("scales", p, p - UP * .32, .11, tone((1., 1., .95)), .04); W.beam("scales", p - UP * .32, p - UP * .42, .14, (.8, .8, .8), .02)
+        return
+    n, m = 11, 7; f = lambda i, j: a + v(w * i / n, 2.12 - 1.9 * j / m - .25 * math.sin(math.pi * i / n) * j / m, .1 + .12 * math.sin(i * 1.7 + j))
+    for i in range(n):
+        for j in range(m):
+            for p, q in ((f(i, j), f(i + 1, j + 1)), (f(i + 1, j), f(i, j + 1))):
+                s = Z * .012 + X * .012; W.quad("cloth", [p - s, p + s, q + s, q - s], [(0, 0), (.02, 0), (.02, .3), (0, .3)], (.42, .36, .26), Z)
+def fishrack(o): net(o, 2.6, True)
+def boat(o, w=3.8):
+    """Upturned clinker boat on two trestles."""
+    prof = lambda t: math.sqrt(max(0, 1 - abs(2 * t - 1) ** 2.4)); n, m = 10, 6; k = (.36, .30, .24)
+    p = lambda i, j: o + v(-w / 2 + w * i / n, .45 + .62 * math.sin(math.pi * j / m) * (.35 + .65 * prof(i / n)), .72 * math.cos(math.pi * j / m) * prof(i / n))
+    for j in range(m):
+        c = tone(k, .7, 1.2)
+        for i in range(n):
+            q = [p(i, j), p(i + 1, j), p(i + 1, j + 1), p(i, j + 1)]; W.quad("wood", q, [(i * .4, j * .3), (i * .4 + .4, j * .3), (i * .4 + .4, j * .3 + .25), (i * .4, j * .3 + .25)], c, (q[0] + q[2]) / 2 - o - UP * .4)
+    for i in range(n):
+        W.beam("wood", p(i, 3) + UP * .03, p(i + 1, 3) + UP * .03, .08, DARKWOOD, .12)
+    for x in (-1, 1):
+        W.beam("wood", o + v(x, .42, -.75), o + v(x, .42, .75), .12, DARKWOOD)
+        for z in (-.6, .6):
+            W.beam("wood", o + v(x, -.3, z * 1.2), o + v(x, .42, z), .1, DARKWOOD)
+    W.cbox_solid(o, 2.2, 1.)
+def oars(o):
+    for i in range(5):
+        x = o + X * (i - 2) * .3; W.beam("haft", x + Z * .2, x + UP * 2.3 - Z * .55, .05, tone((.7, .6, .45))); W.beam("haft", x + UP * 2.2 - Z * .52, x + UP * 2.8 - Z * .68, .17, tone((.7, .6, .45)), .03)
+def anchor(o):
+    a = o + v(-.6, .15, .2); b = o + v(.4, 1.5, -.5); d = unit(b - a); W.beam("iron", a, b, .1, (1.1, 1., .9)); s = Z * .8 + X * .3
+    W.beam("iron", b - d * .25 - unit(s) * .5, b - d * .25 + unit(s) * .5, .08, (1.1, 1., .9))
+    for k in (-1, 1):
+        q = [a, a + unit(s) * .4 * k + d * .1, a + unit(s) * .62 * k + d * .4]; W.beam("iron", q[0], q[1], .1, (1.1, 1., .9)); W.beam("iron", q[1], q[2], .11, (1.1, 1., .9))
+    ropes(o + X * .9)
+def sails(o):
+    for i in range(4):
+        q = o + v(0, .2 + (i // 3) * .36, (i % 3 - 1) * .42 if i < 3 else 0); W.tube([q - X * 1.4, q, q + X * 1.4], [.17, .22, .17], "cloth", 8, tone((.86, .82, .72)), .12)
+        for x in (-.8, 0, .8):
+            W.beam("cloth", q + v(x, -.2, .23), q + v(x, .24, .05), .04, (.5, .42, .3))
+def stones(o):
+    for i in range(5):
+        W.cbox("trim", o + v((i % 3 - 1) * .95 + (i > 2) * .45, (i > 2) * .55, R.uniform(-.1, .1)), (.85, .52, .6), R.uniform(-.08, .08), tone((1.05, 1.02, .95)))
+    W.cbox_solid(o, 1.8, .9); castle.rubble([o - X, o + X + Z * .5], 0, 26, .35, 4, (.05, .16))
+def carving(o):
+    W.cbox("trim", o - UP * .2, (1.1, .6, .9), .1, PALE); W.statue(o + UP * .35, 1.5); castle.rubble([o - X, o + X + Z * .5], 0, 26, .35, 4, (.05, .16))
+def graves(o):
+    for i in range(4):
+        x = o + v((i - 1.5) * .72, -.1, -.3 + R.uniform(-.1, .1)); h = R.uniform(.8, 1.15); d = unit(v(0, 1, -.22)); t = tone((.95, .93, .88)); W.box("trim", x - X * .27, X * .54, Z * .13, d * h, t); W.box("trim", x - X * .18 + d * h, X * .36, Z * .13, d * .14, t)
+        W.beam("dark", x + d * h * .85 + Z * .14 - X * .0, x + d * h * .45 + Z * .14, .035, (6, 6, 6), .02); W.beam("dark", x + d * h * .72 + Z * .14 - X * .13, x + d * h * .72 + Z * .14 + X * .13, .035, (6, 6, 6), .02)
+def coffins(o):
+    for i in range(3):
+        x = o + v((i - 1) * .85, -.05, -.05); d = unit(v(0, 1, -.28)); c = tone((.42, .33, .24)); w = lambda y: X * (.2 + .15 * min(y / 1.35, 1) - max(0, y - 1.35) * .22); n = np.cross(X, d)
+        for y0, y1 in ((0, 1.35), (1.35, 1.9)):
+            a, b = x + d * y0, x + d * y1; W.quad("wood", [a - w(y0) + n * -.3, a + w(y0) + n * -.3, b + w(y1) + n * -.3, b - w(y1) + n * -.3], [(0, 0), (0, .5), (1, .5), (1, 0)], c, Z)
+            for s in (-1, 1):
+                W.quad("wood", [a + w(y0) * s - n * .3, b + w(y1) * s - n * .3, b + w(y1) * s, a + w(y0) * s], [(0, 0), (1, 0), (1, .3), (0, .3)], tuple(.7 * k for k in c), X * s)
+        W.beam("trim", x + d * 1.65 - n * .32, x + d * .75 - n * .32, .05, IRON); W.beam("trim", x + d * 1.35 - n * .32 - X * .17, x + d * 1.35 - n * .32 + X * .17, .05, IRON)
+def hay(o):
+    for i in range(5):
+        W.cbox("thatch", o + v((i % 3 - 1) * .95 + (i > 2) * .45, (i > 2) * .5, 0), (.92, .5, .6), R.uniform(-.08, .08), tone((.9, .82, .6)))
+    W.cbox_solid(o, 1.8, .9); straw(o + Z * .8, 50)
+def trough(o):
+    for z in (-.3, .3):
+        W.beam("wood", o + v(-1.1, .42, z), o + v(1.1, .42, z), .07, tone(BOARD), .4)
+    for x in (-1.1, 1.1):
+        W.cbox("wood", o + v(x, -.2, 0), (.1, .85, .75), 0, BOARD)
+    W.quad("dark", [o + v(-1.05, .53, -.27), o + v(1.05, .53, -.27), o + v(1.05, .53, .27), o + v(-1.05, .53, .27)], [(0, 0)] * 4, (4, 5, 6), UP); W.cbox_solid(o, 1.2, .7)
+def rail(o):
+    for s in (-1.3, 1.3):
+        W.beam("wood", o + v(s, -.4, 0), o + v(s, 1.05, 0), .13, DARKWOOD)
+    W.beam("wood", o + v(-1.6, .98, 0), o + v(1.6, .98, 0), .11, BOARD); straw(o, 40)
+def handcart(o):
+    for i in range(5):
+        W.beam("wood", o + v(-.8, .55, (i - 2) * .19), o + v(.8, .68, (i - 2) * .19), .18, tone(BOARD), .04)
+    for z in (-.5, .5):
+        W.beam("wood", o + v(-1.9, .06, z), o + v(.85, .66, z), .07, DARKWOOD); W.beam("wood", o + v(-.8, .8, z), o + v(.8, .93, z), .05, DARKWOOD, .14); wheel(o + v(.1, .46, z * 1.25), Z, .46)
+        for x in (-.75, 0, .75):
+            W.beam("wood", o + v(x, .55, z), o + v(x, .95, z), .05, DARKWOOD)
+    W.cbox_solid(o, 1.2, .9)
+def carthandle(o): wagon(o, 0., "sacks")
+def emptywagon(o): wagon(o, 0.)
+def barrelwagon(o): wagon(o, 0., "barrels")
+def hoops(o):
+    barrels(o)
+    for i in range(4):
+        c = o + v(-1.35 - i * .05, .45, -.1 + i * .12); q = [c + v(.06 * math.sin(g), math.sin(g) * .42, math.cos(g) * .42) for g in np.linspace(0, 6.284, 13)]
+        for a, b in zip(q, q[1:]):
+            W.beam("iron", a, b, .025, (1.4, 1.2, 1.), .05)
+def sawhorse(o):
+    for x in (-.7, .7):
+        for k in (-1, 1):
+            W.beam("wood", o + v(x, -.2, k * .4), o + v(x, 1.0, -k * .3), .1, DARKWOOD)
+    log(o + v(-1.5, .85, 0), o + v(1.5, .85, 0), .19); W.quad("steel", [o + v(.2, .75, -.7), o + v(.2, .75, .7), o + v(.2, 1.2, .65), o + v(.2, 1.12, -.65)], [(0, 0), (1.4, 0), (1.4, .4), (0, .4)], (.7, .65, .6), X); W.quad("steel", [o + v(.19, .75, -.7), o + v(.19, .75, .7), o + v(.19, 1.2, .65), o + v(.19, 1.12, -.65)], [(0, 0), (1.4, 0), (1.4, .4), (0, .4)], (.7, .65, .6), -X)
+    for _ in range(18):
+        q = o + v(R.gauss(0, .7), .03, R.gauss(0, .5)); W.beam("wood", q, q + v(R.uniform(-.2, .2), .02, R.uniform(-.2, .2)), .07, tone((.8, .63, .44)), .02)
+def slates(o):
+    for i in range(5):
+        x = o + X * (i - 2) * .5
+        for j in range(9):
+            W.box("grain", x + v(-.21, .02 + j * .05, -.2 + R.uniform(-.03, .03)), X * .42, Z * .5, UP * .04, tone(ROOFS["slate" if i % 2 else "clay"], .8, 1.4))
+def candles(o):
+    t = table(o)
+    for i in range(16):
+        h = R.uniform(.1, .32); q = t + v(R.uniform(-.8, .8), 0, R.uniform(-.28, .28)); W.beam("bone", q, q + UP * h, .055, tone((1.1, 1., .85)))
+    W.beam("wood", o + v(-.95, 1.7, -.4), o + v(.95, 1.7, -.4), .06, DARKWOOD)
+    for i in range(11):
+        q = o + v(-.85 + i * .17, 1.68, -.4); W.beam("bone", q, q - UP * .34, .045, tone((1.1, 1., .85)))
+    for x in (-.95, .95):
+        W.beam("wood", o + v(x, -.1, -.4), o + v(x, 1.75, -.4), .08, DARKWOOD)
+def bread(o):
+    t = table(o)
+    for i in range(12):
+        W.boulder(t + v(-.72 + (i % 6) * .29, -.02, (i // 6) * .32 - .16), (.3, .2, .24), i, tone((.80, .48, .24)), "grain", False)
+def cheese(o):
+    t = table(o)
+    for x, y in ((-.6, 0), (-.6, .14), (-.1, 0), (.4, 0), (.4, .14), (.4, .28)):
+        lathe("grain", t + v(x, y, 0), [(0, .2), (.03, .22), (.1, .22), (.13, .2), (.131, .0)], tone((.95, .74, .36)), 12)
+def books(o):
+    t = table(o)
+    for i in range(14):
+        c = tone(R.choice(((.4, .12, .08), (.14, .2, .16), (.3, .22, .12), (.15, .15, .24)))); W.cbox("leather", t + v(-.75 + (i % 5) * .37, (i // 5) * .07, R.uniform(-.1, .1)), (.28, .065, .2), R.uniform(-.4, .4), c)
+    W.cbox("weave", t + v(.55, .02, .15), (.5, .02, .34), .2, (.9, .84, .68))
+def herbs(o):
+    W.beam("wood", o + v(-1.2, 1.95, -.35), o + v(1.2, 1.95, -.35), .06, DARKWOOD); W.leaf_n = None
+    for x in (-1.2, 1.2):
+        W.beam("wood", o + v(x, -.2, -.35), o + v(x, 2.0, -.35), .09, DARKWOOD)
+    for i in range(7):
+        q = o + v(-1 + i * .33, 1.9, -.33); c = R.choice(((.24, .32, .14), (.4, .34, .16), (.3, .16, .24)))
+        for k in range(6):
+            W.beam("thatch", q, q + v(R.gauss(0, .08), -.5 - R.random() * .15, R.gauss(0, .06)), .035, tone(c))
+def flasks(o):
+    t = table(o); herbs(o)
+    for i in range(9):
+        c = R.choice(((.1, .5, .3), (.5, .12, .1), (.2, .3, .65), (.6, .45, .1))); lathe("plain", t + v(-.75 + i * .19, 0, R.uniform(-.2, .2)), [(0, .05), (.03, .075), (.1, .065), (.14, .025), (.2, .025), (.21, .035)], tone(c), 8)
+def panes(o):
+    for i in range(4):
+        x = o + v((i - 1.5) * .62, 0, .1); d = unit(v(0, 1, -.3)); a, b = x - X * .26, x + X * .26; c = ((.6, .16, .1), (.15, .4, .3), (.55, .45, .15), (.16, .25, .5))[i]
+        for j in range(3):
+            for k in range(2):
+                p = a + (b - a) * k / 2 + d * (.05 + j * .4); W.quad("plain", [p, p + X * .26, p + X * .26 + d * .4, p + d * .4], [(0, 0)] * 4, tone(c if (j + k) % 2 else (.6, .62, .55), .8, 1.2), Z)
+        for p, q in ((a, b), (a + d * 1.25, b + d * 1.25), (a, a + d * 1.25), (b, b + d * 1.25)):
+            W.beam("wood", p, q, .06, DARKWOOD)
+def hides(o, n=2):
+    for i in range(n):
+        c = o + X * (i - (n - 1) / 2) * 1.75
+        for x in (-.7, .7):
+            W.beam("wood", c + v(x, -.2, .1), c + v(x, 1.9, -.2), .08, DARKWOOD)
+        for y in (.35, 1.8):
+            W.beam("wood", c + v(-.8, y, -.04), c + v(.8, y, -.04), .07, DARKWOOD)
+        q = [(-.25, .5), (.25, .5), (.4, .75), (.6, .6), (.5, 1.2), (.62, 1.6), (.2, 1.6), (0, 1.75), (-.2, 1.6), (-.62, 1.6), (-.5, 1.2), (-.6, .6), (-.4, .75)]; W.quad("fur" if i else "hide", [c + v(x, y, .02 - y * .02) for x, y in q], q, tone((.75, .6, .45)), Z)
+def traps(o):
+    hides(o - X * .3, 1)
+    for i in range(3):
+        c = o + v(1.0, .1 + i * .5, -.3); W.beam("iron", c - X * .3, c + X * .3, .05, (1.1, 1., .9))
+        for k in range(7):
+            W.beam("iron", c + v(-.28 + k * .09, 0, .0), c + v(-.28 + k * .09, .09, .03), .025, (1.4, 1.3, 1.2))
+def antlers(o):
+    c = o + v(0, 2.7, -.68); W.cbox("bone", c - UP * .1, (.16, .3, .16), 0, (.9, .85, .7))
+    for k in (-1, 1):
+        q = [c + UP * .2, c + v(k * .3, .4, .12), c + v(k * .45, .75, .16), c + v(k * .38, 1.1, .1)]; W.tube(q, [.045, .04, .03, .012], "bone", 6, (.9, .82, .66), .05)
+        for i in (1, 2):
+            W.beam("bone", q[i], q[i] + v(k * .24, .22, .06), .03, (.9, .82, .66))
+def targets(o):
+    for x in (-.8, .8):
+        c = o + v(x, 1.1, 0); W.beam("wood", c + v(-.4, -1.4, -.4), c + UP * .5 - Z * .1, .09, DARKWOOD); W.beam("wood", c + v(.4, -1.4, -.4), c + UP * .5 - Z * .1, .09, DARKWOOD)
+        for r, col, z in ((.55, (.9, .8, .55), .0), (.36, (.5, .14, .1), .012), (.16, (.9, .84, .7), .024)):
+            W.quad("thatch" if r > .5 else "cloth", [c + v(math.cos(g) * r, math.sin(g) * r, z) for g in np.linspace(0, 6.284, 17)[:-1]], [(math.cos(g) * r, math.sin(g) * r) for g in np.linspace(0, 6.284, 17)[:-1]], col, Z)
+def board(o):
+    """Notices nailed under a small roof."""
+    for x in (-.9, .9):
+        W.beam("wood", o + v(x, -.3, 0), o + v(x, 2.3, 0), .13, DARKWOOD)
+    for i in range(6):
+        W.beam("wood", o + v(-.9, .95 + i * .2, 0), o + v(.9, .95 + i * .2, 0), .19, tone(BOARD), .05)
+    for i in range(8):
+        c = o + v(-.65 + (i % 4) * .42, 1.12 + (i // 4) * .5 + R.uniform(-.06, .06), .045); g = R.uniform(-.12, .12); a, b = v(math.cos(g), math.sin(g), 0) * .15, v(-math.sin(g), math.cos(g), 0) * .2; W.quad("weave", [c - a - b, c + a - b, c + a + b, c - a + b], [(0, 0), (.3, 0), (.3, .4), (0, .4)], tone((.92, .86, .70)), Z)
+    for k in (-1, 1):
+        W.tiles(o + v(-1.15, 2.65, 0), o + v(1.15, 2.65, 0), o + v(1.15, 2.3, .5 * k), o + v(-1.15, 2.3, .5 * k), "board", 0, solid=False)
+def scale(o):
+    """Big beam scales for loads."""
+    for k in (-1, 1):
+        W.beam("wood", o + v(k * .5, -.3, -.3), o + v(0, 2.6, 0), .13, DARKWOOD)
+    W.beam("wood", o + v(-1.3, 2.35, 0), o + v(1.3, 2.45, 0), .12, DARKWOOD)
+    for k, y in ((-1, .55), (1, .65)):
+        c = o + v(k * 1.2, y, 0); W.cbox("wood", c, (.7, .06, .7), 0, BOARD, bottom=True)
+        for x in (-.32, .32):
+            for z in (-.32, .32):
+                W.beam("iron", c + v(x, 0, z), o + v(k * 1.25, 2.38 + k * .04, 0), .02, (1.1, 1.1, 1.1))
+    W.cbox("iron", o + v(1.2, .71, 0), (.25, .3, .25), .2, (1.2, 1.2, 1.2)); W.boulder(o + v(-1.2, .6, 0), .45, 3, (.86, .76, .56), "cloth", False); W.cbox_solid(o, 1.8, 1.4)
+def strongbox(o):
+    W.cbox("wood", o, (1.0, .5, .55), .1, (.45, .35, .27)); W.cbox("iron", o + UP * .5, (1.04, .06, .6), .1, (1.3, 1.3, 1.3))
+    for x in (-.35, 0, .35):
+        W.cbox("iron", o + v(x, 0, .03 - x * .1), (.08, .52, .58), .1, (1.3, 1.3, 1.3))
+def herbbed(o, w=3.):
+    for i in range(int(w / .3)):
+        for z in (-.35, .35):
+            q = o + v(-w / 2 + .15 + i * .3, 0, z); W.boulder(q - UP * .02, (.42, .26, .46), i, tone((1.05, 1., .95)), "clod", False)
+            if R.random() < .8:
+                for m in range(9):
+                    g = m * 2.4; r = .03 + .016 * m; d = v(math.cos(g), 0, math.sin(g)); W.leaf(q + d * r + UP * (.28 - m * .01), d * (.3 + m * .08) + UP, .19, 2, tone(R.choice(((.30, .42, .13), (.38, .47, .16), (.24, .34, .12))), .75, 1.2))
+    c = [o + v(x, 0, z) for x, z in ((-w / 2, -.7), (w / 2, -.7), (w / 2, .7), (-w / 2, .7))]
+    for i in range(4):
+        a, b = c[i], c[(i + 1) % 4]; W.beam("wood", a + UP * .12, b + UP * .12, .08, tone(BOARD), .3); W.beam("wood", a - UP * .2, a + UP * .38, .1, DARKWOOD)
+def shields(o):
+    for i, col in enumerate(((.42, .1, .07), (.16, .22, .3), (.5, .4, .16))):
+        c = o + v((i - 1) * .75, 1.9, -.66); q = [(-.27, .34), (.27, .34), (.27, 0), (0, -.42), (-.27, 0)]; W.quad("leather", [c + v(x, y, .04) for x, y in q], q, col, Z)
+        for a, b in zip(q, q[1:] + q[:1]):
+            W.beam("iron", c + v(*a, .04), c + v(*b, .04), .05, (1.4, 1.4, 1.4))
+        W.beam("iron", c + v(0, .34, .05), c + v(0, -.4, .05), .035, (1.4, 1.4, 1.4))
+def dummy(o):
+    W.beam("wood", o - UP * .4, o + UP * 1.7, .12, DARKWOOD); W.beam("wood", o + v(-.6, 1.3, 0), o + v(.6, 1.3, 0), .09, DARKWOOD); W.boulder(o + UP * .75, (.55, .75, .42), 2, (.9, .82, .6), "thatch", False); W.boulder(o + UP * 1.5, (.3, .34, .3), 4, (.86, .76, .56), "cloth", False)
+    for g in (.3, 1.2):
+        W.beam("haft", o + v(math.sin(g) * .3, 1.1, .3), o + v(math.sin(g) * .9, 1.5, .8), .025, (.8, .7, .5))
+def lantern(o):
+    W.beam("wood", o - UP * .4, o + UP * 2.7, .14, DARKWOOD); W.beam("iron", o + UP * 2.6, o + v(.55, 2.6, 0), .05, (1.2, 1.2, 1.2)); c = o + v(.5, 2.05, 0); W.beam("iron", c + UP * .4, c + UP * .56, .02); W.cbox("lamp", c, (.18, .28, .18), 0, (1, 1, 1)); lathe("iron", c + UP * .28, [(0, .17), (.12, .03)], (1.1, 1.1, 1.1), 4); W.cbox("iron", c - UP * .04, (.24, .04, .24), 0, (1.1, 1.1, 1.1), bottom=True)
+    for x in (-.1, .1):
+        for z in (-.1, .1):
+            W.beam("iron", c + v(x, 0, z), c + v(x, .3, z), .025, (1.1, 1.1, 1.1))
+def tree(o):
+    W.chunk = "leaves"; W.branch(o - UP * .3, UP + X * .06, 3.6, .13, 2, .1, (1.2, 1.15, 1.1), .1); W.crown(o + UP * 3.9, (1.5, 1.3, 1.4), 620, 0, R.choice((castle.GOLD, castle.AMBER)), .45); W.cbox_solid(o, .35, 3); W.chunk = "yard"
+def bare(o):
+    W.chunk = "leaves"; W.branch(o - UP * .3, UP - X * .08, 2.6, .17, 4, .2, (.62, .58, .52), .1); W.cbox_solid(o, .35, 3); W.chunk = "yard"
+def lowwall(o):
+    W.parapet([o - X * 1.7, o + X * 1.7], -.3, .95, 1.1, .42, .5, 2.6, .9, R.randint(0, 99))
+def saint(o):
+    """Roadside shrine: a saint in a stone niche with a light at her feet."""
+    W.cbox("trim", o - UP * .3, (1.15, 1.15, .95), 0, PALE)
+    for x in (-.48, .48):
+        W.cbox("trim", o + v(x, .85, 0), (.16, 1.5, .7), 0, (.95, .92, .84))
+    W.cbox("trim", o + v(0, .85, -.32), (.9, 1.5, .1), 0, (.7, .68, .62)); W.gable(o + v(-.6, 2.3, .42), o + v(.6, 2.3, .42), v(0, 0, -.84), .6, 2.2, "slate", "trim", .1, spikes=False); q = o + UP * .85; W.statue(q - UP * .2, 1.15); W.cbox("lamp", q + v(.3, 0, .3), (.1, .16, .1), 0, (1, 1, 1)); W.cbox_solid(o, 1.1, 2.)
+
+
+# name: (builder, width, row). Row 1 leans on the wall, row 2 stands out in the yard.
+THINGS = {"firewood": (firewood, 2.7, 1), "timber": (timber, 3.9, 2), "planks": (planks, 2.1, 1), "barrels": (barrels, 2.6, 1), "crates": (crates, 1.9, 1), "sacks": (sacks, 2.4, 1), "salt": (salt, 2.4, 1), "coal": (coal, 2.6, 1), "ore": (ore, 2.8, 1), "bench": (bench, 2.3, 1), "anvil": (anvil, 2.6, 2), "forge": (forge, 2.6, 2), "grindstone": (grindstone, 1.2, 2), "tools": (tools, 1.8, 1), "pots": (pots, 2.4, 1), "kiln": (kiln, 2.6, 2), "kettles": (kettles, 2.9, 1), "cauldron": (cauldron, 1.9, 2), "washing": (washing, 3.7, 2), "dyed": (dyed, 3.7, 2), "cloaks": (cloaks, 3.7, 2), "tubs": (tubs, 2.2, 1), "ropes": (ropes, 2.9, 1), "ropewalk": (ropewalk, 3.7, 2), "net": (net, 3.2, 2), "fishrack": (fishrack, 3., 2), "boat": (boat, 4., 2), "oars": (oars, 1.7, 1), "anchor": (anchor, 3., 1), "sails": (sails, 3., 1), "stones": (stones, 3., 2), "carving": (carving, 1.6, 2), "graves": (graves, 3., 1), "coffins": (coffins, 2.6, 1), "hay": (hay, 3., 1), "trough": (trough, 2.4, 2), "rail": (rail, 3.3, 2), "handcart": (handcart, 3., 2), "wagon": (carthandle, 4.8, 2), "emptywagon": (emptywagon, 4.8, 2), "barrelwagon": (barrelwagon, 4.8, 2), "hoops": (hoops, 3.2, 1), "sawhorse": (sawhorse, 3.1, 2), "slates": (slates, 2.6, 1), "candles": (candles, 2.1, 1), "bread": (bread, 2., 1), "cheese": (cheese, 2., 1), "books": (books, 2., 1), "herbs": (herbs, 2.5, 1), "flasks": (flasks, 2.5, 1), "panes": (panes, 2.6, 1), "hides": (hides, 3.5, 2), "traps": (traps, 2.6, 1), "targets": (targets, 3., 2), "board": (board, 2.3, 2), "scale": (scale, 3.3, 2), "strongbox": (strongbox, 1.2, 1), "garden": (herbbed, 3.2, 2), "dummy": (dummy, 1.4, 2), "lantern": (lantern, 1., 2), "tree": (tree, 2.2, 2), "bare": (bare, 1.6, 2), "wall": (lowwall, 3.5, 2), "shrine": (saint, 1.4, 2), "shields": (shields, 2.4, 1), "antlers": (antlers, 1.2, 1)}
+
+
+# --- parts some houses have -----------------------------------------------------------------
+def turret(b, eave, side, up=4.2, ap=1.25, kind="slate", front=1):
+    """Round-the-corner watch room on stepped corbels."""
+    c = v(side * (b["w"] / 2 - .2), 0, front * (b["d"] / 2 - .2)); o8 = castle.octagon(c, ap); y0, y1 = eave - 1.4, eave + up
+    for i in range(4):
+        W.prism(castle.octagon(c, ap * (.4 + .16 * i)), y0 - 1.6 + .4 * i, y0 - 1.2 + .4 * i, "trim", "trim", PALE, solid=False)
+    W.prism(castle.octagon(c, ap), y0, y1, "ashlar", "flags", solid=False); W.band(o8, y0, .1, .2, True, PALE); W.band(o8, y1 - .2, .12, .24, True, PALE)
+    for i in range(8):
+        p, q = o8[i], o8[(i + 1) % 8]; m = (p + q) / 2; n = unit(m - at(c, 0)); g = Face(m - unit(q - p) * .4, m + unit(q - p) * .4, n)
+        for y in (y1 - 1.6,) + ((y0 + .9,) if up > 3 else ()):
+            W.quad("lamp" if R.random() < .3 else "dark", [g.at(.2, y, .02), g.at(.6, y, .02), g.at(.6, y + 1., .02), g.at(.4, y + 1.25, .02), g.at(.2, y + 1., .02)], [(0, 0), (.4, 0), (.4, .8), (.2, 1), (0, .8)], (1, 1, 1), n); W.box("trim", g.at(.08, y - .13), X * 0 + g.t * .64, n * .12, UP * .12, PALE, bottom=True)
+    cone(c, ap + .3, y1, ap * 3.5, kind)
+
+
+def oriel(b, s, y, lime, w=2.3, h=2.1, out=.85):
+    """Glazed bay hung on the front, lit from inside."""
+    x0 = s - w / 2 - b["w"] / 2; z = b["z"]; a, c, d, e = v(x0, 0, z), v(x0 + .5, 0, z + out), v(x0 + w - .5, 0, z + out), v(x0 + w, 0, z)
+    for p, q in ((a, c), (c, d), (d, e)):
+        n = unit(np.cross(q - p, UP)) * -1; n = n if n[2] > 0 else -n; f = Face(p, q, n); W.quad("plaster", [f.at(0, y), f.at(f.l, y), f.at(f.l, y + h), f.at(0, y + h)], [(0, 0), (f.l, 0), (f.l, h), (0, h)], lime, n)
+        for t in (0, f.l):
+            W.beam("wood", f.at(t, y, .02), f.at(t, y + h, .02), .14, DARKWOOD)
+        for t in (0, .55, h - .06):
+            W.beam("wood", f.at(-.05, y + t, .03), f.at(f.l + .05, y + t, .03), .14, DARKWOOD, .16)
+        pane(f, f.l / 2, y + .68, f.l - .4, h - .95, True, False)
+    for i in range(3):
+        k = 1 - (i + 1) * .27; W.prism([v(x0 + w / 2 - w / 2 * k, 0, z - .05), v(x0 + w / 2 - (w / 2 - .5) * k, 0, z + out * k), v(x0 + w / 2 + (w / 2 - .5) * k, 0, z + out * k), v(x0 + w / 2 + w / 2 * k, 0, z - .05)], y - .2 * (i + 1), y - .2 * i + .02, "wood", None, tuple(1.3 * q for q in DARKWOOD), solid=False)
+    tip = v(x0 + w / 2, y + h + 1.2, z)
+    for p, q in ((a, c), (c, d), (d, e)):
+        g = lambda k: at(k + (k - v(x0 + w / 2, 0, z)) * .16, y + h); shingles(tip - X * .02, tip + X * .02, g(q), g(p), ROOFS["slate"])
+
+
+def gallery(b, y, w0, w1, stair=False):
+    """Balcony of turned posts along the front."""
+    z = b["z"]; out = 1.35
+    for i in range(6):
+        W.beam("wood", v(w0, y - .02, z + .15 + i * .23), v(w1, y - .02, z + .15 + i * .23), .22, tone(BOARD), .06)
+    n = max(2, round((w1 - w0) / 1.9))
+    for i in range(n + 1):
+        x = w0 + (w1 - w0) * i / n; W.beam("wood", v(x, y - .12, z - .1), v(x, y - .12, z + out + .1), .15, DARKWOOD); W.beam("wood", v(x, y - 1.05, z + .02), v(x, y - .16, z + out - .15), .12, DARKWOOD); W.beam("wood", v(x, y - .1, z + out), v(x, y + 1.02, z + out), .12, DARKWOOD)
+    W.beam("wood", v(w0 - .1, y + 1.02, z + out), v(w1 + .1, y + 1.02, z + out), .12, DARKWOOD); m = round((w1 - w0) / .28)
+    for i in range(m):
+        W.beam("wood", v(w0 + (w1 - w0) * (i + .5) / m, y, z + out), v(w0 + (w1 - w0) * (i + .5) / m, y + 1., z + out), .055, tone(BOARD))
+
+
+def shed(b, side, kind="board"):
+    """Lean-to on a gable end."""
+    x0, x1 = b["w"] / 2, b["w"] / 2 + 1.95; z0, z1 = -b["d"] / 2 + 1.2, b["d"] / 2 - 2.2; m = lambda x, y, z: v(side * x, y, z)
+    shingles(m(x0, 2.95, z0 - .2), m(x0, 2.95, z1 + .2), m(x1 + .25, 2.05, z1 + .2), m(x1 + .25, 2.05, z0 - .2), ROOFS[kind]); n = max(2, round((z1 - z0) / 2.4))
+    for i in range(n + 1):
+        z = z0 + (z1 - z0) * i / n; W.beam("wood", m(x1, DEEP, z), m(x1, 2.1, z), .17, DARKWOOD); W.beam("wood", m(x0, 2.85, z), m(x1 + .15, 2.05, z), .13, DARKWOOD)
+    W.beam("wood", m(x1, 2.05, z0), m(x1, 2.05, z1), .15, DARKWOOD)
+    for i in range(int((z1 - z0) / .3)):
+        z = z0 + .15 + i * .3
+        if i % 7:
+            W.beam("wood", m(x1 + .05, -1.2, z), m(x1 + .05, 1.5 + R.uniform(-.2, .3), z), .27, tone(BOARD, .6, 1.05), .04)
+    for i in range(5):
+        W.beam("wood", m(x0 + .2 + i * .4, -.6, z1), m(x0 + .2 + i * .4, 1.2 if i in (1, 2) else 2.4, z1), .3, tone(BOARD, .6, 1.05), .04)
+    W.solid([m(x, y, z) for y in (DEEP, 2.2) for x, z in ((x0, z0), (x1, z0), (x1, z1), (x0, z1))], [(0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7), (4, 5, 6, 7)])
+
+
+def piers(b, n=4):
+    """Buttresses of the stores on the long front and back."""
+    for k in (-1, 1):
+        for i in range(n):
+            x = -b["w"] / 2 + .5 + (b["w"] - 1.) * i / (n - 1)
+            if k < 0 or i in (0, n - 1):
+                castle.buttress(v(x, 0, k * b["d"] / 2), X, Z * k, .75, DEEP, ((.8, 1.5), (.45, 2.6)))
+
+
+def spread(things, ds, w, taken):
+    """Puts things where neither door, gate nor counter is in the way."""
+    free = {1: [], 2: []}
+    for row, blocks in ((1, sorted([t[:2] for t in taken] + [(ds - 1.35, ds + 1.35)])), (2, sorted([t[:2] for t in taken if t[2] == 2] + [(ds - 1.5, ds + 1.5)]))):
+        s = .2
+        for a, b in blocks + [(w - .2, w)]:
+            if a - s > 1:
+                free[row].append([s, a])
+            s = max(s, b)
+    out = []
+    for i, name in enumerate(things):
+        fn, wide, row = THINGS[name]
+        for r in (row, 2):
+            slots = sorted((g for g in free[r] if g[1] - g[0] >= wide), key=lambda g: (g[0] + g[1] > w) != (i % 2 == 1))
+            if slots:
+                g = slots[0]; outer = g[0] < .5; out.append((fn, (g[0] if outer else g[1] - wide) + wide / 2, r))
+                if outer:
+                    g[0] += wide + .1
+                else:
+                    g[1] -= wide + .1
+                break
+        else:
+            print("  no room for", name)
+    return out
+
+
+def make(b, up="timber", roof="slate", ridge="side", lime=None, front="", yard="", wings=0, dorm=2, stacks=1, emblem=None, turrets=(), bay=0, balcony=False, lean=0, stores=False, big=None, **o):
+    """House from one line of the table. front: g gate, s shop, b barred office window, - nothing, left and right of the door."""
+    w, n = b["w"], int(b["floors"]); jet = o.get("jetty", .45) if up != "stone" and n > 1 else 0.; b["jet"] = jet; b["z"] = b["d"] / 2 + jet; lime = lime if isinstance(lime, tuple) else LIME[lime] if lime is not None else R.choice(LIME); taken = []
+
+    def fronts(f, ds):
+        out = []
+        for i, k in enumerate(front):
+            room = (.5, ds - 1.2) if i == 0 else (ds + 1.2, f.l - .5); m = (room[0] + room[1]) / 2; g = min(room[1] - room[0], big or 3.2)
+            if k == "g":
+                out.append(gatehole(m, g, min(3.05, o.get("storey", STOREY) - .15), R.choice((0., .0, .9)))); taken.append((m - g / 2, m + g / 2, 2))
+            elif k == "s":
+                g = min(g, 2.9); out.append(((m - g / 2, m + g / 2, .95, 1.95, 2.3), lambda f, h: shop(f, h, R.choice(((.42, .12, .09), (.18, .24, .14), (.16, .2, .28), (.4, .3, .12)))))); taken.append((m - g / 2 - .2, m + g / 2 + .2, 1))
+            elif k == "b":
+                out.append(((m - 1.1, m + 1.1, .95, 1.95, 2.35), shop_bars))
+        return out
 
     def extra(f, ds, eave):
-        cart(f.at(3.2, 0, 2.), .06, "sacks"); wheel(f.at(.9, .55, .25), unit(v(0, -.25, 1)), .55); W.barrel(f.at(1.9, 0, .55), .95, .38); W.crate(f.at(f.l - .8, 0, .65), .7, .3)
-        # Hoist over the loft door.
-        W.beam("wood", v(b["w"] / 2 - 3.4, eave + 2.75, b["d"] / 2), v(b["w"] / 2 - 3.4, eave + 2.75, b["d"] / 2 + 2.), .2, DARKWOOD); W.beam("cloth", v(b["w"] / 2 - 3.4, eave + 2.7, b["d"] / 2 + 1.85), v(b["w"] / 2 - 3.4, eave - 1.1, b["d"] / 2 + 1.85), .035, (.6, .5, .35)); W.crate(v(b["w"] / 2 - 3.4, eave - 1.75, b["d"] / 2 + 1.85), .6, .5)
-    house(b, up="timber", roof="clay", lime=LIME[1], front=front, wings=((b["w"] / 2 - 3.4, 4.6),), dormers=((-4.6, 1), (-1.4, 1), (2, -1)), stacks=((-.3, -.12),), emblem="wheel", extra=extra)
+        for t in turrets:
+            turret(b, eave, *(t if isinstance(t, tuple) else (t,)))
+        if bay and n > 1:
+            oriel(b, w * (.5 + .27 * bay), STOREY + .55, lime)
+        if balcony and n > 1:
+            gallery(b, STOREY * (n - 1) + .3, -w / 2 + .5, w / 2 - .5)
+        if lean:
+            shed(b, lean, "board" if roof == "board" else roof)
+        if stores:
+            piers(b)
+        for fn, s, row in spread(yard.split(), ds, w, taken):
+            z = .75 if row == 1 else 3.; fn(f.at(s, b["slope"] * z, z))
+    spots = [w * (.5 + .29 * k) - w / 2 for k in (-1, 1)]; wide = 4.4 if ridge == "side" else 0
+    ws = {0: (), 1: ((spots[1], wide),), -1: ((spots[0], wide),), 2: ((spots[0], wide), (spots[1], wide)), 3: ((0., wide + .8),)}[wings] if ridge == "side" else ()
+    long = w if ridge == "side" else b["d"]; ds = [(long * k, s) for k, s in ((-.3, 1), (.06, 1), (.3, 1), (-.12, -1), (.24, -1), (-.32, -1))]
+    ds = [q for q in ds if not any(q[1] > 0 and abs(q[0] - x) < 3. for x, _ in ws)][:dorm]
+    st = (((-.34, .08), (.33, -.14), (.05, .02))[:stacks]) if ridge == "side" else (((.2, -.12), (-.24, .1), (.24, .3))[:stacks])
+    house(b, up=up, roof=roof, ridge=ridge, lime=lime, front=fronts if front else None, wings=ws, dormers=ds, stacks=st, emblem=emblem, extra=extra, **o)
 
 
-def stable(b):
-    def front(f, ds):
-        return [gatehole(s, 2.9, 3.0, a) for s, a in ((2.6, .0), (f.l - 2.6, 1.0)) if abs(s - ds) > 2.3]
+def clay(**o): return dict(roof="clay", **o)
+STORE = dict(up="stone", storey=3.7, stores=True, stacks=0, dorm=0, lit=.08, gables="wood", hooded=False)
+NOBLE = dict(up="stone", roof="slate", hooded=False, lit=.45)
 
-    def extra(f, ds, eave):
-        # Trough, hitching rail, hay and harness.
-        o = f.at(f.l / 2 + 2.6, 0, 1.2)
-        for z in (-.3, .3):
-            W.beam("wood", o + v(-1.1, .42, z), o + v(1.1, .42, z), .07, tone(BOARD), .4)
-        for x in (-1.1, 1.1):
-            W.cbox("wood", o + v(x, -.1, 0), (.1, .75, .75), 0, BOARD)
-        W.quad("dark", [o + v(-1.05, .53, -.27), o + v(1.05, .53, -.27), o + v(1.05, .53, .27), o + v(-1.05, .53, .27)], [(0, 0)] * 4, (4, 5, 6), UP); W.cbox_solid(o, 1.2, .7)
-        for s in (-1.4, 1.4):
-            W.beam("wood", o + v(s, -.3, .75), o + v(s, 1.05, .75), .13, DARKWOOD)
-        W.beam("wood", o + v(-1.7, .98, .75), o + v(1.7, .98, .75), .11, BOARD)
-        for i in range(5):
-            W.cbox("thatch", f.at(.75 + (i % 3) * .95 - (i > 2) * -.45, .0 + (i > 2) * .5, .6), (.92, .5, .6), R.uniform(-.08, .08), tone((.9, .82, .6)))
-        W.cbox_solid(f.at(1.7, 0, .6), 1.4, .9); straw(f.at(3.4, 0, 1.2)); straw(f.at(f.l - 2.5, 0, .8), 90, 1.)
-        for i in range(3):      # collars on pegs
-            q = f.at(f.l / 2 + 1. + i * .8, 2., .12); W.beam("wood", q - Z * .1, q + Z * .14, .05, DARKWOOD)
-            for j in range(8):
-                g, k = math.pi / 4 * j, math.pi / 4 * (j + 1); W.beam("leather", q + v(math.sin(g) * .2, -.3 + math.cos(g) * .3, .06), q + v(math.sin(k) * .2, -.3 + math.cos(k) * .3, .06), .08, tone((.6, .5, .42)))
-    # One tall roof full of hay with a loft door.
-    r = house(b, up="stone", roof="board", rise=b["d"] / 2 * .98, front=front, wings=((0, 4.4),), dormers=((-5, -1), (5, -1)), stacks=(), emblem="shoe", gables="wood", extra=extra, lit=.15, storey=3.6, hooded=False)
-    return r
+HOUSES = {
+    # Smiths' end
+    15: dict(STORE, roof="slate", front="gg", big=4.2, wings=3, yard="wagon crates", stacks=0),
+    16: dict(ridge="front", lime=2, front="-b", emblem="flask", yard="ore bench", stacks=2, bay=-1),
+    17: dict(STORE, roof="clay", front="g-", emblem="scales", yard="scale salt"),
+    18: clay(lime=1, wings=1, front="-g", emblem="bell", yard="firewood handcart"),
+    19: dict(lime=3, front="g-", emblem="hammer", yard="coal forge", stacks=2, lean=1),
+    20: dict(ridge="front", lime=0, front="b-", emblem="star", yard="bench lantern", bay=1),
+    21: dict(up="stone", front="-s", emblem="key", yard="grindstone strongbox", wings=-1),
+    22: clay(lime=4, wings=2, yard="washing firewood bench", stacks=3, balcony=True),
+    23: guard,
+    24: clay(lime=1, wings=1, front="-g", emblem="wheel", yard="wagon barrels"),
+    25: dict(up="stone", roof="board", storey=3.6, gables="wood", front="gg", big=2.9, wings=3, dorm=0, stacks=0, emblem="shoe", yard="hay trough rail", lit=.12, hooded=False),
+    26: dict(lime=4, roof="board", yard="hay trough", lean=-1, emblem=None),
+    27: dict(up="boards", lime=1, roof="clay", wings=-1, yard="washing firewood emptywagon", stacks=2),
+    28: dict(up="stone", front="gs", emblem="hammer", yard="forge anvil shields", stacks=2, roof="dark", gables="wood"),
+    29: dict(up="stone", front="b-", emblem="scales", yard="scale bench", turrets=(1,)),
+    30: dict(lime=0, ridge="front", yard="bench tree", front="-b", emblem="book"),
+    31: clay(lime=2, wings=2, front="b-", emblem="book", yard="bench lantern", stacks=2),
+    32: dict(up="stone", front="g-", gables="wood", roof="board", emblem="pick", yard="stones carving tools", lean=1),
+    33: dict(lime=3, wings=3, yard="slates planks", emblem=None, stacks=2),
+    34: clay(lime=3, front="s-", emblem="pot", yard="kiln pots", dorm=3),
+    35: dict(ridge="front", roof="clay", lime=1, front="s-", emblem="pot", yard="kettles coal"),
+    36: dict(up="timber", lime=2, roof="slate", wings=1, yard="washing garden", stacks=3, balcony=True),
+    37: dict(STORE, roof="board", front="-g", yard="salt handcart"),
+    38: dict(STORE, roof="slate", front="g-", emblem="pick", yard="ore scale"),
+    39: dict(up="boards", lime=4, roof="slate", yard="tubs tools washing", stacks=2, dorm=4),
+    40: clay(lime=1, front="s-", emblem="hammer", yard="barrels bench board", wings=1, stacks=2, balcony=True, lit=.6),
+    41: dict(lime=4, roof="dark", front="g-", yard="coal handcart", lean=1),
+    42: dict(up="boards", lime=2, roof="board", yard="coal firewood cauldron", stacks=2),
+    # Woodland yards
+    45: dict(lime=0, wings=2, emblem="flask", yard="herbs garden", stacks=2, dorm=4),
+    46: dict(up="stone", front="g-", big=3.6, emblem="axe", yard="board shields dummy barrels", turrets=(1, (-1, 2.2)), wings=3, stacks=2, lit=.6),
+    47: dict(lime=1, roof="board", emblem="bow", yard="antlers targets", ridge="front"),
+    48: dict(up="boards", lime=1, roof="board", yard="firewood sawhorse", lean=-1),
+    49: clay(lime=0, front="-s", emblem="scissors", yard="cloaks bench"),
+    50: dict(up="boards", lime=3, roof="slate", wings=1, yard="firewood washing garden", stacks=2),
+    51: dict(STORE, roof="dark", front="g-", emblem="drop", yard="barrels cauldron", lean=1),
+    52: dict(up="stone", roof="board", storey=3.6, gables="wood", front="gg", big=4., dorm=0, stacks=0, emblem="saw", yard="timber sawhorse", hooded=False, lit=.1),
+    53: dict(lime=1, front="g-", emblem="barrel", yard="hoops barrelwagon", wings=-1, roof="clay"),
+    54: dict(up="boards", lime=4, roof="board", yard="planks washing", stacks=2, dorm=4),
+    55: dict(up="stone", gables="wood", roof="board", emblem="tree", yard="antlers bench tree", wings=3, front="b-"),
+    56: dict(up="stone", front="-b", emblem="shield", yard="barrels board", turrets=((-1, 5.),), dorm=3),
+    57: dict(up="timber", lime=(.52, .50, .62), roof="slate", front="s-", emblem="star", yard="flasks lantern", turrets=((1, 5.5, 1.5),), bay=-1, lit=.7),
+    58: clay(lime=0, front="-s", emblem="drop", yard="panes crates", ridge="front"),
+    59: dict(lime=2, front="s-", emblem="book", yard="books bench tree", bay=1, wings=0, lit=.55),
+    60: dict(up="boards", lime=1, roof="dark", emblem="bone", yard="traps hides", front="g-"),
+    61: dict(up="stone", roof="dark", gables="wood", yard="cauldron herbs bare", turrets=((-1, 3.4, 1.1),), lit=.5, wings=1),
+    62: clay(lime=3, front="-s", emblem="needle", yard="dyed bench", wings=-1, stacks=2),
+    63: dict(up="timber", lime=4, roof="board", yard="firewood tree washing", wings=2, stacks=2),
+    64: dict(up="stone", gables="wood", roof="slate", emblem="bow", front="b-", yard="board rail", stacks=2),
+    65: dict(up="timber", lime=0, roof="clay", emblem="drop", yard="tubs washing cauldron", stacks=2, lean=1),
+    66: dict(STORE, roof="board", front="g-", yard="firewood timber tools"),
+    67: dict(up="boards", lime=2, roof="slate", yard="hides firewood", wings=1, stacks=3, balcony=True),
+    68: dict(lime=1, roof="board", emblem="bird", yard="net ropes", ridge="front"),
+    69: dict(up="stone", roof="slate", emblem="shield", yard="bench firewood lantern", turrets=(1,), dorm=2),
+    70: dict(up="stone", roof="clay", gables="wood", emblem="bell", yard="barrels rail", turrets=((-1, 4.6),)),
+    # Under the vaults
+    71: dict(up="stone", roof="clay", front="b-", emblem="hand", yard="shrine bench", wings=2, stacks=2, gables="wood", lit=.5),
+    73: dict(up="stone", roof="slate", emblem="hand", yard="board bench", turrets=(-1, 1), front="-b"),
+    74: clay(lime=3, front="s-", emblem="loaf", yard="bread sacks firewood", stacks=3, wings=1, lit=.5),
+    76: dict(lime=0, front="-s", emblem="candle", yard="candles shrine", bay=-1, lit=.6),
+    77: dict(up="timber", lime=1, roof="clay", front="g-", emblem="mug", yard="barrels bench board barrelwagon", wings=2, stacks=3, balcony=True, lit=.65),
+    78: dict(up="stone", gables="wood", roof="slate", yard="tools garden", emblem="drop", wings=-1),
+    79: dict(STORE, roof="clay", front="gg", big=3.4, yard="sacks wagon", wings=3),
+    80: dict(STORE, roof="slate", front="-g", emblem="barrel", yard="barrels handcart"),
+    81: dict(up="boards", lime=3, roof="clay", yard="handcart washing bench", stacks=2, dorm=4),
+    82: dict(up="timber", lime=2, roof="board", front="g-", yard="handcart crates", lean=-1),
+    83: dict(up="timber", lime=0, roof="clay", ridge="front", front="s-", emblem="pot", yard="cheese barrels"),
+    84: dict(up="boards", lime=0, roof="slate", yard="net washing", balcony=True, wings=1, stacks=2),
+    85: dict(up="stone", gables="wood", roof="dark", yard="coffins tools bare", emblem="bone", lit=.2),
+    87: dict(up="stone", gables="wood", roof="slate", front="g-", emblem="hammer", yard="graves carving"),
+    88: dict(up="stone", roof="slate", wings=2, stacks=3, yard="shrine washing garden tree", emblem="bird", gables="wood", dorm=4),
+    89: clay(lime=4, front="-b", emblem="scissors", yard="dyed bench", stacks=2),
+    90: dict(up="timber", lime=(.46, .43, .40), roof="dark", front="s-", emblem="needle", yard="crates strongbox barrels", lit=.2, lean=1, jetty=.7),
+    91: dict(up="stone", roof="slate", storey=3.5, gables="wood", emblem="drop", yard="firewood tubs", stacks=3, wings=3, lit=.4),
+    92: dict(up="boards", lime=4, roof="board", yard="washing firewood bare", stacks=2, dorm=3, lean=1),
+    93: dict(up="boards", lime=1, roof="slate", yard="handcart firewood washing", ridge="front", stacks=2),
+    94: dict(up="timber", lime=3, roof="board", emblem="wheel", yard="ropes ropewalk"),
+    95: dict(up="boards", lime=2, roof="clay", yard="washing tubs bench", balcony=True, stacks=2),
+    96: clay(lime=1, front="s-", emblem="loaf", yard="bread bench", stacks=2, wings=-1, lit=.55),
+    97: dict(up="timber", lime=2, roof="slate", wings=2, yard="firewood garden washing", stacks=3),
+    98: dict(up="timber", ridge="front", roof="slate", lime=2, front="-b", emblem="key", yard="ropes bench strongbox", stacks=2, dorm=3, ivy=-1),
+    # Venets
+    3: dict(NOBLE, turrets=((-1, 4.5, 1.4), (1, 4.5, 1.4)), wings=3, emblem="scales", yard="board bench lantern", front="-b", stacks=2),
+    4: dict(NOBLE, turrets=((1, 5., 1.5),), bay=-1, emblem="fish", yard="carving lantern", stacks=3),
+    5: dict(NOBLE, up="timber", lime=0, wings=2, yard="herbs bench garden", stacks=3, emblem="candle"),
+    6: dict(NOBLE, front="bb", emblem="book", yard="lantern strongbox", turrets=((-1, 3.4),), lit=.25),
+    7: dict(NOBLE, wings=2, bay=1, emblem="shield", yard="tree lantern", stacks=2),
+    8: dict(NOBLE, yard="shrine garden", stacks=2, emblem="hand", ivy=-1),
+    9: dict(NOBLE, storey=3.8, front="bb", emblem="scales", yard="strongbox lantern", stacks=1, dorm=0, turrets=(1,), wings=0),
+    10: dict(NOBLE, turrets=((-1, 5., 1.5),), bay=1, front="-b", emblem="star", yard="lantern bench carving", stacks=3, roof="dark"),
+    11: dict(NOBLE, front="g-", emblem="shield", yard="shields dummy rail", turrets=((1, 4.8, 1.4),), stacks=2),
+    12: dict(NOBLE, wings=3, bay=-1, emblem="bird", yard="garden tree", stacks=3, roof="clay"),
+    13: dict(NOBLE, storey=4., front="b-", emblem="candle", yard="shrine lantern", dorm=0, stacks=0),
+    14: dict(NOBLE, up="timber", lime=2, emblem="candle", yard="candles tree", ridge="front", stacks=2),
+    # Lower harbour
+    99: dict(up="stone", gables="wood", roof="slate", emblem="star", yard="oars bench anchor", turrets=((-1, 4.),), stacks=2),
+    100: dict(up="stone", front="bb", emblem="anchor", yard="board scale crates", wings=2, stacks=2, turrets=(1,)),
+    101: dict(STORE, roof="board", front="gg", big=4., yard="timber planks", stacks=0),
+    102: dict(STORE, roof="dark", front="g-", emblem="drop", yard="barrels cauldron barrelwagon"),
+    103: dict(up="boards", lime=1, roof="board", front="g-", emblem="axe", yard="sawhorse timber", lean=1),
+    104: dict(STORE, roof="slate", front="-g", emblem="anchor", yard="ropes net"),
+    105: dict(up="timber", lime=0, roof="clay", front="g-", emblem="needle", yard="sails washing", wings=1),
+    106: dict(STORE, roof="clay", front="g-", emblem="scales", yard="scale salt ore"),
+    107: dict(STORE, roof="board", front="gg", big=4., wings=3, yard="salt wagon"),
+    108: dict(up="boards", lime=4, roof="slate", yard="washing barrels bench", stacks=3, dorm=4),
+    109: dict(up="boards", lime=3, roof="clay", yard="handcart washing", wings=2, stacks=2),
+    110: dict(up="boards", lime=2, roof="board", ground="wood", storey=3.6, front="g-", big=4.4, emblem="axe", yard="boat planks", stacks=0, dorm=0, hooded=False),
+    111: dict(up="boards", lime=1, roof="dark", emblem="drop", yard="cauldron boat ropes", lean=-1),
+    112: dict(up="stone", gables="wood", roof="clay", storey=3.8, front="gg", big=4.4, emblem="fish", yard="fishrack barrels", stacks=0, wings=3, hooded=False),
+    113: dict(up="boards", ground="wood", lime=4, roof="dark", storey=3.4, emblem="fish", yard="fishrack firewood", stacks=3, dorm=0),
+    114: dict(up="boards", lime=0, roof="slate", yard="net boat", balcony=True, stacks=3),
+    115: dict(up="timber", lime=3, roof="clay", front="s-", emblem="pot", yard="barrels bench board", stacks=2, wings=-1, lit=.6),
+    116: dict(up="boards", lime=2, roof="slate", front="-s", emblem="fish", yard="net oars", ridge="front"),
+    117: dict(up="boards", lime=1, roof="board", front="g-", yard="oars boat", wings=1),
+    118: dict(up="stone", gables="wood", roof="slate", front="g-", emblem="wheel", yard="ropes barrels tools", stacks=2, turrets=((1, 3.),)),
+    119: dict(up="stone", gables="wood", roof="clay", wings=2, emblem="bed", yard="shrine washing bench", stacks=3, ivy=1),
+}
 
-
-def keeper(b):
-    def extra(f, ds, eave):
-        # Outer stair to a lookout gallery, a board with the keys of the stores under a small roof.
-        o = f.at(ds + 2.6, 1.05, .04); W.box("wood", o, X * 1.5, Z * .06, UP * 1.1, (.4, .33, .26))
-        for i in range(10):
-            q = o + v(.18 + (i % 5) * .28, .95 - (i // 5) * .5, .1); W.beam("iron", q, q - UP * .26, .03, (1.5, 1.4, 1.2)); lathe("brass", q - UP * .02 + Z * -.01, [(0, .05), (.03, .05)], (.8, .8, .8), 7)
-        W.tiles(o + v(-.1, 1.4, 0), o + v(1.6, 1.4, 0), o + v(1.62, 1.18, .4), o + v(-.12, 1.18, .4), "board", 0, solid=False)
-        x0 = -b["w"] / 2; z = b["d"] / 2; W.beam("wood", v(x0 + .8, .45, z + .5), v(x0 + 3., .45, z + .5), .4, (.5, .42, .33), .07)
-        for x in (x0 + 1.05, x0 + 2.75):
-            W.cbox("trim", v(x, -.1, z + .5), (.22, .5, .34), 0, PALE)
-        for i in range(3):      # coils of rope for the stair
-            lathe("cloth", v(b["w"] / 2 - 1.2 - i * .9, 0, z + .75), [(0, .2), (.02, .42), (.09, .45), (.16, .42), (.24, .4), (.26, .22), (.1, .18)], tone((.62, .52, .36)), 12)
-        bucket(v(x0 + 3.4, 0, z + .5))
-    house(b, up="timber", ridge="front", roof="slate", lime=LIME[2], rise=8., dormers=((3., 1), (3., -1), (-2.5, 1)), stacks=((.24, -.1), (-.22, .05)), emblem="key", ivy=1, extra=extra)
-
-
-HOUSES = {23: guard, 24: carters, 25: stable, 98: keeper}
+def ground(x, y):
+    """Height of the hill, as in valroche_map.gd."""
+    return 3. if y >= 1132 else 38 - 14 * min(1, max(0, (math.hypot((x - 750) / 1.14, y - 565) - 100) / 430))
 
 
 def plan():
@@ -542,12 +1127,12 @@ def plan():
         p = [np.array(q) * k for q in b["polygon"]][:4]; e = np.array(b["entry"]) * k; c = sum(p) / 4
         i = min((0, 2), key=lambda i: np.linalg.norm((p[i] + p[i + 1]) / 2 - e)); a = (p[i] + p[i + 1]) / 2; n = (a - c) / np.linalg.norm(a - c)
         right = np.array([n[1], -n[0]])     # x of the model on the plan when +Z looks along n
-        w = np.linalg.norm(p[1] - p[0]); out[b["id"]] = dict(b, w=w, d=np.linalg.norm(p[2] - p[1]), door=float(np.clip(np.dot(e - a, right), -w / 2 + 1.2, w / 2 - 1.2)))
+        w = np.linalg.norm(p[1] - p[0]); g = lambda m: ground(*((a + n * m) / k)); out[b["id"]] = dict(b, slope=(g(3.) - g(0.)) / 3., w=w, d=np.linalg.norm(p[2] - p[1]), door=float(np.clip(np.dot(e - a, right), -w / 2 + 1.2, w / 2 - 1.2)))
     return out
 
 
 if __name__ == "__main__":
     known = plan(); asked = [int(k) for k in sys.argv[1:] if k.isdigit()] or list(HOUSES)
     for number in asked:
-        fresh(number * 7 + 1); SMOKE.clear(); HOUSES[number](known[number])
+        fresh(number * 7 + 1); SMOKE.clear(); look = HOUSES[number]; look(known[number]) if callable(look) else make(known[number], **look)
         export(f"house_{number:03d}", folder="assets/castle/city", marks={f"smoke_{i}": p for i, p in enumerate(SMOKE)})
