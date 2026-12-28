@@ -1,7 +1,7 @@
 extends Node
 ## Headless check of a real two-process match: host plus one client over ENet.
 ##
-##   godot --headless --path . res://tools/NetSmoke.tscn
+##   godot --headless --path . res://tools/NetSmoke.tscn          (-- town for the city)
 ##
 ## The host process starts the client itself (same scene, `-- client`), drives
 ## the match and asks the client what it sees. It uses the game port, so it
@@ -46,8 +46,53 @@ func _ready() -> void:
 
 # --- host -------------------------------------------------------------------
 
+## With `-- town`: both heroes stand outside the gate of Valroche, the client gets the hour,
+## the lift and a purchase of its own.
+func _run_town(game: Node) -> void:
+	var hero := game.get_node("Players/%d" % _client_id) as PlayerCharacter
+	_expect(hero.global_position.distance_to(game.start) < 6.0, true, "the client stands on the road")
+	game.get_node("DayNight").set_hour(12.0)
+	game._set_hour.rpc(12.0)
+	_town_step.rpc_id(_client_id)
+	_expect(await _until(func() -> bool: return _report.has("hour")), true, "the client answers")
+	_expect(absf(float(_report.get("hour", 0.0)) - 12.0) < 0.1, true, "one clock")
+	_expect(await _until(func() -> bool: return game.lift.phase != game.lift.Phase.READY), true, "the client starts the lift")
+	var shop: Merchant = game.talk.shops[28]
+	var before: int = shop.inventory.slots[0].quantity
+	_expect(before > 0, true, "the smith has goods")
+	hero.inventory.balance_cp = 1000000
+	_town_buy.rpc_id(_client_id, shop.inventory.slots[0].uid)
+	_expect(await _until(func() -> bool:
+		return shop.inventory.slots.is_empty() or shop.inventory.find_uid(int(_report.get("uid", 0))) == null \
+			or shop.inventory.find_uid(int(_report.get("uid", 0))).quantity < before), true, "the client buys")
+
+
+@rpc("authority", "reliable")
+func _town_step() -> void:
+	var game := get_tree().current_scene
+	_town_report.rpc_id(1, {"hour": game.get_node("DayNight").time_hours})
+	game._local_player.global_position = game.lift.position + Vector3(2.7, 0.3, 5.6)
+	await get_tree().create_timer(1.5).timeout
+	game._ask_lift.rpc_id(1)
+
+
+@rpc("authority", "reliable")
+func _town_buy(uid: int) -> void:
+	var game := get_tree().current_scene
+	game._local_player.global_position = game.city.houses.homes[28].node.to_global(Vector3(0, 0.4, 0))
+	await get_tree().create_timer(1.5).timeout
+	_town_report.rpc_id(1, {"uid": uid})
+	game.talk.shops[28].request_buy(uid, 1)
+
+
+@rpc("any_peer", "reliable")
+func _town_report(data: Dictionary) -> void:
+	_report = data
+
+
 func _run_host() -> void:
-	NetworkManager.map = "arena"
+	var town := "town" in OS.get_cmdline_user_args()
+	NetworkManager.map = "valroche" if town else "arena"
 	var error := NetworkManager.host_game("Хост")
 	if error != OK:
 		_fail("cannot host on port %d (error %d); is a match open?" % [NetworkManager.PORT, error])
@@ -68,6 +113,9 @@ func _run_host() -> void:
 			_client_id = hero.get_multiplayer_authority()
 	await _settle()
 	var game := get_tree().current_scene
+	if town:
+		await _run_town(game)
+		return
 	var hero := game.get_node("Players/%d" % _client_id) as PlayerCharacter
 	await _check_statuses(hero)
 	await _check_dying(hero)
@@ -284,5 +332,6 @@ func _finish() -> void:
 	if _client_pid > 0 and OS.is_process_running(_client_pid):
 		OS.kill(_client_pid)
 	if _failures == 0:
-		print("Net smoke OK — statuses, dying, respawn, messages and attacks reach the client")
+		print("Net smoke OK — the town: road, hour, lift and shop reach the client" if "town" in OS.get_cmdline_user_args()
+			else "Net smoke OK — statuses, dying, respawn, messages and attacks reach the client")
 	get_tree().quit(0 if _failures == 0 else 1)
