@@ -423,6 +423,8 @@ func survey() -> void:
 		note.call(poly,.6)
 	for way in ways:note.call(way,1.2)
 	for p in data.lights+data.wells:take(at(p),.9)
+	# The trader of the game map stands here.
+	take(at([775,845]),1.6)
 
 ## Ways from the doors to the streets, filled by doorstep().
 var ways: Array[PackedVector2Array] = []

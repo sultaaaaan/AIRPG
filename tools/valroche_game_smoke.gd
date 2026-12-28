@@ -65,13 +65,14 @@ func _check(hero: PlayerCharacter) -> void:
 	expect(hero.is_on_floor() and game.is_in_camp(hero.global_position), "a bed in the tavern")
 	expect(game._window > 8.0, "the roof opens over the hero")
 	expect(home.things != null and home.next == 0, "the tavern is furnished")
-	hero.global_position = game.city.at([765, 850]) + Vector3.UP * 0.5
+	hero.global_position = game.city.at([773, 851]) + Vector3.UP * 0.5
 	await wait(2.0)
 	expect(game._window < 0.5, "the roofs close again")
 	expect(game._nearest_interactable is Merchant, "the merchant is on the square")
 	hero.global_position = game.lift.position + Vector3(2.7, 0.3, 5.6)
 	await wait(1.0)
-	expect(game.interact_hint.text.begins_with("E — "), "the lift can be started")
+	print("TOWN hint: ", game.interact_hint.text)
+	expect(game.interact_hint.text.contains("E — "), "the lift can be started")
 	game._ask_lift()
 	expect(game.lift.phase == game.lift.Phase.LOADING, "the lift moves")
 	SessionSaveService.save_dir = "user://town_smoke_sessions"

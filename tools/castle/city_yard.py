@@ -102,6 +102,69 @@ def fir(tall=10.5):
     W.leaf_n = None
 
 
+def town_tree(kind):
+    """Trees people keep between the houses: a broad oak, a lime, a slim poplar, an apple, a willow, a dying one."""
+    W.chunk = "leaves"; W.r.seed(sum(map(ord, kind))); grey = (.74, .7, .64)
+    if kind == "oak":
+        W.branch(v(0, -.5, 0), UP + X * .08, 7.6, .52, 3, .2, (.6, .56, .5), .06)
+        for c, s, n in (((-1.7, 6.2, .5), (2.5, 1.9, 2.4), 330), ((1.8, 6.6, -.5), (2.6, 2., 2.5), 350), ((.1, 8., .3), (2.6, 1.8, 2.6), 330), ((.2, 6., -2.), (2.1, 1.6, 1.8), 200)):
+            W.crown(v(*c), s, n, 0, castle.AMBER + castle.RUST[:2], 1.05)
+        for g in (.3, 2.2, 4.4):    # roots above the ground
+            d = v(math.cos(g), 0, math.sin(g)); W.tube([d * .3 + UP * .5, d * .8 + UP * .12, d * 1.5 - UP * .2], [.26, .17, .06], "bark", 6, (.55, .52, .47))
+    elif kind == "lime":
+        W.branch(v(0, -.4, 0), UP, 6., .3, 3, .13, grey, .16); W.crown(v(0, 5.4, 0), (1.9, 2.3, 1.9), 420, 1, castle.GOLD + castle.OLIVE[:2], .9); W.crown(v(.2, 7.5, -.1), (1.2, 1.3, 1.2), 150, 1, castle.GOLD, .8)
+    elif kind == "poplar":
+        W.branch(v(0, -.4, 0), UP, 9., .26, 3, .06, grey, .3)
+        for y, r, n in ((3.6, .95, 120), (5.6, 1.15, 150), (7.8, 1., 130), (9.8, .7, 90), (11.2, .4, 40)):
+            W.crown(v(0, y, 0), (r, 1.5, r), n, 0, castle.GOLD, .7)
+    elif kind == "apple":
+        W.branch(v(0, -.3, 0), UP + X * .25, 2.7, .19, 3, .3, (.58, .54, .48), .05); W.crown(v(.35, 2.9, 0), (1.6, .95, 1.5), 260, 1, castle.OLIVE + castle.RUST[:1], .62)
+        for i in range(14):
+            g, r = R.uniform(0, 6.28), R.uniform(.7, 1.5); W.cbox("plain", v(.35 + math.cos(g) * r, 2.2 + R.uniform(-.1, .7), math.sin(g) * r), (.11, .11, .11), g, (.36, .10, .06))
+        for i in range(6):
+            g, r = R.uniform(0, 6.28), R.uniform(.5, 1.7); W.cbox("plain", v(.2 + math.cos(g) * r, .03, math.sin(g) * r), (.1, .09, .1), g, (.27, .10, .05))
+    elif kind == "willow":
+        W.branch(v(0, -.4, 0), UP + X * .1, 4.6, .42, 3, .24, (.56, .54, .48), .05); W.crown(v(.1, 5., 0), (2.3, 1.1, 2.3), 240, 1, castle.OLIVE, .8)
+        for i in range(46):     # hanging whips
+            g, r = R.uniform(0, 6.28), R.uniform(1.3, 2.7); q = v(math.cos(g) * r, 4.9 - r * .25, math.sin(g) * r); d = v(math.cos(g), 0, math.sin(g))
+            for k in range(R.randint(4, 7)):
+                W.leaf(q + d * .1 * k - UP * .42 * k, d + v(R.gauss(0, .3), .1, R.gauss(0, .3)), .5, 1, tone(R.choice(castle.OLIVE + castle.GOLD[:1]), .7, 1.1))
+    else:
+        W.branch(v(0, -.4, 0), UP + X * .16, 4.4, .34, 3, .26, (.46, .44, .41), .04); W.crown(v(.9, 4.6, .3), (.8, .5, .8), 26, 0, castle.RUST, .55)
+        W.tube([v(.2, 2., .3), v(.3, 1.9, .9)], [.13, .1], "bark", 6, (.5, .48, .44))
+
+
+def bush(kind):
+    """Undergrowth and what the wives plant."""
+    W.chunk = "leaves"; W.r.seed(sum(map(ord, kind)) + 3)
+    if kind == "bush_a":
+        for c, s, n in (((0, .5, 0), (.75, .5, .7), 90), ((.6, .38, .3), (.5, .38, .5), 45)):
+            W.crown(v(*c), s, n, 1, castle.OLIVE + castle.RUST[:1], .42)
+    elif kind == "bush_b":      # thorns with red leaves
+        for i in range(7):
+            g = i * .9; W.tube([v(0, -.1, 0), v(math.cos(g) * .4, .7, math.sin(g) * .4), v(math.cos(g) * .9, .95, math.sin(g) * .9)], [.035, .025, .01], "bark", 4, (.4, .36, .32))
+        W.crown(v(0, .75, 0), (.85, .42, .8), 85, 0, castle.RUST, .36)
+    elif kind == "hedge":
+        for i in range(5):
+            W.crown(v(-1.1 + i * .55, .55, R.uniform(-.06, .06)), (.42, .55, .34), 38, 1, castle.IVY + castle.OLIVE[:1], .38)
+    else:       # kitchen garden: beds behind a low edge of boards
+        W.chunk = "garden"
+        for k in range(3):
+            z = -1.05 + k * 1.05; W.cbox("clod", v(0, -.12, z), (3., .3, .72), 0, tone((1.7, 1.6, 1.5)))
+            for s in (-1, 1):
+                W.beam("wood", v(-1.52, .08, z + s * .38), v(1.52, .08, z + s * .38), .05, tone(DARKWOOD, .9, 1.5), .22)
+        W.chunk = "leaves"
+        for k in range(3):
+            for i in range(9 if k != 1 else 6):
+                q = v(-1.35 + i * (.34 if k != 1 else .52), .2, -1.05 + k * 1.05)
+                if k == 1:      # cabbages
+                    for j in range(7):
+                        g = j * .9; W.leaf(q + v(math.cos(g) * .1, .06, math.sin(g) * .1), v(math.cos(g), 1.2, math.sin(g)), .24, 1, tone((.17, .23, .13)))
+                else:
+                    for j in range(3):
+                        W.leaf(q + UP * R.uniform(0, .25), v(R.gauss(0, 1), .3, R.gauss(0, 1)), .3, 0, tone((.2, .22, .1) if k else (.27, .2, .08)))
+
+
 def arena():
     """The Copper Ring: a sand floor behind a paling bound in copper, benches on two sides, the betting table by the way in."""
     W.chunk = "arena"; b, g = site(75); r = 9.4; n = 40; p = lambda k, w, y=0.: g(math.cos(k) * w, math.sin(k) * w, y); gate = -math.pi / 2; wide = .2
@@ -222,10 +285,11 @@ def park():
 
 
 PARTS = {"lamp": lamp, "well": well, "fountain": fountain, "arena": arena, "range": shooting, "park": park, "fir": fir, "tree_a": lambda: tree("tree_a"), "tree_b": lambda: tree("tree_b"), "tree_bare": lambda: tree("tree_bare")}
+PARTS |= {f"tree_{k}": (lambda k=k: town_tree(k)) for k in ("oak", "lime", "poplar", "apple", "willow", "dying")} | {k: (lambda k=k: bush(k)) for k in ("bush_a", "bush_b", "hedge", "garden_bed")}
 
 if __name__ == "__main__":
     for name in [k for k in sys.argv[1:] if k in PARTS] or list(PARTS):
         fresh(sum(map(ord, name))); PARTS[name]()
-        if name.startswith(("tree", "fir")):
+        if name.startswith(("tree", "fir", "bush", "hedge", "garden")):
             W.col.clear()
         export(name, folder="assets/castle/city")
