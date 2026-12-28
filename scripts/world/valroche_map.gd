@@ -183,11 +183,16 @@ func landscape() -> void:
 			var u := Vector3(cos(a)*435,24,minf(435*sin(a),530*sin(PI/3)*unit))
 			var v := Vector3(cos(b)*435,24,minf(435*sin(b),530*sin(PI/3)*unit))
 			turf(e,u,v,f)
-			if k==60:cliff(e,u)
-			if k==29:cliff(f,v)
-			e = u
-			f = v
-		cliff(e,f)
+	# One line around the plateau, from the far north so that its ends stay out of sight.
+	var edge := PackedVector3Array()
+	for i in steps+1:
+		var k := (135+i)%steps
+		var a := TAU*k/steps
+		var u := Vector3(cos(a)*435,24,minf(435*sin(a),530*sin(PI/3)*unit))
+		if k==60:edge.append(polar(530,a))
+		edge.append(polar(530,a) if k>=30 and k<60 else u)
+		if k==29:edge.append(polar(530,TAU*30/steps))
+	cliff(edge)
 	# Low shelf at +3 extends beneath the stairs. Two canal basins stay open.
 	box(at([750,1071],-2),1280*unit,180*unit,5,"flags",stone*.55,true)
 	for span in [[110,490],[550,950],[1010,1390]]:
@@ -210,29 +215,185 @@ func landscape() -> void:
 	box(Vector3(0,-7,0),1500,1500,1,"dark",stone)
 	add_child(water)
 
-## Broken rock face. Ledges push out over the harbour, except beside the stairs and the lift.
-func cliff(a: Vector3,b: Vector3) -> void:
-	var down := Vector3.DOWN*27
-	faces.append_array(PackedVector3Array([a,a+down,b+down,a,b+down,b]))
-	var wide := maxi(1,ceili(a.distance_to(b)/2.6))
+## The rock face for whoever puts stones and plants on it. Each entry: point at the foot, outward direction,
+## point on the rim. Ledges wide enough to grow on: point and outward direction.
+var shore := []
+var ledges := []
+const STAIR := 99.7
+
+## Broken sea cliff along the edge of the plateau, west to east through the port.
+## Beds of uneven stone lie on each other, joints split them into blocks, buttresses stand before the face.
+func cliff(line: PackedVector3Array) -> void:
+	var dice := RandomNumberGenerator.new()
+	dice.seed=1187
+	var drift := FastNoiseLite.new()
+	drift.seed=41
+	drift.frequency=1.0
+	var chance := func(i: int,k: int) -> float: return absf(fposmod(sin(i*127.1+k*311.7)*43758.5453,1.0))
+	var along := PackedFloat32Array([0])
+	for i in range(1,line.size()):along.append(along[-1]+line[i].distance_to(line[i-1]))
+	var total: float=along[-1]
+	var on := func(s: float) -> Vector3:
+		s=clampf(s,0,total)
+		var i := clampi(along.bsearch(s),1,line.size()-1)
+		return line[i-1].lerp(line[i],(s-along[i-1])/maxf(.001,along[i]-along[i-1]))
+	# Beds from the turf down to the sea floor: height of the top, how far the bed stands out, tone, width of blocks.
+	var beds := []
+	var level := 24.0
+	while level>-2.0:
+		var hard := dice.randf()
+		var thick := dice.randf_range(.55,1.2) if beds.size()%3==1 else dice.randf_range(1.5,4.0)
+		if beds.is_empty():thick=1.1
+		var hue := Color(.42,.51,.61).lerp(Color(.55,.55,.53),dice.randf())
+		beds.append({"y":level,"out":lerpf(-.7,.9,hard),"tone":hue*dice.randf_range(.72,1.18),"wide":dice.randf_range(2.4,7.5) if thick>1.3 else dice.randf_range(1.6,3.5)})
+		level-=thick
+	beds.append({"y":-3.5})
+	# Buttresses of uneven width with a gully on either side: end, how far out, height of its head.
+	var ribs := []
+	var s := 0.0
+	while s<total:
+		s+=dice.randf_range(4.0,9.0) if dice.randf()<.4 else dice.randf_range(9.0,21.0)
+		ribs.append([s,dice.randf_range(0,1)**1.4,dice.randf_range(8,30),dice.randf_range(.4,1.0)])
 	var rows := []
-	for i in 10:
-		var row := PackedVector3Array()
-		for k in wide+1:
-			var p := a.lerp(b,float(k)/wide)
-			var calm := 1.0
-			for x in [-81.5,0.0,81.5]:calm=minf(calm,smoothstep(15.0,24.0,absf(p.x-x)) if p.z>100 else 1.0)
-			var bulge := .5+.5*sin(p.x*.41+i*1.9)*sin(p.z*.37+i*2.7)+.5*sin(p.x*1.13+p.z*.9+i*4.1)
-			# Beds of stone: every other one stands forward.
-			bulge=(maxf(0,bulge)*1.5+(1.1 if i%3==1 else 0.0))*calm*(1.0 if i else 0.0)
-			var y := -3.0*i+(sin(p.x*.7+p.z*.5+i*3.0)*.8*calm if i and i<9 else 0.0)
-			row.append(p+flat(p).normalized()*bulge+Vector3.UP*y)
-		rows.append(row)
-	for i in 9:
-		for k in wide:
-			var tone := stone*(.78+.34*absf(sin(rows[i][k].x*3.1+i*7.7+rows[i][k].z)))
-			tone.a=1
-			quad(rows[i][k],rows[i+1][k],rows[i+1][k+1],rows[i][k+1],"rock",tone)
+	var columns := []
+	s=0.0
+	var rib := 0
+	while s<total:
+		var p: Vector3=on.call(s)
+		var t: Vector3=(on.call(s+5)-on.call(s-5)).normalized()
+		var n := Vector3(-t.z,0,t.x)
+		if n.dot(p)<0:n=-n
+		var port := p.z>140 and absf(p.x)<215
+		while ribs[rib][0]<s:rib+=1
+		# Room left beside the stairs and the lift.
+		var free := 1.0
+		if p.z>140:free=minf(smoothstep(4.6,11.0,absf(p.x)),smoothstep(4.4,9.0,absf(absf(p.x)-STAIR)))
+		# The shore itself wanders: little in the port, capes and coves beyond it.
+		var cape := smoothstep(205,238,absf(p.x)) if p.z>140 else 1.0
+		var slow := .5+.5*clampf(drift.get_noise_2d(p.x*.021,p.z*.021)*1.9,-1,1)
+		var quick := .5+.5*clampf(drift.get_noise_2d(p.x*.09+70,p.z*.09)*1.9,-1,1)
+		var rim := lerpf(.6+3.2*quick+(slow*7.0 if absf(p.x)>STAIR else slow*1.6),4.0+slow*30.0+quick*5.0,cape)
+		# Gullies wind down the face, some are a mere crack.
+		var clefts := func(u: float) -> Array:
+			var i := rib
+			while i and ribs[i-1][0]>u:i-=1
+			while i<ribs.size()-1 and ribs[i][0]<u:i+=1
+			var start: float=ribs[i-1][0] if i else 0.0
+			var left: float=chance.call(i-1,7)
+			var right: float=chance.call(i,7)
+			var near: float=minf((u-start)/(.5+left*3.0),(ribs[i][0]-u)/(.5+right*3.0))
+			return [i,(1.0-smoothstep(.1,1.0,near))*(left if u-start<ribs[i][0]-u else right),minf(u-start,ribs[i][0]-u)]
+		var gully: float=clefts.call(s)[1]
+		rim=maxf(.25,rim-gully*2.6)*free+.12
+		var slump: float=(gully*1.6+maxf(0,quick-.35)*1.6+.5*chance.call(int(s/2.3),5)+pow(slow if absf(p.x)>STAIR else quick,2.0)*smoothstep(2.0,9.0,rim)*5.0)*smoothstep(.8,3.0,rim)
+		var fault: float=(chance.call(int((s+drift.get_noise_1d(s*.05)*9)/31),9)-.5)*3.0
+		var column := []
+		var worst := 0.0
+		for j in beds.size()-1:
+			var bed: Dictionary=beds[j]
+			var deep: float=bed.y-beds[j+1].y
+			var warp := func(y: float) -> float:
+				return y+(fault+drift.get_noise_2d(s*.028,y*.02)*3.4)*smoothstep(24.0,20.0,y)*smoothstep(-3.5,0.0,y)
+			var top: float=minf(warp.call(bed.y),24.0-slump-j*.08)
+			var low: float=minf(warp.call(beds[j+1].y),24.0-slump-(j+1)*.08)
+			var middle: float=bed.y-deep*.5
+			var cell := int((s+drift.get_noise_2d(s*.19,j*9.0)*3.0)/bed.wide+j*17.31)
+			var knock: float=chance.call(cell,j)
+			var lump: float=knock*1.25-.55-(1.5 if knock<.13 else 0.0)
+			var out: float=rim+bed.out*(.45+.55*quick)+lump
+			var cleft: Array=clefts.call(clampf(s+drift.get_noise_2d(s*.02,middle*.09)*9.0*smoothstep(24.0,17.0,middle),0,total))
+			var here: Array=ribs[cleft[0]]
+			var edge: float=cleft[2]
+			gully=cleft[1]
+			var head: float=here[2]+chance.call(cell,3)*2.0
+			if middle<head:out+=here[1]*5.2*(.4+.6*smoothstep(0,5,edge))*here[3]
+			out-=gully*3.4
+			out+=pow(clampf((24.0-middle)/24.0,0,1),3.0)*(2.2+1.6*slow)
+			if j==0:out=rim
+			var tight: float=.08-chance.call(cell,j+40)*.5-maxf(0,-bed.out)*.6-(.8 if knock<.2 else 0.0)
+			out=lerpf(tight,maxf(-1.0,out),free)
+			var lean: float=(chance.call(cell,j+80)-.45)*.5*minf(1,deep/2)
+			var bump: float=drift.get_noise_2d(s*.55,middle*.6)*.55
+			var shade: float=(.80+.40*chance.call(cell,j+21))*lerpf(1.0,.55,gully)*(1.0-.12*clampf(rim-out,0,2.5))
+			column.append([top-.28*chance.call(cell,j+60)*free,out-lean*.5+bump*.5,shade])
+			if deep>1.3:column.append([lerpf(top,low,.35+.3*chance.call(int(s/1.7),j)),out+bump*free,shade])
+			column.append([low,out+lean*.5,shade])
+			worst=out if middle>1.0 else worst
+		var made := PackedVector3Array()
+		for c in column:
+			var v: Vector3=p+n*c[1]
+			if p.z>140 and absf(p.x)<180:
+				var off: float=absf(v.x)-STAIR
+				if absf(off)<4.5 and c[1]>.2:v.x=signf(v.x)*(STAIR+4.5*signf(absf(p.x)-STAIR))
+				if absf(v.x)<4.2 and absf(p.x)>4.2:v.x=4.2*signf(p.x)
+			v.y=c[0]
+			made.append(v)
+		columns.append([p,n,s,made,column,worst,port])
+		if p.z>100:shore.append([Vector3((p+n*worst).x,3.0 if port and absf(p.x)<211 else 0.0,(p+n*worst).z),n,made[0]])
+		s+=dice.randf_range(.6,1.35) if port else dice.randf_range(1.3,2.6) if p.z>140 else dice.randf_range(6,10)
+	# Which bed each row belongs to. Rows between two beds are ledges.
+	var belongs := []
+	for j in beds.size()-1:
+		for i in 3 if beds[j].y-beds[j+1].y>1.3 else 2:belongs.append(j)
+	for k in columns.size()-1:
+		var a: Array=columns[k]
+		var b: Array=columns[k+1]
+		var rim_a: Vector3=a[3][0]
+		var rim_b: Vector3=b[3][0]
+		var parts := maxi(1,ceili(a[0].distance_to(rim_a)/7))
+		for i in parts:
+			var u := float(i)/parts
+			var w := float(i+1)/parts
+			turf(a[0].lerp(rim_a,u),a[0].lerp(rim_a,w),b[0].lerp(rim_b,w),b[0].lerp(rim_b,u))
+		# Turf hangs over the edge in rags.
+		var hang := func(q: Array) -> Vector3: return q[3][0]+q[1]*(.12+.3*chance.call(int(q[2]*1.3),2))+Vector3.DOWN*(.15+.95*chance.call(int(q[2]*1.9),4))
+		green_quad(rim_a+Vector3.UP*.03,hang.call(a),hang.call(b),rim_b+Vector3.UP*.03)
+		if k%3==0:
+			var c: Array=columns[mini(k+3,columns.size()-1)]
+			var foot := func(q: Array) -> Vector3: return Vector3(q[0].x,-3,q[0].z)+q[1]*q[5]
+			faces.append_array(PackedVector3Array([rim_a,foot.call(a),foot.call(c),rim_a,foot.call(c),c[3][0]]))
+		for i in belongs.size()-1:
+			var q := [a[3][i],a[3][i+1],b[3][i+1],b[3][i]]
+			var ledge: bool=belongs[i]!=belongs[i+1]
+			var bed: Dictionary=beds[belongs[i]]
+			var mid: Vector3=(q[0]+q[2])*.5
+			if ledge:
+				var width: float=minf(a[4][i+1][1]-a[4][i][1],b[4][i+1][1]-b[4][i][1])
+				if width>.55 and mid.y>7:
+					green_quad(q[0],q[1],q[2],q[3])
+					if width>.8 and a[6]:ledges.append([mid,a[1]])
+					continue
+			var shade: float=(a[4][i][2]+a[4][i+1][2])*.5
+			var col: Color=bed.tone*shade
+			if belongs[i]==0:col=Color(.95,.80,.62)*shade
+			elif ledge:col*=1.12
+			# Rain stains under the turf, wet weed at the waterline.
+			var sea := 3.0 if a[6] and absf(mid.x)<211 else 0.0
+			var wet := 1.0-smoothstep(sea+.8,sea+4.0+2.0*sin(a[2]*.31)+sin(a[2]*.83),mid.y)
+			col=col.lerp(Color(col.r*.42,col.g*.50,col.b*.38),wet)
+			col.a=1
+			rock_quad(q,[a[2],a[2],b[2],b[2]],[a[4][i][1],a[4][i+1][1],b[4][i+1][1],b[4][i][1]],"clod" if belongs[i]==0 else "rock",col)
+
+func green_quad(a: Vector3,b: Vector3,c: Vector3,d: Vector3) -> void:
+	for v in [a,b,c,a,c,d]:
+		soil.set_color(Color(.78+.12*sin(v.x*.9+v.y),.3+.14*sin(v.z*.7+v.y*2),.5))
+		soil.set_uv(Vector2(v.x,v.z-v.y))
+		soil.set_normal(Vector3.UP)
+		soil.add_vertex(v)
+
+## The grain of the stone runs along the beds, also around the corner of a block.
+func rock_quad(q: Array,s: Array,out: Array,kind: String,col: Color) -> void:
+	for three in [[0,1,2],[0,2,3]]:
+		var a: Vector3=q[three[0]]
+		var n: Vector3=(q[three[2]]-a).cross(q[three[1]]-a).normalized()
+		if n.length_squared()<.1:continue
+		var turned: bool=absf(out[three[0]]-out[three[2]])>absf(s[three[0]]-s[three[2]])*1.3
+		for i in three:
+			surface.set_color(col)
+			surface.set_uv(Vector2((0.0 if turned else out[i])-q[i].y*.85,(out[i] if turned else s[i])*1.45))
+			surface.set_uv2(Vector2(kinds[kind],0))
+			surface.set_normal(n)
+			surface.add_vertex(q[i])
 
 ## What stands where, in cells of ten metres: [polygon or segment, half width].
 var plots := {}

@@ -59,22 +59,31 @@ func lamp(p: Vector3) -> void:
 	node.add_child(light)
 	fires.append(light)
 
-## Many copies of one model without collision.
-func scatter(part: String,spots: Array) -> void:
-	var node: Node3D=(load(PARTS%part) as PackedScene).instantiate()
-	for source: MeshInstance3D in node.find_children("*","MeshInstance3D",true,false):
-		var mesh: Mesh=source.mesh.duplicate()
-		for surface in mesh.get_surface_count():
-			mesh.surface_set_material(surface,look(mesh.surface_get_material(surface).resource_name))
+## Surfaces of the repeated models: part -> [[mesh, place in the model]].
+var copies := {}
+
+## Many copies of one model without collision. They disappear at `reach` metres from the middle of the group, zero keeps them.
+func scatter(part: String,spots: Array,reach: float=0.0,shadow: bool=true) -> void:
+	if not copies.has(part):
+		copies[part]=[]
+		var node: Node3D=(load(PARTS%part) as PackedScene).instantiate()
+		for source: MeshInstance3D in node.find_children("*","MeshInstance3D",true,false):
+			var mesh: Mesh=source.mesh.duplicate()
+			for surface in mesh.get_surface_count():
+				mesh.surface_set_material(surface,look(mesh.surface_get_material(surface).resource_name))
+			copies[part].append([mesh,source.transform])
+		node.free()
+	for item in copies[part]:
 		var many := MultiMesh.new()
 		many.transform_format=MultiMesh.TRANSFORM_3D
-		many.mesh=mesh
+		many.mesh=item[0]
 		many.instance_count=spots.size()
-		for i in spots.size():many.set_instance_transform(i,spots[i]*source.transform)
+		for i in spots.size():many.set_instance_transform(i,spots[i]*item[1])
 		var holder := MultiMeshInstance3D.new()
 		holder.multimesh=many
+		holder.visibility_range_end=reach
+		if not shadow:holder.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(holder)
-	node.free()
 
 func night(on: bool) -> void:
 	for fire in fires:fire.visible=on
