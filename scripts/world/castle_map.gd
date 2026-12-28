@@ -3,7 +3,7 @@ extends Node3D
 ## Ruined gothic castle. Geometry and plan come from tools/castle/build.py, this
 ## script gives it materials, daylight painted over the reference, and dust.
 
-const MODEL := preload("res://assets/castle/castle.glb")
+const MODEL := "res://assets/castle/castle.glb"
 const TEXTURES := "res://assets/castle/textures/%s.png"
 ## mesh material -> texture, metres per tile, tint, relief, moss, stains
 const STONE := {
@@ -41,7 +41,7 @@ var model: Node3D
 
 
 func _ready() -> void:
-	model = MODEL.instantiate()
+	model = (load(_model_path()) as PackedScene).instantiate()
 	add_child(model)
 	var light_map := _paint_light()
 	var noise := _noise()
@@ -59,6 +59,19 @@ func _ready() -> void:
 		if shape.shape is ConcavePolygonShape3D:
 			(shape.shape as ConcavePolygonShape3D).backface_collision = true
 	_dust()
+
+
+func _model_path() -> String:
+	return MODEL
+
+
+## Daylight before the patches, 0..1.
+func _open_light() -> float:
+	return 0.86
+
+
+func _patches() -> Array:
+	return PATCHES
 
 
 ## Point on the map under a reference pixel at height h, metres.
@@ -102,12 +115,14 @@ func _material(key: String, light_map: Texture2D, noise: Texture2D) -> ShaderMat
 
 func _paint_light() -> ImageTexture:
 	var size := Vector2i(192, 108)
+	var open := _open_light()
+	var patches := _patches()
 	var image := Image.create(size.x, size.y, false, Image.FORMAT_L8)
 	for y in size.y:
 		for x in size.x:
 			var pixel := (Vector2(x, y) + Vector2(0.5, 0.5)) * 20.0 - Vector2(960, 540)
-			var value := 0.86
-			for patch: Array in PATCHES:
+			var value := open
+			for patch: Array in patches:
 				var d: Vector2 = (pixel - patch[0]) / patch[1]
 				value += patch[2] * exp(-d.length_squared() * 1.1)
 			image.set_pixel(x, y, Color.WHITE * clampf(value, 0.10, 1.0))

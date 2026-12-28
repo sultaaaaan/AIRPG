@@ -5,13 +5,14 @@ extends "res://scripts/game.gd"
 const PITCH := -35.264
 const VIEW_HEIGHT := 22.0
 ## Metres from top to bottom of the reference picture.
-const PICTURE_HEIGHT := 54.0
+var picture_height := 54.0
 const CAMERA_BACK := 110.0
 const WINDOW := 3.4
 
-var map := CastleMap.new()
+var map := _make_map()
 var flags := OS.get_cmdline_user_args()
 var picture := false
+var overview_name := "весь замок"
 var start := CastleMap.spot(985, 665, 0.3)
 var _view_size := VIEW_HEIGHT
 var _focus := Vector3.INF
@@ -38,6 +39,10 @@ func _enter_tree() -> void:
 		NetworkManager.players[1] = "Путник"
 
 
+func _make_map() -> CastleMap:
+	return CastleMap.new()
+
+
 func _exit_tree() -> void:
 	RenderingServer.directional_shadow_atlas_set_size(_shadow_size, true)
 
@@ -54,7 +59,7 @@ func _ready() -> void:
 	arena_camera.near = 20.0
 	arena_camera.far = 230.0
 	$ArenaCamera/PixelOutline.queue_free()
-	_hint.text = "F4 — вид на весь замок"
+	_hint.text = "F4 — вид на " + overview_name
 	_hint.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	_hint.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_hint.position.y = 14.0
@@ -151,7 +156,7 @@ func _add_camp_marker() -> void:
 func _process(delta: float) -> void:
 	super(delta)
 	var focus := CastleMap.spot(960, 540, 0.0)
-	var size := PICTURE_HEIGHT
+	var size := picture_height
 	if not picture:
 		if not is_instance_valid(_local_player):
 			return
@@ -177,7 +182,7 @@ func _process(delta: float) -> void:
 func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F4 and not event.alt_pressed:
 		picture = not picture
-		_hint.text = "F4 — вернуться к герою" if picture else "F4 — вид на весь замок"
+		_hint.text = "F4 — вернуться к герою" if picture else "F4 — вид на " + overview_name
 		get_viewport().set_input_as_handled()
 	elif not picture or not event is InputEventMouseMotion:
 		super(event)
