@@ -186,26 +186,35 @@ func stair_path(plan: Dictionary) -> PackedVector3Array:
 		at([x,1106],13.5),at([x+side*12,1106],13.5),at([x+side*72,1106],3),at([end,1106],3),
 		at([end,1149],3),at([plan.dock,1149],3),at([plan.dock,1250],3)])
 
-func strip(path: Array,width: float,quay: bool=false) -> void:
-	var points := path_points(path)
-	if quay:
-		for k in points.size():points[k].y=3
-	var prev_l: Vector3
-	var prev_r: Vector3
-	var closed := points[0].distance_to(points[-1])<.01
-	for i in points.size():
-		var p := points[i]+Vector3.UP*.06
-		var before := points[i-1] if i else (points[-2] if closed else points[0])
-		var after := points[i+1] if i+1<points.size() else (points[1] if closed else points[-1])
-		var tangent := flat(points[i]-before).normalized()+flat(after-points[i]).normalized()
-		var off := tangent.normalized().cross(Vector3.UP)*width*.5
-		var l := p-off
-		var r := p+off
+## Paving draped over the slope: the plan gives long straight lines, the ground bends under them.
+func strip(path: Array,width: float,number: int,quay: bool=false) -> void:
+	var line := PackedVector2Array()
+	for k in path.size():
+		var p := Vector2((path[k][0]-750)*unit,(path[k][1]-565)*unit)
+		if k:
+			var from := line[-1]
+			var steps := maxi(1,ceili(from.distance_to(p)/2.5))
+			for s in range(1,steps+1):line.append(from.lerp(p,float(s)/steps))
+		else:line.append(p)
+	var closed := line[0].distance_to(line[-1])<.01
+	# Crossing roads lie a hair apart, so they do not flicker.
+	var lift := .05+.003*number
+	var last := PackedVector3Array()
+	for i in line.size():
+		var before := line[i-1] if i else (line[-2] if closed else line[0])
+		var after := line[i+1] if i+1<line.size() else (line[1] if closed else line[-1])
+		var tangent := ((line[i]-before).normalized()+(after-line[i]).normalized()).normalized()
+		var side := Vector2(-tangent.y,tangent.x)*width*.5
+		var row := PackedVector3Array()
+		for k in 5:
+			var across := (k-2)*.5
+			# Stones are missing here and there along the verge.
+			if absf(across)==1.0 and not quay and i and i<line.size()-1:across*=1.0-.07*absf(sin(i*2.3+k)+sin(i*.9))
+			var q := line[i]+side*across
+			row.append(Vector3(q.x,(3.0 if quay else height(q.x/unit+750,q.y/unit+565))+lift,q.y))
 		if i:
-			# Lines radiating out from the centre and the ring courses.
-			quad(prev_l,l,r,prev_r,"flags",stone)
-		prev_l=l
-		prev_r=r
+			for k in 4:quad(last[k],last[k+1],row[k+1],row[k],"flags",stone)
+		last=row
 
 func wall(path: Array,width: float) -> void:
 	for i in range(1,path.size()):
@@ -340,7 +349,7 @@ func build() -> void:
 	for i in data.roads.size():
 		if float(i) in data.stair_roads:continue
 		var road: Array = data.roads[i]
-		strip(road[0],road[1]*unit,float(i) in data.quay_roads)
+		strip(road[0],road[1]*unit,i,float(i) in data.quay_roads)
 	for plan in data.stairs:port_stairs(plan)
 	for b in data.buildings:
 		if b.floors:building(b)
