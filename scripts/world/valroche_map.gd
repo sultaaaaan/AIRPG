@@ -30,7 +30,7 @@ const PAD_EDGE := 5.4
 ## The hill with a level place under every house.
 func height(x: float,z: float) -> float:
 	var slope := natural(x,z)
-	if z>=1132 or pads.is_empty():return slope
+	if z>=1132 or slope<4 or pads.is_empty():return slope
 	var p := Vector2((x-750)*unit,(z-565)*unit)
 	var total := 0.0
 	var level := 0.0
@@ -65,8 +65,18 @@ func level_ground() -> void:
 				if not pads.has(Vector2i(i,k)):pads[Vector2i(i,k)]=[]
 				pads[Vector2i(i,k)].append(pad)
 
+## Edge of the upper plateau over the port in metres: z for every x. The rock stands close behind the last lane,
+## draws back around the lift and keeps straight behind the stairs.
+func rim_line(x: float) -> float:
+	var a := absf(x)
+	var z := 182.0+1.4*sin(x*.047+1)+.9*sin(x*.11)
+	z=lerpf(z,183.2,smoothstep(38,48,a)*(1.0-smoothstep(106,116,a)))
+	z=lerpf(174.9,z,smoothstep(7.5,15,a))
+	return lerpf(z,151.5,smoothstep(214,262,a))
+
 func natural(x: float,z: float) -> float:
 	if z>=1132: return 3.0
+	if z>1090 and absf(x-750)*unit<212 and (z-565)*unit>rim_line((x-750)*unit)+.5:return 3.0
 	var r := Vector2((x-750)/1.14,z-565).length()
 	var level := 38.0-14.0*clampf((r-100.0)/430.0,0,1)
 	if z>1065:
@@ -172,28 +182,18 @@ func landscape() -> void:
 	town_ground()
 	# Northern fields, upper plateau and southern rock face. The cliff follows
 	# the ellipse between the two stairheads, then continues east and west.
-	var steps := 180
+	var steps := 720
+	var brink := func(a: float) -> Vector3: return Vector3(cos(a)*435,24,minf(435*sin(a),rim_line(cos(a)*435)))
 	for k in steps:
 		var a := TAU*k/steps
 		var b := TAU*(k+1)/steps
 		for r in [500,517]:
-			var end := 517 if r==500 else mini(530,r+100)
+			var end := 517 if r==500 else 530
 			turf(polar(r,a),polar(end,a),polar(end,b),polar(r,b))
-		var e := polar(530,a)
-		var f := polar(530,b)
-		if k<30 or k>=60:
-			var u := Vector3(cos(a)*435,24,minf(435*sin(a),530*sin(PI/3)*unit))
-			var v := Vector3(cos(b)*435,24,minf(435*sin(b),530*sin(PI/3)*unit))
-			turf(e,u,v,f)
+		turf(polar(530,a),brink.call(a),brink.call(b),polar(530,b))
 	# One line around the plateau, from the far north so that its ends stay out of sight.
 	var edge := PackedVector3Array()
-	for i in steps+1:
-		var k := (135+i)%steps
-		var a := TAU*k/steps
-		var u := Vector3(cos(a)*435,24,minf(435*sin(a),530*sin(PI/3)*unit))
-		if k==60:edge.append(polar(530,a))
-		edge.append(polar(530,a) if k>=30 and k<60 else u)
-		if k==29:edge.append(polar(530,TAU*30/steps))
+	for i in steps+1:edge.append(brink.call(TAU*((540+i)%steps)/steps))
 	cliff(edge)
 	# Low shelf at +3 extends beneath the stairs. Two canal basins stay open.
 	box(at([750,1071],-2),1280*unit,180*unit,5,"flags",stone*.55,true)
@@ -222,6 +222,8 @@ func landscape() -> void:
 var shore := []
 var ledges := []
 const STAIR := 99.7
+## Where the lower end of the port stairs is.
+const STAIR_END := 52.5
 
 ## Broken sea cliff along the edge of the plateau, west to east through the port.
 ## Beds of uneven stone lie on each other, joints split them into blocks, buttresses stand before the face.
@@ -269,7 +271,7 @@ func cliff(line: PackedVector3Array) -> void:
 		while ribs[rib][0]<s:rib+=1
 		# Room left beside the stairs and the lift.
 		var free := 1.0
-		if p.z>140:free=minf(smoothstep(4.6,11.0,absf(p.x)),smoothstep(4.4,9.0,absf(absf(p.x)-STAIR)))
+		if p.z>140:free=minf(smoothstep(4.6,11.0,absf(p.x)),smoothstep(.5,6.0,maxf(STAIR_END-absf(p.x),absf(p.x)-STAIR-3.4)))
 		# The shore itself wanders: little in the port, capes and coves beyond it.
 		var cape := smoothstep(205,238,absf(p.x)) if p.z>140 else 1.0
 		var slow := .5+.5*clampf(drift.get_noise_2d(p.x*.021,p.z*.021)*1.9,-1,1)
@@ -325,8 +327,6 @@ func cliff(line: PackedVector3Array) -> void:
 		for c in column:
 			var v: Vector3=p+n*c[1]
 			if p.z>140 and absf(p.x)<180:
-				var off: float=absf(v.x)-STAIR
-				if absf(off)<4.5 and c[1]>.2:v.x=signf(v.x)*(STAIR+4.5*signf(absf(p.x)-STAIR))
 				if absf(v.x)<4.2 and absf(p.x)>4.2:v.x=4.2*signf(p.x)
 			v.y=c[0]
 			made.append(v)
@@ -491,29 +491,52 @@ func flight(a: Vector3,b: Vector3,width: float) -> void:
 func flat(v: Vector3) -> Vector3:
 	return Vector3(v.x,0,v.z)
 
+## A narrow flight along the rock: down from the edge towards the lift, one landing half way.
 func port_stairs(plan: Dictionary) -> void:
 	var x: float = plan.x
-	var centre := at([x,1106],13.5)
-	var width := 24*unit
-	# Level threshold overlaps the curved cliff edge.
-	box(at([x,1024],2.9),width,20*unit,21.1,"ashlar",stone,true)
-	flight(at([x,1034],24),at([x,1094],13.5),width)
-	box(centre-Vector3.UP*10.6,width,width,10.6,"ashlar",stone,true)
-	box(centre-Vector3.UP*.2,width,width,.2,"flags",stone)
-	box(centre+Vector3.BACK*(width*.5-.2),width,.4,1,"trim",stone,true)
 	var side: int = plan.side
-	box(centre-Vector3.RIGHT*side*(width*.5-.2),.4,width,1,"trim",stone,true)
-	flight(at([x+side*12,1106],13.5),at([x+side*72,1106],3),16*unit)
-	for k in [-1,1]:
-		box(at([x+side*11.4,1106+k*10],13.5),.4,4*unit,1,"trim",stone,true)
+	var width := 14*unit
+	var half := width*.5
+	var outer := Vector3.BACK*(half-.2)
+	# The platform reaches back into the edge of the meadow.
+	box(at([x,1125],2.9),width,24*unit+.1,21.1,"ashlar",stone,true)
+	box(at([x,1125],23.95),width,24*unit+.1,.1,"flags",stone)
+	box(at([x,1130],24)+outer,width,.4,1,"trim",stone,true)
+	box(at([x,1130],24)-Vector3.RIGHT*side*(half-.2),.4,width,1,"trim",stone,true)
+	flight(at([x+side*7,1130],24),at([x+side*67,1130],13.5),width)
+	var landing := at([x+side*73.5,1130],13.5)
+	box(landing-Vector3.UP*10.6,13*unit,width,10.6,"ashlar",stone,true)
+	box(landing-Vector3.UP*.02,13*unit,width-.8,.04,"flags",stone)
+	box(landing+outer,13*unit,.4,1,"trim",stone,true)
+	flight(at([x+side*80,1130],13.5),at([x+side*140,1130],3),width)
+	# Buttresses of several builders hold the long wall.
+	var dice := RandomNumberGenerator.new()
+	dice.seed=int(x)
+	var along := 1.0
+	while along<40:
+		var top := stair_height(STAIR-along)-dice.randf_range(.9,2.6)
+		if top>4.2:
+			var p := at([x,1130],2.9)+Vector3.RIGHT*side*along+Vector3.BACK*half
+			var wide := dice.randf_range(.8,1.5)
+			var tone := stone*dice.randf_range(.72,1.05)
+			var low := (top-3)*dice.randf_range(.45,.7)
+			box(p,wide,1.7,low+.1,"ashlar",tone,true)
+			box(p+Vector3.UP*(low+.1),wide+.15,1.8,.18,"trim",tone*1.1)
+			box(p+Vector3.UP*(low+.28),wide*.85,.9,top-3-low,"ashlar",tone,true)
+			box(p+Vector3.UP*(top-2.9+.18),wide,1.0,.16,"trim",tone*1.1)
+		along+=dice.randf_range(3.6,7.5)
+
+## Height of the steps at this distance from the middle of the port.
+func stair_height(a: float) -> float:
+	var s := (STAIR-a)/unit
+	return 24-10.5*(clampf((s-7)/60,0,1)+clampf((s-80)/60,0,1))
 
 func stair_path(plan: Dictionary) -> PackedVector3Array:
 	var x: float = plan.x
 	var side: int = plan.side
-	var end := x+side*80
-	return PackedVector3Array([at([x,plan.y],24),at([x,1034],24),at([x,1094],13.5),
-		at([x,1106],13.5),at([x+side*12,1106],13.5),at([x+side*72,1106],3),at([end,1106],3),
-		at([end,1149],3),at([plan.dock,1149],3),at([plan.dock,1250],3)])
+	var end := x+side*152
+	return PackedVector3Array([at([x,plan.y],24),at([x,1119],24),at([x,1130],24),at([x+side*7,1130],24),at([x+side*67,1130],13.5),
+		at([x+side*80,1130],13.5),at([x+side*140,1130],3),at([end,1130],3),at([end,1151],3),at([plan.dock,1151],3),at([plan.dock,1250],3)])
 
 ## Paving draped over the slope: the plan gives long straight lines, the ground bends under them.
 func strip(path: Array,width: float,number: int,quay: bool=false) -> void:
@@ -634,6 +657,20 @@ func woods() -> void:
 		if not stands.has(key):stands[key]=[]
 		stands[key].append(Transform3D(Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3(size,size*rng.randf_range(.9,1.15),size)),p))
 		block(p-Vector3.UP*.5,Vector3.RIGHT*.3,Vector3.BACK*.3,4)
+	# The meadow between the town and the edge over the port.
+	var dice := RandomNumberGenerator.new()
+	dice.seed=90
+	for i in 520:
+		var x := dice.randf_range(-300,300)
+		var p := Vector3(x,24,dice.randf_range(100,rim_line(x)-3))
+		if Vector2(p.x/1.14,p.z).length()<181 or absf(absf(x)-STAIR)<5 or absf(x)<11:continue
+		var part: String=["fir","tree_a","tree_b","tree_bare","cliff_thorn","cliff_thorn"][dice.randi()%6]
+		var size := dice.randf_range(.6,1.15)*(1.8 if part=="cliff_thorn" else 1.0)
+		var key := "%s|%d"%[part,10+int((x+300)/75)]
+		if not stands.has(key):stands[key]=[]
+		if stands[key].any(func(t): return t.origin.distance_to(p)<5):continue
+		stands[key].append(Transform3D(Basis(Vector3.UP,dice.randf()*TAU).scaled(Vector3.ONE*size),p-Vector3.UP*.1))
+		block(p-Vector3.UP*.5,Vector3.RIGHT*.3,Vector3.BACK*.3,4)
 	for key: String in stands:town_wall.scatter(key.get_slice("|",0),stands[key])
 
 func sites() -> void:
@@ -646,7 +683,7 @@ func sites() -> void:
 	for p in data.wells:town_wall.place("well",at(p),flat(at(p)).normalized())
 	for p in data.lights:
 		var point := at(p)
-		if p[1]==1118:point.y=13.5
+		if p[1]==1134:point.y=13.5
 		town_wall.lamp(point)
 	for item in [[43,"park"],[44,"fountain"],[75,"arena"],[121,"range"]]:
 		var b: Dictionary=data.buildings.filter(func(k):return int(k.id)==item[0])[0]

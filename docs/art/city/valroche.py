@@ -208,8 +208,6 @@ add('<ellipse cx="750" cy="565" rx="602" ry="529" fill="url(#stone)"/>')
 for k in range(520):
     r=rng.randint(205,514);a=rng.uniform(0,360)
     line(arc(r,a,a+2)[::9],'#716650',.7)
-for y in [1110,1118,1126]:
-    line([(0,y),(1500,y)],'#6f6354',2)
 add('<rect y="1132" width="1500" height="358" fill="#172f36"/><rect y="1132" width="1500" height="358" fill="url(#sea)"/>')
 add('<path d="M110 1133H1390V1397H1010V1161H950V1397H550V1161H490V1397H110Z" fill="#374547" stroke="#b4a380" stroke-width="4"/>')
 for x in [170,370,555,945,1130,1330]:
@@ -245,19 +243,19 @@ for j,a in enumerate([480,420]):
     dock=459 if not j else 1041
     side=1 if j==0 else -1
     stairs.append(dict(x=x,y=y,dock=dock,side=side))
-    stair_roads.extend([len(roads),len(roads)+1])
-    street(name,[(x,y),(x,1106)],24)
-    street(name,[(x,1106),(x+side*80,1106)],16)
-    end=x+side*80
+    # Over the meadow to the edge, then a narrow flight down along the rock.
+    street(name,[(x,y),(x,1119)],14)
+    stair_roads.append(len(roads))
+    street(name,[(x,1130),(x+side*148,1130)],14)
+    end=x+side*152
     quay_roads.append(len(roads))
-    street('Верхний причал',[(end,1106),(end,1149),(dock,1149)],18)
-    for i in range(14,72,4):
+    street('Верхний причал',[(end,1130),(end,1151),(dock,1151)],11)
+    for i in range(10,140,4):
+        if 66<i<82:continue
         u=x+side*i
-        line([(u,1099),(u,1113)],'#d5c19b',1.6)
+        line([(u,1124),(u,1136)],'#d5c19b',1.6)
     street('Верхний причал',[(dock,1149),(dock,1250)],18)
-    for v in range(1036,1094,4):
-        line([(x-11,v),(x+11,v)],'#d5c19b',1.6)
-    add(f'<rect x="{x-12}" y="1094" width="24" height="24" fill="#958464" stroke="#e1ceaa" stroke-width="2"/>')
+    add(f'<rect x="{x-7}" y="1123" width="14" height="14" fill="#958464" stroke="#e1ceaa" stroke-width="2"/>')
 # Quays follow the old shore, only the bridges and the docks hold them in place.
 QUAYS=[[(112,1250),(175,1255),(250,1247),(330,1254),(410,1247),(459,1250),(556,1250),(620,1255),(700,1246),(788,1250),(860,1255),(944,1250),(1041,1250),(1110,1245),(1190,1254),(1270,1246),(1388,1250)],
     [(112,1370),(190,1376),(280,1371),(360,1377),(484,1368),(556,1368),(640,1376),(730,1371),(830,1377),(944,1368),(1016,1368),(1100,1377),(1200,1371),(1300,1369),(1388,1368)]]
@@ -379,7 +377,7 @@ for sector in range(6):
 # The lower harbour. Houses crowd along crooked quays, wynds run between them and up to the cliff.
 from shapely.geometry import Polygon,LineString,Point,box
 LANES=[('Подскальный ряд',[(135,1250),(141,1196),(152,1174),(220,1170),(318,1174),(400,1169),(459,1172)],11),
-    ('Подскальный ряд',[(572,1171),(660,1175),(740,1170),(788,1173),(860,1170),(934,1174)],11),
+    ('Подскальный ряд',[(600,1149),(608,1166),(660,1175),(740,1170),(788,1173),(860,1170),(892,1166),(900,1149)],11),
     ('Подскальный ряд',[(1041,1172),(1110,1169),(1205,1174),(1290,1170),(1348,1175),(1361,1198),(1365,1250)],11),
     ('Сетной проулок',[(316,1172),(322,1215),(314,1251)],10),
     ('Сетной проулок',[(319,1253),(313,1290),(323,1330),(317,1373)],10),
@@ -450,7 +448,7 @@ for y in (1238,1362):
         spots=[(x+a,y+b) for a in range(-44,45,3) for b in range(-16,27,3)]
         spots=[p for p in spots if all(k.distance(Point(p))>7 for k in built) and all(hypot(p[0]-b['entry'][0],(p[1]-b['entry'][1])*.7)>11 for b in buildings) and all(k.distance(Point(p))>1.2 for k in ways) and all(hypot(p[0]-q[0],p[1]-q[1])>40 for q in lamps[-8:])]
         if spots:lamps.append(min(spots,key=lambda p:hypot(p[0]-x,p[1]-y)))
-lamps.extend([(436,1118),(1064,1118),(1430,468),(120,546),(1381,546)])
+lamps.extend([(527,1134),(973,1134),(1430,468),(120,546),(1381,546)])
 add('<g id="water" pointer-events="none">')
 for i,(x,y) in enumerate(wells,1):
     ring(x,y,10,'#173c4a','#90d9e8',3);ring(x,y,4,'#90d9e8')

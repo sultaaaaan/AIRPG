@@ -1,7 +1,7 @@
 extends Node3D
 ## Broken rock of the port cliff: crags, scree, sea stones, roots and trees from tools/castle/city_cliff.py.
 ## Stands along the face built by cliff() of valroche_map.gd, which leaves its foot, rim and ledges in shore and ledges.
-## In the port people have settled on the rock: sheds and caves at its foot, galleries on its face, courts of shanties before it.
+## In the port people have settled on the rock: sheds and caves at its foot, galleries on its face, shanties and nets in its bays.
 var city: Node3D
 var rng := RandomNumberGenerator.new()
 ## Part and stretch of the shore: transforms. A stretch is one drawing.
@@ -22,7 +22,7 @@ const SOLID := {
 	"shanty":[[0,0,2.3,2.0,6],[2.85,-.2,.4,1.4,2],[-2.65,1.2,.33,.33,.9]],
 	"ribs":[[0,0,5.4,1.3,3],[0,0,4.4,2.3,1.2],[-2.1,3.0,1.5,.35,.3],[2.7,2.7,.35,.35,.7],[.8,2.9,.35,.3,2]],
 	"netpoles":[[0,0,4.3,.3,3],[1.2,.8,.75,.5,.4],[2.6,.7,.35,.35,.5],[-2.4,.6,.3,.3,.4],[-4.2,0,.15,1.2,1],[0,0,.15,1.2,1],[4.2,0,.15,1.2,1]]}
-## What stands about in the courts, from city_street.py: half width, half depth, height, how far it is seen.
+## What stands about at its foot, from city_street.py: half width, half depth, height, how far it is seen.
 const GEAR := {"barrels":[1.3,.5,1.0,190],"crates":[1.05,.5,1.3,190],"covered":[1.8,.95,1.1,230],"sacks":[.95,.45,.7,170],"firewood":[1.45,.42,1.4,230],
 	"chopping":[.6,.5,.5,150],"timber":[1.8,.9,.9,230],"cart":[1.45,.75,1.0,210],"washing":[2.0,.4,1.9,230],"boat":[1.9,1.0,.9,240],"nets":[1.6,.5,2.1,230],
 	"fishrack":[1.5,.45,2.1,230],"baskets":[.8,.5,.5,150],"ropes":[.95,.7,.4,150],"anchor":[1.2,.6,.7,190],"dung":[1.2,1.0,.7,170],"bench":[1.0,.3,.5,150],
@@ -37,9 +37,14 @@ func put(part: String,p: Vector3,out: Vector3,size: float=1.0,turn: float=0.0) -
 func clear(p: Vector3,r: float) -> bool:
 	if p.z>140 and p.z<192:
 		if absf(p.x)<5.5+r:return false
-		if absf(absf(p.x)-99.7)<4.6+r:return false
-		if absf(p.x)>72-r and absf(p.x)<100 and p.z>174-r:return false
+		if absf(p.x)>city.STAIR_END-3-r and absf(p.x)<city.STAIR+2.5+r and p.z>180-r:return false
 	return city.vacant(p,r)
+
+## The stairs run along the face: is this in front of it at the height of the steps and of those who climb them?
+func beside_stairs(p: Vector3,r: float) -> bool:
+	var a := absf(p.x)
+	if a<city.STAIR_END-r or a>city.STAIR+2.4+r:return false
+	return p.y<lerpf(3,24,clampf((a-city.STAIR_END)/(city.STAIR-city.STAIR_END),0,1))+3.5+r
 
 # --- people on the rock ------------------------------------------------------------
 
@@ -108,7 +113,7 @@ func glow(node: Node3D,at: Vector3,power: float,reach: float) -> void:
 ## At the foot of the rock, back to the stone.
 func against(part: String,x: float,wide: float,high: float,lit: bool=false) -> void:
 	var spot := lean(x,wide,3.3,3+high,3.0)
-	if spot.is_empty() or not clear(spot[0]+spot[1]*1.5,wide*.8):return
+	if spot.is_empty() or spot[0].z>city.rim_line(x)+12 or not clear(spot[0]+spot[1]*1.5,wide*.8):return
 	var out: Vector3=spot[1]
 	var u := Vector3.UP.cross(out)
 	var p: Vector3=spot[0]-out*.12
@@ -130,7 +135,7 @@ func upon(part: String,x: float,y: float,wide: float,low: float,high: float,play
 	if spot.is_empty():return []
 	var p: Vector3=spot[0]+Vector3.UP*y
 	var out: Vector3=spot[1]
-	if hung.any(func(h): return h[0].distance_to(p)<h[1]*.6+wide*.6):return []
+	if hung.any(func(h): return h[0].distance_to(p)<h[1]*.6+wide*.6) or beside_stairs(p+Vector3.UP*low,wide):return []
 	put("cliff_"+part,p,out)
 	hung.append([p,wide+2.0])
 	if lit:light(p+Vector3.UP.cross(out)*(-1.1 if part=="cabin" else -3.5)+Vector3.UP*2.05+out*(1.42 if part=="cabin" else 1.95),out,1.0,7)
@@ -190,28 +195,6 @@ func rock_free(p: Vector3,r: float) -> bool:
 			if hit and hit.position.z>p.z-r:return false
 	return true
 
-## Dwellings round a common yard with a fire in it, doors to the fire.
-func court(x: float,z: float,homes: Array,things: Array,turn: float) -> void:
-	var middle := Vector3(x,3,z)
-	for i in homes.size():
-		var part: String=homes[i]
-		var size: Vector2={"shanty":Vector2(3.0,2.8),"hulk":Vector2(2.6,4.4),"ribs":Vector2(5.8,3.1),"netpoles":Vector2(4.6,1.4)}[part]
-		for attempt in 24:
-			var a := turn+TAU*i/homes.size()+rng.randf_range(-.3,.3)*(1+attempt*.12)
-			var p := middle+Vector3(sin(a)*1.25,0,cos(a)*.95)*(4.6+size.y+rng.randf_range(0,1.5)+attempt*.12)
-			if stand(part,p,middle-p,size.x,size.y):break
-	if clear(middle,1):
-		var node: Node3D=city.town_wall.place("street_brazier",middle,Vector3.BACK.rotated(Vector3.UP,rng.randf()*TAU))
-		city.town_wall.fires.append_array(node.find_children("Flame*","MeshInstance3D",true,false))
-		glow(node,Vector3(0,1.5,0),1.7,9)
-		city.block(middle-Vector3.UP*.4,Vector3.RIGHT*.45,Vector3.BACK*.45,1.5)
-		city.take(middle,1.1)
-	for part: String in things:
-		for attempt in 14:
-			var a := rng.randf()*TAU
-			if gear(part,middle+Vector3(sin(a)*1.3,0,cos(a))*rng.randf_range(2.6,13),a+PI*.5*(rng.randi()%2)+rng.randf_range(-.3,.3)):break
-	for i in 5:gear(["mud","puddle","litter","litter","weeds"][i],middle+Vector3(rng.randf_range(-8,8),0,rng.randf_range(-6,6)),rng.randf()*TAU)
-
 func settle() -> void:
 	read_face()
 	# The face first: galleries in pairs with a rope bridge, then what hangs alone.
@@ -233,46 +216,22 @@ func settle() -> void:
 		["cave",112,1],["arch",122,0],["shed",133,0],["hut",140,1],["gutter",148,0],["cave",158,0],["shed",165,1],["crypt",178,0],["hut",190,0],["cave",198,1],["shed",205,0]]:
 		var size: Vector2={"shed":Vector2(2.8,3.5),"hut":Vector2(2.6,3.4),"cave":Vector2(2.6,3.2),"crypt":Vector2(3.6,4.2),"arch":Vector2(4.2,6),"gutter":Vector2(1.2,3)}[item[0]]
 		against(item[0],item[1],size.x,size.y,item[2]==1)
-	# The ground before it: courts at both ends of the port, work places in the middle.
-	court(-190,182,["shanty","hulk","netpoles","shanty","hulk"],["boat","barrels","washing","firewood","covered","baskets","crates","bench","ropes"],.4)
-	court(-164,181,["shanty","ribs","shanty"],["timber","timber","chopping","crates","barrels","anchor","cart","ropes"],1.0)
-	court(-136,182,["hulk","shanty","netpoles","shanty","hulk"],["fishrack","baskets","boat","nets","washing","barrels","sacks","bench"],2.2)
-	court(-114,181,["shanty","netpoles"],["cart","firewood","covered","crates","barrels","dung"],-.6)
-	court(117,182,["hulk","shanty","shanty"],["washing","firewood","barrels","cart","chopping","sacks","bench"],.9)
-	court(141,181,["shanty","netpoles","hulk","shanty"],["fishrack","boat","baskets","nets","crates","ropes","covered"],2.7)
-	court(168,182,["ribs","shanty","hulk"],["timber","chopping","timber","barrels","anchor","crates","cart","firewood"],3.1)
-	court(194,181,["shanty","hulk","netpoles","shanty"],["boat","washing","barrels","fishrack","covered","dung","baskets","sacks"],.2)
-	for item in [["netpoles",-48,193,4.6,1.4],["shanty",-29,192,3.0,2.8],["shanty",27,192,3.0,2.8],["netpoles",45,192,4.6,1.4],["hulk",-64,189,2.6,4.4]]:
-		for attempt in 12:
-			if stand(item[0],Vector3(item[1]+rng.randf_range(-.6,.6)*attempt,3,item[2]+rng.randf_range(-.2,.2)*attempt),Vector3.BACK,item[3],item[4]):break
-	# Late comers build where there is still room.
-	for i in 260:
-		var x := rng.randf_range(110,207)*(1 if i%2 else -1)
-		var part: String=["shanty","shanty","hulk","netpoles"][rng.randi()%4]
-		var size: Vector2={"shanty":Vector2(3.4,3.2),"hulk":Vector2(3.0,4.8),"netpoles":Vector2(5,2)}[part]
-		stand(part,Vector3(x,3,rng.randf_range(168,193)),Vector3.BACK.rotated(Vector3.UP,rng.randi_range(-1,1)*PI*.5),size.x,size.y)
-	for i in 46:
-		var p := Vector3(rng.randf_range(108,208)*(1 if i%2 else -1),3,rng.randf_range(170,196))
-		var yaw := rng.randi()%2*PI*.5+rng.randf_range(-.25,.25)
-		var part: String="wattle" if rng.randf()<.6 else "palings"
-		for k in rng.randi_range(2,5):
-			if not rock_free(p,1.4) or not clear(p,.75):break
-			var size: Array=GEAR[part]
-			var u := Basis(Vector3.UP,yaw).x
-			put("street_"+part,p,Basis(Vector3.UP,yaw).z)
-			city.block(p-Vector3.UP*.4,u*size[0],u.cross(Vector3.UP)*size[1],size[2]+.4)
-			yaw+=rng.randf_range(-.2,.2)
-			p+=(u+Basis(Vector3.UP,yaw).x)*1.3
+	# Between the clusters: dwellings that turn a side to the rock wherever a bay is deep enough.
+	for i in 200:
+		var x := rng.randf_range(10,207)*(1 if i%2 else -1)
+		var part: String=["shanty","netpoles","netpoles"][rng.randi()%3]
+		var size: Vector2={"shanty":Vector2(3.1,2.9),"netpoles":Vector2(4.7,1.5)}[part]
+		stand(part,Vector3(x,3,rng.randf_range(186,196)),Vector3.BACK,size.x,size.y)
 	# Gear along the lane and in the corners.
 	var kinds := ["barrels","crates","covered","sacks","firewood","timber","boat","nets","fishrack","baskets","ropes","anchor","cart","washing","baskets","barrels","boat"]
 	for i in 700:
 		var x := rng.randf_range(9,209)*(1 if i%2 else -1)
-		var p := Vector3(x,3,rng.randf_range(166,197.5))
-		if absf(absf(x)-88)<20 or not rock_free(p,1.2) or rng.randf()<.4+.4*sin(x*.21+2):continue
+		var p := Vector3(x,3,rng.randf_range(176,197.5))
+		if not rock_free(p,1.2) or rng.randf()<.4+.4*sin(x*.21+2):continue
 		gear(kinds[rng.randi()%kinds.size()],p,(0.0 if rng.randf()<.6 else PI*.5)+rng.randf_range(-.4,.4))
 	for i in 90:
-		var p := Vector3(rng.randf_range(9,209)*(1 if i%2 else -1),3,rng.randf_range(166,198))
-		if absf(absf(p.x)-88)>20 and rock_free(p,1) and clear(p,.6):gear(["litter","mud","weeds","puddle","weeds"][i%5],p,rng.randf()*TAU)
+		var p := Vector3(rng.randf_range(9,209)*(1 if i%2 else -1),3,rng.randf_range(176,198))
+		if rock_free(p,1) and clear(p,.6):gear(["litter","mud","weeds","puddle","weeds"][i%5],p,rng.randf()*TAU)
 
 ## Is this on the face beside a gallery, or under one?
 func near_hung(p: Vector3,r: float) -> bool:
@@ -345,7 +304,7 @@ func growth() -> void:
 		if city.ledges.is_empty():break
 		var spot: Array=city.ledges[rng.randi()%city.ledges.size()]
 		var p: Vector3=spot[0]
-		if absf(p.x)<7 or absf(absf(p.x)-99.7)<7 or near_hung(p,.5) or used.any(func(o):return o.distance_to(p)<4.5):continue
+		if absf(p.x)<7 or beside_stairs(p,2) or near_hung(p,.5) or used.any(func(o):return o.distance_to(p)<4.5):continue
 		used.append(p)
 		var pick := rng.randf()
 		if pick<.13 and p.y>10 and p.y<19:put("cliff_snag",p,spot[1],rng.randf_range(.6,1.05),rng.randf_range(-.5,.5))
@@ -362,7 +321,7 @@ func growth() -> void:
 		var p: Vector3=spot[2]
 		walked+=minf(6,last.distance_to(p))
 		last=p
-		if walked<next or absf(p.x)<6.5 or absf(absf(p.x)-99.7)<7 or near_hung(p-Vector3.UP*2,1):continue
+		if walked<next or absf(p.x)<6.5 or beside_stairs(p,2) or near_hung(p-Vector3.UP*2,1):continue
 		walked=0
 		next=rng.randf_range(2.5,8.5)
 		var pick := rng.randf()
@@ -375,13 +334,39 @@ func growth() -> void:
 			var tree: String=["cliff_thorn","fir","tree_b","cliff_thorn"][rng.randi()%4]
 			put(tree,q-Vector3.UP*.3,spot[1],rng.randf_range(.45,.85)*(2.0 if tree=="cliff_thorn" else 1.0),rng.randf()*TAU)
 
+## The wall under the stairs stands on the rock, grown over and half buried at its foot.
+func dress_stairs() -> void:
+	for side in [-1,1]:
+		var a: float=city.STAIR+1.6
+		while a>city.STAIR_END+7:
+			var high: float=city.stair_height(a)
+			var p := Vector3(side*a,3,188.6)
+			var pick := rng.randf()
+			var size := clampf((high-3)/11.0,.35,1.0)
+			if pick<.5:
+				put(["cliff_crag_a","cliff_crag_b","cliff_crag_c"][rng.randi()%3],p-Vector3(0,.3,.9*size),Vector3.BACK,size*rng.randf_range(.6,.85),rng.randf_range(-.3,.3))
+				city.block(p-Vector3.UP,Vector3.RIGHT*3*size,Vector3.BACK*1.5*size,4)
+			else:
+				put("cliff_scree",p-Vector3.UP*.1,Vector3.BACK,size*rng.randf_range(.5,.75),rng.randf_range(-.2,.2))
+				city.block(p-Vector3.UP,Vector3.RIGHT*1.6*size,Vector3.BACK*1.1*size,1.8)
+			a-=rng.randf_range(4.5,8.5)
+		a=city.STAIR+1
+		while a>city.STAIR_END+9:
+			var high: float=city.stair_height(a)
+			if rng.randf()<.65:put("cliff_ivy",Vector3(side*a,high+rng.randf_range(-.3,.8),188.95),Vector3.BACK,rng.randf_range(.5,1.0))
+			a-=rng.randf_range(2.0,5.0)
+
 func build() -> void:
 	rng.seed=417
 	settle()
+	dress_stairs()
 	rng.seed=417
 	foot()
 	sea()
 	growth()
+	# The harbour leaves the stone alone.
+	for spot: Array in city.shore:
+		if spot[0].y>1:city.take(spot[0]-spot[1]*2.4,2.4)
 	for key: String in stands:
 		var part := key.get_slice("|",0)
 		var seen: Array=GEAR.get(part.trim_prefix("street_"),[0,0,1,0])
