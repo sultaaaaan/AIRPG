@@ -26,7 +26,7 @@ const SOLID := {
 const GEAR := {"barrels":[1.3,.5,1.0,190],"crates":[1.05,.5,1.3,190],"covered":[1.8,.95,1.1,230],"sacks":[.95,.45,.7,170],"firewood":[1.45,.42,1.4,230],
 	"chopping":[.6,.5,.5,150],"timber":[1.8,.9,.9,230],"cart":[1.45,.75,1.0,210],"washing":[2.0,.4,1.9,230],"boat":[1.9,1.0,.9,240],"nets":[1.6,.5,2.1,230],
 	"fishrack":[1.5,.45,2.1,230],"baskets":[.8,.5,.5,150],"ropes":[.95,.7,.4,150],"anchor":[1.2,.6,.7,190],"dung":[1.2,1.0,.7,170],"bench":[1.0,.3,.5,150],
-	"wattle":[1.3,.18,1.1,230],"palings":[1.3,.18,1.3,230],"puddle":[0,0,0,150],"mud":[0,0,0,190],"litter":[0,0,0,110],"weeds":[0,0,0,130]}
+	"wattle":[1.3,.18,1.1,230],"palings":[1.3,.18,1.3,230],"mud":[0,0,0,190],"litter":[0,0,0,110],"weeds":[0,0,0,130]}
 
 func put(part: String,p: Vector3,out: Vector3,size: float=1.0,turn: float=0.0) -> void:
 	var key := "%s|%d"%[part,floori(p.x/75)]
@@ -234,7 +234,7 @@ func settle() -> void:
 		gear(kinds[rng.randi()%kinds.size()],p,(0.0 if rng.randf()<.6 else PI*.5)+rng.randf_range(-.4,.4))
 	for i in 90:
 		var p := Vector3(rng.randf_range(9,209)*(1 if i%2 else -1),3,rng.randf_range(176,198))
-		if rock_free(p,1) and clear(p,.6):gear(["litter","mud","weeds","puddle","weeds"][i%5],p,rng.randf()*TAU)
+		if rock_free(p,1) and clear(p,.6):gear(["litter","mud","weeds","litter","weeds"][i%5],p,rng.randf()*TAU)
 
 ## Is this on the face beside a gallery, or under one?
 func near_hung(p: Vector3,r: float) -> bool:

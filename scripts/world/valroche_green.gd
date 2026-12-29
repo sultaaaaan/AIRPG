@@ -33,10 +33,23 @@ func at_polar(r: float,a: float) -> Vector3:
 func plant(part: String,p: Vector3,turn: float=NAN,room: float=-1.0) -> bool:
 	var r: float=KINDS[part][0]
 	if p.z>146 or not city.vacant(p,r if room<0 else room):return false
+	var low := part in ["garden_bed","hedge"]
+	if low:
+		if city.streets.among_graves(p):return false
+		if maxf(absf(city.ground(p.x+1.5,p.z)-city.ground(p.x-1.5,p.z)),absf(city.ground(p.x,p.z+1.5)-city.ground(p.x,p.z-1.5)))>.75:return false
 	city.take(p,r)
 	p.y=city.ground(p.x,p.z)
 	var size := rng.randf_range(.8,1.2) if part!="garden_bed" else 1.0
 	var basis := Basis(Vector3.UP,rng.randf()*TAU if is_nan(turn) else turn).scaled(Vector3(size,size*rng.randf_range(.92,1.12),size))
+	if low:
+		# Beds and hedges lie as the ground falls.
+		var a: Vector3=basis.x.normalized()
+		var b: Vector3=basis.z.normalized()
+		var rise: float=(city.ground(p.x+a.x*1.2,p.z+a.z*1.2)-city.ground(p.x-a.x*1.2,p.z-a.z*1.2))/2.4
+		var tip: float=(city.ground(p.x+b.x*1.2,p.z+b.z*1.2)-city.ground(p.x-b.x*1.2,p.z-b.z*1.2))/2.4 if part=="garden_bed" else 0.0
+		a=(a+Vector3.UP*rise).normalized()
+		var n := (b+Vector3.UP*tip).cross(a).normalized()
+		basis=Basis(a,n,a.cross(n))*Basis.from_scale(basis.get_scale())
 	var key := "%s|%d|%d"%[part,floori(p.x/SECTOR),floori(p.z/SECTOR)]
 	if not groups.has(key):groups[key]=[]
 	groups[key].append(Transform3D(basis,p))

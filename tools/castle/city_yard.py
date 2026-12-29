@@ -12,7 +12,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from city_houses import PALE, THINGS, X, Z, ground, shingles, table, v, ROOFS  # noqa: E402
+from city_houses import PALE, THINGS, X, Z, shingles, table, v, ROOFS  # noqa: E402
 from city_wall import pinnacle  # noqa: E402
 from kit import BOARD, DARKWOOD, R, ROOT, UP, W, at, bucket, castle, export, fresh, log, tone, unit  # noqa: E402
 from props import flame, lathe  # noqa: E402
@@ -20,6 +20,20 @@ from props import flame, lathe  # noqa: E402
 DATA = json.loads((ROOT / "data/valroche.json").read_text("utf8"))
 UNIT = DATA["scale"]
 FIR = [(.10, .17, .085), (.13, .20, .10), (.08, .13, .08), (.16, .19, .09)]
+
+
+PATCHES = json.loads((ROOT / "data/valroche_ground.json").read_text("utf8"))
+
+
+def ground(x, y):
+    """Height of the land as the game draws it. After a change of the hill write it again:
+    godot --headless --path . scenes/Valroche.tscn --quit-after 5 -- valroche-ground"""
+    for p in PATCHES.values():
+        h = p["rows"]; i, j = (x - p["x"]) / p["step"], (y - p["y"]) / p["step"]
+        if 0 <= i <= len(h[0]) - 1 and 0 <= j <= len(h) - 1:
+            a, b = min(int(i), len(h[0]) - 2), min(int(j), len(h) - 2); i -= a; j -= b
+            return (h[b][a] * (1 - i) + h[b][a + 1] * i) * (1 - j) + (h[b + 1][a] * (1 - i) + h[b + 1][a + 1] * i) * j
+    raise ValueError(f"no height at {x:.0f} {y:.0f}")
 
 
 def site(number, middle=None):

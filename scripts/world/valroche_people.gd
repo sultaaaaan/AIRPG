@@ -788,6 +788,10 @@ func state(one: Dictionary) -> Dictionary:
 		var side: float=clampf(one.side,-.8,.8) if p.z>190 else one.side
 		if edge>0:p=on_ground(one,p+step.cross(Vector3.UP).normalized()*side*minf(1,edge/5.0))
 		elif (where if gone>way.b else stops[k-1][1]).has("out"):p=on_ground(one,p)
+		elif edge>-3.5 and p.z<150 and not one.has("high"):
+			# On the threshold the way runs straight from the floor to the street, the ground between them bends.
+			var land: float=city.ground(p.x,p.z)
+			p.y=clampf(p.y,land,land+.55)
 		return {"p":p,"yaw":atan2(-step.x,-step.z),"walks":true,"lies":false,"b":0 if edge>-3.5 and way.b>0 else (where.b if where.has("b") and (gone>way.b or way.b==0) else stops[k-1][1].get("b",0))}
 	if where.has("beat"):
 		var at := on_beat(where,gone-way.long)
