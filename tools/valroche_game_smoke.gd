@@ -47,7 +47,7 @@ func _measure(hero: PlayerCharacter) -> void:
 	var tavern: Node3D = city.houses.homes[77].node
 	for place: Array in [
 		["road", game.start, 11.0], ["market", city.at([765, 850]), 11.0], ["ring", city.polar(330, 1.32), 11.0],
-		["dock", city.at([750, 1120]), 11.0], ["crown", city.polar(240, 2.2), 11.0], ["tavern", tavern.to_global(Vector3(-1, 0.4, 2)), 19.0],
+		["dock", city.at([750, 1120]), 11.0], ["crown", city.polar(212, PI), 11.0], ["tavern", tavern.to_global(Vector3(-1, 0.4, 2)), 19.0],
 		["market-night", city.at([765, 850]), 22.0],
 	]:
 		for zoom: float in [1.0, 2.0]:
@@ -75,7 +75,7 @@ func _shots(hero: PlayerCharacter, folder: String) -> void:
 	var city: Node3D = game.city
 	var tavern: Node3D = city.houses.homes[77].node
 	var places := [
-		["road", game.start, 9.0], ["gate", city.polar(543, PI), 9.0], ["market", city.at([765, 850]), 12.0],
+		["road", game.start, 9.0], ["crown", city.polar(212, PI), 11.0], ["gate", city.polar(543, PI), 9.0], ["market", city.at([765, 850]), 12.0],
 		["floor0", tavern.to_global(Vector3(-1, 0.4, 2)), 11.0], ["floor1", tavern.to_global(Vector3(-1, 3.5, 1)), 11.0], ["floor2", tavern.to_global(Vector3(-1, 6.6, 1)), 19.0], ["floor3", tavern.to_global(Vector3(-1, 9.7, 1)), 11.0],
 		["tavern", tavern.to_global(Vector3(-1, 0.3, 2)), 19.0], ["talk", tavern.to_global(Vector3(-1, 0.3, 2)), 18.0], ["street-night", city.polar(330, 1.32), 23.0],
 	]
