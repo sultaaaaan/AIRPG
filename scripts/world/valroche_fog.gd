@@ -21,6 +21,8 @@ const LOOK := .3
 var city: Node3D
 var air: Node3D
 var level := OFF
+## No more than this, whatever the player chose.
+var most := DEFAULT
 var volume: FogVolume
 var stuff: ShaderMaterial
 var sun: DirectionalLight3D
@@ -32,11 +34,9 @@ var roofed := false
 var shown := false
 
 func build() -> void:
-	var chosen := DEFAULT
 	var args := OS.get_cmdline_user_args()
-	if "low-fog" in args:chosen=LOW
-	if "no-fog" in args:chosen=OFF
-	quality(chosen)
+	if "low-fog" in args:most=LOW
+	if "no-fog" in args:most=OFF
 
 ## 0 without, 1 light, 2 full. May be called at any time.
 func quality(to: int) -> void:

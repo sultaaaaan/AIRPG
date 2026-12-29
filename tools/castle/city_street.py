@@ -1064,17 +1064,8 @@ def mud(ruts=True):
         W.cbox("trim", v(R.uniform(-2.2, 2.2), -.01, R.uniform(-1, 1)), (R.uniform(.06, .16), R.uniform(.05, .09), R.uniform(.06, .14)), R.random() * 3, tone((.8, .78, .7), .6, 1.))
 
 
-def puddle():
-    n = 14; shape = [R.uniform(.8, 1.15) for _ in range(n)]; ring = lambda k, y: [v(math.cos(2 * math.pi * i / n) * k * 1.35 * shape[i], y, math.sin(2 * math.pi * i / n) * k * .85 * shape[i]) for i in range(n)]
-    a, b, c = ring(1.12, -.05), ring(1.02, .03), ring(.92, .018)
-    for p, q in ((a, b), (b, c)):
-        for i in range(n):
-            k = [p[i], p[(i + 1) % n], q[(i + 1) % n], q[i]]; W.quad("clod", k, [(e[0], e[2]) for e in k], tone(EARTH, .75, 1.), UP)
-    W.quad("steel", c, [(e[0] * .1, e[2] * .1) for e in c], (.24, .28, .31), UP)
-
-
 PARTS = {k: globals()[k] for k in ("barrels cask crates covered sacks firewood chopping timber lean cart wagon hayrick dung rail washing bench wattle palings drystone "
-         "sign notices shrine cross grave_a grave_b tomb gibbet stocks gallows brazier bollard boat rowboat nets fishrack baskets ropes anchor net_poles net_line wash_line plank_walk landing crane awning fish_table pots barrel_stack masts piles cradle sail_rack oar_rack lantern gangplank drying crabs mending cargo watch smack cog tufts weeds litter cobbles mud puddle").split()}
+         "sign notices shrine cross grave_a grave_b tomb gibbet stocks gallows brazier bollard boat rowboat nets fishrack baskets ropes anchor net_poles net_line wash_line plank_walk landing crane awning fish_table pots barrel_stack masts piles cradle sail_rack oar_rack lantern gangplank drying crabs mending cargo watch smack cog tufts weeds litter cobbles mud").split()}
 PARTS |= {"broken": lambda: drystone(True), "stall_a": lambda: stall("a"), "stall_b": lambda: stall("b"), "stall_c": lambda: stall("c")}
 
 if __name__ == "__main__":

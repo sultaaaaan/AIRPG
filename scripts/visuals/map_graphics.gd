@@ -18,9 +18,14 @@ var sun_size := 1.8
 ## The same for a town: shadows fall from tall houses and would melt away.
 const TOWN_SUN := 0.7
 
+## The map has its own light and occlusion: they are only switched off or on, not reshaped.
+var own_look := false
+
 var _viewport: Viewport
-var _previous_msaa: Viewport.MSAA
-var _previous_taa: bool
+var _environment: Environment
+var _sun: DirectionalLight3D
+## What the map and the project had before.
+var _before := {}
 
 
 ## Arguments after -- for comparisons: no-ssao, no-soft, no-taa, no-fine, msaa=0, msaa=2, msaa=4, filter=high, filter=medium.
@@ -38,45 +43,94 @@ func read_arguments() -> void:
 
 
 ## Changes the environment in place: give it a copy when other maps share it.
+## The fields above are the best this map gets, the settings of the player take away from it.
 func apply(viewport: Viewport, environment: Environment, sun: DirectionalLight3D) -> void:
 	if _viewport == null:
-		_viewport = viewport
-		_previous_msaa = viewport.msaa_3d
-		_previous_taa = viewport.use_taa
-	viewport.msaa_3d = msaa
-	viewport.use_taa = taa
-	if fine_shadows:
-		RenderingServer.directional_shadow_atlas_set_size(8192, true)
-		RenderingServer.directional_soft_shadow_filter_set_quality(shadow_filter)
-	else:
-		_restore_shadow_quality()
-	# SSAO quality is renderer-wide, full resolution here.
+		_before = {
+			"msaa": viewport.msaa_3d, "taa": viewport.use_taa, "fxaa": viewport.screen_space_aa,
+			"scale": viewport.scaling_3d_scale, "mode": viewport.scaling_3d_mode, "lod": viewport.mesh_lod_threshold,
+		}
+		GraphicsSettings.changed.connect(refresh)
+	_viewport = viewport
+	_environment = environment
+	_sun = sun
+	_before.merge({
+		"glow": environment.glow_enabled, "ssao": environment.ssao_enabled, "ssil": environment.ssil_enabled,
+		"angle": sun.light_angular_distance, "blur": sun.shadow_blur,
+	}, true)
+	refresh()
+
+
+## Also runs when the player changes a setting.
+func refresh() -> void:
+	if not is_instance_valid(_viewport) or not is_instance_valid(_sun):
+		return
+	var chosen: Dictionary = GraphicsSettings.values
+	_viewport.msaa_3d = mini(msaa, [0, 0, 1, 1, 2][chosen["msaa"]]) as Viewport.MSAA
+	_viewport.use_taa = taa and chosen["taa"]
+	_viewport.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if chosen["fxaa"] else Viewport.SCREEN_SPACE_AA_DISABLED
+	_viewport.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if chosen["scale"] < 1.0 else Viewport.SCALING_3D_MODE_BILINEAR
+	_viewport.scaling_3d_scale = chosen["scale"]
+	_viewport.mesh_lod_threshold = [4.0, 2.0, 1.0][chosen["distance"]]
+	_environment.glow_enabled = _before["glow"] and chosen["glow"]
+	_refresh_occlusion(chosen["ssao"])
+	_refresh_shadows(chosen["shadows"], soft_shadows and chosen["soft"])
+
+
+func _refresh_occlusion(level: int) -> void:
+	# SSAO quality is renderer-wide, full resolution on the highest level.
 	RenderingServer.environment_set_ssao_quality(
-		RenderingServer.ENV_SSAO_QUALITY_HIGH, false, 0.5, 3,
+		RenderingServer.ENV_SSAO_QUALITY_HIGH if level == 2 else RenderingServer.ENV_SSAO_QUALITY_LOW,
+		level < 2, 0.5, 3 if level == 2 else 2,
 		float(ProjectSettings.get_setting("rendering/environment/ssao/fadeout_from")),
 		float(ProjectSettings.get_setting("rendering/environment/ssao/fadeout_to"))
 	)
+	_environment.ssil_enabled = _before["ssil"] and level == 2
+	if own_look:
+		_environment.ssao_enabled = _before["ssao"] and level > 0
+		return
 	# Keep SSAO focused on contact shadows rather than broad dark halos.
-	environment.ssao_enabled = ssao
-	environment.ssao_radius = 1.35
-	environment.ssao_intensity = 2.5
-	environment.ssao_power = 1.45
-	environment.ssao_detail = 0.65
-	environment.ssao_sharpness = 0.90
-	environment.ssao_light_affect = 0.25
+	_environment.ssao_enabled = ssao and level > 0
+	_environment.ssao_radius = 1.35
+	_environment.ssao_intensity = 2.5
+	_environment.ssao_power = 1.45
+	_environment.ssao_detail = 0.65
+	_environment.ssao_sharpness = 0.90
+	_environment.ssao_light_affect = 0.25
+
+
+func _refresh_shadows(level: int, soft: bool) -> void:
+	_sun.shadow_enabled = level > 0
+	if not fine_shadows:
+		_restore_shadow_quality()
+	elif level > 0:
+		RenderingServer.directional_shadow_atlas_set_size([0, 2048, 4096, 8192][level], true)
+		RenderingServer.directional_soft_shadow_filter_set_quality(
+			mini(shadow_filter, [0, RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW,
+				RenderingServer.SHADOW_QUALITY_SOFT_LOW, shadow_filter][level]) as RenderingServer.ShadowQuality
+		)
 	# Angular size activates contact-hardening (PCSS) shadows in Forward+.
 	# The same directional light serves the sun and moon.
-	sun.shadow_enabled = true
-	sun.light_angular_distance = sun_size if soft_shadows else 0.0
-	sun.shadow_blur = 1.2 if soft_shadows else 1.0
+	if own_look:
+		_sun.light_angular_distance = _before["angle"] if soft else 0.0
+		_sun.shadow_blur = _before["blur"] if soft else 1.0
+	else:
+		_sun.light_angular_distance = sun_size if soft else 0.0
+		_sun.shadow_blur = 1.2 if soft else 1.0
 
 
 ## Project defaults before entering another map or the main menu.
 func restore() -> void:
+	if GraphicsSettings.changed.is_connected(refresh):
+		GraphicsSettings.changed.disconnect(refresh)
 	if not is_instance_valid(_viewport):
 		return
-	_viewport.msaa_3d = _previous_msaa
-	_viewport.use_taa = _previous_taa
+	_viewport.msaa_3d = _before["msaa"]
+	_viewport.use_taa = _before["taa"]
+	_viewport.screen_space_aa = _before["fxaa"]
+	_viewport.scaling_3d_scale = _before["scale"]
+	_viewport.scaling_3d_mode = _before["mode"]
+	_viewport.mesh_lod_threshold = _before["lod"]
 	_viewport = null
 	_restore_shadow_quality()
 	const SSAO := "rendering/environment/ssao/"

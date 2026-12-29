@@ -23,6 +23,7 @@ buses/default_bus_layout="uid://dhkmq188lwdsk"
 
 NetworkManager="*res://scripts/network_manager.gd"
 PlayerProfile="*res://scripts/player_profile.gd"
+GraphicsSettings="*res://scripts/graphics_settings.gd"
 
 [display]
 

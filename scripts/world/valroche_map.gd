@@ -27,12 +27,15 @@ var timber := Color(.38,.31,.24)
 var pads := {}
 const PAD_FLAT := 2.2
 const PAD_EDGE := 5.4
+## Metres beside a street in which its level goes over into the hill.
+const BANK := 4.5
 
 ## The hill with a level place under every house. Streets keep their own slope between the houses.
 func height(x: float,z: float) -> float:
 	var slope := natural(x,z)
 	if pads.is_empty():return slope
 	var p := Vector2((x-750)*unit,(z-565)*unit)
+	if z<1090:slope=bed(p,slope)
 	var total := 0.0
 	var level := 0.0
 	var strongest := 0.0
@@ -41,17 +44,35 @@ func height(x: float,z: float) -> float:
 	for pad in pads.get(Vector2i((p/20).floor()),[]):
 		var d: Vector2=p-pad.centre
 		var out := Vector2(maxf(0,absf(d.dot(pad.u))-pad.half.x),maxf(0,absf(d.dot(pad.v))-pad.half.y)).length()
+		if pad.round:out=maxf(0,d.length()-pad.half.x)
 		if out>=PAD_EDGE:continue
 		# Beside a wall the ground never rises above the floor behind it.
 		if gap==INF:gap=road_gap(p)
 		if out<(1.6 if gap>0 else .8):floors=minf(floors,pad.level)
-		var w := (1.0-smoothstep(PAD_FLAT,PAD_EDGE,out))*smoothstep(-1.5,1.2,gap)
+		var w := (1.0-smoothstep(PAD_FLAT,PAD_EDGE,out))*(smoothstep(-.2,2.2,gap) if z<1090 else smoothstep(-1.5,1.2,gap))
 		# Where two places meet, each keeps its own floor.
 		var pull := w/(.02+out)
 		total+=pull
 		level+=pull*pad.level
 		strongest=maxf(strongest,w)
-	if floors<INF:return floors
+	if total>0:slope=lerpf(slope,level/total,strongest)
+	if floors<INF:return minf(slope,floors) if gap<=0 and z<1090 else floors
+	return slope
+
+## Streets lie level from side to side and climb only along their way, the banks beside them take up the rest.
+func bed(p: Vector2,slope: float) -> float:
+	var total := 0.0
+	var level := 0.0
+	var strongest := 0.0
+	for item in tracks.get(Vector2i((p/10).floor()),[]):
+		var c := Geometry2D.get_closest_point_to_segment(p,item[0],item[1])
+		var out := maxf(0,c.distance_to(p)-item[2]-.3)
+		if out>=BANK:continue
+		var w := 1.0-smoothstep(0,BANK,out)
+		var pull := w/(.3+out)
+		total+=pull
+		level+=pull*natural(c.x/unit+750,c.y/unit+565)
+		strongest=maxf(strongest,w)
 	return lerpf(slope,level/total,strongest) if total>0 else slope
 
 ## Axes of the streets in cells of ten metres: [from, to, half width].
@@ -82,7 +103,7 @@ func road_gap(p: Vector2) -> float:
 func level_ground() -> void:
 	survey_roads()
 	for b in data.buildings:
-		if not b.floors and not int(b.id) in [43,44,75,121]:continue
+		if not b.floors and not int(b.id) in [44,75,121]:continue
 		var spot: Dictionary=houses.spot(b)
 		if not b.floors:spot.level=natural(b.x,b.y)
 		var out: Vector3=spot.outside
@@ -90,7 +111,11 @@ func level_ground() -> void:
 		var v := Vector2(out.x,out.z)
 		var wide: float=at(poly[0],0).distance_to(at(poly[1],0))
 		var deep: float=at(poly[1],0).distance_to(at(poly[2],0))
-		var pad := {"centre":Vector2(spot.centre.x,spot.centre.z),"u":Vector2(-v.y,v.x),"v":v,"half":Vector2(wide,deep)*.5,"level":spot.level}
+		var pad := {"centre":Vector2(spot.centre.x,spot.centre.z),"u":Vector2(-v.y,v.x),"v":v,"half":Vector2(wide,deep)*.5,"level":spot.level,"round":int(b.id) in [44,75]}
+		if pad.round:
+			# Round places: the corners of the plan are points of a circle.
+			pad.centre=Vector2(b.x-750,b.y-565)*unit
+			pad.half=Vector2.ONE*(4.0 if int(b.id)==44 else 12.8)
 		if int(b.id)==72:
 			pad.centre+=v*2.3
 			pad.half.y+=2.3
@@ -708,9 +733,6 @@ func stair_path(plan: Dictionary) -> PackedVector3Array:
 		path.append(q)
 	return path
 
-## Streets with steps where they are steep: four spokes, both ways to the port stairs and the wynds.
-const STEPPED := [4,5,7,8,9,13,24,25,26,27,28,29,30,31]
-
 ## Paving draped over the slope: the plan gives long straight lines, the ground bends under them.
 func strip(path: Array,width: float,number: int,quay: bool=false) -> void:
 	var line := PackedVector2Array()
@@ -718,12 +740,14 @@ func strip(path: Array,width: float,number: int,quay: bool=false) -> void:
 		var p := Vector2((path[k][0]-750)*unit,(path[k][1]-565)*unit)
 		if k:
 			var from := line[-1]
-			var steps := maxi(1,ceili(from.distance_to(p)/1.0))
+			var steps := maxi(1,ceili(from.distance_to(p)/(.5 if number<0 and not quay else 1.0)))
 			for s in range(1,steps+1):line.append(from.lerp(p,float(s)/steps))
 		else:line.append(p)
 	var closed := line[0].distance_to(line[-1])<.01
 	# Crossing roads lie a hair apart, so they do not flicker.
-	var lift := .07+.003*number
+	# A narrow way to a door is cut finer and lies higher, the grass would show through it on a slope.
+	var fine := number<0 and not quay
+	var lift := .1 if fine else .07+.003*number
 	var last := PackedVector3Array()
 	for i in line.size():
 		var before := line[i-1] if i else (line[-2] if closed else line[0])
@@ -738,35 +762,7 @@ func strip(path: Array,width: float,number: int,quay: bool=false) -> void:
 			var q := line[i]+side*across
 			row.append(Vector3(q.x,ground(q.x,q.y)+lift,q.y))
 		if i:
-			var rise := row[4].y-last[4].y
-			# Too steep for a cart: broad steps, a stone lip on each.
-			if number in STEPPED and absf(rise)>.12*line[i].distance_to(line[i-1]):
-				var parts := clampi(ceili(absf(rise)/.11),2,4)
-				for j in parts:
-					for k in 8:
-						var a := last[k].lerp(row[k],float(j)/parts)
-						var b := last[k+1].lerp(row[k+1],float(j)/parts)
-						var c := last[k+1].lerp(row[k+1],float(j+1)/parts)
-						var d := last[k].lerp(row[k],float(j+1)/parts)
-						var half := rise/parts*.5
-						# No turf shows between the steps.
-						a.y+=half+absf(half)
-						b.y+=half+absf(half)
-						c.y-=half-absf(half)
-						d.y-=half-absf(half)
-						quad(a,b,c,d,"flags",stone*1.05)
-						var from := [d,c] if rise>0 else [a,b]
-						var up := Vector3.UP*absf(rise)/parts
-						# The riser, then its lip.
-						var e: Vector3=from[0]
-						var f: Vector3=from[1]
-						quad(e-up*(0.0 if rise>0 else 1.0),f-up*(0.0 if rise>0 else 1.0),f+up*(1.0 if rise>0 else 0.0),e+up*(1.0 if rise>0 else 0.0),"trim",stone*.6)
-						var on := (line[i]-line[i-1]).normalized()*(.09 if rise>0 else -.09)
-						var lip := Vector3(on.x,0,on.y)
-						var h := Vector3.UP*(absf(rise)/parts*(1.0 if rise>0 else 0.0)+.006)
-						quad(e+h,f+h,f+h+lip,e+h+lip,"trim",stone*1.35)
-			else:
-				for k in 8:quad(last[k],last[k+1],row[k+1],row[k],"flags",stone)
+			for k in 8:quad(last[k],last[k+1],row[k+1],row[k],"flags",stone)
 		last=row
 
 ## Paved way from a door to the nearest street.
@@ -851,7 +847,7 @@ func terraces() -> void:
 	var count := 0
 	for list: Array in pads.values():
 		for pad: Dictionary in list:
-			if done.has(pad.centre):continue
+			if done.has(pad.centre) or pad.round:continue
 			done[pad.centre]=true
 			var port: bool=pad.centre.y>187
 			for side in 4:
@@ -873,7 +869,12 @@ func terraces() -> void:
 					var u := Vector3(along.x,0,along.y)*step*.5
 					var v := Vector3(out.x,0,out.y)
 					var top: float=maxf(beyond,pad.level)
-					var low: float=minf(beyond,pad.level)-.6
+					var low: float=minf(beyond,pad.level)
+					# The foot reaches the lowest ground under it.
+					for corner in [Vector2(-1,-1),Vector2(1,-1),Vector2(-1,1),Vector2(1,1)]:
+						var q: Vector2=line+along*step*.5*corner.x+out*.8*corner.y
+						low=minf(low,ground(q.x,q.y))
+					low-=.6
 					var tone := stone*dice.randf_range(.72,1.0)
 					p.y=low
 					slab(p,u,v*.24,top-low+.22,"ashlar",tone,true)
@@ -889,7 +890,20 @@ func terraces() -> void:
 					kept.append([Vector3(far.x,0,far.y),.5])
 					count+=1
 	for spot in kept:take(spot[0],spot[1])
+	if "valroche-ground" in OS.get_cmdline_user_args():write_ground()
 	if "valroche-terraces" in OS.get_cmdline_user_args():print("VALROCHE retaining walls ",count)
+
+## Heights under the open places for tools/castle/city_yard.py, which builds them to the lie of the land.
+func write_ground() -> void:
+	var out := {}
+	for item in [["park",860,310,1070,500],["arena",770,850,900,980],["range",1325,165,1565,470]]:
+		var rows := []
+		for y in range(item[2],item[4]+1,3):
+			var row := []
+			for x in range(item[1],item[3]+1,3):row.append(snappedf(ground((x-750)*unit,(y-565)*unit),.01))
+			rows.append(row)
+		out[item[0]]={"x":item[1],"y":item[2],"step":3,"rows":rows}
+	FileAccess.open("res://data/valroche_ground.json",FileAccess.WRITE).store_string(JSON.stringify(out))
 
 ## Forest outside the wall and on the open ground inside, drawn in eight sectors.
 func woods() -> void:

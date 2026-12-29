@@ -41,8 +41,20 @@ func _add_map_row() -> void:
 	buttons.get_parent().move_child(_map_row, buttons.get_index())
 
 
+func _add_graphics_button() -> void:
+	var panel := GraphicsPanel.new()
+	var button := Button.new()
+	button.name = "GraphicsButton"
+	button.text = "Настройки графики"
+	button.pressed.connect(panel.open)
+	panel.closed.connect(button.grab_focus)
+	_map_row.add_sibling(button)
+	add_child(panel)
+
+
 func _ready() -> void:
 	_add_map_row()
+	_add_graphics_button()
 	host_button.pressed.connect(_on_host_pressed)
 	join_button.pressed.connect(_on_join_pressed)
 	start_button.pressed.connect(_on_start_pressed)

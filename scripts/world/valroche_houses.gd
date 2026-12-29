@@ -27,6 +27,25 @@ var wait := 0.0
 func has(number: int) -> bool:
 	return ResourceLoader.exists(MODEL%number)
 
+var levels := {}
+
+## The street before the door counts. Where another one passes a side wall at a different height, the house meets both halfway.
+func street_level(b: Dictionary,front: Vector3) -> float:
+	if levels.has(b.id):return levels[b.id]
+	var level: float=city.bed(Vector2(front.x,front.z),front.y)
+	var most := 0.0
+	for m in 4:
+		for f in 5:
+			var p: Array=b.polygon[m]
+			var q: Array=b.polygon[(m+1)%4]
+			var at: Vector2=Vector2(lerpf(p[0],q[0],f*.25)-750,lerpf(p[1],q[1],f*.25)-565)*city.unit
+			if city.road_gap(at)>2.5:continue
+			var gap: float=city.bed(at,level)-level
+			if absf(gap)>absf(most):most=gap
+	if absf(most)>1.2:level+=most*.5
+	levels[b.id]=level
+	return level
+
 ## Where a house stands: its centre, the way out of the door and the height of the ground there.
 func spot(b: Dictionary) -> Dictionary:
 	var poly: Array=b.polygon
@@ -37,11 +56,12 @@ func spot(b: Dictionary) -> Dictionary:
 	var near: Vector3=(ground.call(poly[0])+ground.call(poly[1]))*.5
 	var far: Vector3=(ground.call(poly[2])+ground.call(poly[3]))*.5
 	var front := near if near.distance_to(entry)<far.distance_to(entry) else far
-	var level := front.y
+	# Houses keep to the level of their street.
+	var level: float=street_level(b,front) if b.y<1090 else front.y
 	if int(b.id)==72:
 		# The market hall opens with broad steps right on the street.
 		var street: Vector3=front+city.flat(front-centre).normalized()*4.6
-		level=city.natural(street.x/city.unit+750,street.z/city.unit+565)
+		level=city.bed(Vector2(street.x,street.z),city.natural(street.x/city.unit+750,street.z/city.unit+565))
 	return {"centre":centre,"level":level,"outside":city.flat(front-centre).normalized()}
 
 func build(b: Dictionary) -> void:

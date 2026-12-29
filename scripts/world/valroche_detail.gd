@@ -23,6 +23,11 @@ var boxes: Array[AABB] = []
 var reach := PackedFloat32Array()
 ## May take the material with the window.
 var solid := PackedByteArray()
+## Things that end somewhere, and where they end at the best quality.
+var ends := {}
+## How far small things and their shadows are drawn, by the choice of the player.
+const SHARES := [.55,.78,1.0]
+var share := 1.0
 var next := 0
 var idle := false
 
@@ -93,12 +98,21 @@ func survey() -> void:
 			if not cuts:continue
 			far=INF
 		watch(node,box,cuts,far)
+	for node: GeometryInstance3D in city.find_children("*","GeometryInstance3D",true,false):
+		if node.visibility_range_end>0:ends[node]=node.visibility_range_end
+	GraphicsSettings.changed.connect(refresh)
+	refresh()
 
 func watch(node: GeometryInstance3D,box: AABB,cuts: bool,far: float) -> void:
 	nodes.append(node)
 	boxes.append(box)
 	solid.append(1 if cuts else 0)
 	reach.append(far)
+
+func refresh() -> void:
+	share=SHARES[GraphicsSettings.values.distance]
+	for node: Variant in ends:
+		if is_instance_valid(node):node.visibility_range_end=ends[node]*share
 
 ## A copy that is seen by the sun alone.
 func caster(node: GeometryInstance3D) -> GeometryInstance3D:
@@ -131,7 +145,7 @@ func _process(_delta: float) -> void:
 		next=(next+1)%nodes.size()
 		var node := nodes[next]
 		var box := boxes[next]
-		var far := reach[next]
+		var far := reach[next]*share
 		if far!=INF:
 			var alone := node.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 			var casts := node.visible if alone else node.cast_shadow!=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

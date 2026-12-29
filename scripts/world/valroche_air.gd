@@ -24,9 +24,21 @@ func build() -> void:
 		add_child(part)
 		part.build()
 		parts[key]=part
+	GraphicsSettings.changed.connect(func() -> void:
+		refresh()
+		# The menu pauses the game, the fog shall come back at once.
+		if parts.has("fog"):parts.fog.tick(0.0))
+	refresh()
+
+## What the player wants to see. Fire always burns: the lamps hang on it.
+func refresh() -> void:
+	for key: String in ["smoke","life"]:
+		if parts.has(key):parts[key].visible=GraphicsSettings.values[key]
+	if parts.has("fog"):parts.fog.quality(mini(parts.fog.most,GraphicsSettings.values.fog))
 
 func tick(delta: float,now: float,night: float,from: Vector3) -> void:
 	hour=now
 	dark=night
 	eye=from
-	for part: Node3D in parts.values():part.tick(delta)
+	for part: Node3D in parts.values():
+		if part.visible:part.tick(delta)

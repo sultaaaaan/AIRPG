@@ -1,5 +1,5 @@
 extends Node3D
-## What people leave in the streets of Valroche: carts, stacks, fences, signs, graves, harbour gear, mud and weeds.
+## What people leave in the streets of Valroche: carts, stacks, fences, signs, graves, harbour gear and weeds.
 ## Models assets/castle/city/street_<name>.glb come from tools/castle/city_street.py: long side along X, face to +Z.
 var city: Node3D
 var rng := RandomNumberGenerator.new()
@@ -19,7 +19,7 @@ const SOLID := {
 	"sail_rack":[2.9,.75,3.5,230],"oar_rack":[1.35,.5,2.4,170],"lantern":[.35,.35,3.0,210],"drying":[2.4,1.0,3.2,210],"crabs":[.95,.7,.55,120],
 	"mending":[1.75,1.05,1.5,150],"cargo":[1.75,.9,1.6,190],"watch":[1.35,1.35,5.5,300]}
 ## What lies flat or grows: metres to see it from.
-const LOOSE := {"tufts":85,"weeds":105,"litter":80,"cobbles":85,"mud":150,"puddle":130,"rowboat":240,"plank_walk":130,"landing":240,"piles":260,"gangplank":190,"smack":420,"cog":700}
+const LOOSE := {"tufts":85,"weeds":105,"litter":80,"cobbles":85,"mud":150,"rowboat":240,"plank_walk":130,"landing":240,"piles":260,"gangplank":190,"smack":420,"cog":700}
 const SECTOR := 48.0
 ## Things by the wall and things in the yard for the trades, found by a word in the name of the house.
 const TRADES := [
@@ -51,6 +51,13 @@ const SCENES := {
 var groups := {}
 ## Squares of half a metre filled by the yards of the houses.
 var yards := {}
+## Middles of the graves: no carts, washing or firewood among them.
+var buried: Array[Vector2] = []
+const HOLY := 9.0
+const BY_GRAVES := ["grave_a","grave_b","tomb","cross","shrine","broken","drystone","bench","wattle","palings","sign","lantern"]
+## What stands upright, all else leans with the slope.
+const UPRIGHT := ["firewood","lean","rail","washing","sign","notices","cross","tomb","gibbet","stocks","gallows","bollard","nets","fishrack","stall_a","stall_b","stall_c",
+	"shrine","brazier","net_poles","net_line","wash_line","crane","awning","sail_rack","oar_rack","lantern","drying","watch","masts","cradle"]
 ## Middles of the streets in metres: [from, to, half width].
 var lines := []
 
@@ -72,7 +79,7 @@ func build() -> void:
 	verges()
 	for key: String in groups:
 		var part := key.get_slice("|",0)
-		city.town_wall.scatter("street_"+part,groups[key],float(SOLID[part][3] if SOLID.has(part) else LOOSE[part])+SECTOR*.5,not part in ["tufts","litter","cobbles","mud","puddle"])
+		city.town_wall.scatter("street_"+part,groups[key],float(SOLID[part][3] if SOLID.has(part) else LOOSE[part])+SECTOR*.5,not part in ["tufts","litter","cobbles","mud"])
 	groups.clear()
 
 func flat2(p) -> Vector2:
@@ -118,9 +125,27 @@ func beads(half: Vector2,yaw: float) -> Array:
 
 func fits(part: String,p: Vector3,yaw: float,shift: Vector3=Vector3.ZERO,more: float=0.0) -> bool:
 	var half := Vector2(SOLID[part][0],SOLID[part][1])
+	if not part in BY_GRAVES and among_graves(p+shift):return false
+	var lie := slope(part,p+shift,yaw)
+	if lie.steep>(.45 if part in UPRIGHT else .3):return false
 	for d: Vector3 in beads(half,yaw):
 		if not clear(p+d+shift,minf(half.x,half.y)+more):return false
 	return true
+
+func among_graves(p: Vector3) -> bool:
+	return buried.any(func(k: Vector2) -> bool: return k.distance_squared_to(Vector2(p.x,p.z))<HOLY*HOLY)
+
+## The ground under a thing: {along, across: its rise per metre, low: the lowest corner, steep: metres between the corners
+## of an upright thing, the steeper rise of one that leans}.
+func slope(part: String,p: Vector3,yaw: float) -> Dictionary:
+	var turned := Basis(Vector3.UP,yaw)
+	var u: Vector3=turned.x*SOLID[part][0]
+	var v: Vector3=turned.z*SOLID[part][1]
+	var h := []
+	for s in [-u-v,u-v,-u+v,u+v]:h.append(city.ground(p.x+s.x,p.z+s.z))
+	var along: float=(h[1]+h[3]-h[0]-h[2])/(4*SOLID[part][0])
+	var across: float=(h[2]+h[3]-h[0]-h[1])/(4*SOLID[part][1])
+	return {"along":along,"across":across,"low":h.min(),"steep":h.max()-h.min() if part in UPRIGHT else maxf(absf(along),absf(across))}
 
 ## The heap of all copies, one per part and sector.
 func note(part: String,where: Transform3D) -> void:
@@ -134,10 +159,15 @@ func put(part: String,p: Vector3,yaw: float,size: float=1.0) -> void:
 	var u: Vector3=turned.x
 	var v: Vector3=turned.z
 	p=lift(Vector2(p.x,p.z))
-	# Long things follow the slope, posts stay upright.
-	var rise: float=(city.ground(p.x+u.x*item[0],p.z+u.z*item[0])-city.ground(p.x-u.x*item[0],p.z-u.z*item[0]))/(2*item[0])
-	p.y=minf(p.y,(city.ground(p.x+v.x*item[1],p.z+v.z*item[1])+city.ground(p.x-v.x*item[1],p.z-v.z*item[1]))*.5)
-	var basis := Basis(u+Vector3.UP*clampf(rise,-.3,.3),Vector3.UP,v)*Basis.from_scale(Vector3.ONE*size)
+	# Upright things stand as deep as their lowest corner, the others lean with the ground.
+	var lie := slope(part,p,yaw)
+	var basis := turned*Basis.from_scale(Vector3.ONE*size)
+	if part in UPRIGHT:p.y=minf(p.y,lie.low)
+	else:
+		var a := (u+Vector3.UP*clampf(lie.along,-.35,.35)).normalized()
+		var n := (v+Vector3.UP*clampf(lie.across,-.35,.35)).cross(a).normalized()
+		basis=Basis(a,n,a.cross(n))*Basis.from_scale(Vector3.ONE*size)
+		p.y=minf(p.y,lie.low+absf(lie.along)*item[0]+absf(lie.across)*item[1])
 	if part in ["shrine","brazier","lantern"]:burning(part,p,yaw)
 	else:note(part,Transform3D(basis,p))
 	city.block(p-Vector3.UP*.4,u*item[0]*.92*size,v*item[1]*.92*size,item[2]*size+.4)
@@ -250,6 +280,7 @@ func graves() -> void:
 				var yaw := atan2(out.x,out.z)+rng.randf_range(-.1,.1)
 				if in_town(Vector2(p.x,p.z)) and street(p)[0]>1.5 and fits(part,p,yaw):
 					put(part,p,yaw,rng.randf_range(.88,1.1))
+					buried.append(Vector2(p.x,p.z))
 					placed+=1
 
 ## Signposts where the streets out of the middle cross the rings.
@@ -313,11 +344,15 @@ func fence(kind: String,p: Vector3,yaw: float) -> bool:
 	var along := Basis(Vector3.UP,yaw).x
 	for k in [-1.0,0.0,1.0]:
 		if not clear(p+along*k,.22):return false
+	var lie := slope(kind,p,yaw)
+	if absf(lie.across)>.45 or absf(lie.along)>.5:return false
 	var last := kind if rng.randf()<.88 or kind!="drystone" else "broken"
 	var item: Array=SOLID[last]
 	p=lift(Vector2(p.x,p.z))
 	var rise: float=(city.ground(p.x+along.x*1.3,p.z+along.z*1.3)-city.ground(p.x-along.x*1.3,p.z-along.z*1.3))/2.6
 	var v := along.cross(Vector3.UP)
+	# On a bank it stands on the lower side.
+	p.y-=absf(lie.across)*item[1]
 	note(last,Transform3D(Basis(along+Vector3.UP*rise,Vector3.UP,v*(1 if rng.randf()<.5 or last=="palings" else 1)),p))
 	city.block(p-Vector3.UP*.4,along*1.3,v*item[1],item[2]+.4)
 	for k in [-.8,0.0,.8]:city.take(p+along*k,.3)
@@ -406,7 +441,7 @@ func outskirts() -> void:
 	near("timber",[1520,590],14)
 	near("cart",[1475,540],14)
 
-## Weeds and lost stones at the edges, mud, leaves and straw on the paving.
+## Weeds and lost stones at the edges, leaves and straw on the paving.
 func verges() -> void:
 	for i in city.data.roads.size():
 		if float(i) in city.data.stair_roads:continue
@@ -435,6 +470,4 @@ func verges() -> void:
 				elif dice<.92:loose("litter",p,.05)
 			var on: Vector2=line[k]+n*rng.randf_range(-.7,.7)*half
 			var dice := rng.randf()
-			if dice<.05 and not stone:loose("mud",lift(on),over+.01,yaw+rng.randf_range(-.15,.15)+(PI if rng.randf()<.5 else 0.0),rng.randf_range(.7,1.25))
-			elif dice<.075:loose("puddle",lift(on),over+.01,INF,rng.randf_range(.5,1.1))
-			elif dice<.15:loose("litter",lift(on),over+.02)
+			if dice<.1:loose("litter",lift(on),over+.02)
