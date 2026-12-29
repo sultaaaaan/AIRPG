@@ -103,7 +103,7 @@ const DECKS := {
 const COGS := [[170,-1],[555,1],[945,-1],[1330,1]]
 const SMACKS := [[188,1424,87],[354,1430,92],[387,1427,-88],[538,1431,88],[1113,1428,-91],[1147,1432,90],[1312,1426,88],[236,1403,2],[300,1403,181],[428,1403,-2],[652,1403,179],[716,1403,2],[736,1413,176],[812,1403,-1],[866,1403,182],[1046,1403,1],[1196,1403,178],[1252,1403,-2],
 	[262,1482,25],[452,1500,150],[690,1478,-20],[806,1512,40],[1040,1486,165],[1236,1500,10]]
-const LANDINGS := [[268,1397,0],[458,1397,0],[684,1397,0],[782,1397,0],[1078,1397,0],[1224,1397,0],[490,1296,90],[550,1216,-90],[950,1302,90],[1010,1196,-90]]
+const LANDINGS := [[268,1397,0],[458,1397,0],[684,1397,0],[782,1397,0],[1078,1397,0],[1224,1397,0],[490,1296,90],[550,1336,-90],[950,1302,90],[1010,1330,-90]]
 const LANTERNS := [[310,1244,0],[309,1366,0],[683,1363,0],[757,1322,180],[1128,1364,0],[130,1300,90],[1374,1250,-90],[850,1160,180],[260,1163,180],[1230,1163,180],[560,1240,90],[1016,1245,90]]
 
 func build() -> void:
@@ -216,8 +216,11 @@ func stand(part: String,x: float,y: float,turn: float,reach: float=2.2,wide: flo
 	return false
 
 func set_down(part: String,p: Vector3,yaw: float,wide: float=1.0) -> void:
-	p.y=paving(p) if p.y>=3 else p.y
+	var dry: bool=p.y>=3
 	var turned := Basis(Vector3.UP,yaw)
+	if dry:
+		p.y=paving(p)
+		if not part in OVER and part!="lantern" and p.z<262:turned=tilt(p)*turned
 	if part in ["brazier","lantern"]:streets.burning(part,p,yaw)
 	else:streets.note(part,Transform3D(turned*Basis.from_scale(Vector3(wide,1,1)),p))
 	var shapes: Array=SHAPES.get(part,[])
@@ -229,9 +232,18 @@ func set_down(part: String,p: Vector3,yaw: float,wide: float=1.0) -> void:
 		var foot: float=s[5] if s.size()>5 else -.2
 		city.block(p+turned*Vector3(s[0]*wide,foot,s[1]),turned.x*s[2],turned.z*s[3],s[4]+(.2 if s.size()<6 else 0.0))
 
+## Things lean with the slope they stand on.
+func tilt(p: Vector3) -> Basis:
+	var dx: float=clampf(city.ground(p.x+.8,p.z)-city.ground(p.x-.8,p.z),-.4,.4)/1.6
+	var dz: float=clampf(city.ground(p.x,p.z+.8)-city.ground(p.x,p.z-.8),-.4,.4)/1.6
+	var up := Vector3(-dx,1,-dz).normalized()
+	var axis := Vector3.UP.cross(up)
+	return Basis(axis.normalized(),Vector3.UP.angle_to(up)) if axis.length()>.001 else Basis()
+
 ## Top of the paving: the strips of the streets lie a little above the ground.
 func paving(p: Vector3) -> float:
-	var top := 3.0
+	var low: float=city.ground(p.x,p.z)
+	var top := low
 	var q := Vector2(p.x,p.z)
 	for i in city.data.roads.size():
 		if float(i) in city.data.stair_roads:continue
@@ -240,7 +252,7 @@ func paving(p: Vector3) -> float:
 		for k in range(1,road[0].size()):
 			var a: Vector2=Vector2(road[0][k-1][0]-750,road[0][k-1][1]-565)*city.unit
 			var b: Vector2=Vector2(road[0][k][0]-750,road[0][k][1]-565)*city.unit
-			if Geometry2D.get_closest_point_to_segment(q,a,b).distance_to(q)<road[1]*city.unit*.5:top=maxf(top,3.07+.003*i)
+			if Geometry2D.get_closest_point_to_segment(q,a,b).distance_to(q)<road[1]*city.unit*.5:top=maxf(top,low+.07+.003*i)
 	return top
 
 func boards(item: Array) -> void:
@@ -249,7 +261,7 @@ func boards(item: Array) -> void:
 	for k in [-1.4,0.0,1.4]:
 		if not open(p+turned.x*k,.6,false):return
 		p.y=maxf(p.y,paving(p+turned.x*k))
-	streets.note("plank_walk",Transform3D(turned,p+Vector3.UP*.005))
+	streets.note("plank_walk",Transform3D(tilt(p)*turned,Vector3(p.x,paving(p)+.005,p.z)))
 
 func bollards() -> void:
 	var post := func(x: float,y: float,yaw: float) -> void:
@@ -303,5 +315,5 @@ func afloat() -> void:
 	for spot in [[494,1402],[546,1402],[954,1402],[1006,1402],[494,1240],[546,1262],[954,1240],[1006,1262],[108,1400],[1392,1400],[330,1401],[612,1401],[1172,1401]]:set_down("piles",city.at(spot,0),rng.randf()*TAU)
 	# Rowing boats lie at the stages and along the walls.
 	for item in [[270,1406,0],[262,1412,20],[460,1406,0],[686,1406,4],[784,1406,-3],[1080,1406,0],[1226,1406,2],[140,1402,0],[205,1402,3],[408,1402,-4],[602,1412,60],[850,1412,0],[1168,1412,30],[1290,1402,0],[1378,1402,5],
-		[499,1296,90],[541,1216,90],[959,1302,88],[1001,1196,92],[495,1200,88],[495,1226,92],[545,1290,90],[545,1312,86],[495,1335,91],[545,1385,90],[955,1190,90],[955,1220,87],[1005,1285,92],[1005,1320,90],[955,1345,90],[1004,1388,88],[520,1172,30],[980,1176,-20],[330,1470,70],[1150,1480,-30]]:
+		[499,1296,90],[541,1336,90],[959,1302,88],[1001,1330,92],[495,1200,88],[495,1226,92],[545,1290,90],[545,1312,86],[495,1335,91],[545,1385,90],[955,1190,90],[955,1220,87],[1005,1285,92],[1005,1320,90],[955,1345,90],[1004,1388,88],[520,1172,30],[980,1176,-20],[330,1470,70],[1150,1480,-30]]:
 		streets.note("rowboat",rock(city.at([item[0],item[1]],0),deg_to_rad(item[2]+rng.randf_range(-6,6)+(180 if rng.randf()<.5 else 0))))

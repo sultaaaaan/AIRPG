@@ -27,36 +27,72 @@ var pads := {}
 const PAD_FLAT := 2.2
 const PAD_EDGE := 5.4
 
-## The hill with a level place under every house.
+## The hill with a level place under every house. Streets keep their own slope between the houses.
 func height(x: float,z: float) -> float:
 	var slope := natural(x,z)
-	if z>=1132 or slope<4 or pads.is_empty():return slope
+	if pads.is_empty():return slope
 	var p := Vector2((x-750)*unit,(z-565)*unit)
 	var total := 0.0
 	var level := 0.0
 	var strongest := 0.0
+	var floors := INF
+	var gap := INF
 	for pad in pads.get(Vector2i((p/20).floor()),[]):
 		var d: Vector2=p-pad.centre
 		var out := Vector2(maxf(0,absf(d.dot(pad.u))-pad.half.x),maxf(0,absf(d.dot(pad.v))-pad.half.y)).length()
 		if out>=PAD_EDGE:continue
-		var w := 1.0-smoothstep(PAD_FLAT,PAD_EDGE,out)
+		# Beside a wall the ground never rises above the floor behind it.
+		if gap==INF:gap=road_gap(p)
+		if out<(1.6 if gap>0 else .8):floors=minf(floors,pad.level)
+		var w := (1.0-smoothstep(PAD_FLAT,PAD_EDGE,out))*smoothstep(-1.5,1.2,gap)
 		# Where two places meet, each keeps its own floor.
 		var pull := w/(.02+out)
 		total+=pull
 		level+=pull*pad.level
 		strongest=maxf(strongest,w)
+	if floors<INF:return floors
 	return lerpf(slope,level/total,strongest) if total>0 else slope
 
+## Axes of the streets in cells of ten metres: [from, to, half width].
+var tracks := {}
+
+func survey_roads() -> void:
+	for i in data.roads.size():
+		if float(i) in data.stair_roads:continue
+		var line: Array=data.roads[i][0]
+		var half: float=data.roads[i][1]*unit*.5
+		for k in range(1,line.size()):
+			var a := Vector2(line[k-1][0]-750,line[k-1][1]-565)*unit
+			var b := Vector2(line[k][0]-750,line[k][1]-565)*unit
+			for x in range(floori((minf(a.x,b.x)-30)/10),floori((maxf(a.x,b.x)+30)/10)+1):
+				for z in range(floori((minf(a.y,b.y)-30)/10),floori((maxf(a.y,b.y)+30)/10)+1):
+					var cell := Vector2i(x,z)
+					if Geometry2D.get_closest_point_to_segment(Vector2(x*10+5,z*10+5),a,b).distance_to(Vector2(x*10+5,z*10+5))>38:continue
+					if not tracks.has(cell):tracks[cell]=[]
+					tracks[cell].append([a,b,half])
+
+## Metres to the verge of the nearest street, negative on the paving, at most 30.
+func road_gap(p: Vector2) -> float:
+	var best := 30.0
+	for item in tracks.get(Vector2i((p/10).floor()),[]):
+		best=minf(best,Geometry2D.get_closest_point_to_segment(p,item[0],item[1]).distance_to(p)-item[2])
+	return best
+
 func level_ground() -> void:
+	survey_roads()
 	for b in data.buildings:
-		if not b.floors:continue
+		if not b.floors and not int(b.id) in [43,44,75,121]:continue
 		var spot: Dictionary=houses.spot(b)
+		if not b.floors:spot.level=natural(b.x,b.y)
 		var out: Vector3=spot.outside
 		var poly: Array=b.polygon
 		var v := Vector2(out.x,out.z)
 		var wide: float=at(poly[0],0).distance_to(at(poly[1],0))
 		var deep: float=at(poly[1],0).distance_to(at(poly[2],0))
 		var pad := {"centre":Vector2(spot.centre.x,spot.centre.z),"u":Vector2(-v.y,v.x),"v":v,"half":Vector2(wide,deep)*.5,"level":spot.level}
+		if int(b.id)==72:
+			pad.centre+=v*2.3
+			pad.half.y+=2.3
 		var reach: float=pad.half.length()+PAD_EDGE
 		var a := Vector2i(((pad.centre-Vector2.ONE*reach)/20).floor())
 		var c := Vector2i(((pad.centre+Vector2.ONE*reach)/20).floor())
@@ -74,14 +110,39 @@ func rim_line(x: float) -> float:
 	z=lerpf(174.9,z,smoothstep(7.5,15,a))
 	return lerpf(z,151.5,smoothstep(214,262,a))
 
+## Height of the town hill by the distance from the cathedral on the plan: a steep crown, then two broad
+## steps that carry the ring streets. The walls stand level.
+const HILL := [[0,46.4],[120,46.0],[160,44.4],[190,42.2],[206,42.0],[286,35.7],[314,35.2],[407,29.5],[435,28.8],[492,24.0],[9999,24.0]]
+## Hollows and humps.
+var waves := FastNoiseLite.new()
+
 func natural(x: float,z: float) -> float:
-	if z>=1132: return 3.0
-	if z>1090 and absf(x-750)*unit<212 and (z-565)*unit>rim_line((x-750)*unit)+.5:return 3.0
+	var p := Vector2((x-750)*unit,(z-565)*unit)
+	if z>=1132 or z>1090 and absf(p.x)<212 and p.y>rim_line(p.x)+.5:return port_level(p.x,p.y)
 	var r := Vector2((x-750)/1.14,z-565).length()
-	var level := 38.0-14.0*clampf((r-100.0)/430.0,0,1)
-	if z>1065:
-		level=lerpf(level,24.0,smoothstep(1065,1082,z)*(1.0-smoothstep(10,24,absf(x-750))))
+	var level := 24.0
+	if r<500:
+		var i := 1
+		while HILL[i][0]<r:i+=1
+		level=lerpf(HILL[i-1][1],HILL[i][1],(r-HILL[i-1][0])/(HILL[i][0]-HILL[i-1][0]))
+		# The street from the market to the upper dock stays easy for carts, so do both gates.
+		var calm := smoothstep(6,34,absf(r-198))*(1.0-smoothstep(455,492,r))*(.45 if r<198 else 1.0)
+		level+=calm*(waves.get_noise_2d(p.x,p.y)*5.2+waves.get_noise_2d(p.x*2.3+400,p.y*2.3)*1.1)
+	elif r>540:
+		var free := minf(435-p.length(),rim_line(p.x)-p.y if absf(p.x)<262 else 60.0)
+		var hill := smoothstep(540,640,r)*smoothstep(3,30,free)*smoothstep(52,75,p.distance_to(Vector2(222,-82)))
+		if hill>0:
+			hill*=smoothstep(3,24,road_gap(p))
+			level+=hill*(3.0+waves.get_noise_2d(p.x*.8-300,p.y*.8)*15.0)
 	return level
+
+## The harbour climbs in two steps from the quay to the rock, west and east of the hollow under the lift.
+func port_level(x: float,z: float) -> float:
+	var a := smoothstep(12,40,absf(x-6))*(1.0-smoothstep(194,209,absf(x)))
+	if a<=0 or z>=259:return 3.0
+	var rise := 1.5*(1.0-smoothstep(231,257,z))+2.1*(1.0-smoothstep(202,223,z))
+	rise+=(.45*sin(x*.071+.6)+.3*sin(x*.13+z*.06))*(1.0-smoothstep(236,257,z))
+	return 3.0+a*maxf(0,rise)
 
 func at(p, h: float = -99.0) -> Vector3:
 	return Vector3((p[0]-750)*unit, height(p[0],p[1]) if h==-99 else h,(p[1]-565)*unit)
@@ -142,20 +203,87 @@ func box(p: Vector3,w: float,d: float,h: float,kind: String,col: Color,solid: bo
 const CELL := 1.5
 var cells := []
 
+## The same for the harbour, from under the rock to the edge of the quay.
+var quays := []
+const QUAY_X := 211.5
+const QUAY_Z := 171.0
+
+func between(grid: Array,u: float,v: float) -> float:
+	var k := clampi(int(v),0,grid.size()-2)
+	var i := clampi(int(u),0,grid[0].size()-2)
+	u=clampf(u-i,0,1)
+	v=clampf(v-k,0,1)
+	var a: float=grid[k][i].y
+	var b: float=grid[k][i+1].y
+	var c: float=grid[k+1][i+1].y
+	var d: float=grid[k+1][i].y
+	return a+(b-a)*u+(c-b)*v if u>v else a+(d-a)*v+(c-d)*u
+
+func port_ground(x: float,z: float) -> float:
+	return between(quays,(x+QUAY_X)/CELL,(z-QUAY_Z)/CELL)
+
 ## Height of the drawn ground in metres of the scene, for paving that lies on it.
 func ground(x: float,z: float) -> float:
+	if quays and absf(x)<QUAY_X and z>rim_line(x)+.5 and z>QUAY_Z:return port_ground(x,z) if z<274.5 else 3.0
 	if cells.is_empty() or Vector2(x/1.14,z).length()>500*unit:return height(x/unit+750,z/unit+565)
-	var u: float=x/CELL+(cells[0].size()-1)*.5
-	var v: float=z/CELL+(cells.size()-1)*.5
-	var i := int(u)
-	var k := int(v)
-	var a: float=cells[k][i].y
-	var b: float=cells[k][i+1].y
-	var c: float=cells[k+1][i+1].y
-	var d: float=cells[k+1][i].y
-	u-=i
-	v-=k
-	return a+(b-a)*u+(c-b)*v if u>v else a+(d-a)*v+(c-d)*u
+	return between(cells,x/CELL+(cells[0].size()-1)*.5,z/CELL+(cells.size()-1)*.5)
+
+## The canals are cut out, their walls reach up to the paving.
+func harbour_ground() -> void:
+	var wide := int(QUAY_X/CELL)*2
+	var deep := 69
+	for k in deep+1:
+		var row := PackedVector3Array()
+		for i in wide+1:
+			var p := Vector2(i*CELL-QUAY_X,minf(QUAY_Z+k*CELL,274.56))
+			for side in [-1,1]:
+				for edge in [66.0,85.8]:
+					if absf(p.x-side*edge)<.5:p.x=side*edge
+			if absf(p.y-196.68)<.8:p.y=196.68
+			row.append(Vector3(p.x,height(p.x/unit+750,p.y/unit+565),p.y))
+		quays.append(row)
+	var land := func(k: int,i: int) -> bool:
+		if k<0 or i<0 or k>=deep or i>=wide:return false
+		var q: Vector3=(quays[k][i]+quays[k+1][i+1])*.5
+		return q.z<196.6 or absf(q.x)<66 or absf(q.x)>85.8
+	for k in deep:
+		for i in wide:
+			if not land.call(k,i):continue
+			var a: Vector3=quays[k][i]
+			var b: Vector3=quays[k][i+1]
+			var c: Vector3=quays[k+1][i+1]
+			var d: Vector3=quays[k+1][i]
+			quad(a,b,c,d,"flags",stone*.55,true)
+			for side in [[k-1,i,b,a],[k+1,i,d,c],[k,i-1,a,d],[k,i+1,c,b]]:
+				if land.call(side[0],side[1]) or side[0]<0:continue
+				var u: Vector3=side[2]
+				var v: Vector3=side[3]
+				quad(Vector3(u.x,2.8,u.z),Vector3(v.x,2.8,v.z),v,u,"ashlar",stone*.62,true)
+
+## A bridge bends with the quay it belongs to.
+func canal_bridge(x: float,z: float) -> void:
+	var parts := 8
+	for i in parts:
+		var a := x+lerpf(-10.2,10.2,float(i)/parts)
+		var b := x+lerpf(-10.2,10.2,float(i+1)/parts)
+		var p := Vector3(a,port_level(a,z)-.01,z)
+		var q := Vector3(b,port_level(b,z)-.01,z)
+		beam(p-Vector3.UP*.75,q-Vector3.UP*.75,3.96,.75)
+		for side in [-1,1]:
+			var off: Vector3=Vector3.BACK*side*3.8
+			beam(p+off+Vector3.UP*.8,q+off+Vector3.UP*.8,.12,.14)
+			beam(p+off+Vector3.UP*.4,q+off+Vector3.UP*.4,.06,.1)
+			box(p+off,.22,.24,.92,"wood",timber,true)
+			block((p+q)*.5+off,Vector3.RIGHT*(b-a)*.5,Vector3.BACK*.12,.94)
+
+## A sloping timber from a to b, half as wide as `half` says, `thick` high.
+func beam(a: Vector3,b: Vector3,half: float,thick: float) -> void:
+	var w := flat(b-a).normalized().cross(Vector3.UP)*half
+	var up := Vector3.UP*thick
+	quad(a-w+up,b-w+up,b+w+up,a+w+up,"wood",timber,true)
+	quad(a+w,b+w,b+w+up,a+w+up,"wood",timber,true)
+	quad(b-w,a-w,a-w+up,b-w+up,"wood",timber,true)
+	quad(a-w,b-w,b+w,a+w,"wood",timber*.7)
 
 ## Ground inside the wall, fine enough to lie level under the houses.
 func town_ground() -> void:
@@ -178,32 +306,51 @@ func town_ground() -> void:
 			if inside.call(a) or inside.call(b) or inside.call(c) or inside.call(d):turf(a,b,c,d)
 
 func landscape() -> void:
+	waves.seed=23
+	waves.frequency=.0105
 	level_ground()
 	town_ground()
+	harbour_ground()
 	# Northern fields, upper plateau and southern rock face. The cliff follows
 	# the ellipse between the two stairheads, then continues east and west.
 	var steps := 720
 	var brink := func(a: float) -> Vector3: return Vector3(cos(a)*435,24,minf(435*sin(a),rim_line(cos(a)*435)))
+	var rows := 34
+	var last := []
+	for j in rows+1:
+		var row := PackedVector3Array()
+		for k in 361:
+			var a := TAU*(k%360)/360
+			var q: Vector3=polar(530,a).lerp(brink.call(a),float(j)/rows)
+			q.y=natural(q.x/unit+750,q.z/unit+565) if j<rows else 24.0
+			row.append(q)
+		if j and j<rows:
+			for k in 360:turf(last[k],row[k],row[k+1],last[k+1])
+		elif j:
+			# The edge itself is twice as fine.
+			for k in 360:
+				var middle: Vector3=brink.call(TAU*(k+.5)/360)
+				var inner: Vector3=(last[k]+last[k+1])*.5
+				turf(last[k],row[k],middle,inner)
+				turf(inner,middle,row[k+1],last[k+1])
+		last=row
 	for k in steps:
 		var a := TAU*k/steps
 		var b := TAU*(k+1)/steps
 		for r in [500,517]:
 			var end := 517 if r==500 else 530
 			turf(polar(r,a),polar(end,a),polar(end,b),polar(r,b))
-		turf(polar(530,a),brink.call(a),brink.call(b),polar(530,b))
 	# One line around the plateau, from the far north so that its ends stay out of sight.
 	var edge := PackedVector3Array()
 	for i in steps+1:edge.append(brink.call(TAU*((540+i)%steps)/steps))
 	cliff(edge)
 	# Low shelf at +3 extends beneath the stairs. Two canal basins stay open.
-	box(at([750,1071],-2),1280*unit,180*unit,5,"flags",stone*.55,true)
+	box(at([750,1071],-2),1280*unit,180*unit,4.9,"flags",stone*.55,true)
 	for span in [[110,490],[550,950],[1010,1390]]:
-		box(at([(span[0]+span[1])*.5,1279],-2),(span[1]-span[0])*unit,236*unit,5,"flags",stone*.55,true)
+		box(at([(span[0]+span[1])*.5,1279],-2),(span[1]-span[0])*unit,236*unit,4.9,"flags",stone*.55,true)
 	for x in [520,980]:
 		for z in [1250,1368]:
-			box(at([x,z],2.25),61*unit,7.92,.75,"wood",timber,true)
-			for sign_z in [-1,1]:
-				box(at([x,z+sign_z*11.5],3),60*unit,.23,.87,"wood",timber,true)
+			canal_bridge((x-750)*unit,(z-565)*unit)
 	for x in [170,370,555,945,1130,1330]:
 		box(at([x,1423],2.18),7.92,53*unit,.82,"wood",timber,true)
 	var water := MeshInstance3D.new()
@@ -223,7 +370,7 @@ var shore := []
 var ledges := []
 const STAIR := 99.7
 ## Where the lower end of the port stairs is.
-const STAIR_END := 52.5
+const STAIR_END := 71.5
 
 ## Broken sea cliff along the edge of the plateau, west to east through the port.
 ## Beds of uneven stone lie on each other, joints split them into blocks, buttresses stand before the face.
@@ -491,52 +638,74 @@ func flight(a: Vector3,b: Vector3,width: float) -> void:
 func flat(v: Vector3) -> Vector3:
 	return Vector3(v.x,0,v.z)
 
-## A narrow flight along the rock: down from the edge towards the lift, one landing half way.
+## Two narrow flights along the rock with a turn on the landing: the upper one runs beside the face,
+## the lower one comes back in front of it.
+const TURN := 4.5
 func port_stairs(plan: Dictionary) -> void:
 	var x: float = plan.x
 	var side: int = plan.side
-	var width := 14*unit
+	var width := 4.2
 	var half := width*.5
+	var foot := stair_foot(plan)
+	var middle := (24+foot)*.5
+	var turn := Vector3.BACK*TURN
 	var outer := Vector3.BACK*(half-.2)
 	# The platform reaches back into the edge of the meadow.
-	box(at([x,1125],2.9),width,24*unit+.1,21.1,"ashlar",stone,true)
-	box(at([x,1125],23.95),width,24*unit+.1,.1,"flags",stone)
-	box(at([x,1130],24)+outer,width,.4,1,"trim",stone,true)
-	box(at([x,1130],24)-Vector3.RIGHT*side*(half-.2),.4,width,1,"trim",stone,true)
-	flight(at([x+side*7,1130],24),at([x+side*67,1130],13.5),width)
-	var landing := at([x+side*73.5,1130],13.5)
-	box(landing-Vector3.UP*10.6,13*unit,width,10.6,"ashlar",stone,true)
-	box(landing-Vector3.UP*.02,13*unit,width-.8,.04,"flags",stone)
-	box(landing+outer,13*unit,.4,1,"trim",stone,true)
-	flight(at([x+side*80,1130],13.5),at([x+side*140,1130],3),width)
-	# Buttresses of several builders hold the long wall.
+	box(at([x,1125],2.9),14*unit,24*unit+.1,21.1,"ashlar",stone,true)
+	box(at([x,1125],23.95),14*unit,24*unit+.1,.1,"flags",stone)
+	box(at([x,1130],24)+outer,14*unit,.4,1,"trim",stone,true)
+	box(at([x,1130],24)-Vector3.RIGHT*side*(7*unit-.2),.4,width,1,"trim",stone,true)
+	flight(at([x+side*7,1130],24),at([x+side*67,1130],middle),width)
+	var landing := at([x+side*74,1130],middle)+turn*.5
+	var long := 14*unit
+	box(landing-Vector3.UP*(middle-2.9),long,width+TURN,middle-2.9,"ashlar",stone,true)
+	box(landing-Vector3.UP*.02,long,width+TURN-.8,.04,"flags",stone)
+	box(landing+turn*.5+outer,long,.4,1,"trim",stone,true)
+	box(landing+Vector3.RIGHT*side*(long*.5-.2),.4,width+TURN,1,"trim",stone,true)
+	flight(at([x+side*67,1130],middle)+turn,at([x+side*7,1130],foot)+turn,width)
+	# Buttresses of several builders hold both long walls.
 	var dice := RandomNumberGenerator.new()
 	dice.seed=int(x)
-	var along := 1.0
-	while along<40:
-		var top := stair_height(STAIR-along)-dice.randf_range(.9,2.6)
-		if top>4.2:
-			var p := at([x,1130],2.9)+Vector3.RIGHT*side*along+Vector3.BACK*half
-			var wide := dice.randf_range(.8,1.5)
-			var tone := stone*dice.randf_range(.72,1.05)
-			var low := (top-3)*dice.randf_range(.45,.7)
-			box(p,wide,1.7,low+.1,"ashlar",tone,true)
-			box(p+Vector3.UP*(low+.1),wide+.15,1.8,.18,"trim",tone*1.1)
-			box(p+Vector3.UP*(low+.28),wide*.85,.9,top-3-low,"ashlar",tone,true)
-			box(p+Vector3.UP*(top-2.9+.18),wide,1.0,.16,"trim",tone*1.1)
-		along+=dice.randf_range(3.6,7.5)
+	for wall in 2:
+		var along := 3.6
+		while along<27:
+			var top := (stair_height(STAIR-along) if wall==0 else foot+(middle-foot)*clampf((along-2.3)/19.8,0,1))-dice.randf_range(.7,1.6)
+			var p := at([x,1130],2.9)+Vector3.RIGHT*side*along+Vector3.BACK*half+turn*wall
+			var low := ground(p.x,p.z) if wall else foot+(middle-foot)*clampf((along-2.3)/19.8,0,1)
+			if top>low+1.0 and (wall or along<20):
+				var wide := dice.randf_range(.7,1.3)
+				var tone := stone*dice.randf_range(.72,1.05)
+				var deep := .8 if wall else .5
+				p.y=low-.5
+				box(p,wide,deep,top-p.y,"ashlar",tone,true)
+				box(p+Vector3.UP*(top-p.y),wide+.12,deep+.1,.17,"trim",tone*1.1)
+			along+=dice.randf_range(3.0,5.4)
 
-## Height of the steps at this distance from the middle of the port.
+## Paving before the lowest step.
+func stair_foot(plan: Dictionary) -> float:
+	var p := at([plan.x+plan.side*4,1130],0)
+	return ground(p.x,p.z+TURN)+.07
+
+## Height of the upper flight at this distance from the middle of the port.
 func stair_height(a: float) -> float:
-	var s := (STAIR-a)/unit
-	return 24-10.5*(clampf((s-7)/60,0,1)+clampf((s-80)/60,0,1))
+	return 24-8.7*clampf(((STAIR-a)/unit-7)/60,0,1)
 
 func stair_path(plan: Dictionary) -> PackedVector3Array:
 	var x: float = plan.x
 	var side: int = plan.side
-	var end := x+side*152
-	return PackedVector3Array([at([x,plan.y],24),at([x,1119],24),at([x,1130],24),at([x+side*7,1130],24),at([x+side*67,1130],13.5),
-		at([x+side*80,1130],13.5),at([x+side*140,1130],3),at([end,1130],3),at([end,1151],3),at([plan.dock,1151],3),at([plan.dock,1250],3)])
+	var foot := stair_foot(plan)
+	var middle := (24+foot)*.5
+	var low: float=1130+TURN/unit
+	var path := PackedVector3Array([at([x,plan.y],24),at([x,1119],24),at([x,1130],24),at([x+side*7,1130],24),at([x+side*67,1130],middle),
+		at([x+side*74,1130],middle),at([x+side*74,low],middle),at([x+side*67,low],middle),at([x+side*7,low],foot),at([x+side*2,low],foot)])
+	for p in [[x+side*2,1157],[plan.dock,1157],[plan.dock,1204],[plan.dock,1250]]:
+		var q := at(p,0)
+		q.y=ground(q.x,q.z)
+		path.append(q)
+	return path
+
+## Streets with steps where they are steep: four spokes, both ways to the port stairs and the wynds.
+const STEPPED := [4,5,7,8,9,13,24,25,26,27,28,29,30,31]
 
 ## Paving draped over the slope: the plan gives long straight lines, the ground bends under them.
 func strip(path: Array,width: float,number: int,quay: bool=false) -> void:
@@ -563,9 +732,37 @@ func strip(path: Array,width: float,number: int,quay: bool=false) -> void:
 			# Stones are missing here and there along the verge.
 			if absf(across)==1.0 and not quay and i and i<line.size()-1:across*=1.0-.03*absf(sin(i*2.3+k)+sin(i*.9))
 			var q := line[i]+side*across
-			row.append(Vector3(q.x,(3.0 if quay else ground(q.x,q.y))+lift,q.y))
+			row.append(Vector3(q.x,ground(q.x,q.y)+lift,q.y))
 		if i:
-			for k in 8:quad(last[k],last[k+1],row[k+1],row[k],"flags",stone)
+			var rise := row[4].y-last[4].y
+			# Too steep for a cart: broad steps, a stone lip on each.
+			if number in STEPPED and absf(rise)>.12*line[i].distance_to(line[i-1]):
+				var parts := clampi(ceili(absf(rise)/.11),2,4)
+				for j in parts:
+					for k in 8:
+						var a := last[k].lerp(row[k],float(j)/parts)
+						var b := last[k+1].lerp(row[k+1],float(j)/parts)
+						var c := last[k+1].lerp(row[k+1],float(j+1)/parts)
+						var d := last[k].lerp(row[k],float(j+1)/parts)
+						var half := rise/parts*.5
+						# No turf shows between the steps.
+						a.y+=half+absf(half)
+						b.y+=half+absf(half)
+						c.y-=half-absf(half)
+						d.y-=half-absf(half)
+						quad(a,b,c,d,"flags",stone*1.05)
+						var from := [d,c] if rise>0 else [a,b]
+						var up := Vector3.UP*absf(rise)/parts
+						# The riser, then its lip.
+						var e: Vector3=from[0]
+						var f: Vector3=from[1]
+						quad(e-up*(0.0 if rise>0 else 1.0),f-up*(0.0 if rise>0 else 1.0),f+up*(1.0 if rise>0 else 0.0),e+up*(1.0 if rise>0 else 0.0),"trim",stone*.6)
+						var on := (line[i]-line[i-1]).normalized()*(.09 if rise>0 else -.09)
+						var lip := Vector3(on.x,0,on.y)
+						var h := Vector3.UP*(absf(rise)/parts*(1.0 if rise>0 else 0.0)+.006)
+						quad(e+h,f+h,f+h+lip,e+h+lip,"trim",stone*1.35)
+			else:
+				for k in 8:quad(last[k],last[k+1],row[k+1],row[k],"flags",stone)
 		last=row
 
 ## Paved way from a door to the nearest street.
@@ -641,6 +838,55 @@ func building(b: Dictionary) -> void:
 	if b.id in [3,11,120]:
 		box(center,4.8,4.8,h+6,"ashlar",stone)
 
+## Dry stone walls where the ground beside a house was cut into the hill or filled up.
+func terraces() -> void:
+	var dice := RandomNumberGenerator.new()
+	dice.seed=733
+	var done := {}
+	var kept := []
+	var count := 0
+	for list: Array in pads.values():
+		for pad: Dictionary in list:
+			if done.has(pad.centre):continue
+			done[pad.centre]=true
+			var port: bool=pad.centre.y>187
+			for side in 4:
+				var out: Vector2=[pad.u,pad.v,-pad.u,-pad.v][side]
+				var along := Vector2(-out.y,out.x)
+				var reach: float=pad.half.x if side%2==0 else pad.half.y
+				var wide: float=(pad.half.y if side%2==0 else pad.half.x)+2.2
+				var parts := maxi(1,roundi(wide*2/1.7))
+				var step := wide*2/parts
+				for i in parts:
+					var foot: Vector2=pad.centre+out*reach+along*(-wide+step*(i+.5))
+					var far := foot+out*4.4
+					var beyond := ground(far.x,far.y)
+					var rise: float=beyond-pad.level
+					if absf(rise)<.65 or absf(rise)>5:continue
+					var line := foot+out*(2.5 if rise>0 else 3.9)
+					var p := Vector3(line.x,0,line.y)
+					if not vacant(p,step*.5+.2) or not vacant(Vector3(far.x,0,far.y),.4):continue
+					var u := Vector3(along.x,0,along.y)*step*.5
+					var v := Vector3(out.x,0,out.y)
+					var top: float=maxf(beyond,pad.level)
+					var low: float=minf(beyond,pad.level)-.6
+					var tone := stone*dice.randf_range(.72,1.0)
+					p.y=low
+					slab(p,u,v*.24,top-low+.22,"ashlar",tone,true)
+					slab(p+Vector3.UP*(top-low+.22),u,v*.31,.13,"trim",tone*1.1)
+					# Earth behind the wall.
+					var from := foot+out*(2.6 if rise>0 else 1.9)
+					var to := foot+out*(4.6 if rise>0 else 3.8)
+					var a := Vector3(from.x,top+.02,from.y)
+					var b := Vector3(to.x,maxf(ground(to.x,to.y),top-.1)+.02 if rise>0 else top+.02,to.y)
+					if port:quad(a-u,b-u,b+u,a+u,"flags",stone*.55,true)
+					else:turf(a-u,b-u,b+u,a+u)
+					kept.append([p,step*.5])
+					kept.append([Vector3(far.x,0,far.y),.5])
+					count+=1
+	for spot in kept:take(spot[0],spot[1])
+	if "valroche-terraces" in OS.get_cmdline_user_args():print("VALROCHE retaining walls ",count)
+
 ## Forest outside the wall and on the open ground inside, drawn in eight sectors.
 func woods() -> void:
 	var stands := {}
@@ -650,6 +896,7 @@ func woods() -> void:
 		if p.x<40 and i>620:continue
 		var range_ground := p.x>200 and p.x<242 and p.z>-122 and p.z<-40
 		if r<187 or absf(p.z)<14 or range_ground or (p.x<0 and i%3):continue
+		p.y=height(p.x/unit+750,p.z/unit+565)-.25
 		# The Black Forest stands thick to the east and north, the fields keep single trees.
 		var part := "fir" if p.x>40 and rng.randf()<.78 else ["tree_a","tree_b","tree_b","tree_bare"][rng.randi()%4] as String
 		var size := rng.randf_range(.75,1.45)
@@ -664,6 +911,7 @@ func woods() -> void:
 		var x := dice.randf_range(-300,300)
 		var p := Vector3(x,24,dice.randf_range(100,rim_line(x)-3))
 		if Vector2(p.x/1.14,p.z).length()<181 or absf(absf(x)-STAIR)<5 or absf(x)<11:continue
+		p.y=height(p.x/unit+750,p.z/unit+565)-.15
 		var part: String=["fir","tree_a","tree_b","tree_bare","cliff_thorn","cliff_thorn"][dice.randi()%6]
 		var size := dice.randf_range(.6,1.15)*(1.8 if part=="cliff_thorn" else 1.0)
 		var key := "%s|%d"%[part,10+int((x+300)/75)]
@@ -683,7 +931,7 @@ func sites() -> void:
 	for p in data.wells:town_wall.place("well",at(p),flat(at(p)).normalized())
 	for p in data.lights:
 		var point := at(p)
-		if p[1]==1134:point.y=13.5
+		if p[1]==1134:point.y=(24+stair_foot(data.stairs[0 if p[0]<750 else 1]))*.5
 		town_wall.lamp(point)
 	for item in [[43,"park"],[44,"fountain"],[75,"arena"],[121,"range"]]:
 		var b: Dictionary=data.buildings.filter(func(k):return int(k.id)==item[0])[0]
@@ -718,6 +966,7 @@ func build() -> void:
 		else:building(b)
 	sites()
 	survey()
+	terraces()
 	# The order matters: rocks, then what people put in the streets, then what grows between.
 	for part: Node3D in [rocks,harbour,streets,green]:
 		part.city=self

@@ -415,6 +415,10 @@ func measure() -> void:
 	print("VALROCHE video memory %.0f MB"%(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED)/1048576.0))
 	get_tree().quit()
 
+## The height of a grown man's eyes above the ground.
+func eye(x: float,z: float,high: float=1.7) -> Vector3:
+	return Vector3(x,city.ground(x,z)+high,z)
+
 func capture(folder: String) -> void:
 	label.hide()
 	var gate: Vector3=city.polar(530,PI)
@@ -425,10 +429,10 @@ func capture(folder: String) -> void:
 	var shots := [
 		["overview",Vector3(0,357,386),Vector3(0,18,91)],
 		["harbour",Vector3(0,135,355),Vector3(0,10,174)],
-		["stairs",Vector3(83,42,211),Vector3(92,12,173)],
+		["stairs",Vector3(112,31,214),Vector3(86,12,188)],
 		["dock",lift.position+Vector3(8,5,13),lift.position+Vector3(0,2,1)],
-		["market",Vector3(30,56,132),Vector3(0,34,79)],
-		["walk",Vector3(-17,33.3,104),Vector3(1,35,81)],
+		["market",Vector3(30,62,132),Vector3(0,36,79)],
+		["walk",eye(-17,104),eye(1,81,3)],
 		["lift",lift.position+Vector3(16,19,30),lift.position+Vector3(0,15,0)],
 		["landing",lift.position+Vector3(-3,28,-13),lift.position+Vector3(0,23,-3)],
 		["gate",gate+Vector3(-27,9.5,15),gate+Vector3(0,5.5,0)],
@@ -441,39 +445,45 @@ func capture(folder: String) -> void:
 		["wall-tower",city.town_wall.walks[0][5].lerp(city.town_wall.walks[0][6],.3)+Vector3.UP*1.7,city.town_wall.walks[0][6].lerp(city.town_wall.walks[0][5],.3)+Vector3.UP*1.5],
 		["crown",crown+Vector3(-17,4.2,7),crown+Vector3(0,4.6,0)],
 		["crown-wall",city.polar(216,-2.45)+Vector3.UP*2.5,city.polar(198,-2.75)+Vector3(0,2.5,0)],
-		["cathedral",Vector3(-52,41.5,1),Vector3(-20,49,0)],
-		["cathedral-south",Vector3(8,42,29),Vector3(-8,47,0)],
+		["cathedral",eye(-52,1),Vector3(-20,57,0)],
+		["cathedral-south",eye(8,29),Vector3(-8,55,0)],
 		["park",city.polar(300,-.6)+Vector3.UP*5,city.polar(244,-.8)+Vector3.UP],
-		["arena",city.at([870,870],37.5),city.at([832,914],31)],
+		["arena",city.at([870,870])+Vector3.UP*6,city.at([832,914])],
 		["cliff",Vector3(-60,30,250),Vector3(-40,12,165)],
-		["cliff-yard",Vector3(-112,7.5,202.5),Vector3(-150,6,192)],
-		["cliff-lane",Vector3(150,5.4,200),Vector3(185,7,193)],
-		["stairs-foot",Vector3(-44,6.5,197),Vector3(-80,9,188)],
-		["cliff-foot",Vector3(58,5.2,193),Vector3(30,11,172)],
+		["cliff-yard",eye(-112,202.5,3),eye(-150,192,3)],
+		["cliff-lane",eye(150,200),eye(185,193,3)],
+		["stairs-foot",eye(-62,199),eye(-92,190,5)],
+		["cliff-foot",eye(58,193),eye(30,172,8)],
 		["cliff-cape",Vector3(205,26,260),Vector3(275,10,165)],
 		["range",city.at([1385,440],33),city.at([1425,310],25)],
 		["forest",city.at([1490,610],28),city.at([1640,440],28)],
-		["well",city.at([764,980],32.5),city.at([749,958],30.2)],
+		["well",city.at([764,980])+Vector3.UP*2,city.at([749,958])+Vector3.UP],
 		["street-night",city.polar(330,1.32)+Vector3.UP*2.2,city.polar(326,1.7)+Vector3.UP*2.4],
 		["street-ring",city.polar(292,2.05)+Vector3.UP*2,city.polar(300,2.45)+Vector3.UP*1.4],
 		["street-forge",city.polar(425,-2.2)+Vector3.UP*2,city.polar(418,-1.95)+Vector3.UP*1.2],
-		["street-radial",city.at([540,235],0)+Vector3.UP*32.5,city.at([590,320],0)+Vector3.UP*33],
+		["street-radial",city.at([540,235])+Vector3.UP*1.8,city.at([590,320])+Vector3.UP*3],
 		["street-market",city.at([660,866])+Vector3.UP*2,city.at([780,872])+Vector3.UP*1.2],
 		["street-quay",city.at([600,1372],5),city.at([740,1392],3.4)],
 		["street-port",city.at([486,1403],10),city.at([410,1352],3)],
 		["street-high",city.polar(300,.98)+Vector3(-4,13,6),city.polar(300,.72)],
 		["street-graves",city.at([462,716])+Vector3.UP*6,city.at([506,696])+Vector3.UP],
 		["harbour-night",Vector3(100,20,300),Vector3(150,10,235)],
-		["market-hall",Vector3(17,37,113),Vector3(0,36,84)],
+		["market-hall",eye(17,113,2.5),eye(0,84,2)],
 		["signal-stairs",city.houses.homes[120].node.to_global(Vector3(-27,9,9)),city.houses.homes[120].node.to_global(Vector3(-6,12,0))],
 		["signal-top",city.houses.homes[120].node.to_global(Vector3(-7.9,26.2,-1.2)),city.houses.homes[120].node.to_global(Vector3(30,16,-60))],
 		["signal",Vector3(160,8,277),Vector3(177,14,248)],
 		["wall",city.polar(530,2.62)+Vector3(-34,15,30),city.polar(530,2.7)+Vector3(0,3,0)],
 		["port-market",city.at([704,1364],6.4),city.at([775,1328],3.6)],
-		["port-wynd",city.at([692,1377],4.9),city.at([690,1290],5.4)],
+		["port-wynd",city.at([692,1377],4.9),city.at([690,1290],5.6)],
 		["port-pier",city.at([562,1376],7.2),city.at([556,1440],3.2)],
 		["port-quay",city.at([388,1379],4.8),city.at([290,1384],4.2)],
-		["port-yard",city.at([330,1171],6.6),city.at([385,1149],3.6)]]
+		["port-yard",city.at([330,1171])+Vector3.UP*2,city.at([385,1149])+Vector3.UP],
+		["spoke-up",city.polar(396,1.047)+Vector3.UP*1.8,city.polar(320,1.047)+Vector3.UP*2],
+		["spoke-down",city.polar(222,-2.094)+Vector3.UP*1.8,city.polar(330,-2.094)+Vector3.UP],
+		["terrace",city.polar(424,2.6)+Vector3.UP*1.8,city.polar(395,2.9)+Vector3.UP*2],
+		["roofs",city.polar(520,2.3)+Vector3.UP*26,city.polar(250,2.1)],
+		["port-wynd-up",eye(-141.8,224),eye(-143,204,2)],
+		["hills",city.polar(600,2.75)+Vector3.UP*14,city.polar(560,3.4)+Vector3.UP*2]]
 	var sentry: Node3D=city.town_wall.rooms[0].room
 	shots.append(["sentry",sentry.to_global(Vector3(-2.6,8.95,-.5)),sentry.to_global(Vector3(.6,8.1,.6))])
 	# watch-<n> stands on the outer wall behind one of the watchmen.

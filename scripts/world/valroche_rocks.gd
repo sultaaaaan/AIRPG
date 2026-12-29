@@ -35,7 +35,7 @@ func put(part: String,p: Vector3,out: Vector3,size: float=1.0,turn: float=0.0) -
 
 ## Not beside the lift, on the port stairs or on anything that already stands.
 func clear(p: Vector3,r: float) -> bool:
-	if p.z>140 and p.z<192:
+	if p.z>140 and p.z<196:
 		if absf(p.x)<5.5+r:return false
 		if absf(p.x)>city.STAIR_END-3-r and absf(p.x)<city.STAIR+2.5+r and p.z>180-r:return false
 	return city.vacant(p,r)
@@ -44,7 +44,7 @@ func clear(p: Vector3,r: float) -> bool:
 func beside_stairs(p: Vector3,r: float) -> bool:
 	var a := absf(p.x)
 	if a<city.STAIR_END-r or a>city.STAIR+2.4+r:return false
-	return p.y<lerpf(3,24,clampf((a-city.STAIR_END)/(city.STAIR-city.STAIR_END),0,1))+3.5+r
+	return p.y<city.stair_height(a)+3.5+r
 
 # --- people on the rock ------------------------------------------------------------
 
@@ -112,12 +112,13 @@ func glow(node: Node3D,at: Vector3,power: float,reach: float) -> void:
 
 ## At the foot of the rock, back to the stone.
 func against(part: String,x: float,wide: float,high: float,lit: bool=false) -> void:
-	var spot := lean(x,wide,3.3,3+high,3.0)
+	var low: float=city.port_ground(x,city.rim_line(x)+4)
+	var spot := lean(x,wide,low+.3,low+high,3.0)
 	if spot.is_empty() or spot[0].z>city.rim_line(x)+12 or not clear(spot[0]+spot[1]*1.5,wide*.8):return
 	var out: Vector3=spot[1]
 	var u := Vector3.UP.cross(out)
 	var p: Vector3=spot[0]-out*.12
-	p.y=3
+	p.y=city.port_ground(p.x+out.x*1.5,p.z+out.z*1.5)
 	if part=="crypt":
 		var node: Node3D=city.town_wall.place("cliff_crypt",p,out)
 		city.town_wall.fires.append_array(node.find_children("Flame*","MeshInstance3D",true,false))
@@ -131,6 +132,7 @@ func against(part: String,x: float,wide: float,high: float,lit: bool=false) -> v
 
 ## On the face, y is the floor of a gallery or the beam of a hoist.
 func upon(part: String,x: float,y: float,wide: float,low: float,high: float,play: float=2.0,lit: bool=false) -> Array:
+	y=maxf(y,city.port_ground(x,city.rim_line(x)+5)+5.0)
 	var spot := lean(x,wide,y+low,y+high,play)
 	if spot.is_empty():return []
 	var p: Vector3=spot[0]+Vector3.UP*y
@@ -159,20 +161,21 @@ func across(a: Array,b: Array) -> void:
 	hung.append([(from+to)*.5,way.length()*.5+1])
 
 func gear(part: String,p: Vector3,yaw: float) -> bool:
+	p.y=city.port_ground(p.x,p.z)
 	var size: Array=GEAR[part]
 	var flat: bool=size[2]==0
 	if not flat and not clear(p,maxf(size[0]*.75,size[1])):return false
 	var out := Basis(Vector3.UP,yaw).z
-	put("street_"+part,Vector3(p.x,3.02 if flat else 3.0,p.z),out)
+	put("street_"+part,Vector3(p.x,p.y+(.02 if flat else 0.0),p.z),out)
 	if flat:return true
 	var u := Vector3.UP.cross(out)
-	city.block(Vector3(p.x,2.6,p.z),u*size[0]*.92,out*size[1]*.92,size[2]+.4)
+	city.block(Vector3(p.x,p.y-.4,p.z),u*size[0]*.92,out*size[1]*.92,size[2]+.4)
 	for i in [-1,0,1]:city.take(p+u*i*size[0]*.66,maxf(size[0]*.36,size[1])+.1)
 	return true
 
 ## A dwelling or a big thing in the open.
 func stand(part: String,p: Vector3,face: Vector3,wide: float,deep: float) -> bool:
-	p.y=3
+	p.y=city.port_ground(p.x,p.z)
 	var out := Vector3(face.x,0,face.z).normalized().rotated(Vector3.UP,rng.randf_range(-.22,.22))
 	var u := Vector3.UP.cross(out)
 	var circles := []
@@ -189,8 +192,8 @@ func stand(part: String,p: Vector3,face: Vector3,wide: float,deep: float) -> boo
 ## Does the stone stay behind this circle?
 func rock_free(p: Vector3,r: float) -> bool:
 	for a in [-1,0,1]:
-		for y in [3.6,6.0]:
-			var from := Vector3(p.x+a*r,y,215)
+		for y in [.6,3.0]:
+			var from := Vector3(p.x+a*r,city.port_ground(p.x,p.z)+y,215)
 			var hit := rock.intersect_ray(from,Vector3.FORWARD)
 			if hit and hit.position.z>p.z-r:return false
 	return true
@@ -250,6 +253,7 @@ func foot() -> void:
 		last=p
 		if walked<next:continue
 		var dry := p.y>1
+		if dry:p.y=city.port_ground(p.x,p.z)
 		var pick := rng.randf()
 		var size := rng.randf_range(.75,1.12) if dry else rng.randf_range(.95,1.4)
 		if pick<.38 and clear(p,4.2*size) and not near_hung(p,6):
@@ -334,27 +338,28 @@ func growth() -> void:
 			var tree: String=["cliff_thorn","fir","tree_b","cliff_thorn"][rng.randi()%4]
 			put(tree,q-Vector3.UP*.3,spot[1],rng.randf_range(.45,.85)*(2.0 if tree=="cliff_thorn" else 1.0),rng.randf()*TAU)
 
-## The wall under the stairs stands on the rock, grown over and half buried at its foot.
+## The walls under the stairs are grown over, stones lie at their foot.
 func dress_stairs() -> void:
-	for side in [-1,1]:
-		var a: float=city.STAIR+1.6
-		while a>city.STAIR_END+7:
-			var high: float=city.stair_height(a)
-			var p := Vector3(side*a,3,188.6)
-			var pick := rng.randf()
-			var size := clampf((high-3)/11.0,.35,1.0)
-			if pick<.5:
-				put(["cliff_crag_a","cliff_crag_b","cliff_crag_c"][rng.randi()%3],p-Vector3(0,.3,.9*size),Vector3.BACK,size*rng.randf_range(.6,.85),rng.randf_range(-.3,.3))
-				city.block(p-Vector3.UP,Vector3.RIGHT*3*size,Vector3.BACK*1.5*size,4)
-			else:
-				put("cliff_scree",p-Vector3.UP*.1,Vector3.BACK,size*rng.randf_range(.5,.75),rng.randf_range(-.2,.2))
-				city.block(p-Vector3.UP,Vector3.RIGHT*1.6*size,Vector3.BACK*1.1*size,1.8)
-			a-=rng.randf_range(4.5,8.5)
-		a=city.STAIR+1
-		while a>city.STAIR_END+9:
-			var high: float=city.stair_height(a)
-			if rng.randf()<.65:put("cliff_ivy",Vector3(side*a,high+rng.randf_range(-.3,.8),188.95),Vector3.BACK,rng.randf_range(.5,1.0))
-			a-=rng.randf_range(2.0,5.0)
+	for plan in city.data.stairs:
+		var side: int=plan.side
+		var foot: float=city.stair_foot(plan)
+		var middle: float=(24+foot)*.5
+		var x: float=(plan.x-750)*city.unit
+		var along := 9.0
+		while along<21:
+			var p := Vector3(x+side*along,0,193.1)
+			p.y=city.port_ground(p.x,p.z)
+			var size := rng.randf_range(.35,.55)
+			put(["cliff_scree","cliff_boulders"][rng.randi()%2],p-Vector3.UP*.1,Vector3.BACK,size,rng.randf_range(-.2,.2))
+			city.block(p-Vector3.UP,Vector3.RIGHT*1.6*size,Vector3.BACK*1.1*size,1.6)
+			along+=rng.randf_range(4.0,7.0)
+		along=1.5
+		while along<25:
+			var high := foot+(middle-foot)*clampf((along-2.3)/19.8,0,1)
+			if rng.randf()<.6:put("cliff_ivy",Vector3(x+side*along,city.stair_height(city.STAIR-along)+rng.randf_range(-.2,.8),188.95),Vector3.BACK,rng.randf_range(.45,.85))
+			if rng.randf()<.55 and along>9:put("cliff_ivy",Vector3(x+side*along,high+rng.randf_range(-.1,.8),193.4),Vector3.BACK,rng.randf_range(.45,.8))
+			along+=rng.randf_range(2.0,4.5)
+		for k in [.3,1.9,4.2]:put("cliff_ivy",Vector3(x+side*27.1,middle+rng.randf_range(.2,.9),185.3+k*1.5),Vector3.RIGHT*side,rng.randf_range(.6,1.0))
 
 func build() -> void:
 	rng.seed=417

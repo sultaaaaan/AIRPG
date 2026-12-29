@@ -37,7 +37,12 @@ func spot(b: Dictionary) -> Dictionary:
 	var near: Vector3=(ground.call(poly[0])+ground.call(poly[1]))*.5
 	var far: Vector3=(ground.call(poly[2])+ground.call(poly[3]))*.5
 	var front := near if near.distance_to(entry)<far.distance_to(entry) else far
-	return {"centre":centre,"level":front.y,"outside":city.flat(front-centre).normalized()}
+	var level := front.y
+	if int(b.id)==72:
+		# The market hall opens with broad steps right on the street.
+		var street: Vector3=front+city.flat(front-centre).normalized()*4.6
+		level=city.natural(street.x/city.unit+750,street.z/city.unit+565)
+	return {"centre":centre,"level":level,"outside":city.flat(front-centre).normalized()}
 
 func build(b: Dictionary) -> void:
 	var number := int(b.id)

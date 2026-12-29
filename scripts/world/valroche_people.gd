@@ -47,6 +47,7 @@ func build() -> void:
 	harbour()
 	budget=1000000000
 	for one in folk:mend(one)
+	untangle()
 	christen()
 	visitors()
 
@@ -349,6 +350,25 @@ func leisure() -> void:
 		stops.sort_custom(func(a,b):return a[0]<b[0])
 		one.stops=stops
 
+## A guest who has no time to go home before bed keeps the seat. Whoever wanted it later stays where he was.
+func untangle() -> void:
+	var busy := {}
+	for one in folk:
+		var k := 0
+		while k<one.stops.size():
+			var where: Dictionary=one.stops[k][1]
+			var guest: bool=where.get("spot",null) is Array and where.b!=one.home and where.b!=one.job
+			var from: float=one.stops[k][0]
+			var to: float=from+fposmod(one.stops[(k+1)%one.stops.size()][0]-from,24.0)
+			if guest and one.stops.size()>1:
+				if not busy.has(where.spot):busy[where.spot]=[]
+				if busy[where.spot].any(func(other): return from<other[1] and to>other[0]):
+					one.stops.remove_at(k)
+					one.routes.clear()
+					continue
+				busy[where.spot].append([from,to])
+			k+=1
+
 ## Nobody plans a trip he has no time for: such stops are left out.
 func mend(one: Dictionary) -> void:
 	var k := 0
@@ -402,7 +422,7 @@ func harbour() -> void:
 			last=id
 		pier_ends[x]=last
 	for item in Port.places():
-		berths.append({"where":{"out":item.p,"yaw":item.yaw},"kind":item.kind,"busy":[]})
+		berths.append({"where":{"out":level(item.p),"yaw":item.yaw},"kind":item.kind,"busy":[]})
 	var plan: Dictionary=DATA.data.port
 	# [role, kind of place, from, to, people, "f"/"m"/""]
 	for job: Array in plan.stand:
@@ -428,8 +448,8 @@ func harbour() -> void:
 			engage(one,[[job[3]+i*.15,{"beat":turn}]],fposmod(job[4]+i*.2,24.0))
 	# The watch goes round both quays, one pair at each end.
 	var ring := PackedVector3Array()
-	for x in range(135,1366,30):ring.append(Port.scene(x,Port.quay(17,x)))
-	for x in range(1365,134,-30):ring.append(Port.scene(x,Port.quay(18,x)))
+	for x in range(135,1366,10):ring.append(level(Port.scene(x,Port.quay(17,x))))
+	for x in range(1365,134,-10):ring.append(level(Port.scene(x,Port.quay(18,x))))
 	for i in 4:
 		var turn := PackedVector3Array()
 		for k in ring.size():turn.append(ring[(k+(i/2)*ring.size()/2)%ring.size()])
@@ -438,6 +458,10 @@ func harbour() -> void:
 		one.side=-.5 if i%2 else .5
 		engage(one,[[18.5,{"beat":turn}]],6.0)
 	strollers()
+
+## A place of the harbour on the paving.
+func level(p: Vector3) -> Vector3:
+	return Vector3(p.x,city.ground(p.x,p.z)+.08,p.z)
 
 func evening(t: float) -> float:
 	return t+24.0 if t<4.5 else t
@@ -462,7 +486,7 @@ func enlist(near: Vector3,role: String,sex: String) -> Dictionary:
 func engage(one: Dictionary,shift: Array,off: float) -> void:
 	var own := place(one.home,null)
 	for stop in one.stops:
-		if stop[1].get("b",0)==one.home and not is_bed(one,stop[1]):own=stop[1]
+		if stop[1].get("b",0)==one.home and not is_bed(one,stop[1]) and not reserved.has(stop[1].spot):own=stop[1]
 	var bed := place(one.home,one.bed)
 	var from: float=shift[0][0]
 	one.shift=shift
@@ -761,19 +785,26 @@ func state(one: Dictionary) -> Dictionary:
 		var p: Vector3=at[0]
 		var edge: float=minf(gone-way.a,way.b-gone)
 		# The lanes of the port are narrow.
-		var side: float=clampf(one.side,-.8,.8) if p.y<5 else one.side
-		if edge>0:p+=step.cross(Vector3.UP).normalized()*side*minf(1,edge/5.0)
+		var side: float=clampf(one.side,-.8,.8) if p.z>190 else one.side
+		if edge>0:p=on_ground(one,p+step.cross(Vector3.UP).normalized()*side*minf(1,edge/5.0))
+		elif (where if gone>way.b else stops[k-1][1]).has("out"):p=on_ground(one,p)
 		return {"p":p,"yaw":atan2(-step.x,-step.z),"walks":true,"lies":false,"b":0 if edge>-3.5 and way.b>0 else (where.b if where.has("b") and (gone>way.b or way.b==0) else stops[k-1][1].get("b",0))}
 	if where.has("beat"):
 		var at := on_beat(where,gone-way.long)
 		var step: Vector3=at[1]
-		return {"p":at[0]+step.cross(Vector3.UP).normalized()*one.side,"yaw":atan2(-step.x,-step.z),"walks":true,"lies":false,"b":0}
+		return {"p":on_ground(one,at[0]+step.cross(Vector3.UP).normalized()*one.side),"yaw":atan2(-step.x,-step.z),"walks":true,"lies":false,"b":0}
 	if where.has("gone"):return {}
 	if where.has("out"):return {"p":where.out,"yaw":where.yaw,"walks":false,"lies":false,"b":0,"works":where.get("works",false)}
 	if not where.spot:return {}
 	var node: Node3D=home_of(where.b).node
 	var spot: Array=where.spot
 	return {"p":node.to_global(Vector3(spot[1],spot[2],spot[3])),"yaw":node.global_rotation.y+deg_to_rad(spot[4]),"walks":false,"lies":spot[0]=="bed","b":where.b,"works":spot[0]!="rest" and where.b==one.job}
+
+## Feet on the slope. The walls, the port stairs and the piers have floors of their own.
+func on_ground(one: Dictionary,p: Vector3) -> Vector3:
+	if one.has("high") or p.z>274 or p.z>150 and p.z<193.6 and absf(p.x)>city.STAIR_END-2 and absf(p.x)<city.STAIR+3:return p
+	p.y=city.ground(p.x,p.z)+.08
+	return p
 
 # --- bodies ---------------------------------------------------------------------------------
 func wanted(at: Dictionary,eye: Vector3) -> bool:
@@ -954,7 +985,7 @@ func check() -> int:
 			else:rests+=1
 			if not at.p.is_finite():faults+=1
 			if at.b==0 and at.p.z>187:port.append(at.p)
-			var ground: float=city.ground(at.p.x,at.p.z) if at.p.z<150 else at.p.y
+			var ground: float=city.ground(at.p.x,at.p.z) if at.p.z<150 or at.p.z>198 else at.p.y
 			if at.b==0 and absf(at.p.y-ground)>.7 and not one.has("high"):
 				faults+=1
 				if faults<14:print("height: ",one.role," of ",one.home," at ",at.p," ground ",ground," hour ",hour)
@@ -962,7 +993,7 @@ func check() -> int:
 				var cell := Vector3i((at.p*4).round())
 				if cells.has(cell):
 					faults+=1
-					if faults<30:print("together: ",one.role," of ",one.home," and ",cells[cell]," at ",hour)
+					if faults<30:print("together: ",one.role," of ",one.home," and ",cells[cell]," at ",hour," ",at.p," indoors ",at.b)
 				cells[cell]="%s of %d"%[one.role,one.home]
 		var crowd := 0
 		for p in port:crowd=maxi(crowd,port.reduce(func(sum,q): return sum+int(p.distance_to(q)<SEE),0))

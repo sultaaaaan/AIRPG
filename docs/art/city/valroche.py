@@ -243,18 +243,17 @@ for j,a in enumerate([480,420]):
     dock=459 if not j else 1041
     side=1 if j==0 else -1
     stairs.append(dict(x=x,y=y,dock=dock,side=side))
-    # Over the meadow to the edge, then a narrow flight down along the rock.
+    # Over the meadow to the edge, then two narrow flights along the rock with a turn between them.
     street(name,[(x,y),(x,1119)],14)
     stair_roads.append(len(roads))
-    street(name,[(x,1130),(x+side*148,1130)],14)
+    street(name,[(x,1130),(x+side*74,1130),(x+side*74,1143.6),(x+side*2,1143.6)],13)
     end=x+side*152
     quay_roads.append(len(roads))
-    street('Верхний причал',[(end,1130),(end,1151),(dock,1151)],11)
-    for i in range(10,140,4):
-        if 66<i<82:continue
+    street('Верхний причал',[(x+side*2,1143.6),(x+side*2,1157),(end,1157)],9)
+    for i in range(9,67,4):
         u=x+side*i
-        line([(u,1124),(u,1136)],'#d5c19b',1.6)
-    street('Верхний причал',[(dock,1149),(dock,1250)],18)
+        for top in [1124,1137.6]:line([(u,top),(u,top+12)],'#d5c19b',1.6)
+    street('Верхний причал',[(dock,1157),(dock,1250)],18)
     add(f'<rect x="{x-7}" y="1123" width="14" height="14" fill="#958464" stroke="#e1ceaa" stroke-width="2"/>')
 # Quays follow the old shore, only the bridges and the docks hold them in place.
 QUAYS=[[(112,1250),(175,1255),(250,1247),(330,1254),(410,1247),(459,1250),(556,1250),(620,1255),(700,1246),(788,1250),(860,1255),(944,1250),(1041,1250),(1110,1245),(1190,1254),(1270,1246),(1388,1250)],
@@ -377,7 +376,7 @@ for sector in range(6):
 # The lower harbour. Houses crowd along crooked quays, wynds run between them and up to the cliff.
 from shapely.geometry import Polygon,LineString,Point,box
 LANES=[('Подскальный ряд',[(135,1250),(141,1196),(152,1174),(220,1170),(318,1174),(400,1169),(459,1172)],11),
-    ('Подскальный ряд',[(600,1149),(608,1166),(660,1175),(740,1170),(788,1173),(860,1170),(892,1166),(900,1149)],11),
+    ('Подскальный ряд',[(600,1157),(608,1166),(660,1175),(740,1170),(788,1173),(860,1170),(892,1166),(900,1157)],11),
     ('Подскальный ряд',[(1041,1172),(1110,1169),(1205,1174),(1290,1170),(1348,1175),(1361,1198),(1365,1250)],11),
     ('Сетной проулок',[(316,1172),(322,1215),(314,1251)],10),
     ('Сетной проулок',[(319,1253),(313,1290),(323,1330),(317,1373)],10),
