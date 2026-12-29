@@ -17,6 +17,8 @@ func _ready() -> void:
 	NetworkManager.players = {1: "Тест"}
 	NetworkManager.characters = {1: draft.to_payload()}
 
+	var previous_msaa := get_viewport().msaa_3d
+	var previous_taa := get_viewport().use_taa
 	var game: Node = (load("res://scenes/Game.tscn") as PackedScene).instantiate()
 	add_child(game)
 	await get_tree().process_frame
@@ -77,6 +79,35 @@ func _ready() -> void:
 		await get_tree().process_frame
 
 	# --- D4b environment: day/night, water, mountain ---------------------
+	var arena_environment: Environment = game.get_node("WorldEnvironment").environment
+	var arena_sun: DirectionalLight3D = game.get_node("Sun")
+	_expect(arena_environment.ssao_enabled, true, "arena SSAO is enabled")
+	_expect(is_equal_approx(arena_environment.ssao_radius, 1.35), true, "arena contact AO radius")
+	_expect(arena_sun.shadow_enabled, true, "arena directional shadows are enabled")
+	_expect(arena_sun.light_angular_distance > 0.0, true, "arena PCSS is enabled")
+	_expect(get_viewport().msaa_3d, Viewport.MSAA_4X, "arena starts with 4x MSAA")
+	_expect(get_viewport().use_taa, true, "arena starts with temporal AA")
+	game.arena_taa_enabled = false
+	game._apply_arena_graphics()
+	_expect(get_viewport().use_taa, false, "arena temporal AA can be disabled")
+	game.arena_taa_enabled = true
+	game._apply_arena_graphics()
+	_expect(get_viewport().use_taa, true, "arena temporal AA can be re-enabled")
+	for msaa: int in [Viewport.MSAA_2X, Viewport.MSAA_DISABLED, Viewport.MSAA_4X]:
+		game.arena_msaa = msaa
+		game._apply_arena_graphics()
+		_expect(get_viewport().msaa_3d, msaa, "arena MSAA mode %s" % msaa)
+	_check_occluder_shadows(game)
+	game.arena_ssao_enabled = false
+	game.arena_soft_shadows_enabled = false
+	game._apply_arena_graphics()
+	_expect(game.get_node("WorldEnvironment").environment.ssao_enabled, false, "arena AO can be disabled")
+	_expect(arena_sun.light_angular_distance, 0.0, "arena PCSS can be disabled")
+	_expect(arena_sun.shadow_enabled, true, "disabling PCSS keeps ordinary shadows")
+	game.arena_ssao_enabled = true
+	game.arena_soft_shadows_enabled = true
+	game._apply_arena_graphics()
+
 	var day_night := game.get_node_or_null("DayNight")
 	if day_night == null:
 		_fail("Game.tscn has no DayNight cycle")
@@ -84,6 +115,8 @@ func _ready() -> void:
 		day_night.call("set_hour", 0.0)
 		_expect(day_night.call("is_dark"), true, "midnight is dark")
 		var environment: Environment = game.get_node("WorldEnvironment").environment
+		_expect(environment.ssao_enabled, true, "SSAO remains enabled at night")
+		_expect(arena_sun.light_angular_distance > 0.0, true, "PCSS remains enabled at night")
 		_expect(environment.ambient_light_energy > 0.4, true, "midnight is readable")
 		_expect(game.get_node("Sun").light_energy > 0.2, true, "the moon shines")
 		var lights := get_tree().get_nodes_in_group("night_lights")
@@ -357,6 +390,10 @@ func _ready() -> void:
 	_expect(dummy.is_alive, true, "dummy respawns")
 	_expect(dummy.current_hp, dummy.max_hp, "dummy respawns at full HP")
 
+	remove_child(game)
+	_expect(get_viewport().msaa_3d, previous_msaa, "leaving arena restores viewport MSAA")
+	_expect(get_viewport().use_taa, previous_taa, "leaving arena restores viewport TAA")
+	game.queue_free()
 	_finish()
 
 
@@ -429,6 +466,43 @@ func _check_practice(
 	dummy.armor_class = real_ac
 	dummy.current_hp = dummy.max_hp
 	await get_tree().process_frame
+
+
+func _check_occluder_shadows(game: Node) -> void:
+	var scenery: ArenaScenery = game.get_node("Scenery")
+	_expect(scenery._materials.size() > 0, true, "arena has scenery materials")
+	for material: ShaderMaterial in scenery._materials:
+		_expect(material.get_shader_parameter(&"preserve_window_shadows"), true,
+			"arena wall cutouts are camera-only")
+		_expect(is_equal_approx(float(material.get_shader_parameter(&"window_near")), 0.15), true,
+			"close arena occluders reveal the hero")
+	var fade := OccluderFade.new()
+	fade.preserve_shadows = true
+	var mesh := MeshInstance3D.new()
+	mesh.mesh = BoxMesh.new()
+	var original := CastleAtlas.material()
+	original.set_shader_parameter(&"window_size", 0.0)
+	mesh.material_override = original
+	add_child(mesh)
+	var hero := Vector3(1.0, 2.0, 3.0)
+	fade._fade(mesh)
+	fade._follow(mesh, hero)
+	var cut := mesh.material_override as ShaderMaterial
+	_expect(cut.get_shader_parameter(&"preserve_window_shadows"), true, "faded props preserve shadow pass")
+	_expect(cut.get_shader_parameter(&"hero"), hero, "material override follows the hero")
+	_expect(mesh.cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_ON, "fading keeps shadow casting")
+	fade._restore(mesh)
+	_expect(mesh.material_override, original, "fading restores original shader")
+	_expect(original.get_shader_parameter(&"window_size"), 0.0, "original shader is not modified")
+	if RenderingServer.get_current_rendering_method() == "forward_plus":
+		var standard := StandardMaterial3D.new()
+		mesh.material_override = standard
+		fade._fade(mesh)
+		_expect(mesh.material_override, standard, "standard material remains opaque for shadows")
+		_expect(is_equal_approx(mesh.transparency, 0.65), true, "standard mesh uses instance fade")
+		fade._restore(mesh)
+		_expect(mesh.transparency, 0.0, "instance fade restores opacity")
+	mesh.queue_free()
 
 
 func _fighter_draft() -> CharacterDraft:

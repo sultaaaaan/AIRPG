@@ -103,6 +103,11 @@ func _ready() -> void:
 	_add_bay()
 	air.name = "Air"
 	air.city = city
+	# The fog keeps this environment, it must not be swapped later.
+	$WorldEnvironment.environment = $WorldEnvironment.environment.duplicate()
+	_graphics.sun_size = MapGraphics.TOWN_SUN
+	_graphics.read_arguments()
+	_graphics.apply(get_viewport(), $WorldEnvironment.environment, $Sun)
 	air.env = $WorldEnvironment.environment
 	add_child(air)
 	air.build()
@@ -258,6 +263,8 @@ func _open_window(delta: float) -> void:
 			material.set_shader_parameter(&"hero", hero + Vector3.UP * 0.9)
 			material.set_shader_parameter(&"window_size", size)
 			material.set_shader_parameter(&"perspective", true)
+			# The window opens for the eye, the sun still meets the wall.
+			material.set_shader_parameter(&"preserve_window_shadows", true)
 			material.set_shader_parameter(&"house_middle", middle)
 			material.set_shader_parameter(&"house_axis", axis)
 			material.set_shader_parameter(&"house_half", half)

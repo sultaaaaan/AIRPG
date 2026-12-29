@@ -3,6 +3,7 @@ extends Node3D
 ## fireflies in the grass by night, waves that break against the quay.
 ## Every kind is one MultiMesh that moves in its shader. Here only the nearest places are chosen, twice a second.
 const SWARM := preload("res://assets/castle/swarm.gdshader")
+const SOLID := preload("res://assets/castle/swarm_solid.gdshader")
 const SPRAY := preload("res://assets/castle/spray.gdshader")
 ## Kinds in the order of the shader: swarms at once, creatures in one, metres from the eye, room around the middle.
 const KINDS := [[8,14,32.0,1.0],[8,14,38.0,1.2],[10,8,40.0,3.4]]
@@ -40,8 +41,9 @@ func build() -> void:
 		var custom: Array[Color]=[]
 		for slot in item[0]:
 			for i in item[1]:custom.append(Color(slot,rng.randf(),float(i)/item[1],rng.randf()))
-		var drawing := crowd(custom,SWARM)
+		var drawing := crowd(custom,SWARM if kind==FIREFLIES else SOLID)
 		drawing.material_override.set_shader_parameter("kind",kind)
+		if get_viewport().use_taa:drawing.material_override.set_shader_parameter("boost",3.5)
 		drawing.name=["Flies","Moths","Fireflies"][kind]
 		var held := PackedInt32Array()
 		held.resize(item[0])

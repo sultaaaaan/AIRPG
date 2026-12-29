@@ -24,7 +24,7 @@ void vertex() {
 }
 
 void fragment() {
-	cut_window(FRAGCOORD, VIEW_MATRIX, VERTEX);
+	cut_window(FRAGCOORD, VIEW_MATRIX, VERTEX, IN_SHADOW_PASS);
 	vec4 tint = look_tint[kind];
 	vec4 wear = look_wear[kind];
 	vec3 uv = vec3(UV / tint.w, look_layer[kind]);

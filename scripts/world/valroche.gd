@@ -21,6 +21,7 @@ var current := ""
 var frames := 0
 var sun := DirectionalLight3D.new()
 var env := Environment.new()
+var graphics := MapGraphics.new()
 var night := false
 var lit := false
 var stops := []
@@ -57,6 +58,9 @@ func _ready() -> void:
 	env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
 	env.tonemap_mode=Environment.TONE_MAPPER_FILMIC
 	env.fog_enabled=true
+	graphics.sun_size=MapGraphics.TOWN_SUN
+	graphics.read_arguments()
+	graphics.apply(get_viewport(),env,sun)
 	camera.environment=env
 	air.city=city
 	air.env=env
@@ -245,6 +249,9 @@ func check_lift() -> void:
 		ok=ok and lift.phase==lift.Phase.READY and lift.cargo.position.z>5
 	print("VALROCHE cargo cycles ",lift.delivered," success=",ok)
 	if not ok:failures+=1
+
+func _exit_tree() -> void:
+	graphics.restore()
 
 ## 0 in the dead of night, 1 in full day.
 func daylight() -> float:

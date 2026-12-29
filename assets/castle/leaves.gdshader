@@ -12,7 +12,7 @@ void vertex() {
 }
 
 void fragment() {
-	cut_window(FRAGCOORD, VIEW_MATRIX, VERTEX);
+	cut_window(FRAGCOORD, VIEW_MATRIX, VERTEX, IN_SHADOW_PASS);
 	vec4 c = texture(albedo_map, UV);
 	NORMAL = normalize((VIEW_MATRIX * vec4(world_normal, 0.0)).xyz);
 	ALBEDO = c.rgb * COLOR.rgb * 2.0;

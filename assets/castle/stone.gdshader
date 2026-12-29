@@ -18,7 +18,7 @@ void vertex() {
 }
 
 void fragment() {
-	cut_window(FRAGCOORD, VIEW_MATRIX, VERTEX);
+	cut_window(FRAGCOORD, VIEW_MATRIX, VERTEX, IN_SHADOW_PASS);
 	vec2 uv = UV / metres;
 	vec4 base = texture(albedo_map, uv);
 	vec3 calm = textureLod(albedo_map, uv, 8.0).rgb;

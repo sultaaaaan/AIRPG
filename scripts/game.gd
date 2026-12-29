@@ -20,6 +20,18 @@ const MASTER_CAMERA_SPEED := 18.0
 const MASTER_CAMERA_MIN_HEIGHT := 6.0
 const MASTER_CAMERA_MAX_HEIGHT := 70.0
 
+@export_group("Arena Graphics")
+## Local visual settings for Game.tscn only, not for inherited world maps.
+@export var arena_ssao_enabled: bool = true
+@export var arena_soft_shadows_enabled: bool = true
+@export_enum("Off", "2x", "4x") var arena_msaa: int = Viewport.MSAA_4X
+## Accumulates multiple frames to smooth shading and shadow-filter noise.
+@export var arena_taa_enabled: bool = true
+## Higher resolution and more PCSS filter samples for character self-shadows.
+@export var arena_high_quality_shadows: bool = true
+
+var _graphics := MapGraphics.new()
+
 var master_mode: bool = false
 var master_camera: Camera3D = null
 var _camera_zoom: float = 1.0
@@ -81,6 +93,8 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	get_tree().paused = false
+	if scene_file_path == "res://scenes/Game.tscn":
+		_apply_arena_graphics()
 	# PlayerCharacter.view_position() smooths physics steps and needs exact ticks.
 	Engine.physics_jitter_fix = 0.0
 	spawner.spawn_function = _spawn_player_node
@@ -118,6 +132,24 @@ func _ready() -> void:
 		# Server, or a standalone headless run with no ENet peer.
 		_ready_peers[1] = true
 		_try_spawn_all()
+
+
+## The test arena shares its base scene with other maps. Keep its experimental
+## render settings local and leave their inherited environment untouched.
+func _apply_arena_graphics() -> void:
+	_graphics.ssao = arena_ssao_enabled
+	_graphics.soft_shadows = arena_soft_shadows_enabled
+	_graphics.msaa = arena_msaa as Viewport.MSAA
+	_graphics.taa = arena_taa_enabled
+	_graphics.fine_shadows = arena_high_quality_shadows
+	_occluder_fade.preserve_shadows = true
+	var world_environment: WorldEnvironment = $WorldEnvironment
+	world_environment.environment = world_environment.environment.duplicate() as Environment
+	_graphics.apply(get_viewport(), world_environment.environment, $Sun)
+
+
+func _exit_tree() -> void:
+	_graphics.restore()
 
 
 func _process(delta: float) -> void:

@@ -19,6 +19,8 @@ func _ready() -> void:
 			if not made.has(key):
 				var material: ShaderMaterial = CastleAtlas.shared(key).duplicate()
 				material.set_shader_parameter(&"perspective", true)
+				material.set_shader_parameter(&"preserve_window_shadows", true)
+				material.set_shader_parameter(&"window_near", 0.15)
 				made[key] = material
 				_materials.append(material)
 			mesh.set_surface_override_material(surface, made[key])
