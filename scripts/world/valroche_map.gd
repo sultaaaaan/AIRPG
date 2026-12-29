@@ -17,6 +17,7 @@ var streets := preload("res://scripts/world/valroche_streets.gd").new()
 var harbour := preload("res://scripts/world/valroche_harbour.gd").new()
 var green := preload("res://scripts/world/valroche_green.gd").new()
 var houses := preload("res://scripts/world/valroche_houses.gd").new()
+var detail := preload("res://scripts/world/valroche_detail.gd").new()
 var unit: float = data.scale
 var rng := RandomNumberGenerator.new()
 var stone := Color(.51,.49,.46)
@@ -972,20 +973,14 @@ func build() -> void:
 		part.city=self
 		add_child(part)
 		part.build()
+	atlas=town_wall.look("castle_atlas")
+	detail.city=self
+	add_child(detail)
 	surface.generate_tangents()
-	var visual := MeshInstance3D.new()
-	visual.mesh=surface.commit()
-	# The castle cloud map covers one courtyard. Avoid stretched border pixels on the coast.
-	atlas = CastleAtlas.shared("castle_atlas").duplicate() as ShaderMaterial
-	atlas.set_shader_parameter("light_map",null)
-	visual.material_override=atlas
-	add_child(visual)
+	detail.pieces(surface,town_wall.plain("castle_atlas"),true)
 	soil.generate_tangents()
-	var land := MeshInstance3D.new()
-	land.mesh=soil.commit()
-	land.material_override=town_wall.look("ground")
-	land.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(land)
+	detail.pieces(soil,town_wall.look("ground"),false)
+	detail.survey()
 	var body := StaticBody3D.new()
 	var col := CollisionShape3D.new()
 	var shape := ConcavePolygonShape3D.new()

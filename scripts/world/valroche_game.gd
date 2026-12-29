@@ -185,6 +185,7 @@ func _process(delta: float) -> void:
 		return
 	var viewer: Node3D = master_camera if master_mode else _local_player
 	city.houses.viewer = viewer
+	city.detail.hero = _local_player
 	people.viewer = viewer
 	air.tick(delta, people.hour, $DayNight.night_amount(), viewer.global_position)
 	if _local_player.global_position.y < -20.0 and not _local_player.in_combat:
@@ -258,7 +259,7 @@ func _open_window(delta: float) -> void:
 		# Under a roof the slopes reach far into the room.
 		cut = Vector3(middle.y + at.floor + (1.15 if at.loft else 0.3), middle.y + at.top, 1.8 if at.loft else 0.02)
 		city.houses.only(home, at, eye)
-	for material: Material in city.town_wall.looks.values() + [city.atlas]:
+	for material: Material in city.town_wall.looks.values():
 		if material is ShaderMaterial:
 			material.set_shader_parameter(&"hero", hero + Vector3.UP * 0.9)
 			material.set_shader_parameter(&"window_size", size)

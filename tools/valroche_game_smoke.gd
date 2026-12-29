@@ -1,6 +1,7 @@
 extends Node
 ## Check of the town as a map of the game. Arguments of scenes/ValrocheGame.tscn after --:
 ##   town-check             walks a hero from the road through the gate, then looks into a tavern
+##   town-fps               frame time of the game camera, needs a real graphics card
 ##   town-shot=<folder>     pictures of the game camera, only=road,talk takes some of them
 
 var game: Node
@@ -27,12 +28,47 @@ func run(owner_: Node) -> void:
 	RenderingServer.render_loop_enabled = folder.is_empty()
 	await wait(1.0)
 	var hero: PlayerCharacter = game._find_local_player()
-	if folder:
+	if "town-fps" in OS.get_cmdline_user_args():
+		await _measure(hero)
+	elif folder:
 		await _shots(hero, folder)
 	else:
 		await _check(hero)
 	print("TOWN failures=", failures)
 	get_tree().quit(1 if failures else 0)
+
+
+func _measure(hero: PlayerCharacter) -> void:
+	var city: Node3D = game.city
+	var screen: RID = game.get_viewport().get_viewport_rid()
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	RenderingServer.viewport_set_measure_render_time(screen, true)
+	print("TOWN fps on ", RenderingServer.get_video_adapter_name(), " at ", game.get_viewport().size)
+	var tavern: Node3D = city.houses.homes[77].node
+	for place: Array in [
+		["road", game.start, 11.0], ["market", city.at([765, 850]), 11.0], ["ring", city.polar(330, 1.32), 11.0],
+		["dock", city.at([750, 1120]), 11.0], ["crown", city.polar(240, 2.2), 11.0], ["tavern", tavern.to_global(Vector3(-1, 0.4, 2)), 19.0],
+		["market-night", city.at([765, 850]), 22.0],
+	]:
+		for zoom: float in [1.0, 2.0]:
+			hero.global_position = place[1] + Vector3.UP * 0.3
+			hero.velocity = Vector3.ZERO
+			game._camera_zoom = zoom
+			game.get_node("DayNight").set_hour(place[2])
+			await wait(2.5)
+			var begun := Time.get_ticks_usec()
+			var frames := 0
+			var gpu := 0.0
+			var cpu := 0.0
+			while Time.get_ticks_usec() - begun < 1500000:
+				await get_tree().process_frame
+				frames += 1
+				gpu += RenderingServer.viewport_get_measured_render_time_gpu(screen)
+				cpu += RenderingServer.viewport_get_measured_render_time_cpu(screen) + RenderingServer.get_frame_setup_time_cpu()
+			print("TOWN fps %-13s zoom %.0f  %4d   gpu %.1f ms   render cpu %.1f ms   draws %d   triangles %.2f M" % [
+				place[0], zoom, frames * 1000000 / (Time.get_ticks_usec() - begun), gpu / frames, cpu / frames,
+				RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
+				RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1000000.0])
 
 
 func _shots(hero: PlayerCharacter, folder: String) -> void:

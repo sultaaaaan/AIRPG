@@ -2,6 +2,7 @@ extends Node3D
 ## Outer wall and gatehouses of Valroche from the parts of tools/castle/city_wall.py.
 ## The outer face of every part looks to its +Z.
 const PARTS := "res://assets/castle/city/%s.glb"
+const SOLID := preload("res://assets/castle/atlas/atlas_solid.gdshader")
 const STRETCH := 12.0
 const HIGH := 7.2
 const FACE := 1.7
@@ -16,6 +17,7 @@ var walks := []
 var rooms := []
 var city: Node3D
 var looks := {}
+var solid: ShaderMaterial
 var fires: Array[Node3D] = []
 
 ## Looks of the shared atlas without the cloud map, which covers one courtyard only.
@@ -25,13 +27,21 @@ func look(key: String) -> ShaderMaterial:
 		looks[key].set_shader_parameter("light_map",null)
 	return looks[key]
 
+## The same without the window around the hero, for all that is not close to them. See valroche_detail.gd.
+func plain(key: String) -> ShaderMaterial:
+	if key!="castle_atlas":return look(key)
+	if not solid:
+		solid=look(key).duplicate()
+		solid.shader=SOLID
+	return solid
+
 func place(part: String,p: Vector3,outside: Vector3,stretch: float=1.0) -> Node3D:
 	var node: Node3D=(load(part if part.begins_with("res:") else PARTS%part) as PackedScene).instantiate()
 	add_child(node)
 	node.transform=Transform3D(Basis(Vector3.UP.cross(outside)*stretch,Vector3.UP,outside),p)
 	for mesh: MeshInstance3D in node.find_children("*","MeshInstance3D",true,false):
 		for surface in mesh.mesh.get_surface_count():
-			mesh.set_surface_override_material(surface,look(mesh.mesh.surface_get_material(surface).resource_name))
+			mesh.set_surface_override_material(surface,plain(mesh.mesh.surface_get_material(surface).resource_name))
 	for shape: CollisionShape3D in node.find_children("*","CollisionShape3D",true,false):
 		if shape.shape is ConcavePolygonShape3D:shape.shape.backface_collision=true
 	return node
@@ -72,7 +82,7 @@ func scatter(part: String,spots: Array,reach: float=0.0,shadow: bool=true) -> vo
 		for source: MeshInstance3D in node.find_children("*","MeshInstance3D",true,false):
 			var mesh: Mesh=source.mesh.duplicate()
 			for surface in mesh.get_surface_count():
-				mesh.surface_set_material(surface,look(mesh.surface_get_material(surface).resource_name))
+				mesh.surface_set_material(surface,plain(mesh.surface_get_material(surface).resource_name))
 			copies[part].append([mesh,source.transform])
 		node.free()
 	for item in copies[part]:
