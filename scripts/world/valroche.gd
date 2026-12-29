@@ -578,4 +578,3 @@ func capture(folder: String) -> void:
 		var file := folder.path_join("valroche-"+shot[0]+".png")
 		if get_viewport().get_texture().get_image().save_png(file)!=OK:failures+=1
 	get_tree().quit(1 if failures else 0)
-
