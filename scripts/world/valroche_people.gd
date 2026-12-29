@@ -334,6 +334,15 @@ func mend(one: Dictionary) -> void:
 			continue
 		# Work and the bed stay, whatever lies before them goes.
 		var where: Dictionary=one.stops[k][1]
+		# Home too late for a seat by the fire: straight to bed.
+		var next: int=(k+1)%one.stops.size()
+		var then: Dictionary=one.stops[next][1]
+		if where.get("b",0)==one.home and one.home==one.job and is_bed(one,then) and not is_bed(one,where) and not one.shift.any(func(part): return is_same(part[1],where)):
+			one.stops[k][1]=then
+			one.stops.remove_at(next)
+			one.routes.clear()
+			k=0
+			continue
 		var fixed: bool=not where.has("spot") or where.b==one.job and one.job!=0 or where.spot is Array and is_same(where.spot,one.bed)
 		var drop: int=k if not fixed else (k+1)%one.stops.size()
 		# A visit without the way home would never end, so both go.
@@ -344,6 +353,9 @@ func mend(one: Dictionary) -> void:
 		if both:one.stops.remove_at(before-(1 if before>drop else 0))
 		one.routes.clear()
 		k=0
+
+func is_bed(one: Dictionary,where: Dictionary) -> bool:
+	return where.has("spot") and where.b==one.home and is_same(where.spot,one.bed)
 
 # --- names ----------------------------------------------------------------------------------
 ## Everybody gets a name that never changes. A family shares its surname, lodgers bring their own.
@@ -682,6 +694,9 @@ func check() -> int:
 			faults+=1
 			print("name twice: ",full_name(one))
 		names[full_name(one)]=true
+		if not one.stops.any(func(stop): return is_bed(one,stop[1])):
+			faults+=1
+			print("never sleeps: ",full_name(one),", ",one.role," of ",one.home)
 	for step in 48:
 		hour=step*.5
 		var walks := 0
