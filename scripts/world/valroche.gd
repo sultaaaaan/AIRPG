@@ -92,7 +92,9 @@ func _ready() -> void:
 		var climb := PackedVector3Array()
 		for p in tower.plan.climb:climb.append(tower.node.to_global(Vector3(p[0],p[1],p[2])))
 		cases.append(["signal tower",climb])
-		cases.append(["bridges",city.path_points([[160,1250],[1330,1250],[1365,1250],[1365,1368],[160,1368]])])
+		var back := Array(city.data.roads[18][0]).filter(func(p): return p[0]<1360 and p[0]>150)
+		back.reverse()
+		cases.append(["bridges",city.path_points(Array(city.data.roads[17][0]).filter(func(p): return p[0]<1360 and p[0]>150)+[[1365,1250],[1365,1368]]+back)])
 		cases.append(["lower dock",PackedVector3Array([city.at([788,1250]),city.at([788,1148]),stops[5]])])
 		cases.append(["upper dock",PackedVector3Array([city.at([750,986]),city.at([750,1067]),stops[6]])])
 		if chosen:cases=cases.filter(func(c: Array) -> bool: return Array(chosen).any(func(k: String) -> bool: return c[0].begins_with(k)))
@@ -443,7 +445,8 @@ func capture(folder: String) -> void:
 		["cathedral-south",Vector3(8,42,29),Vector3(-8,47,0)],
 		["park",city.polar(300,-.6)+Vector3.UP*5,city.polar(244,-.8)+Vector3.UP],
 		["arena",city.at([870,870],37.5),city.at([832,914],31)],
-		["cliff",Vector3(-60,16,250),Vector3(-40,16,165)],
+		["cliff",Vector3(-60,30,250),Vector3(-40,12,165)],
+		["cliff-yard",Vector3(-118,13,199),Vector3(-165,6,168)],
 		["cliff-foot",Vector3(58,5.2,193),Vector3(30,11,172)],
 		["cliff-cape",Vector3(205,26,260),Vector3(275,10,165)],
 		["range",city.at([1385,440],33),city.at([1425,310],25)],
@@ -463,7 +466,12 @@ func capture(folder: String) -> void:
 		["signal-stairs",city.houses.homes[120].node.to_global(Vector3(-27,9,9)),city.houses.homes[120].node.to_global(Vector3(-6,12,0))],
 		["signal-top",city.houses.homes[120].node.to_global(Vector3(-7.9,26.2,-1.2)),city.houses.homes[120].node.to_global(Vector3(30,16,-60))],
 		["signal",Vector3(160,8,277),Vector3(177,14,248)],
-		["wall",city.polar(530,2.62)+Vector3(-34,15,30),city.polar(530,2.7)+Vector3(0,3,0)]]
+		["wall",city.polar(530,2.62)+Vector3(-34,15,30),city.polar(530,2.7)+Vector3(0,3,0)],
+		["port-market",city.at([704,1364],6.4),city.at([775,1328],3.6)],
+		["port-wynd",city.at([692,1377],4.9),city.at([690,1290],5.4)],
+		["port-pier",city.at([562,1376],7.2),city.at([556,1440],3.2)],
+		["port-quay",city.at([388,1379],4.8),city.at([290,1384],4.2)],
+		["port-yard",city.at([330,1171],6.6),city.at([385,1149],3.6)]]
 	var sentry: Node3D=city.town_wall.rooms[0].room
 	shots.append(["sentry",sentry.to_global(Vector3(-2.6,8.95,-.5)),sentry.to_global(Vector3(.6,8.1,.6))])
 	# watch-<n> stands on the outer wall behind one of the watchmen.

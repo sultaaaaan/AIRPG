@@ -5,13 +5,14 @@ extends Node3D
 const DATA = preload("res://data/valroche_people.json")
 ## First names, surnames, noble houses, lodgings of strangers and people known from the chronicle.
 const NAMES = preload("res://data/valroche_names.json")
+const Port := preload("res://scripts/world/valroche_port_spots.gd")
 const Slot := VisualCatalog.Slot
 const SPEED := 1.35
 ## Real seconds in one hour of the town. The day takes one hour of play.
 const HOUR := 150.0
 const SEE := 70.0
 const INDOORS := 14.0
-const MOST := 44
+const MOST := 60
 const SCAN := 60
 ## Places people like better than others.
 const DRAW := {77:130.0,40:90.0,115:60.0,72:60.0}
@@ -43,9 +44,11 @@ func build() -> void:
 	settle()
 	employ()
 	leisure()
+	harbour()
 	budget=1000000000
 	for one in folk:mend(one)
 	christen()
+	visitors()
 
 # --- roads ----------------------------------------------------------------------------------
 func lay_roads() -> void:
@@ -376,6 +379,206 @@ func mend(one: Dictionary) -> void:
 		one.routes.clear()
 		k=0
 
+# --- the lower harbour ----------------------------------------------------------------------
+## Its own dice, so that the harbour never reshuffles the rest of the town.
+var tide := RandomNumberGenerator.new()
+## Plan x of a pier -> graph point at its far end.
+var pier_ends := {}
+## [{where, kind, busy}], busy holds [from, to] with the hours after midnight counted on from 24.
+var berths: Array[Dictionary] = []
+
+## People who work on the quays and piers, then neighbours who come to look and to buy.
+func harbour() -> void:
+	tide.seed=1370
+	for x: float in Port.PIERS:
+		var from := Port.scene(x,Port.quay(18,x))
+		var to := Port.scene(x,Port.END)
+		var last := graph.get_closest_point(from)
+		var steps := ceili(from.distance_to(to)/3.0)
+		for s in range(1,steps+1):
+			var id := graph.get_available_point_id()
+			graph.add_point(id,from.lerp(to,float(s)/steps))
+			graph.connect_points(last,id)
+			last=id
+		pier_ends[x]=last
+	for item in Port.places():
+		berths.append({"where":{"out":item.p,"yaw":item.yaw},"kind":item.kind,"busy":[]})
+	var plan: Dictionary=DATA.data.port
+	# [role, kind of place, from, to, people, "f"/"m"/""]
+	for job: Array in plan.stand:
+		var here := berths.filter(func(k): return k.kind==job[1] and is_free(k,job[2],job[3]))
+		for i in mini(int(job[4]),here.size()):
+			var berth: Dictionary=here[i*here.size()/mini(int(job[4]),here.size())]
+			var one := enlist(berth.where.out,job[0],job[5])
+			if one.is_empty():return
+			var where: Dictionary=berth.where.duplicate()
+			where.works=true
+			berth.busy.append([job[2]-.6,evening(job[3])+.6])
+			engage(one,[[fposmod(job[2]+one.late*.5,24.0),where]],fposmod(job[3]+one.late*.5,24.0))
+	# [role, pier, building, from, to]: two carry from the ship to the store and back.
+	for job: Array in plan.haul:
+		var way := road(pier_ends[float(job[1])],gates[int(job[2])])
+		var turn := way.duplicate()
+		var back := way.duplicate()
+		back.reverse()
+		turn.append_array(back)
+		for i in 2:
+			var one := enlist(way[-1],job[0],"m")
+			if one.is_empty():return
+			engage(one,[[job[3]+i*.15,{"beat":turn}]],fposmod(job[4]+i*.2,24.0))
+	# The watch goes round both quays, one pair at each end.
+	var ring := PackedVector3Array()
+	for x in range(135,1366,30):ring.append(Port.scene(x,Port.quay(17,x)))
+	for x in range(1365,134,-30):ring.append(Port.scene(x,Port.quay(18,x)))
+	for i in 4:
+		var turn := PackedVector3Array()
+		for k in ring.size():turn.append(ring[(k+(i/2)*ring.size()/2)%ring.size()])
+		var one := enlist(turn[0],"Стражник","")
+		if one.is_empty():return
+		one.side=-.5 if i%2 else .5
+		engage(one,[[18.5,{"beat":turn}]],6.0)
+	strollers()
+
+func evening(t: float) -> float:
+	return t+24.0 if t<4.5 else t
+
+func is_free(berth: Dictionary,from: float,to: float) -> bool:
+	return berth.busy.all(func(k): return evening(to)<=k[0] or evening(from)>=k[1])
+
+## The nearest neighbour without work.
+func enlist(near: Vector3,role: String,sex: String) -> Dictionary:
+	var best := {}
+	var least := INF
+	for one in folk:
+		if one.has("shift") or sex=="f" and not one.female or sex=="m" and one.female:continue
+		var d: float=near.distance_to(city.at(building(one.home).entry))
+		if d<least:
+			least=d
+			best=one
+	if best:best.role=role
+	return best
+
+## Work, the evening at home and the bed for somebody whose free day was already planned.
+func engage(one: Dictionary,shift: Array,off: float) -> void:
+	var own := place(one.home,null)
+	for stop in one.stops:
+		if stop[1].get("b",0)==one.home and not is_bed(one,stop[1]):own=stop[1]
+	var bed := place(one.home,one.bed)
+	var from: float=shift[0][0]
+	one.shift=shift
+	one.off=off
+	one.stops=shift.duplicate()
+	if off<from:one.stops.append_array([[off,bed],[fposmod(minf(off+8.0,from-1.0),24.0),own]])
+	else:one.stops.append_array([[fposmod(from-1.2,24.0),own],[off,own],[fposmod(maxf(off+1.0,22.6+one.late),24.0),bed]])
+	one.stops.sort_custom(func(a,b):return a[0]<b[0])
+
+func travel(from: Dictionary,to: Dictionary) -> float:
+	var a: PackedVector3Array=way_out(from)
+	a.append_array(road(node_of(from),node_of(to)))
+	var b := way_out(to)
+	b.reverse()
+	a.append_array(b)
+	var long := 0.0
+	for i in range(1,a.size()):long+=a[i].distance_to(a[i-1])
+	return long/SPEED/HOUR+.03
+
+## A place to stand for a while, close by if there is one. Empty when all are taken.
+func berth_for(kinds: Array,near: Vector3,from: float,to: float,last: Dictionary={},stroll: float=160.0) -> Dictionary:
+	var best := {}
+	var least := INF
+	for berth in berths:
+		if not berth.kind in kinds or is_same(berth.where,last) or not is_free(berth,from,to):continue
+		var p: Vector3=berth.where.out if berth.where.has("out") else city.at(building(berth.where.b).entry)
+		var cost := near.distance_to(p)+tide.randf()*stroll
+		if cost<least:
+			least=cost
+			best=berth
+	return best
+
+## People of the harbour without work go down to the fish market or stop on the quay for a word.
+func strollers() -> void:
+	for one in folk:
+		if one.has("shift"):continue
+		var here: Vector3=city.at(building(one.home).entry)
+		if here.z<187:continue
+		for k in one.stops.size():
+			var from: float=one.stops[k][0]
+			var to: float=one.stops[(k+1)%one.stops.size()][0]
+			var own: Dictionary=one.stops[k][1]
+			if own.get("b",0)!=one.home or is_bed(one,own) or to-from<3.0:continue
+			var at := tide.randf_range(from+.8,to-2.0)
+			var berth := berth_for(["buy"] if at<17 and tide.randf()<.6 else ["talk"],here,at,at+.9)
+			if berth.is_empty() or at+.9+2*travel(own,berth.where)>to:break
+			berth.busy.append([at,at+.9])
+			one.stops.append_array([[at,berth.where],[at+.9,own]])
+			one.stops.sort_custom(func(a,b):return a[0]<b[0])
+			break
+
+## Strangers from the ships. They sleep in spare beds of the inns or on board: then they walk out to
+## the end of a pier and are not seen till morning. They are nobody's family.
+func visitors() -> void:
+	var seen := {}
+	for one in folk:
+		seen[full_name(one)]=true
+		seen[one.bed]=true
+		for stop in one.stops:
+			if stop[1].get("spot",null)!=null:seen[stop[1].spot]=true
+	var beds := []
+	for number in [126,122,115]:
+		for spot in spots(number,["bed"]):
+			if not seen.has(spot):beds.append(place(number,spot))
+		if number==115:continue
+		var seats := spots(number,["rest"]).filter(func(spot): return not seen.has(spot) and not reserved.has(spot))
+		for spot in seats.slice(0,8):
+			reserved[spot]=true
+			berths.append({"where":place(number,spot),"kind":"seat","busy":[]})
+	var decks := {}
+	for kind: String in NAMES.data.guests:
+		var deck: Array=NAMES.data.guests[kind].duplicate()
+		for i in range(deck.size()-1,0,-1):
+			var k := tide.randi_range(0,i)
+			var keep=deck[i]
+			deck[i]=deck[k]
+			deck[k]=keep
+		decks[kind]=deck
+	var nth := 0
+	# [role, people, ashore from, on board by]
+	for crew: Array in DATA.data.port.guests:
+		for i in int(crew[1]):
+			var one := {"home":0,"bed":null,"nth":100+nth,"role":crew[0],"job":0,"late":tide.randf_range(-.6,.6),"side":tide.randf_range(-1.6,1.6),
+				"female":tide.randf()<(.1 if crew[0]=="Моряк" else .4),"stops":[],"routes":{},"guest":true}
+			one.surname=decks.surnames[nth%decks.surnames.size()]
+			var names: Array=decks.female if one.female else decks.male
+			for k in names.size():
+				one.name=names[(nth+k)%names.size()]
+				if not seen.has(full_name(one)):break
+			seen[full_name(one)]=true
+			var pier: float=Port.PIERS[nth%Port.PIERS.size()]
+			var rest: Dictionary={"out":Port.scene(pier+(nth/6%5-2)*2.0,Port.END),"yaw":Port.SOUTH,"node":pier_ends[pier],"gone":true}
+			if beds and i%3==0:
+				rest=beds.pop_front()
+				one.home=rest.b
+				one.bed=rest.spot
+			nth+=1
+			var at: float=crew[2]+one.late
+			var till: float=evening(crew[3])+one.late
+			var before := rest
+			while at<till-.5:
+				var long := tide.randf_range(.7,1.7)
+				var kinds: Array=["pier","talk","talk","buy"] if at<16 else ["talk","door","seat","pier"] if at<20.5 else ["door","seat"]
+				var here: Vector3=before.out if before.has("out") else city.at(building(before.b).entry)
+				var berth := berth_for(kinds,here,at,minf(at+long+2.0,30.0),before,350.0)
+				if berth.is_empty():break
+				var done: float=at+travel(before,berth.where)+long
+				if done>evening(at)+long+2.0:break
+				berth.busy.append([at,done])
+				one.stops.append([fposmod(at,24.0),berth.where])
+				before=berth.where
+				at=done
+			one.stops.append([fposmod(at,24.0),rest])
+			one.stops.sort_custom(func(a,b):return a[0]<b[0])
+			folk.append(one)
+
 func is_bed(one: Dictionary,where: Dictionary) -> bool:
 	return where.has("spot") and where.b==one.home and is_same(where.spot,one.bed)
 
@@ -442,7 +645,8 @@ func caption(one: Dictionary) -> String:
 	return full_name(one)+(", "+one.role.to_lower() if one.role else "")
 
 func family(one: Dictionary) -> Array:
-	return folk.filter(func(k): return k.home==one.home and k.surname==one.surname and not is_same(k,one))
+	if one.has("guest"):return []
+	return folk.filter(func(k): return not k.has("guest") and k.home==one.home and k.surname==one.surname and not is_same(k,one))
 
 # --- where somebody is ----------------------------------------------------------------------
 func outside(where: Dictionary) -> bool:
@@ -556,13 +760,16 @@ func state(one: Dictionary) -> Dictionary:
 		var step: Vector3=at[1]
 		var p: Vector3=at[0]
 		var edge: float=minf(gone-way.a,way.b-gone)
-		if edge>0:p+=step.cross(Vector3.UP).normalized()*one.side*minf(1,edge/5.0)
+		# The lanes of the port are narrow.
+		var side: float=clampf(one.side,-.8,.8) if p.y<5 else one.side
+		if edge>0:p+=step.cross(Vector3.UP).normalized()*side*minf(1,edge/5.0)
 		return {"p":p,"yaw":atan2(-step.x,-step.z),"walks":true,"lies":false,"b":0 if edge>-3.5 and way.b>0 else (where.b if where.has("b") and (gone>way.b or way.b==0) else stops[k-1][1].get("b",0))}
 	if where.has("beat"):
 		var at := on_beat(where,gone-way.long)
 		var step: Vector3=at[1]
 		return {"p":at[0]+step.cross(Vector3.UP).normalized()*one.side,"yaw":atan2(-step.x,-step.z),"walks":true,"lies":false,"b":0}
-	if where.has("out"):return {"p":where.out,"yaw":where.yaw,"walks":false,"lies":false,"b":0}
+	if where.has("gone"):return {}
+	if where.has("out"):return {"p":where.out,"yaw":where.yaw,"walks":false,"lies":false,"b":0,"works":where.get("works",false)}
 	if not where.spot:return {}
 	var node: Node3D=home_of(where.b).node
 	var spot: Array=where.spot
@@ -722,6 +929,8 @@ func check() -> int:
 			faults+=1
 			print("name twice: ",full_name(one))
 		names[full_name(one)]=true
+		# Those who sleep on board have the end of a pier instead of a bed.
+		if one.has("guest") and one.stops.any(func(stop): return stop[1].has("gone")):continue
 		if one.bed==null or not one.stops.any(func(stop): return is_bed(one,stop[1])):
 			faults+=1
 			print("never sleeps: ",full_name(one),", ",one.role," of ",one.home)
@@ -733,6 +942,7 @@ func check() -> int:
 		var sleeps := 0
 		var unseen := 0
 		var cells := {}
+		var port: Array[Vector3]=[]
 		for one in folk:
 			var at := state(one)
 			if at.is_empty():
@@ -743,6 +953,7 @@ func check() -> int:
 			elif at.get("works",false):works+=1
 			else:rests+=1
 			if not at.p.is_finite():faults+=1
+			if at.b==0 and at.p.z>187:port.append(at.p)
 			var ground: float=city.ground(at.p.x,at.p.z) if at.p.z<150 else at.p.y
 			if at.b==0 and absf(at.p.y-ground)>.7 and not one.has("high"):
 				faults+=1
@@ -753,7 +964,12 @@ func check() -> int:
 					faults+=1
 					if faults<30:print("together: ",one.role," of ",one.home," and ",cells[cell]," at ",hour)
 				cells[cell]="%s of %d"%[one.role,one.home]
-		if step%2==0:print("VALROCHE %02d:00  walk %d  work %d  rest %d  sleep %d  out of sight %d"%[step/2,walks,works,rests,sleeps,unseen])
+		var crowd := 0
+		for p in port:crowd=maxi(crowd,port.reduce(func(sum,q): return sum+int(p.distance_to(q)<SEE),0))
+		if step%2==0:print("VALROCHE %02d:00  walk %d  work %d  rest %d  sleep %d  out of sight %d  port %d, at once %d"%[step/2,walks,works,rests,sleeps,unseen,port.size(),crowd])
+		if port.size()<{11.0:35,20.0:25,2.0:8}.get(hour,1):
+			faults+=1
+			print("empty harbour at ",hour,": ",port.size())
 	for number in [4,28,90]:print("VALROCHE house %d: "%number,", ".join(folk.filter(func(k): return k.home==number).map(caption)))
 	print("VALROCHE people ",folk.size()," longest way %.0f m"%longest)
 	return faults

@@ -12,9 +12,14 @@ const SOLID := {
 	"sign":[.35,.35,3.0,190],"notices":[1.1,.35,2.5,170],"cross":[.85,.85,2.8,220],"grave_a":[.4,1.0,.8,140],"grave_b":[.4,.9,.8,140],"tomb":[1.1,.6,.9,160],
 	"gibbet":[1.0,.6,4.0,250],"stocks":[1.2,.95,2.0,190],"gallows":[1.7,.9,3.8,250],"bollard":[.3,.3,1.1,150],"boat":[1.9,1.0,.9,210],
 	"nets":[1.6,.5,2.1,190],"fishrack":[1.5,.45,2.1,190],"baskets":[.8,.5,.5,120],"ropes":[.95,.7,.4,130],"anchor":[1.2,.6,.7,150],
-	"stall_a":[1.7,1.0,2.4,210],"stall_b":[1.7,1.0,2.4,210],"stall_c":[1.7,1.0,2.4,210],"shrine":[.85,.75,2.6,220],"brazier":[.8,.5,1.0,150]}
+	"stall_a":[1.7,1.0,2.4,210],"stall_b":[1.7,1.0,2.4,210],"stall_c":[1.7,1.0,2.4,210],"shrine":[.85,.75,2.6,220],"brazier":[.8,.5,1.0,150],
+	# The lower harbour. What stands on posts has its exact shape in valroche_harbour.gd.
+	"net_poles":[3.2,1.2,5.0,260],"net_line":[2.75,.2,5.0,230],"wash_line":[2.7,.15,4.8,210],"crane":[1.15,1.75,3.0,330],"awning":[2.35,1.35,2.6,230],
+	"fish_table":[1.7,.6,.95,150],"pots":[1.5,.6,1.25,150],"barrel_stack":[1.75,.55,1.8,190],"masts":[3.6,.75,.75,210],"cradle":[3.1,1.5,1.9,230],
+	"sail_rack":[2.9,.75,3.5,230],"oar_rack":[1.35,.5,2.4,170],"lantern":[.35,.35,3.0,210],"drying":[2.4,1.0,3.2,210],"crabs":[.95,.7,.55,120],
+	"mending":[1.75,1.05,1.5,150],"cargo":[1.75,.9,1.6,190],"watch":[1.35,1.35,5.5,300]}
 ## What lies flat or grows: metres to see it from.
-const LOOSE := {"tufts":85,"weeds":105,"litter":80,"cobbles":85,"mud":150,"puddle":130,"rowboat":240}
+const LOOSE := {"tufts":85,"weeds":105,"litter":80,"cobbles":85,"mud":150,"puddle":130,"rowboat":240,"plank_walk":130,"landing":240,"piles":260,"gangplank":190,"smack":420,"cog":700}
 const SECTOR := 48.0
 ## Things by the wall and things in the yard for the trades, found by a word in the name of the house.
 const TRADES := [
@@ -32,7 +37,7 @@ const BY_AREA := {
 	"Кузнечный край":[["barrels","firewood","crates","lean"],["cart","timber","covered","washing"]],
 	"Лесные дворы":[["firewood","lean","cask","firewood"],["chopping","timber","washing","cart"]],
 	"Под сводами":[["cask","sacks","firewood","crates"],["washing","cart","dung","chopping"]],
-	"Нижняя гавань":[["ropes","crates","barrels","baskets","sacks"],["nets","boat","fishrack","covered","anchor","baskets"]]}
+	"Нижняя гавань":[["ropes","crates","barrels","baskets","sacks","oar_rack","pots","crabs","cask","lean"],["nets","firewood","fishrack","covered","pots","barrel_stack","washing","mending","crabs"]]}
 ## Fences of the districts, the names repeat by their share.
 const BORDERS := {"Венец":["drystone","drystone","broken"],"Кузнечный край":["palings","drystone","broken","wattle"],"Лесные дворы":["wattle","wattle","palings","broken"],"Под сводами":["wattle","palings","broken","drystone"]}
 
@@ -51,7 +56,7 @@ var lines := []
 
 func build() -> void:
 	rng.seed=1187
-	survey_yards()
+	if yards.is_empty():survey_yards()
 	for i in city.data.roads.size():
 		if float(i) in city.data.stair_roads:continue
 		var road: Array=city.data.roads[i]
@@ -59,7 +64,6 @@ func build() -> void:
 	squares()
 	graves()
 	crossings()
-	quay()
 	for b in city.data.buildings:
 		if b.floors:home(b)
 	borders()
@@ -134,7 +138,7 @@ func put(part: String,p: Vector3,yaw: float,size: float=1.0) -> void:
 	var rise: float=(city.ground(p.x+u.x*item[0],p.z+u.z*item[0])-city.ground(p.x-u.x*item[0],p.z-u.z*item[0]))/(2*item[0])
 	p.y=minf(p.y,(city.ground(p.x+v.x*item[1],p.z+v.z*item[1])+city.ground(p.x-v.x*item[1],p.z-v.z*item[1]))*.5)
 	var basis := Basis(u+Vector3.UP*clampf(rise,-.3,.3),Vector3.UP,v)*Basis.from_scale(Vector3.ONE*size)
-	if part in ["shrine","brazier"]:burning(part,p,yaw)
+	if part in ["shrine","brazier","lantern"]:burning(part,p,yaw)
 	else:note(part,Transform3D(basis,p))
 	city.block(p-Vector3.UP*.4,u*item[0]*.92*size,v*item[1]*.92*size,item[2]*size+.4)
 	for d: Vector3 in beads(Vector2(item[0],item[1]),yaw):city.take(p+d,minf(item[0],item[1])*size+.12)
@@ -153,9 +157,9 @@ func burning(part: String,p: Vector3,yaw: float) -> void:
 	city.town_wall.fires.append_array(node.find_children("Flame*","MeshInstance3D",true,false))
 	var light := OmniLight3D.new()
 	light.light_color=Color(1.0,.62,.28)
-	light.light_energy=1.7 if part=="brazier" else .9
-	light.omni_range=7.5 if part=="brazier" else 4.0
-	light.position=Vector3(0,1.5 if part=="brazier" else .7,0 if part=="brazier" else .95)
+	light.light_energy={"brazier":1.7,"lantern":1.4,"shrine":.9}[part]
+	light.omni_range={"brazier":7.5,"lantern":8.0,"shrine":4.0}[part]
+	light.position={"brazier":Vector3(0,1.5,0),"lantern":Vector3(.03,2.35,.7),"shrine":Vector3(0,.7,.95)}[part]
 	light.distance_fade_enabled=true
 	light.distance_fade_begin=60
 	node.add_child(light)
@@ -259,57 +263,6 @@ func crossings() -> void:
 			var corner := 1 if (i+r)%2 else -1
 			near("sign",Vector2(p.x,p.z)+(out+out.orthogonal()*corner)*5.4,5.0,rng.randf()*TAU)
 			if rng.randf()<.55:near(["bench","cask","cross","broken","rail"][rng.randi()%5],Vector2(p.x,p.z)+(out-out.orthogonal()*corner)*6.0,5.0)
-
-## Bollards, boats and cargo of the harbour.
-func quay() -> void:
-	var edge := func(x: float,y: float,away: float) -> void:
-		var q := flat2([x,y])
-		if clear(lift(q),.35):put("bollard",lift(q),away)
-	for span in [[116,484],[556,944],[1016,1384]]:
-		var x: float=span[0]
-		while x<=span[1]:
-			edge.call(x,1395.0,PI)
-			x+=rng.randf_range(20,30)
-		for y in range(1186,1390,28):
-			if absf(y-1250)<18 or absf(y-1368)<18:continue
-			edge.call(span[0]-4.0 if span[0]>200 else span[0],y,PI/2)
-			edge.call(span[1]+4.0 if span[1]<1300 else span[1],y,-PI/2)
-		# Cargo waits along the water and behind the houses.
-		for y in [1389.0,1385.0,1349.0,1285.0,1270.0,1231.0,1185.0]:
-			x=span[0]+16
-			while x<span[1]-10:
-				if absf(x-750)>50 or y>1200:
-					var pick: String=["crates","barrels","covered","baskets","ropes","nets","fishrack","boat","anchor","cart","timber","sacks","ropes","baskets","boat","nets"][rng.randi()%16]
-					var q := flat2([x,y+rng.randf_range(-2,2)])
-					var yaw: float=([0.0,PI][rng.randi()%2] if pick!="cart" else rng.randf()*TAU)+rng.randf_range(-.2,.2)
-					if fits(pick,lift(q),yaw):
-						put(pick,lift(q),yaw)
-						for k in rng.randi_range(0,2):near(["baskets","crates","cask","ropes","sacks","barrels"][rng.randi()%6],q+Vector2(rng.randf_range(-3,3),rng.randf_range(-1.5,1.5)),2.5)
-				x+=rng.randf_range(17,30)
-	# Boats tied up at the quay, in the canals and by the piers.
-	var afloat := []
-	for span in [[116,484],[556,944],[1016,1384]]:
-		var x: float=span[0]+10
-		while x<span[1]:
-			var pier := false
-			for k in [170,370,555,945,1130,1330]:pier=pier or absf(x-k)<23
-			if not pier:afloat.append([x,1401.5,0.0])
-			x+=rng.randf_range(34,75)
-	for x in [170,370,555,945,1130,1330]:
-		for y in [1425,1455]:
-			if rng.randf()<.75:afloat.append([x+(17 if rng.randf()<.5 else -17),y,PI/2])
-	for x in [520,980]:
-		for y in [1195,1222,1290,1320,1395]:
-			if rng.randf()<.8:afloat.append([x+(24 if rng.randf()<.5 else -24),y,PI/2])
-	for item in afloat:
-		var q := flat2(item)
-		note("rowboat",Transform3D(Basis(Vector3.UP,item[2]+rng.randf_range(-.12,.12)+(PI if rng.randf()<.5 else 0.0))*Basis(Vector3.RIGHT,rng.randf_range(-.05,.05)),Vector3(q.x,.0,q.y)))
-	for x in [170,370,555,945,1130,1330]:
-		for side in [-1,1]:
-			var q := flat2([x+side*9.5,1446])
-			var p := Vector3(q.x,3.0,q.y)
-			note("bollard",Transform3D(Basis(Vector3.UP,-side*PI/2),p))
-			city.block(p,Vector3.RIGHT*.25,Vector3.BACK*.25,1.1)
 
 ## Stores along the walls of a house and work left in its yard.
 func home(b: Dictionary) -> void:

@@ -72,6 +72,8 @@ func begin(id: int) -> void:
 		mood = "walk"
 	elif not at.get("works", false):
 		mood = "day" if hour < 17.5 else "evening"
+	if one.has("guest"):
+		mood = "guest"
 	_menu(_pick(DATA.data["greet"][mood]))
 
 
@@ -93,7 +95,7 @@ func _menu(text: String) -> void:
 	var role: String = game.people.folk[_id].role
 	var options := [
 		["Как идут дела?", func() -> void: _menu(_pick(DATA.data["roles"].get(role, DATA.data["roles"][""])))],
-		["Что говорят в городе?", func() -> void: _menu(_pick(DATA.data["rumours"]))],
+		["Что говорят в городе?", func() -> void: _menu(_pick(DATA.data["guest_rumours" if game.people.folk[_id].has("guest") else "rumours"]))],
 		["Как пройти…", _ask_way],
 		["Кто вы?", func() -> void: _menu(_introduce())],
 	]
@@ -106,6 +108,9 @@ func _menu(text: String) -> void:
 ## Name, home and those who share the surname under the same roof.
 func _introduce() -> String:
 	var one: Dictionary = game.people.folk[_id]
+	if one.has("guest"):
+		var here := "Меня зовут %s. Я здесь проездом, корабль стоит у причала." % game.people.full_name(one)
+		return here + (" Ночую на берегу: %s." % game.people.building(one.home).name if one.home else " Ночую на борту.")
 	var b: Dictionary = game.people.building(one.home)
 	var text := "Меня зовут %s. Мой дом: %s, %s." % [game.people.full_name(one), b.name, b.address]
 	var kin: Array = game.people.family(one).map(func(other: Dictionary) -> String: return other.name)

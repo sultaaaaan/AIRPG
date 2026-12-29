@@ -128,11 +128,33 @@ DATA="""Недостроенный собор|1 0|Церковь, храмовы
 Дом смотрителей мостов|2 7|Лебёдки, мастерская, квартира
 Пристанская богадельня|2 14|Спальни и трапезная
 Сигнальная башня|3 4|Огонь гавани, запас масла, комната вахты
-Стрельбище у Лесных ворот|0 0|Тренировки воинов и состязания по стрельбе. Три дорожки, линия стрелков, мишени у земляного вала"""
+Стрельбище у Лесных ворот|0 0|Тренировки воинов и состязания по стрельбе. Три дорожки, линия стрелков, мишени у земляного вала
+Кабак «Ржавый якорь»|2 8|Пивная для моряков, койки на верхнем этаже
+Дом сетевязов|2 9|Плетение и починка сетей, две семьи
+Солильня|1 0|Чаны рассола, бочки с сельдью
+Дом ныряльщиков|2 6|Снасти для подъёма грузов, жильё
+Ночлежка моряков|2 12|Койки для приезжих, общий очаг
+Якорная кузница|2 5|Якоря, цепи и крючья, жильё мастера
+Дом бочаров гавани|2 7|Бочки под рыбу и смолу, жильё
+Жиротопня|1 0|Котлы, ворвань и ламповое масло
+Дом перевозчиков|2 8|Лодочная переправа, две семьи
+Лавка заморских вещей|2 5|Товар с кораблей, жильё торговца
+Угольный сарай|1 0|Уголь для маяка и кузницы
+Дом рыбных торговок|2 9|Корзины, прилавки, две семьи
+Сетной сарай|1 0|Сети, поплавки и верёвки артелей
+Портомойня|2 6|Корыта, сушильня, жильё прачек
+Дом корзинщиков|2 7|Лоза, корзины и верши, жильё
+Дом ловцов угрей|2 6|Верши, коптильный очаг, жильё
+Дом китобоев|2 8|Гарпуны, кость и жильё артели
+Ледник|1 0|Лёд с гор под соломой, хранение улова
+Дом канатных прядильщиц|2 7|Прядение пеньки, жильё
+Лавка моряка|2 5|Одежда, ножи и припасы в дорогу
+Дом юнг|2 10|Общая спальня и учебная комната
+Лодочный сарай|1 0|Лодки на зиму, вёсла и доски"""
 
 rng=random.Random(28)
 rows=DATA.splitlines()
-assert len(rows)==121
+assert len(rows)==143
 buildings=[]; shapes=[]; roads=[]; streets=[]; overlays=[]
 def xy(r,a):
     t=radians(a)
@@ -236,8 +258,11 @@ for j,a in enumerate([480,420]):
     for v in range(1036,1094,4):
         line([(x-11,v),(x+11,v)],'#d5c19b',1.6)
     add(f'<rect x="{x-12}" y="1094" width="24" height="24" fill="#958464" stroke="#e1ceaa" stroke-width="2"/>')
-for y,name in [(1250,'Набережная весов'),(1368,'Рыбная набережная')]:
-    street(name,[(112,y),(1388,y)],24)
+# Quays follow the old shore, only the bridges and the docks hold them in place.
+QUAYS=[[(112,1250),(175,1255),(250,1247),(330,1254),(410,1247),(459,1250),(556,1250),(620,1255),(700,1246),(788,1250),(860,1255),(944,1250),(1041,1250),(1110,1245),(1190,1254),(1270,1246),(1388,1250)],
+    [(112,1370),(190,1376),(280,1371),(360,1377),(484,1368),(556,1368),(640,1376),(730,1371),(830,1377),(944,1368),(1016,1368),(1100,1377),(1200,1371),(1300,1369),(1388,1368)]]
+for y,name,path in [(1250,'Набережная весов',QUAYS[0]),(1368,'Рыбная набережная',QUAYS[1])]:
+    street(name,path,20)
     for x in [520,980]:
         line([(x-36,y),(x+36,y)],'#cfa86f',27)
         line([(x-35,y),(x+35,y)],'#6a5843',24,'stroke-dasharray="5 2"')
@@ -315,7 +340,7 @@ add('<path d="M65 961l-13 45 13-11 13 11Z" fill="#d1b581"/>')
 def house(x,y,w,h,deg,street_name,num,door=1):
     ident=len(buildings)+1
     if ident==9: w,h=33,27
-    area=2 if ident==121 else 0 if ident<=14 else 1+(ident-15)//28
+    area=2 if ident==121 else 4 if ident>121 else 0 if ident<=14 else 1+(ident-15)//28
     name,stats,rooms=rows[ident-1].split('|')
     floors,people=map(int,stats.split())
     a=radians(deg)
@@ -351,13 +376,80 @@ for sector in range(6):
             if ident in (15,43,46,72,86):w,h=64,46
             else:w,h=rng.randint(43,55),rng.randint(32,43)
             house(x,y,w,h,a-90+rng.uniform(-4,4),street_name,num,door)
-for j in range(2):
-    for i,x in enumerate([208,309,410,597,674,750,826,903,1090,1191,1292]):
-        house(x,1198+119*j,63 if i in [1,8,9] else 53,41,rng.uniform(-2,2),['Набережная весов','Рыбная набережная'][j],i+1)
+# The lower harbour. Houses crowd along crooked quays, wynds run between them and up to the cliff.
+from shapely.geometry import Polygon,LineString,Point,box
+LANES=[('Подскальный ряд',[(135,1250),(141,1196),(152,1174),(220,1170),(318,1174),(400,1169),(459,1172)],11),
+    ('Подскальный ряд',[(572,1171),(660,1175),(740,1170),(788,1173),(860,1170),(934,1174)],11),
+    ('Подскальный ряд',[(1041,1172),(1110,1169),(1205,1174),(1290,1170),(1348,1175),(1361,1198),(1365,1250)],11),
+    ('Сетной проулок',[(316,1172),(322,1215),(314,1251)],10),
+    ('Сетной проулок',[(319,1253),(313,1290),(323,1330),(317,1373)],10),
+    ('Бочарный проулок',[(692,1247),(686,1290),(696,1330),(690,1373)],10),
+    ('Соляной проулок',[(1206,1174),(1200,1210),(1207,1252)],10),
+    ('Проулок вдов',[(1138,1248),(1144,1290),(1135,1330),(1141,1374)],10)]
+for name,path,wide in LANES:
+    line(path,'#211f1b',wide+3);line(path,'#8c7c62',wide);line(path,'#645744',wide-2)
+WIDE={100:63,107:63,108:63,111:63,118:63,119:63}
+SMALL={122:(50,37),123:(44,34),124:(40,32),125:(42,33),126:(50,36),127:(38,33),128:(42,34),129:(40,32),130:(44,34),131:(42,33),132:(40,32),
+    133:(46,34),134:(44,33),135:(44,34),136:(40,33),137:(40,32),138:(46,36),139:(40,33),140:(44,34),141:(42,33),142:(46,36),143:(50,38)}
+# West to east: from, to, quay, side of it (-1 behind, 1 before), houses.
+ROWS=[(152,308,0,-1,[100,99]),(328,446,0,-1,[122,101]),(572,778,0,-1,[102,103,104]),(797,946,0,-1,[105,106]),
+    (1054,1194,0,-1,[107,108]),(1213,1346,0,-1,[109,126]),
+    (147,308,0,1,[110,133,123]),(328,486,0,1,[111,128,132]),(554,680,0,1,[115,135]),(700,946,0,1,[114,130,118,124]),
+    (1014,1131,0,1,[119,141]),(1150,1262,0,1,[138,142]),
+    (147,308,1,-1,[112,125,136]),(328,486,1,-1,[113,127,134]),(554,682,1,-1,[117,116]),(845,946,1,-1,[137,129]),
+    (1014,1130,1,-1,[143,140]),(1148,1262,1,-1,[139,131])]
+dice=random.Random(77)
+degs=[rng.uniform(-2,2) for _ in range(22)]
+def footprint(x,y,w,h,deg):
+    a=radians(deg)
+    return Polygon([(x+u*w/2*cos(a)-v*h/2*sin(a),y+u*w/2*sin(a)+v*h/2*cos(a)) for u,v in [(-1,-1),(1,-1),(1,1),(-1,1)]])
+port={120:(1292,1317,53,41,degs[21])}
+ways=[LineString(p).buffer(w/2) for p,w in roads if max(y for x,y in p)>1132]+[LineString(p).buffer(w/2) for n,p,w in LANES]
+ways+=[box(x-32,1161,x+32,1397) for x in (520,980)]
+built=[footprint(*port[120])]
+def level(q,x):
+    p=QUAYS[q]
+    return next(a[1]+(b[1]-a[1])*(x-a[0])/(b[0]-a[0]) for a,b in zip(p,p[1:]) if a[0]<=x<=b[0])
+for start,end,q,side,ids in ROWS:
+    sizes=[SMALL.get(i) or (WIDE.get(i,53),41) for i in ids]
+    spare=end-start-sum(w for w,h in sizes)
+    for attempt in range(60000):
+        cuts=sorted(dice.uniform(0,spare) for _ in ids)
+        made=[];x=start;last=0
+        ease=min(1,attempt/20000)
+        for (w,h),c in zip(sizes,cuts):
+            x+=c-last;last=c
+            deg=dice.uniform(-6.5,6.5)*(1-.6*ease)
+            m=x+w/2
+            y=level(q,m)+side*(10+dice.uniform(3.2,6 if side>0 else 12-6*ease)+h/2)
+            made.append((m,y,w,h,deg+(180 if side>0 else 0)));x+=w
+        shapes_=[footprint(*k) for k in made]
+        if all(k.distance(o)>=2.6 for i,k in enumerate(shapes_) for o in built+shapes_[:i]) and all(k.distance(o)>=2.2 for k in shapes_ for o in ways):break
+    else:raise SystemExit(f'no room for {ids}')
+    built+=shapes_
+    port.update({i:(round(x,1),round(y,1),w,h,round(deg,2)) for i,(x,y,w,h,deg) in zip(ids,made)})
+numbers={}
+address={}
+for q in (0,1):
+    for i,(start,end,*k) in sorted(((i,(p[0],0)) for i,p in port.items()),key=lambda k:k[1]):
+        if (1 if any(i in r[4] and r[2]==1 for r in ROWS) or i==120 else 0)!=q:continue
+        numbers[q]=numbers.get(q,0)+1
+        address[i]=(['Набережная весов','Рыбная набережная'][q],numbers[q])
+for i in range(99,121):house(*port[i],*address[i])
 house(1421,316,94,208,0,'Дорога к стрельбищу',1)
-assert len(buildings)==121 and len({b['address'] for b in buildings})==121
+for i in range(122,144):house(*port[i],*address[i])
+# The lanes come last, so the numbers of all other roads stay.
+for name,path,wide in LANES:
+    quay_roads.append(len(roads));roads.append((path,wide))
+assert len(buildings)==143 and len({b['address'] for b in buildings})==143
 lamps=[xy(r,a) for r,angles in [(173,[7,95,173,270]),(283,[6,56,84,98,125,177,231,310,333]),(401,[4,56,104,125,175,243,307])] for a in angles]
-lamps.extend([(x,y) for y in (1231,1350) for x in (174,472,568,932,1028,1326)])
+# Lamps of the harbour stand at the free place nearest to these.
+ways=[LineString(p).buffer(w/2) for p,w in roads if max(y for x,y in p)>1132]+[box(x-30,1161,x+30,1397) for x in (520,980)]
+for y in (1238,1362):
+    for x in (174,318,480,564,692,840,936,1024,1140,1206,1330):
+        spots=[(x+a,y+b) for a in range(-44,45,3) for b in range(-16,27,3)]
+        spots=[p for p in spots if all(k.distance(Point(p))>7 for k in built) and all(hypot(p[0]-b['entry'][0],(p[1]-b['entry'][1])*.7)>11 for b in buildings) and all(k.distance(Point(p))>1.2 for k in ways) and all(hypot(p[0]-q[0],p[1]-q[1])>40 for q in lamps[-8:])]
+        if spots:lamps.append(min(spots,key=lambda p:hypot(p[0]-x,p[1]-y)))
 lamps.extend([(436,1118),(1064,1118),(1430,468),(120,546),(1381,546)])
 add('<g id="water" pointer-events="none">')
 for i,(x,y) in enumerate(wells,1):
@@ -412,7 +504,7 @@ if '--check' in sys.argv:
             if (j,k)==(43,42):continue
             assert not poly.intersects(other),('overlap',j+1,k+1)
         for k,(path,width) in enumerate(roads):
-            if j==120 and k==len(roads)-1:continue
+            if j==120 and k==23:continue
             assert poly.distance(LineString(path))>=width/2,('road',j+1,k)
 layout=dict(scale=.33,buildings=buildings,roads=roads,walls=walls,route=route,
     lift=lift,stairs=stairs,stair_roads=stair_roads,quay_roads=quay_roads,lights=lamps,wells=wells)
@@ -430,7 +522,7 @@ page="""<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewpor
 *{box-sizing:border-box}body{margin:0;background:#151918;color:#eee2c8;font:15px/1.44 system-ui}header,main{max-width:1610px;margin:auto;padding:20px 3%}header{display:flex;align-items:center;gap:20px;justify-content:space-between;border-bottom:1px solid #534d3e}h1,h2,p{margin:0}h1,h2{font:normal 36px Georgia}h2{font-size:24px}small,.muted{color:#b7b6a9;font-size:13px}header small{letter-spacing:2px;color:#d6b77d}strong{color:#f2cc8e}main{display:grid;grid-template-columns:minmax(0,1fr) minmax(310px,28%);gap:22px}#surface{background:#222825;border:1px solid #78664a;overflow:hidden}#plan{width:100%;height:auto;display:block;touch-action:none;cursor:grab;user-select:none}#plan:active{cursor:grabbing}.house{cursor:pointer}.house:hover .roof,.house.active .roof{stroke:#fff3a6;stroke-width:6;fill:#c08a37}.house.fade{opacity:.19}aside{display:flex;flex-direction:column;gap:13px}button,input,select{background:#232927;border:1px solid #655e4c;color:inherit;border-radius:5px;padding:9px 12px;font:inherit;min-height:41px;min-width:0}button{cursor:pointer}button:hover,button[aria-pressed=true]{background:#4c402e;border-color:#d2b277}input,select{width:100%}.row{display:flex;gap:7px;flex-wrap:wrap;margin:0 0 12px}#list{overflow:auto;max-height:48vh;border-top:1px solid #514a39}#list button{display:flex;gap:10px;align-items:baseline;text-align:left;width:100%;border:0;border-bottom:1px solid #3e4138;border-radius:0}#list b{font:15px monospace;color:#e7c387}#list small{display:block}#info{padding:17px;border:1px solid #62533a;background:#272923;min-height:151px}#info h2{margin:7px 0}#legend{display:flex;gap:10px 18px;flex-wrap:wrap;margin:12px 0}#legend i{display:inline-block;width:12px;height:12px;margin-right:6px}#legend span{font-size:14px}a{color:#e7c387}#note{font-size:13px;color:#c6b697;margin-top:10px}@media(max-width:820px){main{grid-template-columns:1fr}header{display:block}h1{font-size:28px}header,main{padding:14px}#list{max-height:360px}#legend{gap:6px 12px}}
 .outdoor.active .roof,.outdoor:hover .roof{stroke:#ffe995;stroke-width:5;fill-opacity:.24}#lightSwitch[aria-pressed=true]{color:#ffd38a}#waterSwitch[aria-pressed=true]{color:#a8e5f1}
 </style>
-<header><div><small>AIRPG   /   ЭСКИЗ 06</small><h1>Вальрош над заливом</h1></div><p>5 районов　·　117 зданий　·　957 жителей<br><small>Рабочая планировка. Названия и числа предложены для обсуждения.</small></p></header>
+<header><div><small>AIRPG   /   ЭСКИЗ 06</small><h1>Вальрош над заливом</h1></div><p>5 районов　·　139 зданий　·　__PEOPLE__ жителей<br><small>Рабочая планировка. Названия и числа предложены для обсуждения.</small></p></header>
 <main><section>
 <div class="row"><button id="plus" aria-label="Увеличить">＋</button><button id="minus" aria-label="Уменьшить">−</button><button id="reset">Весь город</button><button id="walk" aria-pressed="false">Путь через рынок</button><button id="docks">Порт</button></div>
 <div class="row"><button id="lotSwitch" aria-pressed="false">Участки</button><button id="public">Новые места</button><button id="waterSwitch" aria-pressed="true">◉ Колодцы · __WATER__</button><button id="lightSwitch" aria-pressed="true">✦ Фонари · __LIGHTS__</button></div>
@@ -516,7 +608,7 @@ if(location.hash==='#public')$('public').click()
 if(location.hash==='#services'){$('area').value='services';filter();select(72,false)}
 if(/^#b[0-9]+$/.test(location.hash)&&data[+location.hash.slice(2)-1])select(+location.hash.slice(2),true)
 </script></html>"""
-for key,value in [('LIGHTS',str(len(lamps))),('WATER',str(len(wells))),('SVG',svg),('DATA',json.dumps(buildings,ensure_ascii=False)),('NAMES',json.dumps(AREAS,ensure_ascii=False)),('COLORS',json.dumps(COLORS)),('DIST',str(distance))]:
+for key,value in [('PEOPLE',str(population)),('LIGHTS',str(len(lamps))),('WATER',str(len(wells))),('SVG',svg),('DATA',json.dumps(buildings,ensure_ascii=False)),('NAMES',json.dumps(AREAS,ensure_ascii=False)),('COLORS',json.dumps(COLORS)),('DIST',str(distance))]:
     page=page.replace('__'+key+'__',value)
 output('html').write_text(page,encoding='utf8')
 doc=OUT.parents[1]/'plans'/'valroche.md'

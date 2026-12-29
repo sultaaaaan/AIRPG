@@ -1,6 +1,7 @@
 extends Node3D
 ## One metre per Godot unit. Plan south is +Z. All surfaces share the castle atlas.
 const PLAN = preload("res://data/valroche.json")
+const PORT := preload("res://scripts/world/valroche_port_spots.gd")
 ## Radius of the wall around the upper town on the plan.
 const CROWN := 198.0
 var data: Dictionary = PLAN.data
@@ -13,6 +14,7 @@ var kinds := {}
 var town_wall := preload("res://scripts/world/valroche_wall.gd").new()
 var rocks := preload("res://scripts/world/valroche_rocks.gd").new()
 var streets := preload("res://scripts/world/valroche_streets.gd").new()
+var harbour := preload("res://scripts/world/valroche_harbour.gd").new()
 var green := preload("res://scripts/world/valroche_green.gd").new()
 var houses := preload("res://scripts/world/valroche_houses.gd").new()
 var unit: float = data.scale
@@ -423,6 +425,7 @@ func survey() -> void:
 		note.call(poly,.6)
 	for way in ways:note.call(way,1.2)
 	for p in data.lights+data.wells:take(at(p),.9)
+	for p in PORT.harbour_spots():take(p,.5)
 	# The trader of the game map stands here.
 	take(at([775,845]),1.6)
 
@@ -679,7 +682,7 @@ func build() -> void:
 	sites()
 	survey()
 	# The order matters: rocks, then what people put in the streets, then what grows between.
-	for part: Node3D in [rocks,streets,green]:
+	for part: Node3D in [rocks,harbour,streets,green]:
 		part.city=self
 		add_child(part)
 		part.build()

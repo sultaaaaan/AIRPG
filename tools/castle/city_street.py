@@ -28,7 +28,7 @@ def billet(a, b, r, mat="bark", n=6, col=(.9, .85, .8), ends=(.62, .5, .36)):
     d = unit(b - a); s = unit(np.cross(d, UP if abs(d[1]) < .9 else X)); t = np.cross(d, s); g0 = R.random() * 2; u = R.random() * 4; l = np.linalg.norm(b - a); c = tone(col, .65, 1.05)
     p = lambda c0, i: c0 + (s * math.cos(g0 + 2 * math.pi * i / n) + t * math.sin(g0 + 2 * math.pi * i / n)) * r
     for i in range(n):
-        q = [p(a, i), p(a, i + 1), p(b, i + 1), p(b, i)]; W.quad(mat, q, [(i * .2, u), (i * .2 + .2, u), (i * .2 + .2, u + l), (i * .2, u + l)], c, sum(q) / 4 - (a + b) / 2)
+        q = [p(a, i), p(a, i + 1), p(b, i + 1), p(b, i)]; W.quad(mat, q, [(i * .2, u), (i * .2 + .2, u), (i * .2 + .2, u + l), (i * .2, u + l)] if mat != "wood" else [(u, i * .13), (u, i * .13 + .13), (u + l, i * .13 + .13), (u + l, i * .13)], c, sum(q) / 4 - (a + b) / 2)
     for c0, e in ((a, -d), (b, d)):
         W.quad("wood", [p(c0, i) for i in range(n)], [(math.cos(i) * r * 3, math.sin(i) * r) for i in range(n)], tone(ends, .7, 1.1), e)
 
@@ -554,6 +554,467 @@ def anchor():
     W.cbox("trim", v(-.75, -.06, -.45), (.4, .22, .35), .4, PALE)
 
 
+# --- the lower harbour ---------------------------------------------------------
+TWINE = (.40, .33, .23)
+ROPE = (.55, .46, .33)
+PITCH = (.17, .145, .125)
+FISH = (.86, .88, .84)
+OLDSAIL = [(.44, .40, .32), (.39, .34, .27), (.33, .22, .16)]
+
+
+def rope(pts, w=.045, col=ROPE):
+    for a, b in zip(pts, pts[1:]):
+        W.beam("cloth", a, b, w, col)
+
+
+def slack(a, b, sag, n=6):
+    return [a + (b - a) * i / n - UP * sag * 4 * (i / n) * (1 - i / n) for i in range(n + 1)]
+
+
+def mesh_net(f, n, m, face, w=.026, col=TWINE, torn=.05):
+    """Diamond net over a surface f(s, t), holes where it is torn."""
+    face = unit(face)
+    for i in range(n):
+        for j in range(m):
+            for a, b in (((i, j), (i + 1, j + 1)), ((i + 1, j), (i, j + 1))):
+                if R.random() < torn:
+                    continue
+                p, q = f(a[0] / n, a[1] / m), f(b[0] / n, b[1] / m); s = unit(np.cross(q - p, face)) * w / 2; c = tone(col, .7, 1.15)
+                W.quad("cloth", [p - s, p + s, q + s, q - s], [(0, 0), (.02, 0), (.02, .3), (0, .3)], c, face)
+
+
+def hung(a, b, drop, sag, n, m, face, belly=.25, **k):
+    """Net hanging from the slack line a-b, bunched and uneven at the lower edge."""
+    face = unit(face); g0 = R.random() * 6
+    f = lambda s, t: a + (b - a) * (s + .02 * math.sin(s * 9 + t * 4)) - UP * (sag * 4 * s * (1 - s) + drop * t * (1 - .22 * math.sin(s * 7 + g0) * t)) + face * (belly * math.sin(t * 2.4) * math.sin(math.pi * s) + .07 * math.sin(s * 14 + g0))
+    mesh_net(f, n, m, face, **k); rope([f(i / 8, 0) for i in range(9)], .05); rope([f(i / 8, 1) for i in range(9)], .035, TWINE); return f
+
+
+def floats(f, n=6, t=1.):
+    for i in range(n):
+        p = f((i + .5) / n, t); W.cbox("wood", p - UP * .05, (.15, .1, .1), R.random() * 3, tone((.55, .40, .28)))
+
+
+def fishy(p, d, l=.36, face=Z):
+    """One hanging or lying fish: a flat body and a tail."""
+    d = unit(d); s = unit(np.cross(d, face)); c = tone(FISH, .7, 1.1); w = l * .17
+    W.quad("scales", [p, p + d * l * .3 + s * w, p + d * l * .8 + s * w * .3, p + d * l + s * w, p + d * l - s * w, p + d * l * .8 - s * w * .3, p + d * l * .3 - s * w], [(0, 0), (.1, .1), (.3, .05), (.4, .1), (.4, 0), (.3, 0), (.1, 0)], c, face)
+
+
+def crook(a, b, w, col=DARKWOOD):
+    """Weathered post, thinner to the top and never quite straight."""
+    m = (a + b) / 2 + v(R.uniform(-.06, .06), 0, R.uniform(-.06, .06)); c = tone(col); W.beam("wood", a, m, w, c); W.beam("wood", m - (b - a) * .02, b, w * .92, c)
+
+
+def net_poles():
+    """Tall drying yard: three frames, great nets slung between them, room to walk beneath."""
+    tops = []
+    for x in (-3.1, 0, 3.1):
+        for z in (-1., 1.):
+            crook(v(x, -.4, z * 1.05), v(x + R.uniform(-.1, .1), 5. + R.uniform(-.2, .4), z), .16)
+        W.beam("wood", v(x, 4.55, -1.7), v(x, 4.7, 1.7), .12, DARKWOOD); W.beam("wood", v(x, 3.1, -1.), v(x, 4.6, .7), .07, DARKWOOD); tops.append(x)
+        W.cbox("trim", v(x + .24, -.06, .95), (.32, .26, .3), .4, PALE)
+    for x0, x1 in ((-3.1, 0), (0, 3.1)):
+        for z, drop in ((-1.25, 1.5), (1.25, 1.75)):
+            f = hung(v(x0, 4.62, z), v(x1, 4.62, z), drop, .45, 9, 6, Z, .3); floats(f, 4)
+        a, b = v(x0, 4.62, -1.25), v(x1, 4.62, 1.25)
+        mesh_net(lambda s, t: v(x0 + (x1 - x0) * s, 4.55 - 1.05 * math.sin(math.pi * s) * (.6 + .4 * math.sin(math.pi * t)), -1.25 + 2.5 * t), 7, 5, UP)
+
+
+def net_line():
+    """Nets on a rope between two tall posts, hung high enough for a cart below."""
+    for x in (-2.6, 2.6):
+        crook(v(x, -.4, 0), v(x * .97, 5.15, 0), .17); W.beam("wood", v(x, -.1, -.45), v(x, 1.3, -.02), .09, DARKWOOD); W.cbox("trim", v(x, -.08, .22), (.36, .26, .26), .3, PALE)
+    f = hung(v(-2.55, 5., 0), v(2.55, 5., 0), 1.15, .38, 13, 5, Z, .12); floats(f, 6); g = hung(v(-2.55, 5., .06), v(-.7, 4.7, .1), 1.2, .1, 6, 5, Z, .2, col=(.33, .24, .18))
+    rope([v(-2.6, 4.9, 0), v(-2.72, 1.1, .12), v(-2.64, .9, .1)]); rope([v(2.6, 4.9, 0), v(2.72, 1.2, .1)])
+    for i in range(3):
+        p = f(.3 + i * .22, .05); W.beam("bark", p + v(0, -.02, .1), p + v(.02, -.4, .12), .13, (.6, .5, .38))
+
+
+def wash_line():
+    """Sailors' rags on a rope across a lane, between two poles."""
+    for x in (-2.6, 2.6):
+        crook(v(x, -.4, 0), v(x * .98, 4.9, 0), .14)
+    line = slack(v(-2.55, 4.8, 0), v(2.55, 4.75, 0), .3, 8); rope(line, .035); x = .05
+    for c, w, h in (((.40, .37, .31), .13, .95), ((.24, .20, .17), .1, .7), ((.22, .25, .27), .15, 1.0), ((.44, .40, .33), .09, .75), ((.30, .17, .12), .12, .9), ((.37, .33, .27), .14, .8)):
+        p = lambda t: v(-2.55 + 5.1 * t, 4.79 - 1.2 * t * (1 - t), 0); a, b = p(x), p(x + w); rug(a, b, b - UP * h, a - UP * h * .95, .03, c, 5, .14); x += w + .025
+
+
+def plank_walk():
+    """Worn duckboards over the wet stones."""
+    for z in (-.55, .55):
+        W.beam("wood", v(-2., -.02, z), v(2., -.02, z), .14, PITCH, .06)
+    for i in range(13):
+        x = -1.88 + i * .313
+        if i != 8:
+            W.beam("wood", v(x, .025, -.8 + R.uniform(-.06, .06)), v(x + R.uniform(-.03, .03), .025, .8 + R.uniform(-.06, .06)), .285, tone(BOARD, .5, .95), .05)
+    W.beam("wood", v(.62, .025, -.8), v(.7, .025, .2), .26, tone(BOARD, .5, .7), .05)
+
+
+def landing():
+    """Low stage for the boats, y = 0 is the sea. The quay stands behind at -Z, 3 m up."""
+    for x in (-2.7, 0, 2.7):
+        W.beam("wood", v(x, -3., 1.9), v(x, 1.7 + R.uniform(-.2, .5), 1.95), .24, tone(PITCH)); W.beam("wood", v(x, -3., .2), v(x, .55, .2), .22, tone(PITCH)); W.beam("wood", v(x, .42, 0), v(x, .42, 2.1), .16, DARKWOOD)
+        W.beam("wood", v(x, -.8, .2), v(x, .35, 1.9), .1, PITCH)
+    for i in range(7):
+        W.beam("wood", v(-3. + R.uniform(-.1, .1), .54, .15 + i * .3), v(3. + R.uniform(-.1, .1), .54, .15 + i * .3), .275, tone(BOARD, .5, .9), .07)
+    for z in (.02,):
+        for x in (-2.2, -1.7):
+            W.beam("wood", v(x, .4, z + .35), v(x, 3.6, z + .06), .08, DARKWOOD)
+        for i in range(9):
+            W.beam("wood", v(-2.2, .8 + i * .31, z + .32 - i * .028), v(-1.7, .8 + i * .31, z + .32 - i * .028), .05, BOARD)
+    coil(v(1.6, .58, .8), .3, 2, 8); basket(v(.6, .57, .7), .27, .32, ("scales", (.8, .82, .8))); rope([v(2.7, 1.3, 1.95), v(2.9, .9, 2.4), v(3.1, .2, 2.9)])
+
+
+def crane():
+    """Treadwheel crane, the jib reaches over the edge to +Z with a sling of casks."""
+    for x in (-1., 1.):
+        W.beam("wood", v(x, .1, -1.7), v(x, .1, 1.2), .26, DARKWOOD); W.beam("wood", v(x, .1, -1.4), v(x * .35, 3.3, -.1), .18, tone(DARKWOOD)); W.beam("wood", v(x, .1, 1.), v(x * .35, 3.3, 0), .18, tone(DARKWOOD))
+    for z in (-1.5, 1.05):
+        W.beam("wood", v(-1.2, .14, z), v(1.2, .14, z), .22, DARKWOOD)
+    W.beam("wood", v(0, .1, 0), v(0, 5.6, 0), .32, tone(DARKWOOD)); c = v(0, 1.62, -.75); n = 14
+    # The wheel where two men walk, boards on the inside of its rim.
+    q = lambda i, r, x: c + v(x, math.cos(2 * math.pi * i / n) * r, math.sin(2 * math.pi * i / n) * r)
+    for i in range(n):
+        for x in (-.42, .42):
+            W.beam("wood", q(i, 1.3, x), q(i + 1, 1.3, x), .07, tone(BOARD, .6, .95), .14)
+            if i % 2 == 0:
+                W.beam("wood", c + v(x, 0, 0), q(i, 1.3, x), .06, DARKWOOD)
+        k = [q(i, 1.24, -.42), q(i, 1.24, .42), q(i + 1, 1.24, .42), q(i + 1, 1.24, -.42)]; t = tone(BOARD, .5, .85); o = q(i + .5, 1, 0) - c
+        W.quad("wood", k, [(0, 0), (.84, 0), (.84, .5), (0, .5)], t, o); W.quad("wood", k, [(0, 0), (.84, 0), (.84, .5), (0, .5)], t, -o)
+    W.beam("wood", c - X * .85, c + X * .85, .18, DARKWOOD)
+    tip = v(0, 6.6, 3.7); W.beam("wood", v(0, 4.5, -1.2), tip, .24, tone(DARKWOOD), .28); W.beam("wood", v(0, 3.4, .1), v(0, 5.75, 1.9), .16, DARKWOOD); W.beam("iron", v(0, 5.6, 0), v(0, 5.6, .3), .3, IRONY)
+    rope([c + v(.1, .1, 0), v(.05, 4.8, -1.), tip + v(.05, .2, -.1), tip + v(.05, 0, .16)], .06); wheel(tip + v(0, .08, .05), X, .17); h = tip + v(0, -3.3, .1); rope([tip + v(0, 0, .16), h + UP * .55], .06)
+    W.beam("iron", h + UP * .55, h + UP * .3, .1, IRONY); W.beam("iron", h + UP * .3, h + v(0, .22, .14), .06, IRONY)
+    for x in (-.45, .45):
+        rope([h + UP * .35, h + v(x, -.1, .42), h + v(x, -.75, 0), h + v(x, -.1, -.42), h + UP * .35], .04)
+    W.barrel(h + v(0, -.86, -.26), 1.1, .3, 0.); W.barrel(h + v(0, -.86, .32), 1.1, .3, 0.); W.cbox("trim", v(.72, -.05, -1.95), (.7, .5, .5), .1, PALE)
+
+
+def awning():
+    """Patched sail on poles over a bench and casks, open to +Z."""
+    for x in (-2.1, 0, 2.1):
+        crook(v(x, -.4, -1.1), v(x, 3.1, -1.1), .13); crook(v(x, -.4, 1.15), v(x + R.uniform(-.1, .1), 2.4, 1.2), .12)
+    W.beam("wood", v(-2.3, 3.05, -1.1), v(2.3, 3.0, -1.1), .1, DARKWOOD); W.beam("wood", v(-2.3, 2.38, 1.2), v(2.3, 2.42, 1.2), .1, DARKWOOD)
+    f = lambda x, t: v(x, 3.14 - .74 * t, -1.25 + 2.75 * t)
+    for i, c in enumerate(((.42, .38, .30), (.36, .32, .26), (.30, .20, .15))):
+        a, b = -2.35 + i * 1.57, -2.35 + (i + 1) * 1.57; rug(f(a, 0), f(b, 0), f(b, 1), f(a, 1), .11, tone(c, .9, 1.05), 7, .16)
+    for x, t, s in ((-1.6, .4, .3), (.3, .62, .36), (1.3, .25, .26)):     # patches sewn on
+        W.quad("cloth", [f(x, t) + UP * .02, f(x + s, t) + UP * .02, f(x + s, t + s * .4) + UP * .02, f(x, t + s * .4) + UP * .02], [(0, 0), (s, 0), (s, s), (0, s)], tone((.50, .44, .33)), UP)
+    rope([v(-2.1, 2.4, 1.2), v(-2.55, .0, 1.5)], .03); rope([v(2.1, 2.4, 1.2), v(2.5, .0, 1.5)], .03)
+    W.barrel(v(-1.5, -.03, -.55), 1.0, .37); W.barrel(v(-.7, -.03, -.65), .85, .32); crate(v(1.6, -.04, -.5), .72, .12); basket(v(1.6, .68, -.5), .27, .3, ("clod", (1.1, .9, .6)))
+    W.beam("wood", v(-.1, .48, .35), v(1.7, .48, .42), .34, tone(BOARD, .6, .9), .07)
+    for x in (.15, 1.45):
+        W.cbox("wood", v(x, -.1, .38), (.1, .58, .3), 0, DARKWOOD)
+
+
+def fish_table():
+    """Gutting table: boards on trestles, the catch, a knife, tubs for the offal."""
+    for i in range(3):
+        W.beam("wood", v(-1.2, .86, (i - 1) * .27), v(1.2, .86, (i - 1) * .27), .26, tone(BOARD, .45, .8), .07)
+    for x in (-.9, .9):
+        W.beam("wood", v(x, -.1, -.4), v(x, .85, .15), .09, DARKWOOD); W.beam("wood", v(x, -.1, .4), v(x, .85, -.15), .09, DARKWOOD)
+    for i in range(13):
+        fishy(v(-1.05 + i * .145 + R.uniform(-.03, .03), .91 + .012 * (i % 3), R.uniform(-.3, -.1)), v(R.uniform(-.3, .3), 0, 1), R.uniform(.3, .46), UP)
+    W.quad("cloth", [v(.6, .9, -.35), v(1.1, .9, -.35), v(1.1, .9, .3), v(.6, .9, .3)], [(0, 0), (.3, 0), (.3, .4), (0, .4)], (.26, .10, .07), UP); W.beam("steel", v(.7, .92, .1), v(.95, .92, .16), .045, (.8, .8, .8), .01); W.beam("haft", v(.95, .92, .16), v(1.08, .92, .19), .035, BOARD)
+    fishy(v(.75, .93, -.25), v(1, 0, .3), .5, UP); bucket(v(-1.45, 0, .1)); basket(v(1.5, 0, .05), .3, .36, ("scales", FISH)); W.barrel(v(.1, -.03, -.75), .62, .36)
+
+
+def trap(o, d, l=.85, r=.24):
+    """Wicker trap lying along d: hoops and rods narrowing to one end."""
+    d = unit(d); s = unit(np.cross(d, UP)); n = 7; ring = lambda t, k: [o + UP * r + d * (t - .5) * l + (s * math.cos(2 * math.pi * i / n) + UP * math.sin(2 * math.pi * i / n)) * r * k for i in range(n)]
+    c = tone((.30, .285, .25), .75, 1.1); a, b, e = ring(0, .95), ring(.62, 1.), ring(1, .4)
+    for p, q in ((a, b), (b, e)):
+        for i in range(n):
+            k = [p[i], p[(i + 1) % n], q[(i + 1) % n], q[i]]; W.quad("thatch", k, [(0, 0), (.25, 0), (.25, .5), (0, .5)], tone(c, .85, 1.1), sum(k) / 4 - o - UP * r)
+        for i in range(n):
+            W.beam("bark", p[i], p[(i + 1) % n], .035, tone((.5, .4, .3)))
+    W.quad("dark", ring(.04, .8), [(0, 0)] * n, (1, 1, 1), -d); W.quad("thatch", e, [(math.cos(i), math.sin(i)) for i in range(n)], c, d)
+
+
+def pots():
+    """Eel and lobster traps piled up."""
+    for y, row in ((0, 4), (.42, 3), (.84, 2)):
+        for i in range(row):
+            trap(v((i - (row - 1) / 2) * .52 + R.uniform(-.05, .05), y, R.uniform(-.08, .08)), v(R.uniform(-.2, .2), 0, 1 if R.random() < .7 else -1), .95, .25)
+    trap(v(1.35, 0, .35), v(1, 0, .6)); q = [v(-1.15, .02, .5), v(-.7, .02, .8), v(-.1, .02, .65), v(.4, .02, .85)]; rope(q, .035)
+
+
+def barrel_stack():
+    for y, row in ((0, 4), (.62, 3), (1.24, 1)):
+        for i in range(row):
+            W.barrel(v((i - (row - 1) / 2) * .74 + (0 if row > 1 else .37), y - .02, R.uniform(-.05, .05)), 1., .36, math.pi / 2, tone((.40, .31, .23), .7, 1.05))
+    for s in (-1, 1):
+        W.beam("wood", v(s * 1.62, .06, -.5), v(s * 1.62, .06, .5), .2, DARKWOOD, .22)
+
+
+def masts():
+    """Spars and squared timber for the yards, on bearers."""
+    for x in (-2.3, 0, 2.3):
+        W.beam("wood", v(x, .06, -.75), v(x, .06, .75), .2, DARKWOOD, .16)
+    for z, y, r, l in ((-.45, .3, .16, 3.5), (-.1, .29, .15, 3.3), (.26, .3, .16, 3.55), (-.28, .57, .14, 3.4), (.08, .56, .13, 3.1)):
+        k = R.uniform(-.15, .15); billet(v(-l + k, y, z), v(l + k, y + .02, z + R.uniform(-.05, .05)), r, "wood", 7, (.44, .36, .28), (.55, .44, .32))
+    W.beam("wood", v(-2.8, .26, .62), v(2.6, .26, .62), .24, tone(BOARD, .7, .9), .2)
+    for x in (-1.6, 1.7):
+        rope([v(x, .1, -.68), v(x, .5, -.55), v(x, .76, -.1), v(x, .48, .45), v(x, .1, .8)], .045)
+
+
+def piles():
+    """Mooring piles driven into the harbour bed and roped together, y = 0 is the sea."""
+    for i in range(4):
+        g = i * 1.57 + .4; k = .27 if i else .16; a = v(math.cos(g) * .5, -3., math.sin(g) * .5); b = v(math.cos(g) * k, 4. + R.uniform(-.5, .5), math.sin(g) * k); W.tube([a, a + (b - a) * .45, a + (b - a) * .5, b], [.2, .2, .19, .17], "bark", 7, tone(PITCH, 1.6, 2.4), .08); W.quad("wood", [b + v(math.cos(j * .9), .0, math.sin(j * .9)) * .165 for j in range(7)], [(math.cos(j) * .4, math.sin(j) * .2) for j in range(7)], (.42, .36, .3), UP)
+    for y in (3., 3.1, 3.2, 1.6):
+        lathe("cloth", v(0, y, 0), [(0, .44), (.05, .5), (.1, .44)], tone(ROPE, .7, 1.), 9)
+    rope([v(.4, 3.05, .2), v(.6, 2.2, .3), v(.5, 1.2, .35), v(.62, .9, .3)], .05)
+
+
+def cradle():
+    """Boat on trestles, half its planks new, tar kettle over a pit of embers."""
+    p = hull(v(-.4, .75, -.2), 5.2, 1.05, .95, False, (.30, .25, .2))
+    for x in (-2., -.4, 1.2):
+        for s in (-1, 1):
+            W.beam("wood", v(x, -.1, -.2 + s * 1.25), v(x, 1.15, -.2 + s * .72), .11, tone(DARKWOOD))
+        W.beam("wood", v(x, .62, -1.25), v(x, .62, .85), .15, DARKWOOD)
+    for i in range(3):          # ribs still open to the sky
+        x = -1.4 + i * .8; W.beam("wood", v(x, .98, -.55), v(x, 1.6, -1.0), .07, BOARD); W.beam("wood", v(x, .98, .15), v(x, 1.6, .6), .07, BOARD)
+    for i in range(4):
+        W.beam("wood", v(-2.2, .1 + i * .07, 1.35 + i * .02), v(.6, .1 + i * .07, 1.32 + R.uniform(-.06, .06)), .24, tone((.52, .42, .31), .8, 1.1), .05)
+    c = v(2.75, 0, .55)
+    for g in (.3, 2.4, 4.5):
+        W.beam("wood", c + v(math.cos(g) * .55, 0, math.sin(g) * .55), c + UP * 1.55, .06, DARKWOOD)
+    W.beam("iron", c + UP * 1.5, c + UP * .85, .03, IRONY); lathe("iron", c + UP * .35, [(0, .12), (.1, .25), (.3, .3), (.46, .25), (.47, .2), (.38, .16)], IRONY, 9); W.quad("dark", [c + v(math.cos(g) * .2, .76, math.sin(g) * .2) for g in np.linspace(0, 6.28, 8)[:-1]], [(0, 0)] * 7, (1, 1, 1), UP); heap(c, .4, .14, "clod", (.4, .36, .34), 2, 8, .2, 1)
+    for i in range(3):
+        g = i * 2.1; billet(c + v(math.cos(g) * .15, .1, math.sin(g) * .15), c + v(math.cos(g) * .55, .08, math.sin(g) * .55), .06, n=5, col=(.3, .26, .24))
+    bucket(v(2.2, 0, 1.15)); W.beam("haft", v(1.9, 0, 1.), v(1.62, 1.35, .5), .045, BOARD); strawbits(v(-.5, 0, 1.), 26, .9)
+    for x in (-2.6, 1.9):
+        crook(v(x, -.1, -1.55), v(x, 2.2, -1.25), .1)
+
+
+def sail_rack():
+    """Sails drying on a spar across two shears."""
+    for x in (-2.3, 2.3):
+        for s in (-1, 1):
+            W.beam("wood", v(x, -.3, s * .7), v(x, 3.75, -s * .12), .13, tone(DARKWOOD))
+    billet(v(-2.9, 3.5, 0), v(2.9, 3.55, 0), .1, "wood", 7, (.42, .34, .27), (.5, .42, .32))
+    for a, b, h, c in ((-2.1, .1, 2.55, OLDSAIL[0]), (.2, 2.05, 2.2, OLDSAIL[2])):
+        g = R.random() * 6
+        for z, k in ((.13, 1.), (-.13, .8)):
+            q = [v(a, 3.6, z * .4), v(b, 3.6, z * .4), v(b - .05, 3.6 - h * k, z * 2.6), v(a + .1, 3.6 - h * k * .94, z * 2.6)]; rug(*q, .07, tone(c, .9, 1.05), 8, .14)
+        for i in range(3):      # reef points
+            y = 2.9 - i * .5; W.beam("cloth", v(a + .3, y, .24 + i * .04), v(a + .3, y - .3, .28 + i * .04), .03, ROPE); W.beam("cloth", v(b - .4, y, .24 + i * .04), v(b - .4, y - .3, .28 + i * .04), .03, ROPE)
+    coil(v(2.75, 0, .5), .3, 3, 8); W.barrel(v(-2.8, -.03, .35), .8, .3)
+
+
+def oar_rack():
+    """Oars, boathooks and a ladder leaning on a rack, the wall is behind (-Z)."""
+    for x in (-1.1, 1.1):
+        W.beam("wood", v(x, -.2, .05), v(x, 1.75, -.12), .11, DARKWOOD); W.beam("wood", v(x, .05, .5), v(x, 1.3, -.06), .07, DARKWOOD)
+    W.beam("wood", v(-1.3, 1.62, -.08), v(1.3, 1.66, -.08), .1, DARKWOOD); W.beam("wood", v(-1.3, .4, .12), v(1.3, .4, .12), .08, DARKWOOD)
+    for i in range(6):
+        x = -.95 + i * .27; a, b = v(x, .02, .34), v(x + R.uniform(-.12, .12), R.uniform(2.3, 2.75), -.26); c = tone((.50, .42, .31), .7, 1.05); W.beam("haft", a, b, .05, c); W.beam("wood", b - (b - a) * .28, b, .17, c, .035)
+    for x in (.72, 1.12):
+        W.beam("wood", v(x, 0, .42), v(x, 2.9, -.3), .06, BOARD)
+    for i in range(7):
+        t = (i + .7) / 8.; W.beam("wood", v(.72, 2.9 * t, .42 - .72 * t), v(1.12, 2.9 * t, .42 - .72 * t), .04, DARKWOOD)
+    for x in (-.5, .3):
+        coil(v(x, 1.5, .0), .001, 1, 3); rope([v(x + .14 * math.sin(g), 1.4 + .28 * math.cos(g) - .1, .06) for g in np.linspace(0, 6.28, 8)], .06)
+
+
+def lantern():
+    """Driftwood post with a horn lantern on a crooked arm."""
+    W.chunk = "body"; W.tube([v(0, -.4, 0), v(.05, .9, .03), v(-.05, 2.1, -.02), v(.02, 3.1, .03)], [.15, .12, .1, .08], "bark", 7, (.85, .8, .72), .14); W.tube([v(-.04, 2.45, 0), v(.05, 2.85, .35), v(.03, 2.95, .72)], [.07, .055, .035], "bark", 6, (.85, .8, .72), .12); W.beam("bark", v(.02, 1.9, 0), v(-.35, 2.4, -.1), .06, (.8, .75, .68))
+    c = v(.03, 2.35, .7); W.beam("iron", v(.03, 2.94, .7), c + UP * .42, .025, IRONY); W.cbox("iron", c, (.24, .04, .24), 0, IRONY); lathe("iron", c + UP * .3, [(0, .19), (.12, .03)], IRONY, 6)
+    for x in (-.1, .1):
+        for z in (-.1, .1):
+            W.beam("iron", c + v(x, 0, z), c + v(x, .32, z), .025, IRONY)
+    flame(c + UP * .05, .05, .2, 0); rope([v(.1, 1.25, .08), v(.14, 1.2, -.08), v(-.1, 1.22, -.1), v(-.1, 1.26, .1), v(.1, 1.3, .08)], .05); rope([v(.1, 1.25, .1), v(.2, .5, .2), v(.35, .03, .3)], .04); W.cbox("trim", v(.2, -.08, -.1), (.34, .26, .3), .5, PALE); W.cbox("trim", v(-.2, -.1, .12), (.3, .24, .26), 1.2, PALE)
+
+
+def gangplank():
+    """From the pier (origin, its edge) over the gunwale of a ship at +X."""
+    f = lambda t: v(-1.1 + 3.3 * t, .06 - .16 * t, 0)
+    for z in (-.21, .21):
+        W.beam("wood", f(0) + Z * z, f(1) + Z * z, .4, tone(BOARD, .6, .9), .06)
+    for i in range(8):
+        W.beam("wood", f((i + .6) / 8.4) + v(0, .045, -.38), f((i + .6) / 8.4) + v(0, .045, .38), .06, DARKWOOD, .04)
+    g = lambda t: v(2.1 + 1.95 * t, -.08 - 1.45 * t, 0)      # and down to the deck
+    for z in (-.21, .21):
+        W.beam("wood", g(0) + Z * z, g(1) + Z * z, .4, tone(BOARD, .6, .9), .06)
+    for i in range(7):
+        W.beam("wood", g((i + .5) / 7) + v(0, .045, -.38), g((i + .5) / 7) + v(0, .045, .38), .06, DARKWOOD, .04)
+
+
+def drying():
+    """Stockfish gallery: poles in three tiers, split fish by the dozen."""
+    for x in (-2.1, 0, 2.1):
+        for s in (-1, 1):
+            W.beam("wood", v(x, -.3, s * .95), v(x, 3.3, -s * .1), .12, tone(DARKWOOD))
+        W.beam("wood", v(x, 1.9, -.5), v(x, 1.9, .5), .08, DARKWOOD)
+    for y, z in ((3.15, 0), (2.42, -.3), (2.42, .3), (1.86, -.46), (1.86, .46)):
+        W.beam("bark", v(-2.45, y, z), v(2.45, y + R.uniform(-.05, .05), z), .065, (.7, .62, .52)); x = -2.0
+        while x < 2.05:
+            if R.random() < .86:
+                fishy(v(x, y, z + R.uniform(-.03, .03)), v(R.uniform(-.1, .1), -1, R.uniform(-.06, .06)), R.uniform(.4, .56), v(R.uniform(-.5, .5), 0, 1))
+            x += R.uniform(.14, .2)
+    basket(v(-1.05, 0, .2), .32, .36, ("scales", FISH)); W.barrel(v(1.1, -.03, 0), .75, .32); W.beam("haft", v(2.3, 0, .8), v(2.05, 2.3, .25), .04, BOARD)
+
+
+def crabs():
+    """Bait buckets, crab baskets, a torn net underfoot."""
+    basket(v(-.55, 0, 0), .34, .34, ("clod", (1.6, .8, .55))); basket(v(.15, 0, -.18), .3, .4); basket(v(.15, .3, -.18), .28, .3, ("scales", FISH)); bucket(v(.72, 0, .05)); bucket(v(-.05, 0, .42)); trap(v(.62, 0, -.42), v(1, 0, .2), .7, .2)
+    for i in range(7):          # crabs that crawled out
+        c = v(R.uniform(-.8, .9), .03, R.uniform(.3, .75)) if i > 3 else v(-.55 + R.uniform(-.15, .15), .33, R.uniform(-.15, .15)); W.cbox("hide", c, (.13, .05, .09), R.random() * 3, tone((.42, .20, .13)))
+        for s in (-1, 1):
+            W.beam("hide", c + UP * .03, c + v(s * .13, .02, .07), .025, (.38, .18, .12))
+    heap(v(-.2, -.03, .55), .45, .12, "cloth", TWINE, 2, 8, .2, .6)
+
+
+def mending():
+    """A net stretched low between trestles, stools and shuttles of the menders."""
+    for x in (-1.5, 1.5):
+        W.beam("wood", v(x, -.2, -.55), v(x, 1.55, -.3), .1, DARKWOOD); W.beam("wood", v(x, -.2, .1), v(x, 1.5, -.3), .08, DARKWOOD)
+    W.beam("wood", v(-1.75, 1.5, -.3), v(1.75, 1.5, -.3), .09, DARKWOOD); f = lambda s, t: v(-1.5 + 3. * s, 1.5 - 1.42 * math.sin(t * 1.5) ** .8 - .06 * math.sin(s * 9), -.3 + 1.25 * t ** 1.6 + .08 * math.sin(s * 7)); mesh_net(f, 14, 9, v(0, .6, 1), .024, TWINE, .03)
+    heap(v(.1, -.03, .95), .7, .24, "cloth", TWINE, 3, 9, .2, .6)
+    for x, z in ((-.85, 1.15), (.95, 1.1)):
+        W.cbox("wood", v(x, .38, z), (.36, .06, .3), .3, tone(BOARD, .6, .9))
+        for a, b in ((-.12, -.1), (.12, -.1), (0, .12)):
+            W.beam("wood", v(x + a * 1.2, -.02, z + b * 1.2), v(x + a, .39, z + b), .05, DARKWOOD)
+    floats(lambda s, t: v(-.6 + s * 1.3, .2, 1.05 + .12 * math.sin(s * 9)), 7); basket(v(1.55, 0, .75), .25, .3, ("cloth", ROPE))
+
+
+def cargo():
+    """Goods landed and not yet carried off: chests, bales, sacks under a rope net."""
+    for z in (-.6, .6):
+        W.beam("wood", v(-1.4, .05, z), v(1.4, .05, z), .14, DARKWOOD)
+    crate(v(-.88, .1, -.3), .82, .06); crate(v(.02, .1, -.36), .78, -.05); crate(v(-.5, .9, -.34), .72, .2)
+    for x, y, z, c in ((.95, .1, -.3, (.40, .35, .26)), (.62, .88, -.3, (.34, .27, .2)), (-.5, .1, .5, (.42, .38, .30))):
+        W.cbox("cloth", v(x, y, z), (.92, .62, .7), R.uniform(-.1, .1), tone(c), .03)
+        for k in (-.25, .25):
+            W.cbox("cloth", v(x + k, y - .01, z), (.045, .65, .73), 0, (.24, .18, .12), .03)
+    for x in (.35, .85):
+        heap(v(x, .08, .52), .34, .42, "cloth", tone((.46, .40, .30)), 3, 7, .1, .8)
+    W.barrel(v(1.5, -.03, .42), .85, .32); rope([v(-1.35, .12, .1), v(-1.3, .95, .12), v(-.5, 1.68, .08), v(.6, 1.56, .1), v(1.42, .75, .1), v(1.46, .1, .12)], .05)
+
+
+def watch():
+    """Look-out of the harbour watch: a rough platform on stilts, a ladder and a lid of boards."""
+    for x in (-1., 1.):
+        for z in (-1., 1.):
+            crook(v(x * 1.12, -.4, z * 1.12), v(x * .92, 5.55 + (.4 if z < 0 else 0), z * .92), .17)
+        W.beam("wood", v(x * 1.1, .3, -1.05), v(x * .98, 2.9, .95), .1, DARKWOOD)
+    W.beam("wood", v(-1.05, .3, -1.08), v(.98, 2.9, -1.), .1, DARKWOOD)
+    for i in range(7):
+        W.beam("wood", v(-1.2, 3.2, -1.05 + i * .35), v(1.2, 3.2, -1.05 + i * .35), .325, tone(BOARD, .5, .9), .08)
+    for x in (-1., 1.):
+        W.beam("wood", v(x, 3.05, -1.2), v(x, 3.05, 1.2), .14, DARKWOOD)
+    for y in (3.75, 4.15):
+        for a, b in ((v(-.98, y, -.98), v(.98, y, -.98)), (v(-.98, y, -.98), v(-.98, y, .98)), (v(.98, y, -.98), v(.98, y, .98))):
+            W.beam("wood", a, b, .07, tone(BOARD, .6, .8), .12)
+    for i in range(6):
+        W.beam("wood", v(-1.3 + i * .52, 5.98, -1.35), v(-1.3 + i * .52, 5.5, 1.35), .48, tone(BOARD, .4, .75), .05)
+    for x in (.25, .7):
+        W.beam("wood", v(x, -.05, 1.75), v(x, 4.05, 1.02), .07, BOARD)
+    for i in range(10):
+        t = (i + 1) / 11.; W.beam("wood", v(.25, 4.05 * t, 1.75 - .73 * t), v(.7, 4.05 * t, 1.75 - .73 * t), .05, DARKWOOD)
+    lathe("iron", v(-.6, 4.6, .9), [(0, .2), (.06, .17), (.28, .06), (.32, .03)], IRONY, 8); rope([v(-.6, 5.5, .9), v(-.6, 4.9, .9)], .03)
+
+
+def ship(L, w, keel, h, sheer, n, m, col, deck=None, full=.62):
+    """Clinker hull afloat, y = 0 is the sea. Returns f(i, j): j = 0 and m are the gunwales."""
+    wide = lambda t: w * max(0, 1 - abs(2 * t - 1) ** 2.7) ** full + .05; top = lambda t: h + sheer * abs(2 * t - 1) ** 2.2; low = lambda t: keel * (1 - abs(2 * t - 1) ** 5 * .9)
+    def f(i, j, k=1.):
+        t = i / n; g = math.pi * j / m; c = math.cos(g); return v((t - .5) * L * (1 + .07 * abs(c)), top(t) - (top(t) - low(t)) * math.sin(g) ** .75, math.copysign(abs(c) ** .62, c) * wide(t) * k)
+    for j in range(m):
+        c = tone(col, .72, 1.12)
+        for i in range(n):
+            q = [f(i, j), f(i + 1, j), f(i + 1, j + 1), f(i, j + 1)]; uv = [(i * .5, j * .3), (i * .5 + .5, j * .3), (i * .5 + .5, j * .3 + .28), (i * .5, j * .3 + .28)]; mid = sum(q) / 4; e = v((mid[0] / L) ** 3 * 4, -.35, mid[2] / w); wet = .55 if mid[1] < .25 else 1.
+            W.quad("wood", q, uv, tuple(k * wet for k in c), e)
+            if deck is None or max(p[1] for p in q) > deck:
+                W.quad("wood", [p * v(1, 1, .95) for p in q], uv, tuple(k * .62 for k in c), -e)
+    for i in range(n):
+        for j in (0, m):
+            W.beam("wood", f(i, j), f(i + 1, j), .1 + w * .03, DARKWOOD, .09)
+        if deck is not None:
+            a, b = (np.clip(wide((i + k) / n) * .97, .05, w) for k in (0, 1)); x0, x1 = f(i, 0)[0] / 1.07, f(i + 1, 0)[0] / 1.07; W.quad("wood", [v(x0, deck, -a), v(x1, deck, -b), v(x1, deck, b), v(x0, deck, a)], [(x0, -a), (x1, -b), (x1, b), (x0, a)], tone(BOARD, .55, .85), UP)
+    return f
+
+
+def spar(pts, radii, col=(.40, .33, .25), n=8):
+    """Tapered mast, the grain runs along it."""
+    u = 0.
+    for a, b, ra, rb in zip(pts, pts[1:], radii, radii[1:]):
+        l = np.linalg.norm(b - a); p = lambda c, r, i: c + v(math.cos(2 * math.pi * i / n), 0, math.sin(2 * math.pi * i / n)) * r
+        for i in range(n):
+            q = [p(a, ra, i), p(a, ra, i + 1), p(b, rb, i + 1), p(b, rb, i)]; W.quad("wood", q, [(u, i * .15), (u, i * .15 + .15), (u + l, i * .15 + .15), (u + l, i * .15)], tone(col, .85, 1.1), sum(q) / 4 - (a + b) / 2)
+        u += l
+
+
+def furled(a, b, r, col):
+    """Sail rolled on its yard and lashed."""
+    n = 11; W.tube([a + (b - a) * i / n - UP * (r * .7 + .1 * math.sin(i * 2.1) * r) for i in range(n + 1)], [r * (.35 if i in (0, n) else R.uniform(.8, 1.15)) for i in range(n + 1)], "cloth", 8, tone(col), .22); d = unit(b - a); s = unit(np.cross(d, UP))
+    for i in range(1, 10):
+        c = a + (b - a) * i / 10 - UP * r * .55; rope([c + (s * math.cos(g) + UP * math.sin(g)) * r * 1.12 for g in np.linspace(0, 6.284, 6)], .035)
+
+
+def smack():
+    """Fishing boat of eight metres with a stepped mast and a furled brown sail, y = 0 is the sea."""
+    f = ship(7.8, 1.35, -.75, .8, .55, 12, 8, (.29, .235, .185), .12); spar([v(.7, .1, 0), v(.65, 3.4, 0), v(.55, 6.7, 0)], [.11, .095, .06])
+    a, b = v(.6, 1.65, .08), v(-3.1, 2.15, .25); billet(a, b, .06, "wood", 6, (.44, .36, .28)); furled(a + UP * .1, b + UP * .1, .2, OLDSAIL[2]); rope([v(.55, 6.5, 0), v(-3.1, 2.2, .25)], .03)
+    for p in (v(3.75, 1.3, 0), v(.3, .85, 1.3), v(.3, .85, -1.3), v(-3.7, 1.3, 0)):
+        rope([v(.56, 6.4, 0), p], .03)
+    for x in (-2.1, -.6, 2.):
+        W.beam("wood", v(x, .55, -1.12), v(x, .55, 1.12), .3, tone(BOARD, .6, .9), .06)
+    heap(v(-1.35, .1, .1), .75, .45, "cloth", TWINE, 3, 9, .2, .8); basket(v(1.4, .12, .35), .3, .36, ("scales", FISH)); basket(v(1.45, .12, -.4), .28, .34); coil(v(2.7, .13, 0), .28, 3, 8); trap(v(-2.75, .12, .1), v(.3, 0, 1), .8, .22)
+    for z in (-.5, .55):
+        W.beam("haft", v(-2.6, .63, z), v(1.8, .66, z), .055, (.52, .43, .31)); W.beam("wood", v(1.8, .66, z), v(2.8, .67, z), .17, (.52, .43, .31), .03)
+    W.beam("wood", v(-3.95, -.7, 0), v(-4.12, 1.35, 0), .3, PITCH, .08)
+    W.beam("cloth", v(.55, 6.65, 0), v(.05, 6.5, .12), .02, (.28, .1, .07), .16)
+
+
+def cog():
+    """Merchant cog of seventeen metres, tarred hull, castles fore and aft, furled sail, y = 0 is the sea."""
+    f = ship(15.6, 2.7, -1.5, 2.6, 1.15, 16, 10, (.235, .19, .155), 1.45, .42); W.beam("wood", v(7.7, -.9, 0), v(8.75, 4.6, 0), .3, PITCH, .3); W.beam("wood", v(-7.9, -1.2, 0), v(-8.35, 3.9, 0), .3, PITCH, .26); W.beam("wood", v(-8.35, -1.1, 0), v(-8.65, 2.9, 0), .14, PITCH, .8)
+    for i in range(3, 14, 2):       # frames on the outside
+        for s in (0, 10):
+            a, b = f(i, s), f(i, 2 if s == 0 else 8); W.beam("wood", a + Z * np.sign(a[2]) * .07, b + Z * np.sign(b[2]) * .07, .15, PITCH, .12)
+    for x0, x1, w, y in ((-7.3, -3.9, 2.1, 4.05), (4.7, 7.1, 1.5, 4.25)):
+        n = 5
+        for i in range(n):
+            z = -w + (i + .5) * 2 * w / n; W.beam("wood", v(x0, y, z), v(x1, y, z), 2 * w / n * .97, tone(BOARD, .5, .8), .1)
+        for x in (x0, (x0 + x1) / 2, x1):
+            for s in (-1, 1):
+                W.beam("wood", v(x * (.9 if abs(x) > 6 else 1), 1.5, s * w * (.35 if abs(x) > 6 else .8)), v(x, y, s * w * .92), .16, DARKWOOD); W.beam("wood", v(x, y - .1, s * w), v(x, y + 1.02, s * w), .15, DARKWOOD); W.cbox("wood", v(x, y + .95, s * w), (.3, .24, .24), 0, DARKWOOD)
+        for a, b in ((v(x0, y, -w), v(x1, y, -w)), (v(x0, y, w), v(x1, y, w)), (v(x0, y, -w), v(x0, y, w)), (v(x1, y, -w), v(x1, y, w))):
+            if a[0] == b[0] == x1 and x1 < 0:
+                W.beam("wood", a + UP * .95, a + (b - a) * .3 + UP * .95, .09, DARKWOOD); continue
+            for h, k in ((.3, .4), (.86, .2)):
+                W.beam("wood", a + UP * h, b + UP * h, .07, tone(BOARD, .45, .75), k)
+    W.beam("wood", v(-3.75, 1.45, 1.3), v(-4., 4.1, 1.3), .08, BOARD); W.beam("wood", v(-3.75, 1.45, .8), v(-4., 4.1, .8), .08, BOARD)
+    for i in range(7):
+        W.beam("wood", v(-3.77 - i * .03, 1.8 + i * .34, .8), v(-3.77 - i * .03, 1.8 + i * .34, 1.3), .05, DARKWOOD)
+    m = v(.4, 0, 0); spar([m + UP * 1.3, m + UP * 7, m + v(-.1, 13.6, 0)], [.27, .22, .14])
+    for y in (3., 5.5, 8.):
+        lathe("cloth", m + v(-.03, y, 0), [(0, .24), (.06, .29), (.2, .29), (.26, .24)], tone(ROPE, .6, .8), 8)
+    d = unit(v(.78, .06, .62)); c = m + v(.3, 10.2, .1); a, b = c - d * 4.3, c + d * 4.3; billet(a, b, .13, "wood", 7, (.38, .31, .24)); furled(a + d * .4 - UP * .08, b - d * .4 - UP * .08, .36, OLDSAIL[1])
+    lathe("wood", m + v(-.05, 11.4, 0), [(0, .42), (.12, .5), (.8, .62), (.82, .56), (.15, .44)], (.34, .27, .21), 9)
+    for p in (v(-1.6, 2.7, 2.6), v(-.5, 2.65, 2.7), v(.6, 2.7, 2.65)):     # shrouds, forestay and backstay
+        for s in (-1, 1):
+            rope([p * v(1, 1, s), m + v(-.05, 11.3, 0)], .045, PITCH)
+    for i in range(6):
+        for s in (-1, 1):
+            t = .08 + i * .1; q = [p + (m + v(-.05, 11.3, 0) - p) * t for p in (v(-1.6, 2.7, 2.6 * s), v(.6, 2.7, 2.65 * s))]; rope(q, .03, PITCH)
+    rope([v(8.6, 4.4, 0), m + v(-.05, 12.6, 0)], .05, PITCH); rope([v(-7.8, 5., 0), m + v(-.05, 12.6, 0)], .05, PITCH); rope([m + v(-.05, 13.3, 0), a], .03, PITCH); rope([m + v(-.05, 13.3, 0), b], .03, PITCH)
+    rug(m + v(-.12, 13.5, 0), m + v(-1.9, 13.1, .3), m + v(-1.5, 12.85, .3), m + v(-.1, 13., 0), .03, (.24, .08, .06), 5, .2)
+    W.cbox("wood", v(2.8, 1.45, 0), (1.7, .3, 1.5), 0, DARKWOOD)
+    for i in range(5):
+        W.beam("wood", v(2.05 + i * .37, 1.78, -.7), v(2.05 + i * .37, 1.78, .7), .33, tone(BOARD, .5, .8), .06)
+    W.barrel(v(-1.4, 1.45, -1.3), 1., .36); W.barrel(v(-2.2, 1.45, -1.35), 1., .36); crate(v(-1.9, 1.45, 1.2), .85, .2); crate(v(-.8, 1.45, 1.5), .7, -.2); coil(v(1.2, 1.46, 1.3), .4, 3, 9); heap(v(4.3, 1.42, -.6), .6, .45, "cloth", TWINE, 3, 8, .2, .9)
+    for s in (-1, 1):       # anchor at the bow, bundles of old rope as fenders
+        for x in (-3.2, 0., 3.):
+            W.beam("cloth", v(x, 2.3, s * 2.83), v(x, 1.2, s * 2.88), .24, tone(ROPE, .5, .7)); rope([v(x, 2.7, s * 2.65), v(x, 2.3, s * 2.83)], .04)
+    W.beam("iron", v(6.6, 3.1, 1.9), v(6.4, 1.5, 1.9), .12, IRONY); W.beam("iron", v(5.9, 1.75, 1.95), v(6.9, 1.7, 1.95), .11, IRONY); W.beam("wood", v(6.5, 2.95, 1.5), v(6.6, 2.95, 2.4), .14, DARKWOOD)
+
+
 # --- ground ------------------------------------------------------------------
 def grass(n, ax, az, size=(.2, .42), hole=0., cols=None):
     """Blades around the origin, thicker towards the middle or outside of `hole`."""
@@ -613,7 +1074,7 @@ def puddle():
 
 
 PARTS = {k: globals()[k] for k in ("barrels cask crates covered sacks firewood chopping timber lean cart wagon hayrick dung rail washing bench wattle palings drystone "
-         "sign notices shrine cross grave_a grave_b tomb gibbet stocks gallows brazier bollard boat rowboat nets fishrack baskets ropes anchor tufts weeds litter cobbles mud puddle").split()}
+         "sign notices shrine cross grave_a grave_b tomb gibbet stocks gallows brazier bollard boat rowboat nets fishrack baskets ropes anchor net_poles net_line wash_line plank_walk landing crane awning fish_table pots barrel_stack masts piles cradle sail_rack oar_rack lantern gangplank drying crabs mending cargo watch smack cog tufts weeds litter cobbles mud puddle").split()}
 PARTS |= {"broken": lambda: drystone(True), "stall_a": lambda: stall("a"), "stall_b": lambda: stall("b"), "stall_c": lambda: stall("c")}
 
 if __name__ == "__main__":
