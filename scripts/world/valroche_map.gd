@@ -241,7 +241,10 @@ func harbour_ground() -> void:
 				for edge in [66.0,85.8]:
 					if absf(p.x-side*edge)<.5:p.x=side*edge
 			if absf(p.y-196.68)<.8:p.y=196.68
-			row.append(Vector3(p.x,height(p.x/unit+750,p.y/unit+565),p.y))
+			# The quay continues under the irregular cliff. Sampling the town
+			# here would put its paving and collision on top of the turf at +24.
+			var y := port_level(p.x,p.y) if p.y<=rim_line(p.x)+.5 else height(p.x/unit+750,p.y/unit+565)
+			row.append(Vector3(p.x,y,p.y))
 		quays.append(row)
 	var land := func(k: int,i: int) -> bool:
 		if k<0 or i<0 or k>=deep or i>=wide:return false

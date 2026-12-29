@@ -89,6 +89,7 @@ func _ready() -> void:
 		if arg.begins_with("valroche-check="):chosen=arg.get_slice("=",1).split(",")
 	if "valroche-check" in args or chosen:
 		testing=true
+		check_quay()
 		check_lift()
 		cases=[["gates",city.path_points(city.data.route)]]
 		for j in 2:
@@ -235,6 +236,16 @@ func audit(asked: PackedStringArray) -> void:
 	print("VALROCHE ghosts ",ghosts)
 	print("VALROCHE walls of air ",airs)
 	get_tree().quit(1 if ghosts or airs else 0)
+
+## Paving must stay at harbour level even where the grid extends under the town.
+func check_quay() -> void:
+	var misplaced := 0
+	for row: PackedVector3Array in city.quays:
+		for p in row:
+			if p.z<=city.rim_line(p.x) and not is_equal_approx(p.y,city.port_level(p.x,p.z)):
+				misplaced+=1
+	print("VALROCHE misplaced quay vertices under cliff=",misplaced)
+	if misplaced:failures+=1
 
 func check_lift() -> void:
 	var ok := not lift.operate(stops[0])
