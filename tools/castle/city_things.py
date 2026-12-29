@@ -13,7 +13,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import city_houses as homes  # noqa: E402
 from city_houses import PALE, THINGS, X, Z, table, v  # noqa: E402
-from kit import BOARD, DARKWOOD, R, ROOT, UP, W, at, castle, export, fresh, tone, unit  # noqa: E402
+from kit import boxed, BOARD, DARKWOOD, R, ROOT, UP, W, at, castle, export, fresh, tone, unit  # noqa: E402
 from props import flame, lathe  # noqa: E402
 
 OAK = (.5, .41, .31)
@@ -446,7 +446,18 @@ def measure(name):
     return [float(k) for k in (p[:, 0].min(), p[:, 0].max(), p[:, 2].min(), p[:, 2].max(), p[:, 1].max())]
 
 
+HANGS = {"rug", "rug_green", "chandelier", "sconce", "tapestry", "tapestry_blue", "hearthfire"}      # nobody bumps into these
+
+
+def build(name):
+    """Model of a piece with one convex body for every box. Everything stays inside the measured rectangle."""
+    x0, x1, z0, z1, _ = measure(name); construct(name); W.col.clear()
+    if name not in HANGS:
+        boxed("thing", "box", limits=(x0, x1, z0, z1))
+    export(name, folder="assets/castle/city/things"); return len(W.col)
+
+
 if __name__ == "__main__":
     (ROOT / "assets/castle/city/things").mkdir(exist_ok=True)
     for name in [k for k in sys.argv[1:] if k in ALL] or list(ALL):
-        construct(name); export(name, folder="assets/castle/city/things")
+        print("things", name, build(name), "boxes")

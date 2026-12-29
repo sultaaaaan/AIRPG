@@ -10,9 +10,12 @@ const DAY := 3600.0
 const DAWN := 8.5
 ## Taverns where a party may sleep through the night.
 const INNS := [40, 77, 115]
-## Metres of roof and wall taken away around a hero under a roof and behind one.
-const ROOF_WINDOW := 9.0
+## Metres of wall taken away around a hero behind it. Under a roof whole storeys go instead.
 const WALL_WINDOW := 5.0
+## The same around a hero behind a wall inside of a house.
+const ROOM_WINDOW := 2.6
+## The grove stands under the open sky.
+const OPEN_AIR := [2]
 const HOUR_SYNC := 5.0
 
 var city := Layout.new()
@@ -21,6 +24,8 @@ var people := preload("res://scripts/world/valroche_people.gd").new()
 var talk := ValrocheTalk.new()
 var start := Vector3.ZERO
 var _window := 0.0
+## The house the hero is in, zero in the street.
+var _inside := 0
 var _opened := false
 var _dark := false
 var _since_sync := 0.0
@@ -205,25 +210,69 @@ func _house_at(point: Vector3) -> int:
 	return 0
 
 
-## Takes roofs and walls away in front of the hero, together with whoever is upstairs.
+## In a house shows the storey of the hero alone, outside takes walls away in front of him.
 func _open_window(delta: float) -> void:
 	var hero := _local_player.view_position()
+	var number := 0 if master_mode else _house_at(hero)
+	var at := {} if number == 0 or number in OPEN_AIR else city.houses.storey(city.houses.homes[number], hero) as Dictionary
+	if at.is_empty():
+		number = 0
 	var goal := 0.0
-	if not master_mode:
-		if _house_at(hero):
-			goal = ROOF_WINDOW
-		elif _is_hidden(hero + Vector3.UP * 1.2):
-			goal = WALL_WINDOW
+	if number:
+		if _is_behind_partition(city.houses.homes[number].node, at, hero + Vector3.UP * 1.2):
+			goal = ROOM_WINDOW
+	elif not master_mode and _is_hidden(hero + Vector3.UP * 1.2):
+		goal = WALL_WINDOW
 	_window = lerpf(_window, goal, 1.0 - exp(-7.0 * delta))
 	var size := _window if _window > 0.3 else 0.0
+	if _inside and _inside != number:
+		city.houses.only(city.houses.homes[_inside], {}, Vector2.ZERO)
+	_inside = number
+	var middle := Vector3.ZERO
+	var axis := Vector2.RIGHT
+	var half := Vector2.ZERO
+	var eye := Vector2.ZERO
+	var cut := Vector3.ZERO
+	if number:
+		var home: Dictionary = city.houses.homes[number]
+		var node: Node3D = home.node
+		var area: Rect2 = at.area
+		middle = node.to_global(Vector3(area.get_center().x, 0.0, area.get_center().y))
+		var side := node.global_basis.x.normalized()
+		axis = Vector2(side.x, side.z)
+		half = area.size * 0.5
+		var back := node.global_basis.inverse() * arena_camera.global_basis.z
+		eye = Vector2(back.x, back.z).normalized()
+		# Under a roof the slopes reach far into the room.
+		cut = Vector3(middle.y + at.floor + (1.15 if at.loft else 0.3), middle.y + at.top, 1.8 if at.loft else 0.02)
+		city.houses.only(home, at, eye)
 	for material: Material in city.town_wall.looks.values() + [city.atlas]:
 		if material is ShaderMaterial:
 			material.set_shader_parameter(&"hero", hero + Vector3.UP * 0.9)
 			material.set_shader_parameter(&"window_size", size)
 			material.set_shader_parameter(&"perspective", true)
+			material.set_shader_parameter(&"house_middle", middle)
+			material.set_shader_parameter(&"house_axis", axis)
+			material.set_shader_parameter(&"house_half", half)
+			material.set_shader_parameter(&"house_eye", eye)
+			material.set_shader_parameter(&"storey", cut)
 	for id: int in people.shown:
 		var host: Node3D = people.shown[id].host
-		host.visible = size == 0.0 or host.position.y < hero.y + 2.2 or host.position.distance_to(hero) > 14.0
+		var level := host.position.y - middle.y
+		host.visible = not number or city.houses.gap(city.houses.homes[number], host.position) > 0.0 \
+			or (level > at.floor - 1.4 and level < at.floor + 1.7)
+
+
+## Only what is still drawn counts: below the cut and inside of the outer walls.
+func _is_behind_partition(node: Node3D, at: Dictionary, point: Vector3) -> bool:
+	var back := point.direction_to(arena_camera.global_position)
+	var rise: float = node.global_position.y + at.top - point.y
+	var query := PhysicsRayQueryParameters3D.create(point + back * maxf(0.1, rise / maxf(back.y, 0.2)), point, OccluderFade.SCENERY_MASK)
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	if hit.is_empty() or not hit["collider"] is StaticBody3D or people.is_ancestor_of(hit["collider"]):
+		return false
+	var where := node.to_local(hit["position"])
+	return (at.area as Rect2).grow(-0.1).has_point(Vector2(where.x, where.z))
 
 
 func _is_hidden(point: Vector3) -> bool:

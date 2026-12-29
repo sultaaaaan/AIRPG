@@ -40,6 +40,7 @@ func _shots(hero: PlayerCharacter, folder: String) -> void:
 	var tavern: Node3D = city.houses.homes[77].node
 	var places := [
 		["road", game.start, 9.0], ["gate", city.polar(543, PI), 9.0], ["market", city.at([765, 850]), 12.0],
+		["floor0", tavern.to_global(Vector3(-1, 0.4, 2)), 11.0], ["floor1", tavern.to_global(Vector3(-1, 3.5, 1)), 11.0], ["floor2", tavern.to_global(Vector3(-1, 6.6, 1)), 19.0], ["floor3", tavern.to_global(Vector3(-1, 9.7, 1)), 11.0],
 		["tavern", tavern.to_global(Vector3(-1, 0.3, 2)), 19.0], ["talk", tavern.to_global(Vector3(-1, 0.3, 2)), 18.0], ["street-night", city.polar(330, 1.32), 23.0],
 	]
 	var only := ""
@@ -78,7 +79,7 @@ func _check(hero: PlayerCharacter) -> void:
 	hero.global_position = home.node.to_global(Vector3(-1, 0.4, 2))
 	await wait(3.0)
 	expect(hero.is_on_floor() and game.is_in_camp(hero.global_position), "a bed in the tavern")
-	expect(game._window > 8.0, "the roof opens over the hero")
+	expect(game._inside == 77, "only his storey is shown")
 	expect(home.things != null and home.next == 0, "the tavern is furnished")
 	# A talk with the landlord and his goods.
 	game.get_node("DayNight").set_hour(18.0)
@@ -132,7 +133,7 @@ func _check(hero: PlayerCharacter) -> void:
 		expect(game.people.held == -1, "he goes back to work")
 	hero.global_position = game.city.at([773, 851]) + Vector3.UP * 0.5
 	await wait(2.0)
-	expect(game._window < 0.5, "the roofs close again")
+	expect(game._inside == 0 and game._window < 0.5, "the house closes again")
 	expect(game._nearest_interactable is Merchant, "the merchant is on the square")
 	hero.global_position = game.lift.position + Vector3(2.7, 0.3, 5.6)
 	await wait(1.0)

@@ -14,7 +14,7 @@ import city_houses as homes  # noqa: E402
 from city_houses import DEEP, PALE, ROOFS, SMOKE, THINGS, Face, Roof, X, Z, leaves, plan, shingles, v  # noqa: E402
 from city_wall import pinnacle, torch  # noqa: E402
 import city_rooms  # noqa: E402
-from kit import BOARD, DARKWOOD, IRON, R, UP, W, at, castle, export, fresh, tone, unit, window  # noqa: E402
+from kit import boxed, BOARD, DARKWOOD, IRON, R, UP, W, at, castle, export, fresh, tone, unit, window  # noqa: E402
 from props import flame, lathe  # noqa: E402
 
 
@@ -435,6 +435,7 @@ def market(b):
     for px, pz, yaw in ((-1.4, .2, 270), (.4, .4, 90), (1.6, 3.4, 45), (-2., 4., 200), (-5.4, 4.4, 90), (5.2, 4., 300)):
         h.out["spots"].append(["rest", px, floor, pz, yaw, 3, [(px, pz)]])
     h.out["spots"].append(["work", .9, floor, -2.6, 180, 3, [(0, 1.6), (1.9, -.4), (1.9, -2.6), (.9, -2.6)]])
+    W.chunk = "goods"
     for i, (sx, sz, col, goods) in enumerate(((-7.6, -4.6, (.42, .12, .09), "pots"), (-3.6, -5., (.18, .24, .14), "bread"), (3.6, -5., (.4, .3, .12), "cheese"), (7.6, -4.6, (.16, .2, .28), "kettles"), (-7.8, 1.4, (.4, .3, .12), "candles"), (7.8, 1.4, (.42, .12, .09), "books"))):
         stall(v(sx, floor, sz), col, goods)
     for name, p in (("sacks", v(-7.8, floor, 5.)), ("barrels", v(7.6, floor, 5.)), ("scale", v(0, floor, -1.4)), ("crates", v(0, floor, -5.4))):
@@ -577,5 +578,12 @@ LANDMARKS = {1: cathedral, 2: grove, 72: market, 86: chapel, 120: signal}
 if __name__ == "__main__":
     known = plan(); asked = [int(k) for k in sys.argv[1:] if k.isdigit()] or list(LANDMARKS)
     for number in asked:
-        fresh(number * 7 + 1); SMOKE.clear(); LANDMARKS[number](known[number]); export(f"house_{number:03d}", folder="assets/castle/city", marks={f"smoke_{i}": p for i, p in enumerate(SMOKE)})
+        fresh(number * 7 + 1); SMOKE.clear(); LANDMARKS[number](known[number]); homes.outdoors(known[number], *(["yard"] if number not in (1, 2) else []))
+        if number == 72:        # the stalls stand on the raised floor
+            W.col.pop("goods", None); boxed("goods", "box", ground=lambda z, b=known[72]: max(0., -b["slope"] * b["d"]) + .15)
+        if number == 1:
+            boxed("yard", "box"); boxed("front", "box", skip=lambda x, z, k=known[1]: abs(z) < k["d"] / 2 and x > -k["w"] / 2)
+        if number == 86:        # both sides of the deep doorway
+            boxed("chapel", "box", skip=lambda x, z, d=known[86]["d"]: not .8 < abs(x) < 2 or not d / 2 - 1.6 < z < d / 2)
+        export(f"house_{number:03d}", folder="assets/castle/city", marks={f"smoke_{i}": p for i, p in enumerate(SMOKE)})
     city_rooms.save(homes.ROOMS)

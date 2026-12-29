@@ -109,6 +109,9 @@ func _ready() -> void:
 				for p in home.plan.walk:path.append(home.node.to_global(Vector3(p[0],p[1],p[2])))
 				cases.append(["house %d"%number,path])
 			next_case()
+		if arg.begins_with("valroche-solid"):
+			testing=true
+			audit(arg.get_slice("=",1).split(",") if "=" in arg else PackedStringArray())
 		if arg=="valroche-people":
 			testing=true
 			failures+=people.check()
@@ -120,6 +123,105 @@ func _ready() -> void:
 		if arg.begins_with("valroche-shot="):
 			shooting=true
 			capture(arg.get_slice("=",1))
+
+## Does what is seen inside agree with what stops the hero? Every free place of every floor is tried
+## twice: "ghost" is a place inside a visible thing, "wall of air" is a place nothing visible takes.
+func audit(asked: PackedStringArray) -> void:
+	const STEP := .3
+	var wide := CapsuleShape3D.new()
+	wide.radius=.4
+	wide.height=1.8
+	var slim := CapsuleShape3D.new()
+	slim.radius=.3
+	slim.height=1.7
+	var thin := CapsuleShape3D.new()
+	thin.radius=.22
+	thin.height=1.3
+	var ghosts := {}
+	var airs := {}
+	for number: int in city.houses.homes:
+		if asked and not str(number) in asked:continue
+		var home: Dictionary=city.houses.homes[number]
+		city.houses.show_now(number,home.node.global_position)
+		# The visible meshes on a layer of their own.
+		var seen: Array[RID]=[]
+		var names := {}
+		for mesh: MeshInstance3D in home.node.find_children("*","MeshInstance3D",true,false):
+			if not mesh.mesh or str(mesh.name).begins_with("Door") or str(mesh.name).begins_with("Flame") or str(mesh.name).begins_with("Daylight") or str(mesh.name).begins_with("leaves"):continue
+			var shape := mesh.mesh.create_trimesh_shape()
+			if not shape:continue
+			shape.backface_collision=true
+			var body := StaticBody3D.new()
+			body.collision_layer=1<<9
+			body.collision_mask=0
+			var part := CollisionShape3D.new()
+			part.shape=shape
+			body.add_child(part)
+			mesh.add_child(body)
+			seen.append(body.get_rid())
+			names[body.get_rid()]=str(mesh.get_parent().get_meta(&"kind","?")) if home.things and home.things.is_ancestor_of(mesh) else str(mesh.name)
+		await get_tree().physics_frame
+		await get_tree().physics_frame
+		var space := get_world_3d().direct_space_state
+		var tried := 0
+		var ghost := 0
+		var air := 0
+		for room: Array in home.plan.rooms+[["yard",-home.half.x-3.2,home.half.x+3.2,-home.half.y-3.2,home.half.y+3.2,0.0]]:
+			var yard: bool=room[0]=="yard"
+			var x: float=room[1]+.2
+			while x<room[2]-.2:
+				var z: float=room[3]+.2
+				while z<room[4]-.2:
+					if yard and absf(x)<home.half.x+.5 and absf(z)<home.half.y+.5:
+						z+=STEP
+						continue
+					var foot: Vector3=home.node.to_global(Vector3(x,room[5],z))
+					if yard:foot.y=city.ground(foot.x,foot.z)
+					var floor_ray := PhysicsRayQueryParameters3D.create(foot+Vector3.UP*.6,foot+Vector3.DOWN*.3,1)
+					if space.intersect_ray(floor_ray):
+						tried+=1
+						var query := PhysicsShapeQueryParameters3D.new()
+						query.shape=wide
+						query.collision_mask=1
+						query.transform=Transform3D(Basis(),foot+Vector3.UP*1.0)
+						var hit := space.intersect_shape(query,1)
+						if hit:
+							# A brush in passing does not count.
+							query.shape=slim
+							hit=space.intersect_shape(query,1)
+							if not hit:
+								z+=STEP
+								continue
+						query.collision_mask=1<<9
+						if hit and not yard:
+							# Blocked: is there anything to see?
+							query.shape=wide
+							query.transform.origin=foot+Vector3.UP*1.05
+							if not space.intersect_shape(query,1):
+								air+=1
+								var key := str(hit[0].collider.get_parent().get_meta(&"kind",hit[0].collider.get_parent().name))
+								airs[key]=airs.get(key,0)+1
+								if asked:print("AIR ",number," ",room[0]," ",Vector3(x,room[5],z)," ",key)
+						elif not hit:
+							query.shape=thin
+							query.transform.origin=foot+Vector3.UP*1.0
+							var ghosts_here := space.intersect_shape(query,1)
+							if ghosts_here:
+								ghost+=1
+								var key: String=names.get(ghosts_here[0].rid,"?")
+								if yard:key="outside "+key
+								ghosts[key]=ghosts.get(key,0)+1
+								if asked:print("GHOST ",number," ",room[0]," ",Vector3(x,room[5],z)," ",key)
+					z+=STEP
+				x+=STEP
+		if ghost+air:print("VALROCHE solid house ",number," tried ",tried," ghosts ",ghost," walls of air ",air)
+		if home.things:
+			home.things.free()
+			home.things=null
+			home.lights=null
+	print("VALROCHE ghosts ",ghosts)
+	print("VALROCHE walls of air ",airs)
+	get_tree().quit(1 if ghosts or airs else 0)
 
 func check_lift() -> void:
 	var ok := not lift.operate(stops[0])

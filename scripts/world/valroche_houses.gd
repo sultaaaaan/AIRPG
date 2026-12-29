@@ -121,6 +121,7 @@ func furnish(home: Dictionary,count: int) -> void:
 			for surface in mesh.mesh.get_surface_count():
 				mesh.set_surface_override_material(surface,city.town_wall.look(mesh.mesh.surface_get_material(surface).resource_name))
 			mesh.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		node.set_meta(&"kind",item[0])
 		node.transform=Transform3D(Basis(Vector3.UP,deg_to_rad(item[4])),Vector3(item[1],item[2],item[3]))
 		home.things.add_child(node)
 	home.next=home.next+count if home.next-1+count<list.size() else 0
@@ -136,6 +137,48 @@ func swing(home: Dictionary,p: Vector3,delta: float) -> void:
 	home.open=turn
 	var basis := Basis(Vector3.UP,smoothstep(0,1,turn)*1.6)
 	for leaf: MeshInstance3D in home.doors:leaf.transform=Transform3D(basis,hinge-basis*hinge)
+
+## Heights of the floors in the model, from the ground up.
+func floors(home: Dictionary) -> Array:
+	if not home.has("floors"):
+		var list := []
+		for room: Array in home.plan.rooms:
+			if not room[5] in list:list.append(room[5])
+		list.sort()
+		home.floors=list
+	return home.floors
+
+## The storey somebody stands on: {floor, top, loft, area}, in the model. Empty on a roof. On the stairs the next one counts from the middle.
+func storey(home: Dictionary,p: Vector3) -> Dictionary:
+	var y: float=home.node.to_local(p).y
+	var list := floors(home)
+	var k := 0
+	for i in list.size():
+		if y>list[i]-1.4:k=i
+	if y>list[-1]+3.2:return {}
+	var loft := false
+	var area := Rect2()
+	for room: Array in home.plan.rooms:
+		if room[5]!=list[k]:continue
+		if str(room[0]).begins_with("loft"):loft=true
+		var part := Rect2(room[1],room[3],room[2]-room[1],room[4]-room[3])
+		area=area.merge(part) if area.has_area() else part
+	return {"floor":list[k],"top":list[k]+2.5 if k==list.size()-1 else minf(list[k]+2.6,list[k+1]-.46),"loft":loft,"area":area}
+
+## Lamps shine and things on the walls hang only where the storey is seen. An empty storey shows all of them.
+func only(home: Dictionary,at: Dictionary,eye: Vector2) -> void:
+	if not home.things or home.next>0:return
+	var i := 0
+	for child: Node3D in home.things.get_children():
+		if child==home.lights:
+			for lamp: Node3D in child.get_children():lamp.visible=at.is_empty() or (lamp.position.y>at.floor-.2 and lamp.position.y<at.floor+3.05)
+			continue
+		var kind := str(child.get_meta(&"kind",""))
+		var here: bool=at.is_empty() or (child.position.y>at.floor-.3 and child.position.y<at.floor+3.0)
+		if here and not at.is_empty() and (kind in ["sconce","chandelier"] or kind.begins_with("tapestry")):
+			# The wall behind is gone, or the ceiling.
+			here=kind!="chandelier" and not ((eye.x>.22 and at.area.end.x-child.position.x<.7) or (eye.x<-.22 and child.position.x-at.area.position.x<.7) or (eye.y>.22 and at.area.end.y-child.position.z<.7) or (eye.y<-.22 and child.position.z-at.area.position.y<.7))
+		child.visible=here
 
 ## Everything at once, for checks and pictures.
 func show_now(number: int,p: Vector3) -> void:

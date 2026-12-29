@@ -13,7 +13,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from kit import BOARD, DARKWOOD, IRON, R, ROOT, UP, W, at, bucket, castle, export, fresh, log, tone, unit, wall, wheel, window  # noqa: E402
+from kit import boxed, BOARD, DARKWOOD, IRON, R, ROOT, UP, W, at, bucket, castle, export, fresh, log, tone, unit, wall, wheel, window  # noqa: E402
 from props import lathe  # noqa: E402
 
 X, Z = np.array([1., 0, 0]), np.array([0, 0, 1.])
@@ -1166,6 +1166,14 @@ def plan():
     return out
 
 
+def outdoors(b, *chunks):
+    """Solid boxes for the things in the yard and for what sticks out of the house. The way to the door stays free."""
+    w, d, slope = b["w"], b["d"], b["slope"]; ground = lambda z: slope * (z - d / 2) if z > d / 2 else 0.; door = lambda x, z: abs(x - b["door"]) < .8 and d / 2 - 1 < z < d / 2 + 3
+    for chunk in chunks:
+        W.col.pop(chunk, None); boxed(chunk, "box", ground=ground, skip=door)
+    boxed("house", "box", ground=ground, skip=lambda x, z: door(x, z) or abs(x) < w / 2 + .2 and abs(z) < d / 2 + .2 or not (abs(x) < w / 2 + 2 and abs(z) < d / 2 + 2))
+
+
 if __name__ == "__main__":
     known = plan(); asked = [int(k) for k in sys.argv[1:] if k.isdigit()] or list(HOUSES)
     import city_rooms
@@ -1173,5 +1181,5 @@ if __name__ == "__main__":
         if number not in HOUSES:
             continue
         fresh(number * 7 + 1); SMOKE.clear(); look = HOUSES[number]; look(known[number]) if callable(look) else make(known[number], **look)
-        export(f"house_{number:03d}", folder="assets/castle/city", marks={f"smoke_{i}": p for i, p in enumerate(SMOKE)})
+        outdoors(known[number], "yard"); export(f"house_{number:03d}", folder="assets/castle/city", marks={f"smoke_{i}": p for i, p in enumerate(SMOKE)})
     city_rooms.save(ROOMS)

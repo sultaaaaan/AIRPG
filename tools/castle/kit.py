@@ -138,6 +138,62 @@ def bucket(o):
         W.beam("trim", q[i], q[i + 1], .02, IRON, .035)
 
 
+def boxed(chunk, name, limits=None, ground=lambda z: 0., skip=lambda x, z: False, cell=.08, most=14):
+    """Upright boxes that follow what is seen of a chunk between the knee and the head. They become convex
+    bodies: the hero meets them, not a hollow shell. ground gives the height under z, skip leaves places free."""
+    got = []
+    for (c, _), part in W.parts.items():
+        q = np.asarray(part.v, float)
+        for f in part.f if c == chunk else ():
+            for k in range(1, len(f) - 1):
+                a, b, e = q[f[0]], q[f[k]], q[f[k + 1]]
+                if max(a[1], b[1], e[1]) < -3 or min(a[1], b[1], e[1]) > 4:
+                    continue
+                n = min(400, int(max(np.linalg.norm(b - a), np.linalg.norm(e - a), np.linalg.norm(e - b)) / (cell * .6)) + 1)
+                i, j = np.meshgrid(np.arange(n + 1), np.arange(n + 1)); keep = i + j <= n; got.append(a + (b - a) * (i[keep] / n)[:, None] + (e - a) * (j[keep] / n)[:, None])
+    if not got:
+        return 0
+    g = np.concatenate(got); base = np.vectorize(ground, otypes=[float])(g[:, 2]); h = g[:, 1] - base; g, h = g[(h > .22) & (h < 1.9)], h[(h > .22) & (h < 1.9)]
+    if len(g):
+        take = ~np.vectorize(skip, otypes=[bool])(g[:, 0], g[:, 2]); g, h = g[take], h[take]
+    if not len(g):
+        return 0
+    x0, x1, z0, z1 = limits or (g[:, 0].min(), g[:, 0].max(), g[:, 2].min(), g[:, 2].max()); nx, nz = max(1, round((x1 - x0) / cell)), max(1, round((z1 - z0) / cell)); w, d = max(.02, (x1 - x0) / nx), max(.02, (z1 - z0) / nz)
+    high = np.zeros((nx, nz)); np.maximum.at(high, (np.clip(((g[:, 0] - x0) / w).astype(int), 0, nx - 1), np.clip(((g[:, 2] - z0) / d).astype(int), 0, nz - 1)), h); shape = high > 0
+    for _ in range(3):      # small gaps between legs, bars and planks close
+        near = np.pad(shape, 1); shape = shape | (near[:-2, 1:-1] & near[2:, 1:-1]) | (near[1:-1, :-2] & near[1:-1, 2:])
+    count = 0; seen = np.zeros_like(shape)
+    for s in zip(*np.nonzero(shape)):       # every piece by itself
+        if seen[s]:
+            continue
+        todo = [s]; seen[s] = True
+        for i, j in todo:
+            for q in ((i + 1, j), (i - 1, j), (i, j + 1), (i, j - 1), (i + 1, j + 1), (i - 1, j - 1), (i + 1, j - 1), (i - 1, j + 1)):
+                if 0 <= q[0] < nx and 0 <= q[1] < nz and shape[q] and not seen[q]:
+                    seen[q] = True; todo.append(q)
+        if len(todo) < 3:
+            continue
+        t = np.array(todo); (a0, b0), (a1, b1) = t.min(0), t.max(0) + 1; every = np.zeros((a1 - a0, b1 - b0), bool); every[t[:, 0] - a0, t[:, 1] - b0] = True; left = every.copy(); size = left.sum(); made = 0; mx, mz = every.shape
+        while left.sum() > .03 * size and made < most:
+            best = (0,); run = np.zeros(mx, int); wide = np.zeros((mx, mz), int)        # the rectangle that takes most of what is left
+            for j in range(mz):
+                run = np.where(every[:, j], run + 1, 0); wide[:, j] = run
+            sums = np.pad(left.cumsum(0).cumsum(1), ((1, 0), (1, 0))).tolist(); deeps = wide.tolist()
+            for j in range(mz):
+                for i in range(mx):
+                    deep = mz
+                    for e in range(i, mx):
+                        deep = min(deep, deeps[e][j])
+                        if not deep:
+                            break
+                        gain = sums[e + 1][j + 1] - sums[i][j + 1] - sums[e + 1][j + 1 - deep] + sums[i][j + 1 - deep]
+                        if gain > best[0]:
+                            best = (gain, i, e + 1, j + 1 - deep, j + 1)
+            _, a, b, c, e = best; left[a:b, c:e] = False; made += 1; count += 1; a, b, c, e = a + a0, b + a0, c + b0, e + b0; p, q, r, s_ = x0 + a * w, x0 + b * w, z0 + c * d, z0 + e * d; low = ground((r + s_) / 2); top = low + max(.3, float(high[a:b, c:e].max()))
+            W.col[f"{name}{len(W.col)}"] = ([np.array([x, y, z], float) for y in (low - (.4 if low else 0), top) for x, z in ((p, r), (q, r), (q, s_), (p, s_))], [(0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7), (4, 5, 6, 7), (3, 2, 1, 0)])
+    return count
+
+
 def export(name, blend=None, marks=None, folder="assets/castle"):
     """Write everything built so far to <folder>/<name>.glb. marks = {name: point} become empty nodes.
     A chunk named Flame stays a mesh of its own: NightLight animates it."""
@@ -171,7 +227,7 @@ def export(name, blend=None, marks=None, folder="assets/castle"):
         m.materials.append(bpy.data.materials.get(look) or bpy.data.materials.new(look))
         print(chunk, look, len(f_), "faces")
     for chunk, (v, f_) in W.col.items():
-        mesh(f"{chunk}_body-colonly", v, f_)
+        mesh(chunk + ("-convcolonly" if chunk.startswith("box") else "_body-colonly"), v, f_)
     for mark, p in (marks or {}).items():
         add(mark, None).location = turn(p[None])[0]
     out = ROOT / folder / f"{name}.glb"

@@ -7,6 +7,13 @@ uniform float window_size = 0.0;
 uniform bool perspective = false;
 uniform sampler2D light_map : hint_default_white, filter_linear, repeat_disable;
 uniform sampler2D noise_map : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
+// The storey the hero is on, house_half is its inside. Everything above storey.y goes, so do the outer walls
+// between the camera and the room: from storey.z inside of them, down to the height storey.x.
+uniform vec3 house_middle = vec3(0.0);
+uniform vec2 house_axis = vec2(1.0, 0.0);
+uniform vec2 house_half = vec2(0.0);
+uniform vec2 house_eye = vec2(0.0);
+uniform vec3 storey = vec3(0.0);
 varying vec3 world;
 varying vec3 world_normal;
 
@@ -16,8 +23,26 @@ float daylight(vec3 p) {
 	return texture(light_map, (pixel + vec2(960.0, 540.0)) / vec2(3840.0, 2160.0)).r;
 }
 
+// Only the storey of the hero is left of the house.
+void cut_storeys() {
+	if (house_half.x > 0.0) {
+		vec2 p = world.xz - house_middle.xz;
+		p = vec2(dot(p, house_axis), dot(p, vec2(-house_axis.y, house_axis.x)));
+		vec2 out_by = abs(p) - house_half;
+		if (max(out_by.x, out_by.y) < 2.3 && world.y > storey.x) {
+			// The sides that look at the camera.
+			vec2 facing = step(vec2(0.22), sign(p) * house_eye);
+			bool wall = (facing.x > 0.5 && out_by.x > -storey.z) || (facing.y > 0.5 && out_by.y > -storey.z);
+			if (world.y > storey.y || wall) {
+				discard;
+			}
+		}
+	}
+}
+
 // Opens the walls between the camera and the hero, dithered.
 void cut_window(vec4 frag, mat4 view, vec3 vertex) {
+	cut_storeys();
 	if (window_size > 0.0) {
 		vec3 h = (view * vec4(hero, 1.0)).xyz;
 		float near = vertex.z - h.z;
