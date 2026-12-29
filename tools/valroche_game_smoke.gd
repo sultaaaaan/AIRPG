@@ -92,8 +92,12 @@ func _check(hero: PlayerCharacter) -> void:
 		hero.global_position = game.people.shown[landlord].host.position + home.node.global_basis.z * 1.2 + Vector3.UP * 0.2
 		await wait(0.6)
 		game.talk.begin(landlord)
-		expect(game.dialogue_panel.visible and game.dialogue_panel.option_count() == 5, "he talks and trades")
+		expect(game.dialogue_panel.visible and game.dialogue_panel.option_count() == 6, "he talks and trades")
+		print("TOWN name: ", game.talk.title())
 		print("TOWN he says: ", game.dialogue_panel.current_text())
+		game.dialogue_panel._on_option_pressed(4)
+		expect(game.people.folk[landlord].surname in game.dialogue_panel.current_text(), "he gives his name")
+		print("TOWN he is: ", game.dialogue_panel.current_text())
 		game.dialogue_panel._on_option_pressed(2)
 		print("TOWN rumour: ", game.dialogue_panel.current_text())
 		game.dialogue_panel._on_option_pressed(3)

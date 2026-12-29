@@ -77,7 +77,7 @@ func begin(id: int) -> void:
 
 func title() -> String:
 	var one: Dictionary = game.people.folk[_id]
-	return one.role if one.role else ("Горожанка" if one.female else "Горожанин")
+	return game.people.caption(one)
 
 
 ## The shop this townsman sells for right now, or null.
@@ -95,11 +95,21 @@ func _menu(text: String) -> void:
 		["Как идут дела?", func() -> void: _menu(_pick(DATA.data["roles"].get(role, DATA.data["roles"][""])))],
 		["Что говорят в городе?", func() -> void: _menu(_pick(DATA.data["rumours"]))],
 		["Как пройти…", _ask_way],
+		["Кто вы?", func() -> void: _menu(_introduce())],
 	]
 	if shop_of(_id) != null:
 		options.push_front(["Показать товар", _trade])
 	options.append(["Уйти", func() -> void: dialogue_closed.emit()])
 	_say(text, options)
+
+
+## Name, home and those who share the surname under the same roof.
+func _introduce() -> String:
+	var one: Dictionary = game.people.folk[_id]
+	var b: Dictionary = game.people.building(one.home)
+	var text := "Меня зовут %s. Мой дом: %s, %s." % [game.people.full_name(one), b.name, b.address]
+	var kin: Array = game.people.family(one).map(func(other: Dictionary) -> String: return other.name)
+	return text + (" Там же мои родные: %s." % ", ".join(kin) if kin else " Живу без родных.")
 
 
 func _ask_way() -> void:

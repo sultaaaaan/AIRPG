@@ -3,6 +3,8 @@ extends Node3D
 ## simulated: only people near the player get a body. Jobs and looks: data/valroche_people.json,
 ## places to stand, work and sleep: "spots" in data/valroche_rooms.json.
 const DATA = preload("res://data/valroche_people.json")
+## First names, surnames, noble houses, lodgings of strangers and people known from the chronicle.
+const NAMES = preload("res://data/valroche_names.json")
 const Slot := VisualCatalog.Slot
 const SPEED := 1.35
 ## Real seconds in one hour of the town. The day takes one hour of play.
@@ -43,6 +45,7 @@ func build() -> void:
 	leisure()
 	budget=1000000000
 	for one in folk:mend(one)
+	christen()
 
 # --- roads ----------------------------------------------------------------------------------
 func lay_roads() -> void:
@@ -342,6 +345,65 @@ func mend(one: Dictionary) -> void:
 		one.routes.clear()
 		k=0
 
+# --- names ----------------------------------------------------------------------------------
+## Everybody gets a name that never changes. A family shares its surname, lodgers bring their own.
+func christen() -> void:
+	var dice := RandomNumberGenerator.new()
+	dice.seed=4711
+	var decks := {}
+	var draw := func(kind: String) -> String:
+		if not decks.has(kind) or decks[kind].is_empty():
+			var deck: Array=NAMES.data[kind].duplicate()
+			for i in range(deck.size()-1,0,-1):
+				var k := dice.randi_range(0,i)
+				var keep=deck[i]
+				deck[i]=deck[k]
+				deck[k]=keep
+			decks[kind]=deck
+		return decks[kind].pop_back()
+	var known := {}
+	for item: Dictionary in NAMES.data.known:known[int(item.home)]=item
+	var used := {}
+	for item: Dictionary in NAMES.data.known:used[item.name+" "+item.surname]=true
+	var house := -1
+	var surname := ""
+	var left := 0
+	for one in folk:
+		var lodgers := float(one.home) in NAMES.data.shared
+		if one.home!=house or left<=0 or lodgers:
+			var lord: String=NAMES.data.lords.get(str(one.home),"") if one.home!=house else ""
+			surname=lord if lord else draw.call("surnames")
+			left=dice.randi_range(5,7) if lord else dice.randi_range(3,5)
+			house=one.home
+		left-=1
+		var style: Dictionary=DATA.data.looks.get(one.role,{})
+		one.female=(one.female or style.has("female")) and not style.has("male")
+		one.surname=surname
+	for item: Dictionary in NAMES.data.known:
+		# The head of the house, for a shop its trader.
+		var here := folk.filter(func(k): return k.home==int(item.home))
+		var fits := here.filter(func(k): return k.role=="Скупщик") if int(item.home)==90 else here
+		var one: Dictionary=fits[0] if fits else here[0]
+		one.female=item.female
+		one.surname=item.surname
+		one.name=item.name
+	for one in folk:
+		if one.has("name"):continue
+		for attempt in 200:
+			one.name=draw.call("female" if one.female else "male")
+			if not used.has(one.name+" "+one.surname):break
+		used[one.name+" "+one.surname]=true
+
+func full_name(one: Dictionary) -> String:
+	return one.name+" "+one.surname
+
+## "Готье Морель, кузнец"
+func caption(one: Dictionary) -> String:
+	return full_name(one)+(", "+one.role.to_lower() if one.role else "")
+
+func family(one: Dictionary) -> Array:
+	return folk.filter(func(k): return k.home==one.home and k.surname==one.surname and not is_same(k,one))
+
 # --- where somebody is ----------------------------------------------------------------------
 func outside(where: Dictionary) -> bool:
 	return not where.has("b")
@@ -598,7 +660,7 @@ func nearest(p: Vector3,limit: float=3.0) -> String:
 		if d<limit:
 			limit=d
 			var one := folk[id]
-			best=one.role if one.role else ("Горожанка" if one.female else "Горожанин")
+			best=caption(one)
 	return best
 
 ## A whole day, half an hour at a time: is everybody somewhere sensible? Returns the number of faults.
@@ -614,6 +676,12 @@ func check() -> int:
 			if way.long>free and one.stops.size()>1:
 				faults+=1
 				if faults<9:print("late: ",one.role," of ",one.home," stop ",one.stops[k][0]," way ",way.long," time ",free)
+	var names := {}
+	for one in folk:
+		if names.has(full_name(one)):
+			faults+=1
+			print("name twice: ",full_name(one))
+		names[full_name(one)]=true
 	for step in 48:
 		hour=step*.5
 		var walks := 0
@@ -643,5 +711,6 @@ func check() -> int:
 					if faults<30:print("together: ",one.role," of ",one.home," and ",cells[cell]," at ",hour)
 				cells[cell]="%s of %d"%[one.role,one.home]
 		if step%2==0:print("VALROCHE %02d:00  walk %d  work %d  rest %d  sleep %d  out of sight %d"%[step/2,walks,works,rests,sleeps,unseen])
+	for number in [4,28,90]:print("VALROCHE house %d: "%number,", ".join(folk.filter(func(k): return k.home==number).map(caption)))
 	print("VALROCHE people ",folk.size()," longest way %.0f m"%longest)
 	return faults

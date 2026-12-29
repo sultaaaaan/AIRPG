@@ -246,8 +246,7 @@ func _update_interaction_prompt() -> void:
 	var neighbour: int = people.neighbour(here)
 	if neighbour >= 0:
 		var one: Dictionary = people.folk[neighbour]
-		var who: String = one.role if one.role else ("Горожанка" if one.female else "Горожанин")
-		interact_hint.text = "E — %s: %s" % ["торговать и поговорить" if talk.shop_of(neighbour) else "поговорить", who]
+		interact_hint.text = "E — %s: %s" % ["торговать и поговорить" if talk.shop_of(neighbour) else "поговорить", people.caption(one)]
 		return
 	var nearest := 5.0
 	for b: Dictionary in city.data.buildings:
