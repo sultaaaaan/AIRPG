@@ -51,7 +51,15 @@ void vertex() {
 }
 
 void fragment() {
-	cut_window(FRAGCOORD, VIEW_MATRIX, VERTEX);
+	cut_storeys();
+	if (window_size > 0.0) {
+		// The window towards the hero opens for flames as for the wall behind them, without dither.
+		vec3 h = (VIEW_MATRIX * vec4(hero, 1.0)).xyz;
+		vec2 axis = perspective ? h.xy * (VERTEX.z / h.z) : h.xy;
+		if (VERTEX.z - h.z > 1.5 && world.y > hero.y - 0.4 && length((VERTEX.xy - axis) * vec2(1.0, 0.85)) < window_size * 0.8) {
+			discard;
+		}
+	}
 	int kind = int(kind_seed.x + 0.5);
 	float seed = kind_seed.y;
 	float x = UV.x;
