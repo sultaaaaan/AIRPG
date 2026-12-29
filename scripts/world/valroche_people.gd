@@ -117,6 +117,28 @@ func settle() -> void:
 		for i in int(b.people):
 			folk.append({"home":number,"bed":beds[i] if i<beds.size() else null,"nth":i,"role":"","job":0,"late":rng.randf_range(-.6,.6),
 				"side":rng.randf_range(-1.6,1.6),"female":rng.randf()<.5,"stops":[],"routes":{}})
+	rehouse()
+
+## Nobody is left without a bed: whoever finds none at home moves in with the nearest neighbours.
+func rehouse() -> void:
+	var spare := {}
+	for one in folk:
+		if not spare.has(one.home):spare[one.home]=spots(one.home,["bed"]).slice(folk.reduce(func(sum,k): return sum+int(k.home==one.home),0))
+	for one in folk:
+		if one.bed!=null:continue
+		var here: Vector3=city.at(building(one.home).entry)
+		var best := -1
+		var near := INF
+		for number: int in spare:
+			var d: float=here.distance_to(city.at(building(number).entry))
+			if spare[number] and number!=one.home and not NAMES.data.lords.has(str(number)) and d<near:
+				near=d
+				best=number
+		if best<0:return
+		one.from=one.home
+		one.home=best
+		one.bed=spare[best].pop_front()
+		one.nth=folk.reduce(func(sum,k): return sum+int(k.home==best),0)-1
 
 func homes_known(number: int) -> bool:
 	return city.houses.homes.has(number)
@@ -380,7 +402,7 @@ func christen() -> void:
 	var house := -1
 	var surname := ""
 	var left := 0
-	for one in folk:
+	for one in folk.filter(func(k): return not k.has("from")):
 		var lodgers := float(one.home) in NAMES.data.shared
 		if one.home!=house or left<=0 or lodgers:
 			var lord: String=NAMES.data.lords.get(str(one.home),"") if one.home!=house else ""
@@ -391,6 +413,12 @@ func christen() -> void:
 		var style: Dictionary=DATA.data.looks.get(one.role,{})
 		one.female=(one.female or style.has("female")) and not style.has("male")
 		one.surname=surname
+	# Newcomers become part of the family that took them in, in shared houses they keep to themselves.
+	for one in folk.filter(func(k): return k.has("from")):
+		var hosts := folk.filter(func(k): return k.home==one.home and k.has("surname"))
+		var style: Dictionary=DATA.data.looks.get(one.role,{})
+		one.female=(one.female or style.has("female")) and not style.has("male")
+		one.surname=draw.call("surnames") if hosts.is_empty() or float(one.home) in NAMES.data.shared else hosts[-1].surname
 	for item: Dictionary in NAMES.data.known:
 		# The head of the house, for a shop its trader.
 		var here := folk.filter(func(k): return k.home==int(item.home))
@@ -694,7 +722,7 @@ func check() -> int:
 			faults+=1
 			print("name twice: ",full_name(one))
 		names[full_name(one)]=true
-		if not one.stops.any(func(stop): return is_bed(one,stop[1])):
+		if one.bed==null or not one.stops.any(func(stop): return is_bed(one,stop[1])):
 			faults+=1
 			print("never sleeps: ",full_name(one),", ",one.role," of ",one.home)
 	for step in 48:

@@ -288,6 +288,7 @@ def plan_house(b, windows, side, stacks):
 def fill(b, number, plan, floors, openings, look):
     """floors = (y of the floor, y of the ceiling, four Faces, soft?)."""
     program = PROGRAMS[number]; w, d = b["w"], b["d"]; out = dict(rooms=[], spots=[], things=[], lights=[], walk=[], door=None); rnd = random.Random(number * 31 + 5); open_hall = len(program) == 1; W.chunk = "inside"
+    SLEEP.update(need=PEOPLE.get(number, 0), rnd=random.Random(number * 17 + 3), coming=[sum(map(berths, " ".join(KINDS[k] for k in program[3][i:i + 3]).split())) for i in range(0, 9, 3)] if not open_hall else [])
     p, q, zc, side = plan["p"], plan["q"], plan["z"], plan["side"]; xs, way = p - side * 1.38, -side; zb = -d / 2 + STONE; stair = (min(xs, xs + way * RUN), max(xs, xs + way * RUN), zb + .02, zb + 1.17); hole = (min(xs + way * 1.2, xs + way * (RUN + .02)), max(xs + way * 1.2, xs + way * (RUN + .02)), zb - .26, zb + 1.2)
     lime = look["lime"]; rooms = []
     for j, (y0, y1, faces, soft) in enumerate(floors):
@@ -391,7 +392,7 @@ def fill(b, number, plan, floors, openings, look):
             hard.append((a - .1, c + .1, r0, r1 + .08)); blocks += [hard[-1], (send - .7 + sway * .5, send + .7 + sway * .5, r0 - .3, r1 + .3)]; end = (send + sway * .55, sz)
             # The walk ends by the window of a gable.
             goals = [(s * (loft.area[1] - .9), loft.mid) for s in (-1, 1)] if loft.side else [(0., loft.area[3] - .9), (0., loft.area[2] + .9)]; goal = max(goals, key=lambda k: math.dist(k, end))
-            path = place_rooms([(("loft", "loft_beds", "loft_store")[number % 3], *loft.area, y1, y1 + 3.1, j + 1)], blocks, hard, tall, [end, goal], out, rnd, loft.area, y1, start=end, goal=goal); out["walk"] += [[a, y1, c] for a, c in path]; del out["spots"][stood:]
+            path = place_rooms([("loft_beds" if short(out) > 0 else ("loft", "loft_beds", "loft_store")[number % 3], *loft.area, y1, y1 + 3.1, j + 1)], blocks, hard, tall, [end, goal], out, rnd, loft.area, y1, start=end, goal=goal); out["walk"] += [[a, y1, c] for a, c in path]; out["spots"][stood:] = [k for k in out["spots"][stood:] if k[0] == "bed"]
             out["lights"] += [[t[1], y1 + 1.3, t[3], 1.3, 7.5] for t in out["things"] if t[2] == y1 and t[0] in ("round_table", "dining_stools")]
     return out
 
@@ -540,6 +541,8 @@ def people(out, area, solid, start, y0, things, posts, main):
             k = g.snap(turn(m, 0), seen, 9)
             if k:
                 q = turn(m, 0); out["spots"].append(["bed", q[0], y0 + (.62 if name != "bunk" else .52), q[1], yaw, first, g.path(seen, k)])
+                if name == "bunk":
+                    out["spots"].append(["bed", q[0], y0 + 1.57, q[1], yaw, first, g.path(seen, k)])
             continue
         both = name in CENTRAL and name not in ("potter", "kitchen"); wide = (b - a) / 2 if b - a > 2 else 0
         for side in ((1, -1) if both else (1,)):
@@ -555,6 +558,21 @@ def people(out, area, solid, start, y0, things, posts, main):
         k = g.snap(q, seen, 2)
         if k:
             out["spots"].append(["counter", g.x0 + k[0] * g.c, y0, g.z0 + k[1] * g.c, yaw, first, g.path(seen, k)])
+
+
+# --- beds for everybody ---------------------------------------------------------------------
+PEOPLE = {int(b["id"]): int(b["people"]) for b in json.loads((ROOT / "data/valroche.json").read_text("utf8"))["buildings"]}
+BEDROOMS = {"bed", "beds", "family_bed", "dorm", "cell", "study", "wizard", "loft_beds"}
+SLEEP = {}
+
+
+def berths(name):
+    return 2 if name == "bunk" else int(USE.get(name) == "bed")
+
+
+def short(out, storey=None):
+    """How many still have no bed when the storeys above get their usual ones."""
+    return SLEEP["need"] - sum(berths(t[0]) for t in out["things"]) - (sum(SLEEP["coming"][storey:]) if storey is not None else 0)
 
 
 def place_rooms(rooms, blocks, hard, tall, doors, out, rnd, area, y0, walls=(), start=None, goal=None):
@@ -611,6 +629,32 @@ def place_rooms(rooms, blocks, hard, tall, doors, out, rnd, area, y0, walls=(), 
                 if post:
                     goals = [post] + goals; posts.append((post, (yaw + 180) % 360))
                 break
+    # Bunks until the house has a bed for everybody, room by room.
+    left = [k for k in rooms if k[0] in BEDROOMS] if SLEEP else []; dice = SLEEP.get("rnd")
+    while left and short(out, rooms[0][7]) > 0:
+        for room in list(left):
+            if short(out, rooms[0][7]) <= 0:
+                break
+            _, x0, x1, z0, z1, *_ = room; a, b, c, d, h = size("bunk"); e, s = (a + b) / 2, (c + d) / 2; hw, hd = (b - a) / 2 + .04, (d - c) / 2 + .04
+            for attempt in range(260):
+                yaw = dice.choice((0, 90, 180, 270)); g = math.radians(yaw); w2, d2 = (hw, hd) if yaw % 180 == 0 else (hd, hw)
+                if x1 - x0 < 2 * w2 or z1 - z0 < 2 * d2:
+                    continue
+                cx, cz = dice.uniform(x0 + w2, x1 - w2), dice.uniform(z0 + d2, z1 - d2)
+                if dice.random() < .5:
+                    cx = dice.choice((x0 + w2, x1 - w2))
+                else:
+                    cz = dice.choice((z0 + d2, z1 - d2))
+                rect = (cx - w2, cx + w2, cz - d2, cz + d2)
+                if any(hit(rect, k) for k in blocks + tall) or any(hit(rect, t[0], .5 if t[2] else .02) and t[1] > 0 for t in taken) or grid_path(area, solid + [rect], start, goals) is None:
+                    continue
+                k = Grid(area, solid + [rect]); 
+                if k.snap((cx, cz), k.flood(start), 9) is None:
+                    continue
+                out["things"].append(["bunk", cx - e * math.cos(g) - s * math.sin(g), y0, cz + e * math.sin(g) - s * math.cos(g), yaw]); taken.append((rect, h, False)); solid.append(rect)
+                break
+            else:
+                left.remove(room)
     path = (grid_path(area, solid, start, goals) or [])[1:]; people(out, area, solid, start, y0, [t for t in out["things"][before:] if t[2] < y0 + 1.], posts, path)
     return path
 
