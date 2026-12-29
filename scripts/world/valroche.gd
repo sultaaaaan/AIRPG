@@ -59,6 +59,7 @@ func _ready() -> void:
 	env.tonemap_mode=Environment.TONE_MAPPER_FILMIC
 	env.fog_enabled=true
 	graphics.sun_size=MapGraphics.TOWN_SUN
+	graphics.shadow_filter=RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM
 	graphics.read_arguments()
 	graphics.apply(get_viewport(),env,sun)
 	camera.environment=env

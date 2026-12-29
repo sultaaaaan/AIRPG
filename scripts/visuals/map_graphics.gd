@@ -10,6 +10,9 @@ var msaa: Viewport.MSAA = Viewport.MSAA_4X
 var taa := true
 ## Higher resolution and more PCSS filter samples for character self-shadows.
 var fine_shadows := true
+## Samples of the soft edge. The high one costs a third of the frame when shadows fill the screen,
+## with TAA the medium one looks the same in a town.
+var shadow_filter := RenderingServer.SHADOW_QUALITY_SOFT_HIGH
 ## Angular size of the sun and moon in degrees, gives shadows that soften with distance (PCSS).
 var sun_size := 1.8
 ## The same for a town: shadows fall from tall houses and would melt away.
@@ -20,13 +23,15 @@ var _previous_msaa: Viewport.MSAA
 var _previous_taa: bool
 
 
-## Arguments after -- for comparisons: no-ssao, no-soft, no-taa, no-fine, msaa=0, msaa=2, msaa=4.
+## Arguments after -- for comparisons: no-ssao, no-soft, no-taa, no-fine, msaa=0, msaa=2, msaa=4, filter=high, filter=medium.
 func read_arguments() -> void:
 	var args := OS.get_cmdline_user_args()
 	ssao = ssao and not "no-ssao" in args
 	soft_shadows = soft_shadows and not "no-soft" in args
 	taa = taa and not "no-taa" in args
 	fine_shadows = fine_shadows and not "no-fine" in args
+	if "filter=high" in args: shadow_filter = RenderingServer.SHADOW_QUALITY_SOFT_HIGH
+	if "filter=medium" in args: shadow_filter = RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM
 	if "msaa=0" in args: msaa = Viewport.MSAA_DISABLED
 	if "msaa=2" in args: msaa = Viewport.MSAA_2X
 	if "msaa=4" in args: msaa = Viewport.MSAA_4X
@@ -42,7 +47,7 @@ func apply(viewport: Viewport, environment: Environment, sun: DirectionalLight3D
 	viewport.use_taa = taa
 	if fine_shadows:
 		RenderingServer.directional_shadow_atlas_set_size(8192, true)
-		RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_HIGH)
+		RenderingServer.directional_soft_shadow_filter_set_quality(shadow_filter)
 	else:
 		_restore_shadow_quality()
 	# SSAO quality is renderer-wide, full resolution here.

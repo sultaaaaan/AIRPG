@@ -106,6 +106,7 @@ func _ready() -> void:
 	# The fog keeps this environment, it must not be swapped later.
 	$WorldEnvironment.environment = $WorldEnvironment.environment.duplicate()
 	_graphics.sun_size = MapGraphics.TOWN_SUN
+	_graphics.shadow_filter = RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM
 	_graphics.read_arguments()
 	_graphics.apply(get_viewport(), $WorldEnvironment.environment, $Sun)
 	air.env = $WorldEnvironment.environment
