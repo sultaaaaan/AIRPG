@@ -8,6 +8,8 @@ extends CanvasLayer
 @onready var lobby_button: Button = $Center/Panel/Content/LobbyButton
 @onready var quit_button: Button = $Center/Panel/Content/QuitButton
 
+var _graphics_panel := GraphicsPanel.new()
+
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -16,6 +18,7 @@ func _ready() -> void:
 	lobby_button.pressed.connect(_on_lobby_pressed)
 	quit_button.pressed.connect(_on_quit_pressed)
 	_build_session_buttons()
+	_build_graphics_button()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -40,6 +43,7 @@ func open() -> void:
 
 
 func close() -> void:
+	_graphics_panel.close()
 	visible = false
 	get_tree().paused = false
 
@@ -51,6 +55,26 @@ func _on_lobby_pressed() -> void:
 
 func _on_quit_pressed() -> void:
 	NetworkManager.quit_game()
+
+
+## The panel stands at the side without the dark cover: the choice shows in the world at once.
+func _build_graphics_button() -> void:
+	var button := Button.new()
+	button.name = "GraphicsButton"
+	button.text = "Настройки графики"
+	button.custom_minimum_size.y = 42.0
+	button.pressed.connect(_graphics_panel.open)
+	resume_button.add_sibling(button)
+	add_child(_graphics_panel)
+	_graphics_panel.opened.connect(func() -> void:
+		$Overlay.visible = false
+		$Center.visible = false
+	)
+	_graphics_panel.closed.connect(func() -> void:
+		$Overlay.visible = true
+		$Center.visible = true
+		button.grab_focus()
+	)
 
 
 # --- session save / load ----------------------------------------------------

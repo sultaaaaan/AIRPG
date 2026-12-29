@@ -16,7 +16,6 @@ var overview_name := "весь замок"
 var start := CastleMap.spot(985, 665, 0.3)
 var _view_size := VIEW_HEIGHT
 var _focus := Vector3.INF
-var _shadow_size: int = ProjectSettings.get_setting("rendering/lights_and_shadows/directional_shadow/size", 4096)
 var _hint := Label.new()
 
 
@@ -44,7 +43,7 @@ func _make_map() -> CastleMap:
 
 
 func _exit_tree() -> void:
-	RenderingServer.directional_shadow_atlas_set_size(_shadow_size, true)
+	super()
 
 
 func _ready() -> void:
@@ -54,6 +53,10 @@ func _ready() -> void:
 	# Prepared encounters are placed for the arena and would start in these walls.
 	encounter_service.set_process(false)
 	_light()
+	_graphics.own_look = true
+	_graphics.shadow_filter = ProjectSettings.get_setting("rendering/lights_and_shadows/directional_shadow/soft_shadow_filter_quality")
+	_graphics.read_arguments()
+	_graphics.apply(get_viewport(), $WorldEnvironment.environment, $Sun)
 	arena_camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	_camera_focus.pitch = PITCH
 	arena_camera.near = 20.0
@@ -76,7 +79,6 @@ func _ready() -> void:
 
 
 func _light() -> void:
-	RenderingServer.directional_shadow_atlas_set_size(8192, true)
 	var sun: DirectionalLight3D = $Sun
 	sun.look_at_from_position(Vector3.ZERO, Vector3(0.78, -0.62, -0.17))
 	sun.light_color = Color(1.0, 0.93, 0.87)
