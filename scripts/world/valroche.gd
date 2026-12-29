@@ -5,6 +5,7 @@ const SPEED := 2.0
 var lift := preload("res://scripts/world/valroche_lift.gd").new()
 var city := Layout.new()
 var people := preload("res://scripts/world/valroche_people.gd").new()
+var air := preload("res://scripts/world/valroche_air.gd").new()
 var actor := CharacterBody3D.new()
 var camera := Camera3D.new()
 var label := Label.new()
@@ -57,6 +58,10 @@ func _ready() -> void:
 	env.tonemap_mode=Environment.TONE_MAPPER_FILMIC
 	env.fog_enabled=true
 	camera.environment=env
+	air.city=city
+	air.env=env
+	add_child(air)
+	air.build()
 	lighting()
 	var hud := CanvasLayer.new()
 	add_child(hud)
@@ -119,7 +124,8 @@ func _ready() -> void:
 			failures+=people.check()
 			print("VALROCHE failures=",failures)
 			get_tree().quit(1 if failures else 0)
-		if arg=="valroche-fps":
+		# valroche-fps=23 measures at night.
+		if arg.begins_with("valroche-fps"):
 			shooting=true
 			measure()
 		if arg.begins_with("valroche-shot="):
@@ -261,6 +267,9 @@ func lighting() -> void:
 	env.fog_light_color=env.background_color
 	env.fog_density=lerpf(.0009,.0003,day)
 
+func _process(delta: float) -> void:
+	air.tick(delta,people.hour,1.0-daylight(),camera.global_position)
+
 func overview() -> void:
 	free=true
 	camera.position=Vector3(0,357,386)
@@ -385,6 +394,9 @@ func _physics_process(delta: float) -> void:
 
 ## Frame time at places players stand and look from. Needs a real graphics card.
 func measure() -> void:
+	var at_hour := 11.0
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("valroche-fps="):at_hour=float(arg.get_slice("=",1))
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	label.hide()
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(),true)
@@ -396,7 +408,8 @@ func measure() -> void:
 	for view in views:
 		camera.position=view[1]+Vector3.UP*1.7
 		camera.look_at(view[2])
-		people.hour=17.0 if view[0]=="tavern" else 11.0
+		people.hour=17.0 if view[0]=="tavern" else at_hour
+		lighting()
 		await get_tree().create_timer(2.5).timeout
 		var begun := Time.get_ticks_usec()
 		var count := 0
@@ -526,6 +539,15 @@ func capture(folder: String) -> void:
 			for shot in shots.duplicate():
 				if shot[0]==name.get_slice("@",0):shots.append([name,shot[1],shot[2]])
 	people.set_process(false)
+	# view=<name>:x,y,z,x,y,z looks from one point to another. settle=<frames> gives fog and particles time.
+	var pause := 3
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("settle="):pause=int(arg.get_slice("=",1))
+		if arg.begins_with("view="):
+			var n := arg.get_slice(":",1).split_floats(",")
+			var called := arg.get_slice("=",1).get_slice(":",0)
+			shots.append([called,Vector3(n[0],n[1],n[2]),Vector3(n[3],n[4],n[5])])
+			if only:only.append(called)
 	for shot in shots:
 		if only and not shot[0] in only:continue
 		if shot[0]=="lift":
@@ -544,7 +566,7 @@ func capture(folder: String) -> void:
 		camera.fov=78 if shot[0].begins_with("inside-") else 62
 		people.tick(.016,true)
 		people.tick(.016,true)
-		for i in 3:await get_tree().process_frame
+		for i in pause:await get_tree().process_frame
 		await RenderingServer.frame_post_draw
 		var file := folder.path_join("valroche-"+shot[0]+".png")
 		if get_viewport().get_texture().get_image().save_png(file)!=OK:failures+=1

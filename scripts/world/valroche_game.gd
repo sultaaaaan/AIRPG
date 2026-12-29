@@ -19,6 +19,7 @@ const OPEN_AIR := [2]
 const HOUR_SYNC := 5.0
 
 var city := Layout.new()
+var air := preload("res://scripts/world/valroche_air.gd").new()
 var lift := preload("res://scripts/world/valroche_lift.gd").new()
 var people := preload("res://scripts/world/valroche_people.gd").new()
 var talk := ValrocheTalk.new()
@@ -100,6 +101,11 @@ func _ready() -> void:
 	add_child(people)
 	people.build()
 	_add_bay()
+	air.name = "Air"
+	air.city = city
+	air.env = $WorldEnvironment.environment
+	add_child(air)
+	air.build()
 	start = city.at([64, 565]) + Vector3.UP * 0.2
 	_occluder_fade = NoFade.new()
 	super()
@@ -175,6 +181,7 @@ func _process(delta: float) -> void:
 	var viewer: Node3D = master_camera if master_mode else _local_player
 	city.houses.viewer = viewer
 	people.viewer = viewer
+	air.tick(delta, people.hour, $DayNight.night_amount(), viewer.global_position)
 	if _local_player.global_position.y < -20.0 and not _local_player.in_combat:
 		_local_player.position = start
 		_local_player.velocity = Vector3.ZERO

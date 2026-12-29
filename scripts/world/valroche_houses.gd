@@ -112,6 +112,7 @@ func follow(home: Dictionary,p: Vector3) -> void:
 			lamp.position=Vector3(item[0],item[1],item[2])
 			lamp.light_energy=item[3]
 			lamp.omni_range=item[4]
+			lamp.light_volumetric_fog_energy=0.0
 			home.lights.add_child(lamp)
 		home.next=1
 	if home.lights:home.lights.visible=away<LIT
